@@ -18,7 +18,7 @@ import { startTrial, trialCost } from "./trial.ts";
 import { deleteSave, savesOf } from "./save.ts";
 
 // A person's mailboxes on their page in Settings (ML02 ML05 ML07): connect, pause and remove them, start the trial run,
-// and pick the chat that lists the mail and the presets that read it. The page is drawn from the same data the API gives.
+// and pick the chat that lists the mail and the preset that reads it. The page is drawn from the same data the API gives.
 
 /** What a press on this part of the page did, and what was typed when it did not. The password is never among it. */
 export interface MailPress { notice: Line; refused: boolean; typed?: Record<string, string> }
@@ -37,7 +37,7 @@ const mayList = async (sql: SQL, person: number): Promise<ChatRow[]> =>
 export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page: Page, person: number, pressed?: MailPress): Promise<MailView> {
   const { sql } = d;
   const agents = readSettings(d.home.settings).agents;
-  const [mine] = await sql`select chat, preset, second from mail_people where person = ${person}` as { chat: string | null; preset: string | null; second: string | null }[];
+  const [mine] = await sql`select chat, preset from mail_people where person = ${person}` as { chat: string | null; preset: string | null }[];
   const discord = await onDiscord(sql, person);
   const chats = (await mayList(sql, person)).map((c) => ({ value: String(c.id), label: c.name }));
   const own = presetFor(agents, String(person))?.preset;
@@ -73,8 +73,6 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { ...chat(kept ? String(mine!.chat) : ""), choices: [...(kept ? [] : [{ value: "", label: line("mailChatNone") }]), ...(discord ? [{ value: NEW, label: line("mailChatNew") }] : []), ...chats] },
           { id: "preset", name: "preset", label: line("mailPresetLabel"), kind: "choice", value: [mine?.preset && findPreset(agents, mine.preset) ? mine.preset : ""], help: line("mailPresetAbout"),
             choices: [{ value: "", label: own ? line("mailPresetOwn", { setup: presetName(own) }) : line("personHouseholdNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
-          { id: "second", name: "second", label: line("mailSecondLabel"), kind: "choice", value: [mine?.second && findPreset(agents, mine.second) ? mine.second : ""], help: line("mailSecondAbout"),
-            choices: [{ value: "", label: line("mailSecondNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/mail/choose", { person }) } satisfies Form,
     } : { empty: ln(page, "mailNoneYet") }),
@@ -188,11 +186,11 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     return !mine && !(await pickChat(d, person, text("chat"))) ? { notice: line("mailPickChat"), refused: true } : done(line(known === HOSTS.gmail ? "mailConnectedGmail" : "mailConnected", { mailbox: name }));
   }
   if (act === "choose") {
-    const preset = text("preset"), second = text("second");
+    const preset = text("preset");
     const [mine] = await sql`select chat from mail_people where person = ${person}` as { chat: string | null }[];
-    if ([preset, second].some((p) => p && !findPreset(readSettings(d.home.settings).agents, p))) return { notice: line("presetGone"), refused: true };
+    if (preset && !findPreset(readSettings(d.home.settings).agents, preset)) return { notice: line("presetGone"), refused: true };
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
-    await sql`insert into mail_people (person, preset, second) values (${person}, ${preset || null}, ${second || null}) on conflict (person) do update set preset = excluded.preset, second = excluded.second`;
+    await sql`insert into mail_people (person, preset) values (${person}, ${preset || null}) on conflict (person) do update set preset = excluded.preset`;
     return done(line("settingsSaved"));
   }
   if (act === "unsave") {

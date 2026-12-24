@@ -5,7 +5,7 @@
 //   gmail   folders are labels: one mail has a number in each, All Mail holds every mail but spam and trash, and leaving
 //           the inbox leaves the mail in its other labels
 //   yandex  "|" between folders, every special folder has its flag, MOVE is offered
-import { connect, createServer, type Server as NetServer, type Socket } from "node:net";
+import { createServer, type Server as NetServer, type Socket } from "node:net";
 import { folderPath, Imap } from "./imap.ts";
 
 // Where real hosts may be less kind than this one is by itself, each unkindness is a switch of its own (`Unkind`).
@@ -310,17 +310,5 @@ export class FakeImap {
   }
 }
 
-/** An open connection to a fake host, signed in without the keeper of passwords. */
-export async function signedIn(f: FakeImap, silence?: number): Promise<Imap> {
-  const socket = connect({ host: f.at.host, port: f.at.port });
-  const got: Buffer[] = [];
-  let wake: (() => void) | null = null, ended = false;
-  const tell = () => { wake?.(); wake = null; };
-  socket.on("data", (b: Buffer) => { got.push(b); tell(); });
-  for (const e of ["close", "error"]) socket.on(e, () => { ended = true; tell(); });
-  const read = async (): Promise<Buffer | null> => { while (!got.length) { if (ended) return null; await new Promise<void>((r) => { wake = r; }); } return got.shift()!; };
-  await read();
-  socket.write(`t LOGIN "${f.name}" "${f.password}"\r\n`);
-  await read();
-  return await Imap.over({ first: Buffer.alloc(0), read, write: (s) => { socket.write(s); }, close: () => { socket.destroy(); } }, silence);
-}
+/** An open connection to a fake host. */
+export const signedIn = (f: FakeImap, silence?: number): Promise<Imap> => Imap.signIn(f.at, f.name, f.password, silence);

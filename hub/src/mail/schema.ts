@@ -10,7 +10,7 @@ export const MAIL_POSTS: LineKey[] = ["typeMailLine", "typeMailTold", "mailUnrea
 export const MAIL_ASKS = "mail-";
 
 export const MAIL_SCHEMA = [
-  // `state` is on or paused. `door` stands for its password at the keeper (keys.ts). `away_since` is when a mailbox was
+  // `state` is on or paused. `away_since` is when a mailbox was
   // last not reached, with why in the host's words, and `refused` that its password was (ML45). `trial` is how far its
   // trial run got: none, asked, proposed, answered, or withdrawn, and `question` its open proposal (ML06). `prefix` is what
   // its host wants before the name of every folder but the inbox. `saves` is first while a copy of the whole mailbox is
@@ -24,7 +24,6 @@ export const MAIL_SCHEMA = [
      port integer not null,
      sign_in text not null,
      account text not null,
-     door text not null,
      addresses text[] not null,
      state text not null default 'on',
      trial text not null default 'none',
@@ -45,13 +44,11 @@ export const MAIL_SCHEMA = [
      reported integer not null default 0,
      waiting integer not null default 0,
      unique (host, account))`,
-  // Which chat lists every mail of a person, and which presets read it: the reader, null for their own default, and the
-  // second reader of what leaves silently, null for none (ML05 ML57). `board` is the pinned list of what is open (ML58).
+  // Which chat lists every mail of a person, and which preset reads it, null for their own default (ML05). `board` is the pinned list of what is open (ML58).
   `create table if not exists mail_people (
      person integer primary key references people(id) on delete cascade,
      chat bigint,
      preset text,
-     second text,
      board text,
      board_text text)`,
   // A folder as last looked at: while its host says the same three numbers, nothing in it changed. A mail numbered
@@ -84,7 +81,6 @@ export const MAIL_SCHEMA = [
      print text not null,
      sender_name text not null,
      sender text not null,
-     sent_to text,
      subject text not null,
      message_id text,
      refs text[] not null default '{}',
@@ -188,14 +184,6 @@ export const MAIL_SCHEMA = [
      takes text not null default '',
      closed boolean not null default false,
      unique (person, chat))`,
-  // The bank accounts a payee named, by the domain it writes from and the name the reader gave it (ML54).
-  `create table if not exists mail_banks (
-     person integer not null references people(id) on delete cascade,
-     owner text not null,
-     payee text,
-     iban text not null,
-     at timestamptz not null,
-     primary key (person, owner, iban))`,
   // The senders its person asked to be taken off the list of (ML59).
   `create table if not exists mail_left (
      person integer not null references people(id) on delete cascade,
@@ -234,7 +222,7 @@ export const MAIL_SCHEMA = [
 ];
 
 /** The mailboxes, and what their people said. */
-export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_words", "mail_matters", "mail_banks", "mail_left", "mail_saves"];
+export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_words", "mail_matters", "mail_left", "mail_saves"];
 /** What was in the mailboxes, which points at the chats' posts: with the chats in a backup, and read anew without them. */
 export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves"];
 /** What is on its way between a chat and the mailboxes. It may hold a mail's text, so no backup takes its rows (ML18). */

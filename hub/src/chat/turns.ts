@@ -1,4 +1,5 @@
 import { marked } from "../mail/content.ts";
+import { MOST_TEXT } from "../mail/content.ts";
 import { mailsFor } from "../mail/hand.ts";
 import { MAIL_ASKS, MAIL_POSTS } from "../mail/schema.ts";
 import { engineProgram } from "../engines/installed.ts";
@@ -631,7 +632,7 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
     handover.words.push(...words.files);
   }
   if (message.kind === "person") {
-    const read = await mailsFor({ sql, clock: deps.clock, most: s.mailText, zone }, chat, message, mails, signal);
+    const read = await mailsFor({ sql, clock: deps.clock, most: MOST_TEXT, zone }, chat, message, mails, signal);
     out.push(...read.lines);
     handover.mails.push(...read.posts);
   }

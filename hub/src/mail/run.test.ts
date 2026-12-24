@@ -13,8 +13,10 @@ for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML
   reads(h, { "New rent": verdict({ matter: 1, say: "The landlord raised the rent to 900 euro." }) });
   comes("New rent");
   await look();
-  expect(await said(flat)).toEqual(["The landlord raised the rent to 900 euro."]);
-  expect((await said(log)).slice(-1)).toEqual(["The landlord raised the rent to 900 euro."]);
+  // Of Yandex nobody knows by what name it writes its check, so no sender is proven there.
+  const told = `The landlord raised the rent to 900 euro.${kind === "yandex" ? ` ${line("mailUnproven", { address: "office@example.com" })}` : ""}`;
+  expect(await said(flat)).toEqual([told]);
+  expect((await said(log)).slice(-1)).toEqual([told]);
   expect([loud(flat), loud(log)]).toEqual([[], []]);
   await look();
   expect([f.in("INBOX"), f.in("Lease"), [...f.find("New rent").flags]]).toEqual([[], ["New rent"], []]);

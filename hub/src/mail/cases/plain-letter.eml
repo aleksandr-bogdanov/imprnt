@@ -1,5 +1,5 @@
 Received: from mx.example by mx.example.org; plain-letter
-Authentication-Results: mx.example.org; dmarc=pass header.from=hale-family.example
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=hale-family.example
 From: Robin Hale <robin@hale-family.example>
 To: me@example.org
 Subject: Saturday

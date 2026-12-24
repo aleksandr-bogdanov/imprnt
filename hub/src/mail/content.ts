@@ -30,6 +30,8 @@ export function masked(c: Content, mask: Mask): Content | null {
   return { ...c, text: out(c.text, mask.at[0] ?? []), files: c.files.map((f, i) => ({ ...f, text: out(f.text, mask.at[i + 1] ?? []) })) };
 }
 
+/** The most characters of 1 mail's text a model gets (ML17). */
+export const MOST_TEXT = 20_000;
 /** The most bytes one text part is fetched with: more than any text a person wrote, less than a mail built to be slow. */
 const MOST_TEXT_BYTES = 1024 * 1024;
 const BEGINNING_BYTES = 16 * 1024;

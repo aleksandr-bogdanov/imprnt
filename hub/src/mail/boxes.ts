@@ -4,12 +4,11 @@ import { join } from "node:path";
 import type { Clock } from "../clock.ts";
 import type { Home } from "../home.ts";
 import type { Log } from "../log.ts";
-import { removeSecret, setSecret } from "../secrets/store.ts";
+import { readValue, removeSecret, setSecret, writeValue } from "../secrets/store.ts";
 import { settleWarnings } from "../store/store.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { MailError, type Folder, type Head, type Imap, type Numbered } from "./imap.ts";
+import { Imap, MailError, type Folder, type Head, type Numbered, type Server } from "./imap.ts";
 import { clearCopies, settleMoves } from "./file.ts";
-import { doorReady, enterBy, forget, keep, type Record as Kept } from "./keys.ts";
 import { cut, envelope, printOf, type Proof } from "./parse.ts";
 import type { Mask } from "./content.ts";
 import type { Answer } from "./reader.ts";
@@ -21,13 +20,14 @@ import type { Trial } from "./trial.ts";
 
 export interface Mailbox {
   id: number; person: number; host: string; port: number; sign_in: string; addresses: string[]; state: "on" | "paused";
-  /** What stands for its password at the keeper. */ door: string;
   trial: "none" | "asked" | "proposed" | "answered" | "withdrawn"; connected_at: Date; entered_at: Date; tried_at: Date | null; looked_at: Date | null;
   prefix: string; saves: "first" | "done" | "no"; away_since: Date | null; away_why: string | null; refused: boolean; question: number | null; /** When its person let the Hub write in it. */ approved_at: Date | null; wait_until: Date | null; counted_at: Date | null; received: number; reported: number; waiting: number;
 }
 
 export interface MailDeps { sql: SQL; home: Home; clock: Clock; machine: string; log: Log }
 
+/** How often the Hub looks in each mailbox (ML11). */
+export const LOOK_MS = 5 * 60_000;
 /** The hosts a person picks from; any other is typed as a server's name. */
 export const HOSTS = { icloud: "imap.mail.me.com", gmail: "imap.gmail.com", yandex: "imap.yandex.com" } as const;
 /** IMAP over TLS (RFC 8314). */
@@ -35,7 +35,7 @@ export const MAIL_PORT = 993;
 
 /** The file in a home that names the tests' own host, read only with IMPRNT_HUB_FAKES=1 and only on this machine's loopback. */
 export const FAKE_MAIL = "fake-mail.json";
-function serverOf(home: Home, box: { host: string; port: number }): Pick<Kept, "host" | "port" | "secure"> {
+function serverOf(home: Home, box: { host: string; port: number }): Server {
   const file = join(home.root, FAKE_MAIL);
   if (process.env.IMPRNT_HUB_FAKES === "1" && existsSync(file)) {
     const port = (JSON.parse(readFileSync(file, "utf8")) as Record<string, number>)[box.host];
@@ -52,8 +52,12 @@ export const boxName = (box: { addresses: string[] }): string => box.addresses[0
 /** What a warning about a mailbox is about: it also says whose page has what to do. */
 export const subjectOf = (box: Mailbox): string => `${box.person}/${box.id}`;
 
-/** Signs in to a mailbox, by the keeper of its password. */
-export const enter = (home: Home, box: Pick<Mailbox, "door">): Promise<Imap> => enterBy(home, box.door);
+/** Signs in to a mailbox. */
+export async function enter(home: Home, box: Mailbox): Promise<Imap> {
+  const password = readValue(home, passwordOf(box));
+  if (!password) throw new MailError("refused", line("mailNoPassword"));
+  return await Imap.signIn(serverOf(home, box), box.sign_in, password);
+}
 
 export async function mailboxes(sql: SQL, person?: number): Promise<Mailbox[]> {
   const rows = await sql`select * from mailboxes where ${person ?? null}::int is null or person = ${person ?? null} order by id` as Mailbox[];
@@ -100,47 +104,35 @@ export async function connectMailbox(d: MailDeps, person: number, n: NewMailbox)
   const port = given.port ?? MAIL_PORT;
   const account = accountOf(given.host, given.signIn);
   if ((await d.sql`select 1 from mailboxes where host = ${given.host} and account = ${account}`).length) return { why: line("mailAlready", { mailbox: given.addresses[0]! }) };
-  if (!(await doorReady(d.home))) return { why: line("mailDoorMissing") };
-  let imap: Imap | null = null, door: string | null = null, made = false;
+  let imap: Imap | null = null;
   try {
-    door = await keep(d.home, { ...serverOf(d.home, { host: given.host, port }), name: given.signIn, password: given.password });
-    imap = await enterBy(d.home, door);
+    imap = await Imap.signIn(serverOf(d.home, { host: given.host, port }), given.signIn, given.password);
     if (!imap.canMove) return { why: imap.gmail ? line("mailGmailNoMove") : line("mailCannotMove", { host: given.host }) };
     const folders: [Folder, { next: number; validity: number }][] = [];
     // One that does not open now is looked at later, and what is in it then is old or new by its day.
     for (const f of looked(await imap.folders())) folders.push([f, await imap.state(f.path).catch((e) => { if (e instanceof MailError && e.trouble === "no" && f.role !== "inbox") return { next: 0, validity: 0 }; throw e; })]);
     const at = d.clock.now();
     const id = await d.sql.begin(async (tx) => {
-      const [row] = await tx`insert into mailboxes (person, host, port, sign_in, account, door, addresses, prefix, connected_at, entered_at) values (${person}, ${given.host}, ${port}, ${given.signIn}, ${account}, ${door}, ${tx.array(given.addresses, "text")}, ${imap!.prefix}, ${at}, ${at}) returning id` as { id: number }[];
+      const [row] = await tx`insert into mailboxes (person, host, port, sign_in, account, addresses, prefix, connected_at, entered_at) values (${person}, ${given.host}, ${port}, ${given.signIn}, ${account}, ${tx.array(given.addresses, "text")}, ${imap!.prefix}, ${at}, ${at}) returning id` as { id: number }[];
       for (const [f, s] of folders) await tx`insert into mail_folders (mailbox, path, name, role, base, validity) values (${row!.id}, ${f.path}, ${f.name}, ${f.role}, ${s.next}, ${s.validity})`;
       return Number(row!.id);
     });
-    made = true;
-    await setSecret(d.sql, d.home, d.machine, passwordOf({ person, id }), null, "board", at);
+    await setSecret(d.sql, d.home, d.machine, passwordOf({ person, id }), () => writeValue(d.home, passwordOf({ person, id }), given.password), "board", at);
     return { id };
   } catch (e) {
     if (!(e instanceof MailError)) throw e;
     return { why: whyNot(e, given.host) };
-  } finally {
-    await imap?.close();
-    if (door && !made) await forget(d.home, door);
-  }
+  } finally { await imap?.close(); }
 }
 
 /** Sets a mailbox's app password again, once its host took it (ML45). */
 export async function changePassword(d: MailDeps, box: Mailbox, password: string): Promise<Line | null> {
   const why = wrong({ host: box.host, port: box.port, signIn: box.sign_in, addresses: box.addresses, password: password.trim() });
   if (why) return why;
-  if (!(await doorReady(d.home))) return line("mailDoorMissing");
-  let door: string | null = null;
-  try {
-    door = await keep(d.home, { ...serverOf(d.home, box), name: box.sign_in, password: password.trim() });
-    await (await enterBy(d.home, door)).close();
-  } catch (e) { if (door) await forget(d.home, door); return whyNot(e, box.host); }
+  try { await (await Imap.signIn(serverOf(d.home, box), box.sign_in, password.trim())).close(); } catch (e) { return whyNot(e, box.host); }
   const at = d.clock.now();
-  await d.sql`update mailboxes set door = ${door}, entered_at = ${at}, tried_at = null where id = ${box.id}`;
-  await forget(d.home, box.door);
-  await setSecret(d.sql, d.home, d.machine, passwordOf(box), null, "board", at);
+  await d.sql`update mailboxes set entered_at = ${at}, tried_at = null where id = ${box.id}`;
+  await setSecret(d.sql, d.home, d.machine, passwordOf(box), () => writeValue(d.home, passwordOf(box), password.trim()), "board", at);
   return null;
 }
 
@@ -149,7 +141,6 @@ export async function removeMailbox(d: MailDeps, box: Mailbox): Promise<void> {
   const name = passwordOf(box);
   await removeSecret(d.sql, d.home, d.machine, name, async (tx) => { await tx`delete from mailboxes where id = ${box.id}`; });
   await d.sql`delete from secrets where name = ${name}`;
-  await forget(d.home, box.door);
   await settleWarnings(d.sql, d.machine, ["mail-missed"], [], d.clock.now(), subjectOf(box));
 }
 
@@ -236,8 +227,8 @@ async function record(d: MailDeps, box: Mailbox, f: Numbered & Pick<Folder, "rol
     let found = 0;
     // The copy of a move that broke off is that mail, also when its host added a line to it (ML33).
     const moving = await tx`select v.mail, v.since, v.made_uid, m.message_id, m.sender from mail_moves v join mails m on m.id = v.mail where m.mailbox = ${box.id} and v.to_path = ${f.path} and v.validity = ${f.validity} and v.done_at is null and v.step is not null` as { mail: number; since: number; made_uid: number | null; message_id: string | null; sender: string }[];
-    for (const h of heads) {
-      const e = h.head ? envelope(h.head, box.addresses) : { sender: { name: "", address: "" }, subject: "", messageId: null, refs: [], proof: "unknown" as const, to: null, leave: null, received: true };
+    const one = async (tx: SQL, h: Head): Promise<void> => {
+      const e = h.head ? envelope(h.head, box.addresses, box.host) : { sender: { name: "", address: "" }, subject: "", messageId: null, refs: [], proof: "unknown" as const, leave: null, received: true };
       const labels = h.labels.map((l) => l.toLowerCase());
       const own = !e.received || f.role === "sent" || (labels.includes("\\sent") && !labels.includes("\\inbox")) || labels.some((l) => l.startsWith("\\draft"));
       // A folder first seen since the mailbox was connected, or numbered afresh, may hold mail from long before it, and
@@ -251,7 +242,7 @@ async function record(d: MailDeps, box: Mailbox, f: Numbered & Pick<Folder, "rol
       let id = copy ? Number(copy.mail) : was ? Number(was.id) : null;
       const [stood] = h.head ? await tx`select id from mails where mailbox = ${box.id} and print = ${bare}` as { id: number }[] : [];
       if (stood && id !== null) await tx`delete from mails where id = ${stood.id}`;
-      const row = { print, sender_name: cut(e.sender.name, 200), sender: cut(e.sender.address, 320), sent_to: e.to, subject: cut(e.subject, 500), message_id: e.messageId, refs: tx.array(e.refs.slice(-50), "text"), proof: e.proof, leaves: e.leave !== null, seen: h.seen, arrived_at: h.at ?? at };
+      const row = { print, sender_name: cut(e.sender.name, 200), sender: cut(e.sender.address, 320), subject: cut(e.subject, 500), message_id: e.messageId, refs: tx.array(e.refs.slice(-50), "text"), proof: e.proof, leaves: e.leave !== null, seen: h.seen, arrived_at: h.at ?? at };
       if (id === null && stood) {
         // Told as not read already: it is no new mail a second time.
         await tx`update mails set ${tx(row)}, bare = false, tries = 0, state = case when state in ('new', 'old', 'own') then ${state} else state end where id = ${stood.id}`;
@@ -262,6 +253,16 @@ async function record(d: MailDeps, box: Mailbox, f: Numbered & Pick<Folder, "rol
       } else if (!h.head) await tx`update mails set tries = tries + 1, state = case when state = 'new' and tries + 1 >= ${BARE_TRIES} then 'unread' else state end where id = ${id} and bare`;
       await tx`insert into mail_places (mailbox, path, uid, mail) values (${box.id}, ${f.path}, ${h.uid}, ${id}) on conflict (mailbox, path, uid) do update set mail = excluded.mail`;
       if (f.role === "inbox") await tx`update mails set reached = true where id = ${id} and not reached`;
+    };
+    for (const h of heads) {
+      const before = found;
+      // One the store will not take is told as not read, and the others are recorded (ML16).
+      try { await tx.savepoint((sp) => one(sp, h)); } catch (e) {
+        if (!h.head) throw e;
+        d.log.write("error", "logMailFailed", { reason: String(e) });
+        found = before;
+        await one(tx, { ...h, head: null, at: null });
+      }
     }
     return found;
   });
@@ -269,7 +270,7 @@ async function record(d: MailDeps, box: Mailbox, f: Numbered & Pick<Folder, "rol
 
 /** A mail as its records hold it. */
 export interface MailRow {
-  id: number; mailbox: number; print: string; sender_name: string; sender: string; sent_to: string | null; subject: string; message_id: string | null; refs: string[]; proof: Proof; leaves: boolean; seen: boolean;
+  id: number; mailbox: number; print: string; sender_name: string; sender: string; subject: string; message_id: string | null; refs: string[]; proof: Proof; leaves: boolean; seen: boolean;
   arrived_at: Date; found_at: Date; state: "old" | "own" | "new" | "unread" | "judged" | "told"; answer: Answer | null; mask: Mask | null; line: string | null;
   item: number | null; chat: number | null; place: Place | null; place_matter: number | null; live: Live | null; until: Date | null; ended: string | null; ended_at: Date | null; pings: Date[]; pinged: number; trial: Trial | null;
   listed: boolean; reported_at: Date | null; waits_told: boolean; tries: number; tried_at: Date | null; left_why: string | null; flagged: boolean; flag_ours: boolean; bare: boolean; reached: boolean; kept: boolean; inboxed: boolean; filed_at: Date | null; gone_at: Date | null;

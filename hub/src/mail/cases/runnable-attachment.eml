@@ -1,5 +1,5 @@
 Received: from mx.example by mx.example.org; runnable-attachment
-Authentication-Results: mx.example.org; dmarc=pass header.from=brightline-supply.example
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=brightline-supply.example
 From: Accounts <accounts@brightline-supply.example>
 To: me@example.org
 Subject: Overdue invoice

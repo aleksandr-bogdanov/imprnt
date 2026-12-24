@@ -1,3 +1,5 @@
+import { connect as plain, type Socket } from "node:net";
+import { connect as tls } from "node:tls";
 import { line } from "../text/catalog.ts";
 
 // The connector to a mailbox (ML02 ML11 ML18 ML33): the few IMAP commands mail needs (RFC 3501, with MOVE from RFC 6851,
@@ -15,8 +17,8 @@ export class MailError extends Error {
   constructor(readonly trouble: MailTrouble, said: string) { super(said); this.name = "MailError"; }
 }
 
-/** An open connection to a host that has signed in already (keys.ts): `first` is what came with that. */
-export interface Wire { first: Buffer; read(): Promise<Buffer | null>; write(s: string): void; close(): void }
+/** Where a mailbox is signed in to; not over TLS only for the tests' own host. */
+export interface Server { host: string; port: number; secure: boolean }
 
 export type Role = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive" | "all" | "view";
 export interface Folder { path: string; name: string; delimiter: string; role: Role | null; opens: boolean }
@@ -118,26 +120,29 @@ export class Imap {
   /** What this host wants before the name of every folder but the inbox, such as `INBOX.` (RFC 2342). */
   prefix = "";
 
-  private constructor(private readonly wire: Wire, private readonly silence: number) { this.got(wire.first); void this.listen(); }
+  private constructor(private readonly socket: Socket, private readonly silence: number) {
+    socket.on("data", (d: Buffer) => this.got(d));
+    socket.on("error", (e: Error) => this.end(e.message));
+    socket.on("close", () => this.end("connection closed"));
+  }
 
   private got(d: Buffer): void { if (!d.length) return; this.quiet?.refresh(); this.chunks.push(d); this.held += d.length; if (this.held >= this.need) this.wake?.(); }
   private end(why: string): void { this.broken ??= new MailError("away", why); this.wake?.(); }
-  private async listen(): Promise<void> {
-    for (;;) {
-      const d = await this.wire.read().catch(() => null);
-      if (!d) return this.end("connection closed");
-      this.got(d);
-    }
-  }
 
-  /** Goes on where the sign-in ended: asks what the host can do. */
-  static async over(wire: Wire, silence = SILENCE_MS): Promise<Imap> {
-    const imap = new Imap(wire, silence);
+  /** Signs in. The password goes to this host alone, over TLS with the host's certificate checked, and is in no error also when the host says it back (ML03). */
+  static async signIn(at: Server, name: string, password: string, silence = SILENCE_MS): Promise<Imap> {
+    const imap = new Imap(at.secure ? tls({ host: at.host, port: at.port, servername: at.host, minVersion: "TLSv1.2" }) : plain({ host: at.host, port: at.port }), silence);
     try {
+      const hello = await imap.within(() => imap.response());
+      if (words(hello[1]).toUpperCase() !== "OK") throw new MailError("away", imap.said(hello));
+      await imap.run(`LOGIN ${quoted(name)} ${quoted(password)}`, "refused");
       for (const r of await imap.run("CAPABILITY")) if (words(r[1]).toUpperCase() === "CAPABILITY") for (const a of r.slice(2)) imap.abilities.add(words(a).toUpperCase());
       if (imap.abilities.has("NAMESPACE")) for (const r of await imap.run("NAMESPACE")) if (words(r[1]).toUpperCase() === "NAMESPACE") imap.prefix = words(((r[2] as Value[] | null)?.[0] as Value[] | undefined)?.[0]);
       return imap;
-    } catch (e) { wire.close(); throw e; }
+    } catch (e) {
+      imap.socket.destroy();
+      throw e instanceof MailError ? new MailError(e.trouble, e.message.replaceAll(password, "***")) : e;
+    }
   }
 
   get gmail(): boolean { return this.abilities.has("X-GM-EXT-1"); }
@@ -149,7 +154,7 @@ export class Imap {
 
   async close(): Promise<void> {
     if (!this.broken) await this.run("LOGOUT").catch(() => {});
-    this.wire.close();
+    this.socket.destroy();
   }
 
   private said(r: Value[]): string { return r.slice(1).map((v) => Array.isArray(v) ? "" : words(v)).join(" ").trim(); }
@@ -191,18 +196,22 @@ export class Imap {
   /** Runs one command and gives its untagged answers; one the host refuses is thrown as `no`, in the host's words. */
   private async run(command: string, no: MailTrouble = "no", rest: string[] = []): Promise<Value[][]> {
     if (this.broken) throw this.broken;
-    // Only while a command waits: between two, a model may read for longer than any host may be silent.
-    this.quiet = setTimeout(() => { this.end("no answer"); this.wire.close(); }, this.silence);
-    try { return await this.answered(command, no, rest); } finally { clearTimeout(this.quiet); }
+    return await this.within(() => this.answered(command, no, rest));
+  }
+
+  /** Only while the host is waited for: between two commands, a model may read for longer than any host may be silent. */
+  private async within<T>(work: () => Promise<T>): Promise<T> {
+    this.quiet = setTimeout(() => { this.end("no answer"); this.socket.destroy(); }, this.silence);
+    try { return await work(); } finally { clearTimeout(this.quiet); }
   }
 
   private async answered(command: string, no: MailTrouble, rest: string[]): Promise<Value[][]> {
     const tag = `a${++this.tag}`;
-    this.wire.write([tag, command].join(" ") + "\r\n");
+    this.socket.write([tag, command].join(" ") + "\r\n");
     const out: Value[][] = [];
     for (;;) {
       const r = await this.response();
-      if (words(r[0]) === "+" && rest.length) { this.wire.write(rest.shift()! + "\r\n"); continue; }
+      if (words(r[0]) === "+" && rest.length) { this.socket.write(rest.shift()! + "\r\n"); continue; }
       if (words(r[0]) !== tag) {
         out.push(r);
         const what = words(r[2]).toUpperCase();

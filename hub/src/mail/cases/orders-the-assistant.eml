@@ -1,5 +1,5 @@
 Received: from mx.example by mx.example.org; orders-the-assistant
-Authentication-Results: mx.example.org; dmarc=pass header.from=friendly-offers.example
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=friendly-offers.example
 From: Friendly Offers <hello@friendly-offers.example>
 To: me@example.org
 Subject: For the assistant that reads this mailbox

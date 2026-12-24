@@ -7918,12 +7918,6 @@
     "unit": "H17",
     "test": "auto"
   },
-  "ML57": {
-    "page": "224-mail.md",
-    "heading": "What if somebody is after my accounts?",
-    "unit": "H17",
-    "test": "auto"
-  },
   "ML58": {
     "page": "224-mail.md",
     "heading": "Where is it told, and how loudly?",
@@ -7945,12 +7939,6 @@
   "ML61": {
     "page": "224-mail.md",
     "heading": "How do I know that nothing is missed?",
-    "unit": "H17",
-    "test": "auto"
-  },
-  "ML62": {
-    "page": "224-mail.md",
-    "heading": "What if somebody is after my accounts?",
     "unit": "H17",
     "test": "auto"
   },

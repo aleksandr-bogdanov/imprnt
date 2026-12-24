@@ -1,14 +1,14 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, statSync } from "node:fs";
 import { entries } from "../secrets/list.ts";
 import { showable } from "../secrets/board.ts";
+import { readValue, valuePath } from "../secrets/store.ts";
 import { readSettings } from "../settings/settings.ts";
 import { doneAll } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
 import { changePassword, connectMailbox, HOSTS, mailbox, passwordOf, removeMailbox } from "./boxes.ts";
 import { mailHome } from "./test-mail.ts";
-import { mail, type HostKind } from "./test-imap.ts";
+import { mail, signedIn, type HostKind } from "./test-imap.ts";
 
 afterEach(doneAll);
 
@@ -25,31 +25,29 @@ test("connecting signs in once, keeps nothing that did not work, and changes not
   expect(await again({ addresses: [] })).toEqual({ why: line("mailBadAddress") });
   expect(await again({ password: "p\r\nx" })).toEqual({ why: line("mailBadPassword") });
   expect((await h.sql`select 1 from mailboxes`).length).toBe(1);
-  // Without the keeper no password is taken, and the page says what to run.
-  writeFileSync(join(h.t.home.root, "fake-no-door"), "");
-  expect(await again({})).toEqual({ why: line("mailDoorMissing") });
 });
 
-test("[ML03] the app password is held by its keeper alone: in no file of the home, no row and no list, and it goes with the mailbox", async () => {
+test("[ML03] the app password is a file of the main machine alone, in no row and never shown, and it goes with the mailbox", async () => {
   const h = await mailHome();
   const { id } = await h.person("Kim", { discord: "1" });
   const { f, box } = await h.connect(id, "yandex");
-  const kept = () => readdirSync(join(h.t.home.root, "fake-door"));
-  expect(kept()).toEqual([box.door]);
-  expect(statSync(join(h.t.home.root, "fake-door", box.door)).mode & 0o777).toBe(0o600);
-  expect(existsSync(join(h.t.home.secrets, "mailboxes"))).toBe(false);
+  const file = valuePath(h.t.home, passwordOf(box))!, kept = () => readValue(h.t.home, passwordOf(box));
+  expect([kept(), statSync(file).mode & 0o777]).toEqual([f.password, 0o600]);
   const listed = (await entries(h.sql, h.t.home, readSettings(h.t.home.settings), h.t.machine)).find((e) => e.name === passwordOf(box));
   expect(listed).toMatchObject({ holder: h.t.machine, title: line("secretMailboxOf", { mailbox: "me@example.org" }) });
   expect(showable(passwordOf(box))).toBe(false);
   expect(JSON.stringify([await h.sql`select * from mailboxes`, await h.sql`select * from secrets`])).not.toContain(f.password);
   f.password = "changed";
   expect(await changePassword(h.deps, box, "wrong")).toBe(line("mailRefused", { host: HOSTS.yandex }));
-  expect(kept()).toEqual([box.door]);
+  expect(kept()).toBe("app-password");
   expect(await changePassword(h.deps, box, "changed")).toBeNull();
-  const now = (await mailbox(h.sql, box.id))!;
-  expect([kept(), now.door === box.door]).toEqual([[now.door], false]);
-  await removeMailbox(h.deps, now);
-  expect([kept(), (await h.sql`select 1 from mailboxes`).length, (await h.sql`select 1 from secrets where name = ${passwordOf(box)}`).length]).toEqual([[], 0, 0]);
+  expect(kept()).toBe("changed");
+  // A host that says the sign-in back puts no password in a message.
+  f.faults.push({ when: /^LOGIN/, how: "NO bad: changed" });
+  expect(await changePassword(h.deps, box, "changed")).toBe(line("mailRefused", { host: HOSTS.yandex }));
+  await expect(signedIn(Object.assign(f, { faults: [{ when: /^LOGIN/, how: "NO bad: changed" }] }))).rejects.toMatchObject({ message: "NO bad: ***" });
+  await removeMailbox(h.deps, (await mailbox(h.sql, box.id))!);
+  expect([existsSync(file), (await h.sql`select 1 from mailboxes`).length, (await h.sql`select 1 from secrets where name = ${passwordOf(box)}`).length]).toEqual([false, 0, 0]);
 });
 
 for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) {

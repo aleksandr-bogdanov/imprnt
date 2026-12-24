@@ -40,7 +40,7 @@ test("[ML17] a small PDF built to be slow holds up nothing while it is read, and
 test("[ML17] a header built to be slow is read in no time", async () => {
   const { envelope } = await import("./parse.ts");
   const from = performance.now();
-  for (const l of [`${"X: a\r\n".repeat(80_000)}`, `Subject: =?utf-8?q?${" ".repeat(400_000)}x?=\r\n`, `Date: ${"(".repeat(400_000)}\r\n`, `From: ${"=?".repeat(200_000)}\r\n`]) envelope(Buffer.from(`Received: a\r\n${l}\r\n`), []);
+  for (const l of [`${"X: a\r\n".repeat(80_000)}`, `Subject: =?utf-8?q?${" ".repeat(400_000)}x?=\r\n`, `Date: ${"(".repeat(400_000)}\r\n`, `From: ${"=?".repeat(200_000)}\r\n`]) envelope(Buffer.from(`Received: a\r\n${l}\r\n`), [], "");
   expect(performance.now() - from).toBeLessThan(1500);
 });
 

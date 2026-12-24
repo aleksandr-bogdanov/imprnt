@@ -1,11 +1,11 @@
 import type { SQL } from "bun";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
-import type { Mailbox, MailRow } from "./boxes.ts";
+import { LOOK_MS, type Mailbox, type MailRow } from "./boxes.ts";
 import { keyPattern, maskOf, type Content } from "./content.ts";
-import { bankOf, domainOf, factsOf, ibans, ownerOf, PROVIDERS, type Facts } from "./facts.ts";
-import { envelope } from "./parse.ts";
-import type { Answer, Context, Doubt, Open, ReadDeps } from "./reader.ts";
+import { domainOf, factsOf, ownerOf, PROVIDERS, type Facts } from "./facts.ts";
+import { envelope, unlinked } from "./parse.ts";
+import type { Answer, Context, Open, ReadDeps } from "./reader.ts";
 import { dayIn, endOf, nearer, pingAt, pingsOf, placeOf, staysOf, type Judged, type Lead } from "./rules.ts";
 import { matterOf, mattersOf } from "./takes.ts";
 import { closest } from "./words.ts";
@@ -34,19 +34,17 @@ export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   // Earlier mails of its own thread: those it says it answers, and those that answer the same.
   const thread = (await sql`select line from mails where mailbox = ${box.id} and id <> ${m.id} and line is not null
                              and (message_id = any(${sql.array(m.refs, "text")}) or refs && ${sql.array([...m.refs, ...(m.message_id ? [m.message_id] : [])], "text")}) order by arrived_at desc limit 5` as { line: string }[]).map((r) => r.line);
-  const e = head ? envelope(head, own) : { replyTo: null, to: m.sent_to };
   const facts: Facts = {
-    ...await factsOf(sql, box.person, { id: Number(m.id), sender: m.sender, arrived_at: m.arrived_at, message_id: m.message_id }, { replyTo: e.replyTo, to: e.to }, own, c.links),
+    ...await factsOf(sql, box.person, { id: Number(m.id), sender: m.sender, arrived_at: m.arrived_at, message_id: m.message_id }, head && envelope(head, own, box.host).replyTo, own, c.links),
     runs: c.attachments.filter((a) => a.runs).map((a) => a.name.slice(0, 80)), unread: c.attachments.filter((a) => !a.read && !a.runs).map((a) => a.name.slice(0, 80)),
   };
   return { person: name, today: dayIn(d.clock.now(), zoneOf(d)), own, matters: await mattersOf(sql, box.person), open, thread, ...await closest(sql, box.person, m), facts };
 }
 
-export interface Outcome { answer: Answer; judged: Judged; /** Its matter, when that has a row. */ matter: number | null; lead: (Lead & { id: number }) | null; line: string; payees: string[] }
+export interface Outcome { answer: Answer; judged: Judged; /** Its matter, when that has a row. */ matter: number | null; lead: (Lead & { id: number }) | null; line: string }
 
 /** The answers with the guards laid over them. `row` gives a mail that is open, by its number. */
-export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, x: Context, said: Answer, doubt: Doubt | null, row: (id: number) => Promise<MailRow | null>): Promise<Outcome> {
-  const { sql } = d;
+export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, x: Context, said: Answer, row: (id: number) => Promise<MailRow | null>): Promise<Outcome> {
   const a: Answer = { ...said };
   const before: Line[] = [], after: Line[] = [];
   const arrivedAt = new Date(m.arrived_at);
@@ -54,23 +52,13 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   // The host's own junk, which it empties by itself, takes only what both the host and the reader found false (ML24).
   const false_ = m.proof === "failed" ? "mailFalse" : x.facts.self && m.proof !== "proven" ? "mailFalseSelf" : a.orders ? "mailOrders" : null;
   if (false_) Object.assign(a, { fake: m.proof === "failed" && said.kind === "junk", asks: "nothing", by: null, kind: "junk", chat: null, matter: null, joins: null, effect: null, way: null, sure: "yes", bank: false } satisfies Partial<Answer>);
-  if (false_) before.push(line(false_, { address: m.sender }));
-  let payees: string[] = [];
+  const address = m.sender || line("mailNoSender");
+  if (false_) before.push(line(false_, { address }));
   if (!false_) {
-    if (doubt?.way) a.way ??= doubt.way;
-    if (doubt?.loses && a.sure === "yes") a.sure = "mail";
-    // Bank details that differ from the ones before, or a mail about just that, come before everything it asks (ML54).
-    const found = ibans([c.text, ...c.files.map((f) => f.text)].join("\n"));
-    const bank = a.kind === "receipt" || a.bank ? await bankOf(sql, box.person, a.payee, m.sender, found) : "same";
-    if (bank === "changed" || a.bank) { Object.assign(a, { asks: "act", by: "now", kind: a.kind === "advert" ? "notice" : a.kind }); before.push(line("mailBankChanged")); if (found.length) a.ibans = found; } else if (bank === "first" && a.asks === "act") after.push(line("mailBankFirst"));
-    // One changed is remembered only once its person is done with it, so a second false one is no known one.
-    if (m.proof === "proven" && bank !== "changed" && !a.bank) payees = found;
-    // 3 codes or links to reset within an hour are somebody at the door (ML55).
-    if (a.key === "code" || a.key === "link") {
-      const [n] = await sql`select count(*)::int as n from mails m join mailboxes b on b.id = m.mailbox where b.person = ${box.person} and m.id <> ${m.id} and m.answer->>'key' in ('code', 'link')
-                              and m.arrived_at between ${new Date(arrivedAt.getTime() - 60 * MINUTE)} and ${arrivedAt}` as { n: number }[];
-      if (n!.n >= 2 && !a.way) { a.way = "other"; before.push(line("mailBurst", { n: n!.n + 1 })); }
-    }
+    // A day already past is as near as one can be.
+    if (a.asks === "act" && a.by !== null && a.by !== "now" && a.by < x.today) a.by = "now";
+    // A mail that says bank details changed comes with the warning before everything it asks (ML54).
+    if (a.bank) { Object.assign(a, { asks: "act", by: "now", kind: a.kind === "advert" ? "notice" : a.kind }); before.push(line("mailBankChanged")); }
     // What the Hub did itself at this host, in the minutes it did it, is no question (ML55).
     const since = arrivedAt.getTime() - new Date(box.entered_at).getTime();
     if ((a.way === "app-password" || a.way === "sign-in") && m.proof === "proven" && (PROVIDERS[box.host] ?? []).includes(ownerOf(domainOf(m.sender))) && since > -5 * MINUTE && since < 15 * MINUTE) {
@@ -78,26 +66,25 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
       after.push(line("mailOwnDoing"));
     }
     if (a.way) Object.assign(a, { asks: "act", by: "now", chat: null, matter: null } satisfies Partial<Answer>);
-    if (x.facts.given) after.push(line("mailGiven", { address: x.facts.to!, domain: x.facts.given }));
-    if (x.facts.like) after.push(line("mailLike", { domain: x.facts.like }));
-    if (m.proof === "unknown" && a.asks !== "nothing") after.push(line("mailUnproven", { address: m.sender }));
+    if (m.proof === "unknown" && a.asks !== "nothing") after.push(line("mailUnproven", { address }));
   }
   // Of a false one the line is the Hub's own alone: neither the reader's words nor a file's name, which its sender chose.
-  if (x.facts.runs.length && !false_) after.push(line("mailRuns", { names: x.facts.runs.slice(0, 3).join(", ") }));
+  if (x.facts.runs.length && !false_) after.push(line("mailRuns", { names: x.facts.runs.slice(0, 3).map(unlinked).join(", ") }));
   if (a.sure === "mail") before.push(line("mailDoubt"));
   let lead: Outcome["lead"] = null;
   if (a.joins !== null) {
     const t = await row(a.joins);
-    // Only a sender the host proved may end what is open, and nothing but its person ends a "was this you?".
-    if (t?.live && (a.effect === "adds" || (m.proof === "proven" && t.live !== "alarm"))) lead = { ...judgedOf(t.answer!, t.place === "matter"), arrived: dayIn(new Date(t.arrived_at), zoneOf(d)), live: t.live, place: t.place!, id: Number(t.id) };
+    // Only a sender the host proved may end what is open, and nothing but its person ends a "was this you?". A warning
+    // about an account or a bank account closes nothing: it is a matter of its own.
+    if (t?.live && (a.effect === "adds" || (m.proof === "proven" && t.live !== "alarm" && !(a.effect === "closes" && (a.way || a.bank))))) lead = { ...judgedOf(t.answer!, t.place === "matter"), arrived: dayIn(new Date(t.arrived_at), zoneOf(d)), live: t.live, place: t.place!, id: Number(t.id) };
     else Object.assign(a, { joins: null, effect: null } satisfies Partial<Answer>);
   }
   const own = matterOf(x.matters, a);
   const judged = judgedOf(a, !!own?.folder);
-  return { answer: a, judged, matter: own?.id ?? null, lead, payees, line: [...before, ...(false_ ? [] : [a.say]), ...after].join(" ") };
+  return { answer: a, judged, matter: own?.id ?? null, lead, line: [...before, ...(false_ ? [] : [a.say]), ...after].join(" ") };
 }
 
-export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, sure: a.sure !== "mail" });
+export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, bank: a.bank, sure: a.sure !== "mail" });
 
 /** What the rules make of an outcome, as the mail's row keeps it. */
 export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look: number) {
@@ -106,7 +93,9 @@ export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look
   const adds = lead && o.answer.effect === "adds" ? lead : null;
   // One that closes an open mail stays no longer than that one does.
   const stays = o.answer.effect === "closes" ? null : staysOf(j, arrived, adds);
-  const own = !adds || nearer(j, arrived, adds) || j.alarm;
+  // What adds to an open mail makes no sound of its own, unless it brings a nearer day, or a warning about an account or a
+  // bank account. A second question about the same new device is part of the first.
+  const own = !adds || (j.alarm ? adds.live !== "alarm" : j.bank || j.root || nearer(j, arrived, adds));
   const place = placeOf(j, lead && o.answer.effect !== "closes" ? lead : null);
   const days = stays ? pingsOf(j, arrived, own) : [];
   // The first one waits one more look, in case the next mail settles it. A question about an account does not.
@@ -118,7 +107,7 @@ export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look
 export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, o: Outcome, keys: string[], end: (tx: SQL, mail: number, how: "closed" | "replaced") => Promise<void>): Promise<void> {
   const s = readSettings(d.home.settings).settings;
   const now = d.clock.now();
-  const r = rowOf(o, new Date(m.arrived_at), now, s.timeZone, s.mailLook * MINUTE);
+  const r = rowOf(o, new Date(m.arrived_at), now, s.timeZone, LOOK_MS);
   await d.sql.begin(async (tx) => {
     const [was] = await tx`select state from mails where id = ${m.id} for update` as { state: string }[];
     if (was?.state !== "new") return;
@@ -126,15 +115,9 @@ export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, 
     // The one it would wait with may have ended while this one was read.
     const live = r.live === "with" && !(await tx`select 1 from mails where id = ${r.item} and live is not null`).length ? null : r.live;
     await tx`update mails set state = 'judged', answer = ${o.answer}, mask = ${keys.length ? maskOf(c, keys) : null}, line = ${o.line}, subject = ${keyOut(m.subject, keys)}, item = ${r.item}, chat = ${o.answer.chat}, place = case when kept then place else ${r.place} end, place_matter = case when kept then place_matter else ${matter}::bigint end,
-               live = ${live}, until = ${r.until}, pings = ${tx.array(r.pings.map((p) => p.toISOString()), "timestamptz")} where id = ${m.id}`;
+               live = ${live}, inboxed = exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id} and f.role = 'inbox'), until = ${r.until}, pings = ${tx.array(r.pings.map((p) => p.toISOString()), "timestamptz")} where id = ${m.id}`;
     if (o.lead && o.answer.effect === "closes") await end(tx, o.lead.id, "closed");
     if (o.lead && o.answer.effect === "replaces") await end(tx, o.lead.id, "replaced");
-    for (const iban of o.payees) await tx`insert into mail_banks (person, owner, payee, iban, at) values (${box.person}, ${ownerOf(domainOf(m.sender))}, ${o.answer.payee}, ${iban}, ${now}) on conflict do nothing`;
   });
 }
 
-/** Whether a mail leaves with no sound, so a second reader looks at it (ML57). */
-export const leavesSilently = (o: Outcome, now: Date, zone: string, arrivedAt: Date): boolean => {
-  const r = rowOf(o, arrivedAt, now, zone, 0);
-  return r.live === null && r.pings.length === 0 && o.answer.kind !== "junk";
-};

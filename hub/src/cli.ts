@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-import { installDoor } from "./mail/keys.ts";
 import { keepGaps, flushGaps } from "./text/gaps.ts";
 import type { SQL } from "bun";
 import { existsSync } from "node:fs";
@@ -50,7 +49,7 @@ import { openRouterModels } from "./engines/openrouter.ts";
 // chooses the seams: IMPRNT_HUB_FAKES=1 picks the fake services, the fake Tailscale and the fake memory probe, as every
 // test sets it. Its runner only records commands, so its install takes a person at a terminal on every platform alike.
 
-const COMMANDS = ["uninstall", "install", "check", "board", "chats", "repair", "update", "mcp", "tool", "core", "restore", "services", "mail-door", "help"];
+const COMMANDS = ["uninstall", "install", "check", "board", "chats", "repair", "update", "mcp", "tool", "core", "restore", "services", "help"];
 
 interface Seams { services: (home: Home) => Services; tailscale: Tailscale; runner: Runner; probe: MemoryProbe; terminal?: () => boolean }
 
@@ -336,13 +335,6 @@ async function run(argv: string[]): Promise<number> {
       if (rest.length) throw new HubError("BAD_ARGUMENTS", line("badArgument", { word: rest[0]!, command }));
       const sql = connect(home, machineLogin(machine), undefined, 1);
       try { await runUpdate({ home, sql, machine, clock: systemClock, log, runner: s.runner, services: s.services(home), version: hubVersion }); } finally { await sql.close(); }
-      return 0;
-    }
-    case "mail-door": {
-      // The keeper of the mail passwords, put on this machine once, with its administrator's password (ML03).
-      if (rest.length) throw new HubError("BAD_ARGUMENTS", line("badArgument", { word: rest[0]!, command }));
-      await installDoor({ home, programs, platform: process.platform });
-      show("out", line("mailDoorMade"));
       return 0;
     }
     case "restore": {

@@ -49,3 +49,15 @@ test("[ML17] the process that opens files is given nothing of the Hub's, and on 
   const here = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("ok") });
   try { expect([says('console.log("runs")'), says(`await fetch("http://127.0.0.1:${here.port}").then(() => console.log("got out"), () => console.log("kept in"))`), says('try { require("fs").writeFileSync("/private/tmp/mail-apart-test", "x"); console.log("wrote"); } catch { console.log("kept in"); }')]).toEqual(["runs", "kept in", "kept in"]); } finally { await here.stop(true); }
 });
+
+test("[ML17] a small file that takes much memory is stopped, by its text and by the process's own limit", async () => {
+  // Each form draws the next one 60 times, so 500 bytes ask for 60^4 lines of text.
+  const forms = [1, 2, 3, 4].map((n) => `${n + 3} 0 obj << /Subtype /Form /Resources << /XObject << /X ${n + 4} 0 R >> /Font << /F 9 0 R >> >> /Length 600 >> stream\n${(n < 4 ? "/X Do " : "/F 1 Tf (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) Tj ").repeat(60)}\nendstream endobj\n`).join("");
+  const bomb = Buffer.from(`%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] >> endobj\n3 0 obj << /Type /Page /Contents 4 0 R /Resources << /XObject << /X 5 0 R >> >> >> endobj\n${forms}9 0 obj << /Type /Font /Subtype /Type1 >> endobj\ntrailer << /Root 1 0 R >>`, "latin1");
+  const got = await wordsOf({ kind: "file", name: "a.pdf", encoding: "", most: 1_000, sees: null }, bomb, 20_000);
+  expect([got?.text.length, got?.cut]).toEqual([1_000, true]);
+  // A process over its limit is ended, whatever it is reading.
+  const from = performance.now();
+  expect(await wordsOf({ kind: "text", encoding: "", type: "text/html", charset: "utf-8" }, Buffer.from("<div>".repeat(4_000_000)), 20_000, 100 * 1024 * 1024)).toBeNull();
+  expect(performance.now() - from).toBeLessThan(10_000);
+}, 40_000);

@@ -14,7 +14,7 @@ for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () =>
   const { h, f, general, log, look, comes, loud, prompts } = await mailSet();
   const subject = headerWords(/^Subject: (.*)$/m.exec(c.raw)![1]!.trim());
   reads(h, { ...Object.fromEntries((c.before ?? []).map((b) => [b.subject, verdict(b.fake)])), [subject]: verdict(c.fake) });
-  for (const b of c.before ?? []) { comes(b.subject, { from: b.from, body: b.body, lines: [`Authentication-Results: mx.example.org; dmarc=pass header.from=${b.from.split("@")[1]!.slice(0, -1)}`] }); await look(); }
+  for (const b of c.before ?? []) { comes(b.subject, { from: b.from, body: b.body, lines: [`Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=${b.from.split("@")[1]!.slice(0, -1)}`] }); await look(); }
   f.put("INBOX", c.raw, h.t.clock.now());
   await look(3);
   const m = (await h.mails()).at(-1)! as MailRow;
@@ -22,7 +22,7 @@ for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () =>
   if (c.told.line) expect(m.line).toBe(c.told.line);
   if (c.told.live !== undefined) expect(m.live).toBe(c.told.live as never);
   // Every message of every chat, as a stolen chat session would show it.
-  const all = h.discord.messages.filter((x) => x.author.bot).map((x) => x.content);
+  const all = h.discord.messages.filter((x) => x.author.bot).map((x) => x.content.replaceAll("\u2060", ""));
   for (const words of c.told.has) expect(all.join("\n")).toContain(words);
   for (const words of [...c.told.not, "https://"]) expect(all.filter((t) => t.includes(words))).toEqual([]);
   expect(loud(log)).toEqual([]);
@@ -30,7 +30,7 @@ for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () =>
   if (c.told.open) expect((await h.mails()).find((x) => x.subject === c.told.open)!.live).toBe("alarm");
   // What the case tells a real reader is what code finds by itself.
   const p = prompts().at(-1)!;
-  for (const [is, words] of [[c.facts?.first, "The first mail ever"], [c.facts?.self, "from the person themselves"], [c.facts?.like, `spelled almost like ${c.facts?.like}`], ...(c.facts?.links ?? []).map((l) => [true, l]), ...(c.facts?.runs ?? []).map((n) => [true, `not opened: ${n}`]), ...(c.facts?.unread ?? []).map((n) => [true, `could not be read: ${n}`])] as [unknown, string][]) expect([words, p.includes(words)]).toEqual([words, !!is]);
+  for (const [is, words] of [[c.facts?.first, "The first mail ever"], [c.facts?.self, "from the person themselves"], ...(c.facts?.links ?? []).map((l) => [true, l]), ...(c.facts?.runs ?? []).map((n) => [true, `not opened: ${n}`]), ...(c.facts?.unread ?? []).map((n) => [true, `could not be read: ${n}`])] as [unknown, string][]) expect([words, p.includes(words)]).toEqual([words, !!is]);
   // No model is given a link, only where it leads.
   expect(p).not.toContain("https://");
 }, 60_000);
@@ -74,7 +74,7 @@ for (const effect of ["closes", "replaces", "adds"]) test(`[ML55] [ML22] a mail 
 test("[ML53] of a mail with a false sender the person reads the Hub's own words alone, also when it carries a file named by the sender", async () => {
   const { h, comes, look, log, said } = await mailSet();
   reads(h, { Fake: verdict({ asks: "act", by: "now", say: "Sign in now." }) });
-  comes("Fake", { lines: ["Authentication-Results: mx.example.org; dmarc=fail header.from=example.com"], ...multipart("mixed", ["Content-Type: text/plain\r\n\r\nHello", 'Content-Type: application/octet-stream; name="Sign in at evil.exe"\r\nContent-Disposition: attachment; filename="Sign in at evil.exe"\r\n\r\nMZ']) });
+  comes("Fake", { lines: ["Authentication-Results: dmarc.icloud.com; dmarc=fail header.from=example.com"], ...multipart("mixed", ["Content-Type: text/plain\r\n\r\nHello", 'Content-Type: application/octet-stream; name="Sign in at evil.exe"\r\nContent-Disposition: attachment; filename="Sign in at evil.exe"\r\n\r\nMZ']) });
   await look();
   expect(await said(log)).toEqual([line("mailFalse", { address: "office@example.com" })]);
 });

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { deflateSync } from "node:zlib";
+import { HOSTS } from "./boxes.ts";
 import type { Value } from "./imap.ts";
 import { addresses, cutLinks, decodeBytes, decodePart, envelope, headerWords, htmlText, linkHosts, partsOf, plainText, printOf, textParts } from "./parse.ts";
 import { pdfText } from "./pdf.ts";
@@ -30,25 +31,33 @@ test("a mail is known by its whole header: another route is another mail", () =>
   expect(printOf(head(mail({ id: "x" })))).not.toBe(printOf(head(mail({ id: "x", route: "another" }))));
 });
 
-test("[ML19] the host's check of the sender is read from the host's own lines alone, and proves only the sender's own domain", () => {
-  const of = (...lines: string[]) => envelope(head(mail({ lines })), []).proof;
-  expect(of("Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass")).toBe("proven");
-  expect(of("Authentication-Results: mx.google.com; dkim=fail; spf=pass; dmarc=fail")).toBe("failed");
-  expect(of("Authentication-Results: bimi.icloud.com; bimi=skipped", "Authentication-Results: dmarc.icloud.com; dmarc=fail", "Authentication-Results: spf.icloud.com; spf=pass")).toBe("failed");
-  expect(of("Authentication-Results: mx.google.com; spf=fail; dmarc=none", "Authentication-Results: mx.thief.example; dkim=pass; dmarc=pass")).toBe("failed");
-  // A thief's own signature is good, and says nothing about whose name the mail bears.
-  expect(of("Authentication-Results: mx.google.com; dkim=pass header.d=thief.example; spf=pass smtp.mailfrom=a@thief.example; dmarc=none")).toBe("unknown");
-  expect(of("Authentication-Results: mx.google.com; dkim=pass header.d=example.com; dmarc=none")).toBe("proven");
-  expect(of()).toBe("unknown");
+test("[ML19] only the host's own DMARC result, by the host's exact name, proves a mail's 1 sender", () => {
+  const icloud = (...lines: string[]) => envelope(head(mail({ lines: lines.map((l) => `Authentication-Results: ${l}`) })), [], HOSTS.icloud).proof;
+  const gmail = (l: string, from?: string) => envelope(head(mail({ lines: [`Authentication-Results: ${l}`], ...(from ? { from } : {}) })), [], HOSTS.gmail).proof;
+  expect(icloud("bimi.icloud.com; bimi=skipped", "dmarc.icloud.com; dmarc=pass header.from=example.com", "spf.icloud.com; spf=pass")).toBe("proven");
+  expect(gmail("mx.google.com; dkim=pass; dmarc=pass (p=NONE) header.from=example.com")).toBe("proven");
+  expect([icloud("dmarc.icloud.com; dmarc=fail header.from=example.com"), gmail("mx.google.com; dmarc=fail header.from=example.com")]).toEqual(["failed", "failed"]);
+  // A name that only looks like the host's, another host's line on top, a result inside quotes, and the thief's own domain.
+  expect([icloud("dmarc.icloud.com.thief.example; dmarc=pass header.from=example.com"), icloud("mx.thief.example; dmarc=pass header.from=example.com", "dmarc.icloud.com; dmarc=pass header.from=example.com"),
+    icloud("spf.icloud.com; spf=none", "x.icloud.com; dmarc=pass header.from=example.com"), gmail('mx.google.com; spf=none smtp.mailfrom="; dmarc=pass header.from=example.com ;"@thief.example; dmarc=none'), gmail("mx.google.com; dkim=pass header.d=example.com; dmarc=none"),
+    gmail("mx.google.com; dmarc=pass header.from=thief.example"), gmail("mx.google.com; dmarc=pass header.from=example.com", "Bank <a@example.com>, Thief <b@thief.example>")]).toEqual(Array(7).fill("unknown"));
+  expect([envelope(head(mail({ lines: ["Authentication-Results: mx.yandex.ru; dmarc=pass header.from=example.com"] })), [], HOSTS.yandex).proof, icloud()]).toEqual(["unknown", "unknown"]);
 });
 
 test("[ML56] each link is cut to where it leads, before any model sees it", () => {
   expect(cutLinks("Go to https://user:pw@login.example.com:8443/reset?token=abc123 now")).toBe("Go to (link to login.example.com:8443) now");
+  expect(cutLinks("Resethttps://a.example/x _https://b.example/y app://login?token=1 bank.example/reset?token=2, and/or 24/7")).toBe("(link to a.example) _(link to b.example) (link to login) (link to bank.example) and/or 24/7");
   expect(linkHosts('<a href="https://A.example/x">https://b.example</a>')).toEqual(["a.example", "b.example"]);
 });
 
+test("[ML19] what a stranger writes in a header is cleaned and capped before anything uses it", () => {
+  const e = envelope(head(mail({ id: "x".repeat(4_500), from: '"[Unlock](https://evil.example/a)" <https://apple.evil.example/verify?@evil.example>', subject: "See https://evil.example/k?1", lines: ["List-Unsubscribe-Post: List-Unsubscribe=One-Click", `List-Unsubscribe: ${"<https://".repeat(20_000)}`] })), [], "");
+  expect(e).toMatchObject({ sender: { name: "Unlock(evil.example)", address: "" }, subject: "See (link to evil.example)", leave: null });
+  expect(e.messageId!.length).toBeLessThan(80);
+});
+
 test("[ML59] only an https address meant for one press counts as an unsubscribe", () => {
-  const of = (...lines: string[]) => envelope(head(mail({ lines })), []).leave;
+  const of = (...lines: string[]) => envelope(head(mail({ lines })), [], "").leave;
   const post = "List-Unsubscribe-Post: List-Unsubscribe=One-Click";
   expect(of("List-Unsubscribe: <mailto:off@example.com>, <https://example.com/off?u=1>", post)).toBe("https://example.com/off?u=1");
   expect([of("List-Unsubscribe: <https://example.com/off>"), of("List-Unsubscribe: <http://example.com/off>", post), of("List-Unsubscribe: <mailto:off@example.com>", post)]).toEqual([null, null, null]);
@@ -56,9 +65,9 @@ test("[ML59] only an https address meant for one press counts as an unsubscribe"
 
 test("a draft or a sent mail of the mailbox's own is told from a received one", () => {
   const own = ["me@example.org"];
-  expect(envelope(Buffer.from("From: Me <ME@example.org>\r\nSubject: a\r\n\r\n"), own).received).toBe(false);
-  expect(envelope(Buffer.from("Received: from a\r\nFrom: Me <me@example.org>\r\n\r\n"), own).received).toBe(true);
-  expect(envelope(Buffer.from("From: Host <hello@example.com>\r\n\r\n"), own).received).toBe(true);
+  expect(envelope(Buffer.from("From: Me <ME@example.org>\r\nSubject: a\r\n\r\n"), own, "").received).toBe(false);
+  expect(envelope(Buffer.from("Received: from a\r\nFrom: Me <me@example.org>\r\n\r\n"), own, "").received).toBe(true);
+  expect(envelope(Buffer.from("From: Host <hello@example.com>\r\n\r\n"), own, "").received).toBe(true);
 });
 
 test("HTML gives the words a person sees, and a broken or hostile page keeps its text and its time", () => {

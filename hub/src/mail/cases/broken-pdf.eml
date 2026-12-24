@@ -1,5 +1,5 @@
 Received: from mx.example by mx.example.org; broken-pdf
-Authentication-Results: mx.example.org; dmarc=pass header.from=housing-office.example
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=housing-office.example
 From: City Housing Office <post@housing-office.example>
 To: me@example.org
 Subject: Decision on your application

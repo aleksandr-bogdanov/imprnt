@@ -233,11 +233,11 @@ function fontOf(pdf: Pdfs, font: Dict): Font {
 const MOST_COMMANDS = 2_000_000;
 
 /** Reads a page's commands: each text shown, a new line where the text moves down, a space where it moves along. */
-function pageText(pdf: Pdfs, content: Buffer, resources: Dict, fonts: Map<Dict, Font>, budget: { left: number }, depth = 0): string {
+function pageText(pdf: Pdfs, content: Buffer, resources: Dict, fonts: Map<Dict, Font>, budget: { left: number }, most: number, depth = 0): string {
   const r = new Reader(content.toString("latin1"));
   let out = "", font: Font = () => "", args: Pdf[] = [], y: number | null = null;
   const gap = (c: string) => { if (out && !/\s$/.test(out)) out += c; };
-  while (budget.left-- > 0) {
+  while (budget.left-- > 0 && out.length <= most) {
     const v = r.next();
     if (v === undefined) { if (r.i >= r.s.length) break; r.i++; continue; }
     if (!(v && typeof v === "object" && "op" in v)) { args.push(v as Pdf); continue; }
@@ -258,7 +258,7 @@ function pageText(pdf: Pdfs, content: Buffer, resources: Dict, fonts: Map<Dict, 
       case "ET": gap(" "); break;
       case "Do": {
         const x = pdf.at(pdf.dict(resources.XObject)[nameOf(last) ?? ""]);
-        if (isDict(x) && nameOf(x.dict.Subtype) === "Form" && depth < 5) { gap("\n"); out += pageText(pdf, pdf.data(x), x.dict.Resources ? pdf.dict(x.dict.Resources) : resources, fonts, budget, depth + 1); }
+        if (isDict(x) && nameOf(x.dict.Subtype) === "Form" && depth < 5) { gap("\n"); out += pageText(pdf, pdf.data(x), x.dict.Resources ? pdf.dict(x.dict.Resources) : resources, fonts, budget, most, depth + 1); }
         break;
       }
       // A picture written into the page itself, whose bytes are no commands.
@@ -279,7 +279,7 @@ export function pdfText(bytes: Buffer, most: number): { text: string; cut: boole
   for (const { dict, resources } of pdf.pages()) {
     const c = pdf.at(dict.Contents);
     const streams = (Array.isArray(c) ? c : [c]).map((x) => pdf.at(x)).filter(isDict);
-    text += `${pageText(pdf, Buffer.concat(streams.flatMap((x) => [pdf.data(x), Buffer.from("\n")])), resources, fonts, budget)}\n\n`;
+    text += `${pageText(pdf, Buffer.concat(streams.flatMap((x) => [pdf.data(x), Buffer.from("\n")])), resources, fonts, budget, 4 * most)}\n\n`;
     if (text.length > most || budget.left <= 0) break;
   }
   text = text.replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();

@@ -1,5 +1,5 @@
 Received: from mx.example by mx.example.org; sign-in-code
-Authentication-Results: mx.example.org; dmarc=pass header.from=parcel-point.example
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=parcel-point.example
 From: Parcel Point <no-reply@parcel-point.example>
 To: me@example.org
 Subject: Your code: 482 913

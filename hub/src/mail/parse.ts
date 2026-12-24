@@ -100,8 +100,6 @@ export interface Envelope {
   refs: string[]; replyTo: string | null;
   /** What the host's own check of the sender found (ML19); unknown when it wrote none. */
   proof: Proof;
-  /** Which of the person's addresses it was sent to, as far as its header says. */
-  to: string | null;
   /** Whether its sender takes a one-press unsubscribe (RFC 8058): the address for it, else null. */
   leave: string | null;
   /** False for a draft or a sent mail of the mailbox's own (ML11). */
@@ -109,41 +107,59 @@ export interface Envelope {
 }
 export type Proof = "proven" | "failed" | "unknown";
 
-const ids = (s: string | undefined): string[] => (s ?? "").match(/<[^<>\s]+>/g) ?? [];
+/** A mail's ids, each at a length the store and its indexes take: a longer one is known by its hash. */
+const ids = (s: string | undefined): string[] => ((s ?? "").slice(0, MOST_LINE).match(/<[^<>\s]+>/g) ?? []).map((id) => id.length > 250 ? `<${createHash("sha256").update(id).digest("hex")}>` : id);
 
 /**
- * Whether the host found the sender to be who the mail says, from the results it wrote on top (RFC 8601). Only lines of
- * the host that wrote the topmost one count, since a sender can write such lines too.
+ * What each host calls itself in the lines it writes about its check of a sender (RFC 8601), above every line the mail
+ * brought. The first of each is the one that wrote its DMARC result. Yandex's name is not known, so no sender is proven there.
  */
-function proofOf(h: Headers, sender: string): Proof {
-  const lines = h.get("authentication-results") ?? [];
-  if (!lines.length) return "unknown";
-  const by = (l: string) => (l.split(";")[0] ?? "").trim().split(/\s/)[0]!.toLowerCase().split(".").slice(-2).join(".");
-  const said = lines.filter((l) => by(l) === by(lines[0]!)).join("; ").toLowerCase();
-  const dmarc = /(?:^|[;\s])dmarc\s*=\s*(\w+)/.exec(said)?.[1];
-  if (dmarc === "fail") return "failed";
-  if (dmarc === "pass") return "proven";
-  // A signature proves the domain that made it. It speaks for the sender only when that is the sender's own.
-  const own = sender.slice(sender.lastIndexOf("@") + 1).toLowerCase();
-  const near = (d: string | undefined) => !!d && !!own && (d === own || own.endsWith(`.${d}`) || d.endsWith(`.${own}`));
-  const passes = said.split(";").some((p) => /(?:^|\s)dkim\s*=\s*pass/.test(p) && near(/header\.[di]\s*=\s*@?([a-z0-9.-]+)/.exec(p)?.[1]) || /(?:^|\s)spf\s*=\s*pass/.test(p) && near(/smtp\.(?:mailfrom|helo)\s*=\s*(?:[^\s@;]*@)?([a-z0-9.-]+)/.exec(p)?.[1]));
-  if (passes) return "proven";
-  return /(?:^|[;\s])(?:spf|dkim)\s*=\s*pass/.test(said) || !/(?:^|[;\s])(?:spf|dkim)\s*=\s*(?:fail|softfail|permerror)/.test(said) ? "unknown" : "failed";
+const CHECKERS: Record<string, string[]> = {
+  "imap.mail.me.com": ["dmarc.icloud.com", "bimi.icloud.com", "arc.icloud.com", "dkim-verifier.icloud.com", "spf.icloud.com"],
+  "imap.gmail.com": ["mx.google.com"],
+};
+
+/**
+ * Whether the host found the sender to be who the mail says (ML19). Only its own lines count, up to the first of another
+ * name, since a sender can write such lines too, and a mail moved here from another host has that one's on top. Only its
+ * DMARC result speaks for the address a person sees, and only for a mail with 1 sender.
+ */
+function proofOf(h: Headers, host: string): Proof {
+  const names = CHECKERS[host] ?? [];
+  // Quoted words and comments are the sender's to fill.
+  const lines = (h.get("authentication-results") ?? []).map((l) => l.slice(0, MOST_LINE).replace(/"(?:[^"\\]|\\.)*"/g, "").replace(/\([^()]*\)/g, "").toLowerCase().split(";").map((p) => p.trim()));
+  for (const [name = "", ...results] of lines) {
+    if (!names.includes(name.split(/\s/)[0]!)) return "unknown";
+    if (name.split(/\s/)[0] !== names[0]) continue;
+    const dmarc = results.find((p) => /^dmarc\s*=/.test(p)) ?? "", said = /^dmarc\s*=\s*(\w+)/.exec(dmarc)?.[1];
+    if (said === "fail") return "failed";
+    const from = h.get("from") ?? [], all = addresses(from[0] ?? "");
+    const domain = /\sheader\.from\s*=\s*([a-z0-9.-]+)/.exec(dmarc)?.[1];
+    return said === "pass" && from.length === 1 && all.length === 1 && all[0]!.address.toLowerCase().endsWith(`@${domain}`) ? "proven" : "unknown";
+  }
+  return "unknown";
 }
 
-export function envelope(head: Buffer, own: string[]): Envelope {
+/** An address as it is stored, matched and shown: only a plain one, so that none can pass for a link. */
+const plainAddress = (a: string): string => /^[\p{L}\p{N}._+'&=-]{1,64}@(?:[\p{L}\p{N}-]{1,63}\.)+[\p{L}\p{N}-]{2,63}$/u.test(a) ? a : "";
+/** A stranger's name for a person or a file: 1 line with no link and no mark a chat would read. */
+const plainName = (s: string): string => cutLinks(s).replace(/\(link to ([^)]*)\)/g, "$1").replace(/[*`~|<>[\]\\]/g, "").trim();
+/** Words a chat makes no link of, though they hold a host's name. */
+export const unlinked = (s: string): string => s.replace(/(?<=[\p{L}\p{N}])\.(?=\p{L}{2,})/gu, ".\u2060");
+
+/** What a mail's header says, each value cleaned and at a length the store takes: nothing else reads the raw one (ML19). `host` is whose check of the sender counts. */
+export function envelope(head: Buffer, own: string[], host: string): Envelope {
   const h = headersOf(head);
   const one = (name: string) => h.get(name)?.[0];
-  const sender = addresses(one("from") ?? "")[0] ?? addresses(one("sender") ?? "")[0] ?? { name: headerWords(one("from") ?? ""), address: "" };
+  const by = addresses(one("from") ?? "")[0] ?? addresses(one("sender") ?? "")[0] ?? { name: headerWords(one("from") ?? ""), address: "" };
+  const sender = { name: plainName(by.name), address: plainAddress(by.address) };
   const date = new Date((one("date") ?? "").slice(0, 200).replace(/\([^)]*\)/g, "").trim());
   const mine = own.some((a) => a.toLowerCase() === sender.address.toLowerCase());
-  const domains = new Set(own.map((a) => a.slice(a.indexOf("@") + 1).toLowerCase()));
-  const all = ["to", "cc", "delivered-to", "x-original-to", "envelope-to"].flatMap((n) => (h.get(n) ?? []).flatMap((l) => addresses(l))).map((a) => a.address.toLowerCase());
-  const leave = /^\s*list-unsubscribe\s*=\s*one-click\s*$/i.test(one("list-unsubscribe-post") ?? "") ? /<(https:\/\/[^>\s]+)>/i.exec(one("list-unsubscribe") ?? "")?.[1] ?? null : null;
+  const leave = /^\s*list-unsubscribe\s*=\s*one-click\s*$/i.test(one("list-unsubscribe-post") ?? "") ? /<(https:\/\/[^>\s]{1,2000})>/i.exec((one("list-unsubscribe") ?? "").slice(0, MOST_LINE))?.[1] ?? null : null;
   return {
-    sender, subject: headerWords(one("subject") ?? ""), date: isNaN(date.getTime()) ? null : date, messageId: ids(one("message-id"))[0] ?? null,
-    refs: [...new Set([...ids(one("references")), ...ids(one("in-reply-to"))])], replyTo: addresses(one("reply-to") ?? "")[0]?.address ?? null,
-    proof: proofOf(h, sender.address), to: all.find((a) => domains.has(a.slice(a.indexOf("@") + 1))) ?? h.get("delivered-to")?.flatMap((l) => addresses(l))[0]?.address.toLowerCase() ?? null, leave, received: !mine || h.has("received"),
+    sender, subject: cutLinks(headerWords(one("subject") ?? "")), date: isNaN(date.getTime()) ? null : date, messageId: ids(one("message-id"))[0] ?? null,
+    refs: [...new Set([...ids(one("references")), ...ids(one("in-reply-to"))])], replyTo: plainAddress(addresses(one("reply-to") ?? "")[0]?.address ?? "") || null,
+    proof: proofOf(h, host), leave, received: !mine || h.has("received"),
   };
 }
 
@@ -182,7 +198,7 @@ export function partsOf(structure: Value): { part: Part; alternative: string | n
     // Where the disposition stands depends on the kind of part: a text also has its lines, a mail its envelope and structure.
     const rest = v.slice(type.startsWith("text/") ? 8 : type === "message/rfc822" ? 10 : 7);
     const disposition = rest.find((x) => Array.isArray(x) && /^(attachment|inline)$/i.test(text(x[0]))) as Value[] | undefined;
-    const name = params(disposition?.[1]).get("filename") ?? own.get("name") ?? null;
+    const said = params(disposition?.[1]).get("filename") ?? own.get("name"), name = said === undefined ? null : plainName(said).slice(-200);
     const attached = /^attachment$/i.test(text(disposition?.[0])) || !type.startsWith("text/") || (name !== null && !/^text\/(plain|html)$/.test(type));
     // A picture the text itself shows is no attachment.
     if (type.startsWith("image/") && text(v[3]) && !/^attachment$/i.test(text(disposition?.[0]))) return;
@@ -272,7 +288,9 @@ export function linkHosts(text: string): string[] {
   return [...new Set([...text.slice(0, 500_000).matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})(?=[/:?#\s"'<>)]|$)/gi)].map((m) => m[1]!.toLowerCase()))];
 }
 /** A text with each link cut to its host: the rest of one may be a key, and no model needs it (ML56). */
-export const cutLinks = (s: string): string => s.replace(/\bhttps?:\/\/([^\s/?#<>"')\]]+)[^\s<>"')\]]*/gi, (_, host: string) => `(link to ${host.replace(/^.*@/, "")})`);
+export const cutLinks = (s: string): string => s.replace(/[a-z][a-z0-9+.-]{0,20}:\/\/([^\s/?#<>"')\]]*)[^\s<>"')\]]*/gi, (_, host: string) => `(link to ${host.replace(/^.*@/, "")})`)
+  // One with no scheme, which mail programs open all the same.
+  .replace(/(?<![\w@.:/-])((?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24})(?::\d+)?[/?][^\s<>"')\]]+/gi, "(link to $1)");
 
 /** A text with its marks that hide or turn words taken out, and no run of empty lines. */
 export const plainText = (s: string): string =>

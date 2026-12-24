@@ -92,7 +92,7 @@ export async function mailSet(kind: HostKind = "icloud", o: { answered?: boolean
   return {
     h, f, box, person, general: discord!, flat, bank, log, look,
     days: async (n) => { h.t.clock.advance(n * 86_400_000); await h.run(5); await look(); },
-    comes: (subject, more = {}) => { f.put("INBOX", mail({ subject, id: subject.replace(/\W/g, ""), lines: [PROVEN], ...more }), h.t.clock.now()); },
+    comes: (subject, more = {}) => { f.put("INBOX", mail({ subject, id: subject.replace(/\W/g, ""), lines: [kind === "gmail" ? PROVEN.replace("dmarc.icloud.com", "mx.google.com") : PROVEN], ...more }), h.t.clock.now()); },
     said: async (c) => (await h.said("discord", c.place)).filter((t) => !t.startsWith("Open now:")),
     loud: (c) => h.discord.messages.filter((m) => m.channel_id === c.place && m.author.bot && m.flags !== 4096).map((m) => m.content),
     id: async (subject) => Number((await h.sql`select id from mails where subject = ${subject}` as { id: number }[])[0]!.id),
@@ -115,4 +115,4 @@ export async function mailSet(kind: HostKind = "icloud", o: { answered?: boolean
   };
 }
 /** What a host writes when it proved the sender of the example domain. */
-export const PROVEN = "Authentication-Results: mx.example.org; dmarc=pass header.from=example.com";
+export const PROVEN = "Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=example.com";

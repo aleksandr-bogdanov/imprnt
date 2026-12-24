@@ -22,6 +22,8 @@ export interface Judged {
   chat: number | null; folder: boolean;
   /** Whether it carries a key such as a code; reports a new way into an account; is about an account that opens others. */
   key: boolean; alarm: boolean; root: boolean;
+  /** Whether its point is that bank details changed. */
+  bank: boolean;
   /** False when the reader doubts what the mail is or what it asks. */
   sure: boolean;
 }
@@ -57,6 +59,8 @@ export const nearer = (j: Judged, arrived: string, lead: Lead): boolean => j.ask
 /** Why a mail stays, and the last day it does; null when it leaves at once. */
 export function staysOf(j: Judged, arrived: string, lead: Lead | null): { live: Live; until: string | null } | null {
   const dated = j.by !== null && j.by !== "now";
+  // One device is 1 question: what adds to it waits with it.
+  if (j.alarm && lead?.live === "alarm") return { live: "with", until: null };
   if (j.alarm) return { live: "alarm", until: addDays(arrived, 30) };
   if (j.asks === "act") return { live: "act", until: dated ? addDays(j.by!, 7) : addDays(arrived, 30) };
   // What only informs about an account that opens others stays for a week too, since it makes a sound.
@@ -68,8 +72,8 @@ export function staysOf(j: Judged, arrived: string, lead: Lead | null): { live: 
 
 /** The days a mail may ping, at most 2: the first, and one more only while it is still open. `own` is false for one told as part of another. */
 export function pingsOf(j: Judged, arrived: string, own: boolean): string[] {
-  if (j.alarm) return [arrived, addDays(arrived, 1)];
   if (!own) return [];
+  if (j.alarm) return [arrived, addDays(arrived, 1)];
   if (j.asks !== "act") return j.root && j.asks !== "nothing" ? [arrived] : [];
   if (j.by === "now") return [arrived, addDays(arrived, 3)];
   if (j.by === null) return j.root ? [arrived, addDays(arrived, 7)] : [addDays(arrived, 7)];

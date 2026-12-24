@@ -48,7 +48,6 @@ const LINES = {
     "  imprnt hub chats               run the household's chats: read Discord and Telegram, answer, post",
     "  imprnt hub mcp                 serve the Hub's own MCP tools over stdio, for an engine",
     "  imprnt hub restore --recovery <file> [--machine <name>]   bring this machine back from the backup, with the recovery file",
-    "  imprnt hub mail-door           set up the keeper of the mail passwords on this machine; asks for its administrator's password",
     "  imprnt hub services [start|stop|restart <part>] --json   this machine's Hub programs and logs, for the Mac app",
     "",
     "  --home <folder>                the Hub's home (settings, passwords, logs); IMPRNT_HUB_HOME sets it too",

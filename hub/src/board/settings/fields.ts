@@ -34,7 +34,6 @@ export const CHATS_GROUPS: SettingsGroup[] = [
   { id: "reading", label: "settingsGroupReading", about: "aboutReading", keys: ["fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling"] },
   { id: "cutoff", label: "settingsGroupCutOff", about: "aboutCutOff", keys: ["carryOnInARow", "lookAgainEvery"] },
   { id: "between", label: "settingsGroupBetweenChats", about: "aboutBetween", keys: ["hopLimit", "chainLimit", "messageLength"] },
-  { id: "mail", label: "settingsGroupMail", about: "aboutMail", keys: ["mailLook", "mailUntold", "mailAway", "mailText"] },
   { id: "workers", label: "settingsGroupWorkers", about: "aboutWorkers", keys: ["failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats"] },
 ];
 
@@ -78,7 +77,7 @@ export const ADVANCED_SETTINGS = new Set<SettingKey>([
   "historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime",
   "recognizerModel", "pieceLength", "retryWait", "retryWindow",
   "fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling",
-  "carryOnInARow", "lookAgainEvery", "hopLimit", "chainLimit", "messageLength", "mailLook", "mailUntold", "mailAway", "mailText",
+  "carryOnInARow", "lookAgainEvery", "hopLimit", "chainLimit", "messageLength",
   "failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats",
   "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait",
   "syncInterval", "noticeAfter", "longestRun", "sendTries",
@@ -94,7 +93,7 @@ export const ADVANCED_SETTINGS = new Set<SettingKey>([
 export const FINE_SETTINGS = new Set<SettingKey>([
   "harvestSilence", "editPace", "idleTime", "chatHistoryDays", "historyMessages", "historySize", "suggestShare", "deletePreviewTime", "pieceLength",
   "retryWait", "retryWindow", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling", "lookAgainEvery",
-  "messageLength", "mailText", "seatKeep", "voiceNotes", "repairWaits", "repairsADay", "connectionWait", "ownMessages", "overMemoryChats", "syncInterval",
+  "messageLength", "seatKeep", "voiceNotes", "repairWaits", "repairsADay", "connectionWait", "ownMessages", "overMemoryChats", "syncInterval",
   "longestRun", "sendTries", "providerRetry", "loginLinkLife", "creditRetry", "checkEvery", "freshCheckAfter", "joinKeyLife", "goneAfter",
   "grafanaPort", "grafanaMemory", "grafanaFrontMemory",
 ]);

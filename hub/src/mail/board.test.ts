@@ -100,18 +100,3 @@ test("[ML07] the Board says how many mails a trial run judges and what that cost
   expect((await b.post("/mail/read", { person: String(person), box: String(box.id) })).text).toContain(line("mailReadNot"));
   expect(f.in("INBOX")).toEqual(["A", "B"]);
 }, 60_000);
-
-test("[ML57] a person picks the model that checks silent mail, and none is picked for them", async () => {
-  const h = await mailHome();
-  const { id: person } = await h.person("Kim", { discord: "1" });
-  const log = await h.chat(person, "discord", "mail");
-  await h.connect(person, "icloud");
-  await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
-  const b = await testBoard(h.t);
-  const second = async () => (await page<PersonView>(b, `/settings/people/${person}`)).mail!.choose!.inputs.find((i) => i.id === "second")!;
-  const at = await second();
-  expect(at.value).toEqual([""]);
-  await b.post("/mail/choose", { person: String(person), chat: String(log.id), preset: "", second: at.choices![1]!.value });
-  expect((await second()).value).toEqual([at.choices![1]!.value]);
-  expect((await b.post("/mail/choose", { person: String(person), chat: String(log.id), preset: "", second: "nothing" })).text).toContain(line("presetGone"));
-}, 60_000);

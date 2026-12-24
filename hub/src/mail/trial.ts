@@ -8,11 +8,11 @@ import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { boxName, look, mailbox, type Mailbox, type MailDeps, type MailRow } from "./boxes.ts";
-import { contentOf, maskOf, placeOf, sizeWords } from "./content.ts";
-import { domainOf, ownerOf } from "./facts.ts";
+import { contentOf, maskOf, MOST_TEXT, placeOf, sizeWords } from "./content.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, outcomeOf, rowOf } from "./judge.ts";
-import { answerIn, asked, mailChat, promptOf, readersOf, type Answer, type Open, type ReadDeps } from "./reader.ts";
+import { answerIn, asked, mailChat, promptOf, readerOf, type Answer, type Open, type ReadDeps } from "./reader.ts";
+import { unlinked } from "./parse.ts";
 import { dayIn, type Place } from "./rules.ts";
 import { noSave, saveSome, sizeOf } from "./save.ts";
 import { COMMON, folderOf, matterOf, mattersOf } from "./takes.ts";
@@ -63,7 +63,7 @@ export async function trialStep(d: ReadDeps, box: Mailbox, imap: Imap): Promise<
 async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean | { waits: Said | null }> {
   const { sql } = d;
   const chat = await mailChat(sql, box.person);
-  const { first: setup } = await readersOf(d, box.person);
+  const setup = await readerOf(d, box.person);
   if (!chat || !setup) return false;
   const s = readSettings(d.home.settings).settings;
   const [m] = await sql`select * from mails where id in (${TRIED(sql, box.id)}) and trial is null order by arrived_at, id limit 1` as MailRow[];
@@ -71,7 +71,7 @@ async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean |
   const keep = (t: Trial) => sql`update mails set trial = ${t} where id = ${m.id}`;
   const none: Trial = { answer: null, line: "", place: null, live: false, until: null, pings: 0, item: null };
   const place = await placeOf(sql, m.id);
-  const c = place && await contentOf(imap, place, s.mailText, d.sees ?? null).catch(async (e) => {
+  const c = place && await contentOf(imap, place, MOST_TEXT, d.sees ?? null).catch(async (e) => {
     if (!(e instanceof MailError)) return null;
     // The line broke on this one: the trial goes on without it, once the mailbox answers again.
     if (e.trouble !== "no") { await keep(none); throw e; }
@@ -85,14 +85,12 @@ async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean |
   const got = await asked(d, chat, setup, promptOf(x, m, c), (a) => answerIn(a, x, keyOut));
   if ("waits" in got) return got;
   if (!("is" in got)) { await keep(none); return true; }
-  const o = await outcomeOf(d, box, m, c, x, got.is.answer, null, async (id) => { const b = before.find((y) => Number(y.id) === id); return b ? { ...b, answer: b.trial!.answer, live: "act", place: b.trial!.place } : null; });
+  const o = await outcomeOf(d, box, m, c, x, got.is.answer, async (id) => { const b = before.find((y) => Number(y.id) === id); return b ? { ...b, answer: b.trial!.answer, live: "act", place: b.trial!.place } : null; });
   const r = rowOf(o, at, at, s.timeZone, 0);
   await sql.begin(async (tx) => {
     const t: Trial = { answer: o.answer, line: o.line, place: r.place, live: r.live !== null, until: r.until?.toISOString() ?? null, pings: r.pings.length, item: r.item };
     await tx`update mails set trial = ${t}, mask = ${got.is.keys.length ? maskOf(c, got.is.keys) : null}, subject = ${keyOut(m.subject, got.is.keys)} where id = ${m.id}`;
     if (o.lead && o.answer.effect !== "adds") await tx`update mails set trial = trial || '{"live":false}'::jsonb where id = ${o.lead.id}`;
-    // What payees named before is what a later mail is held against (ML54).
-    for (const iban of o.payees) await tx`insert into mail_banks (person, owner, payee, iban, at) values (${box.person}, ${ownerOf(domainOf(m.sender))}, ${o.answer.payee}, ${iban}, ${d.clock.now()}) on conflict do nothing`;
   });
   return true;
 }
@@ -111,7 +109,7 @@ async function propose(d: MailDeps, box: Mailbox, chat: number, save: Save, befo
 }
 
 /** The senders whose lists the person opened every time, as the mailbox's own read marks say. */
-const readers = async (sql: SQL, box: number): Promise<string[]> => (await sql`select max(sender_name) as name, sender from mails where mailbox = ${box} and trial->'answer'->>'asks' = 'nothing' and trial->'answer'->>'kind' in ('advert', 'reading') group by sender having count(*) >= 3 and bool_and(seen) order by count(*) desc limit 5` as { name: string; sender: string }[]).map((r) => r.name || r.sender);
+const readers = async (sql: SQL, box: number): Promise<string[]> => (await sql`select max(sender_name) as name, sender from mails where mailbox = ${box} and trial->'answer'->>'asks' = 'nothing' and trial->'answer'->>'kind' in ('advert', 'reading') group by sender having count(*) >= 3 and bool_and(seen) order by count(*) desc limit 5` as { name: string; sender: string }[]).map((r) => unlinked(r.name) || r.sender);
 
 /** What the trial came to, as its question shows it. */
 async function shown(sql: SQL, box: Mailbox, platform: Platform, save: Save): Promise<string> {

@@ -15,7 +15,6 @@
     "asks": "know",
     "kind": "notice",
     "bank": true,
-    "payee": "Alder Heating",
     "say": "Alder Heating says its bank account changed."
   },
   "facts": {

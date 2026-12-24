@@ -4,13 +4,13 @@ import type { Admitted } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
 import { answerAsked } from "./asked.ts";
-import { boxName, enter, look, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
+import { boxName, enter, look, LOOK_MS, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
 import { count, countDue, mailWarnings } from "./check.ts";
-import { contentOf, placeOf } from "./content.ts";
+import { contentOf, MOST_TEXT, placeOf } from "./content.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
 import { MailError, type Imap } from "./imap.ts";
-import { contextOf, keyOut, leavesSilently, openMails, outcomeOf, settle } from "./judge.ts";
-import { answerIn, asked, doubtIn, doubtPrompt, mailChat, promptOf, readersOf, type Doubt, type ReadDeps } from "./reader.ts";
+import { contextOf, keyOut, openMails, outcomeOf, settle } from "./judge.ts";
+import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
 import { dayIn } from "./rules.ts";
 import { drawBoard, endMail, endTold, landed, passed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
 import { trialDue, trialStep } from "./trial.ts";
@@ -96,7 +96,7 @@ export class MailRuns {
     try {
       for (let worked = true; worked && !stopped();) {
         worked = false;
-        const every = readSettings(d.home.settings).settings.mailLook * 60_000;
+        const every = LOOK_MS;
         for (const { id } of await mailboxes(d.sql, person)) {
           const box = await mailbox(d.sql, id);
           if (!box || box.state !== "on") continue;
@@ -165,11 +165,11 @@ export class MailRuns {
     const [m] = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and not m.bare and m.gone_at is null
                               and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)}) order by m.arrived_at, m.id limit 1` as MailRow[];
     if (!chat || !m) return false;
-    const readers = await readersOf(d, person);
-    if (!readers.first) return false;
+    const reader = await readerOf(d, person);
+    if (!reader) return false;
     const box = (await mailbox(d.sql, Number(m.mailbox)))!;
     // Whatever goes wrong from here on goes wrong with this one mail, so it holds up no other (ML16).
-    try { return await this.readOne(m, box, chat, readers.first, readers.second, at); } catch (e) {
+    try { return await this.readOne(m, box, chat, reader, at); } catch (e) {
       if (d.signal?.aborted) return false;
       await this.failed(m, e instanceof MailError ? e.message : String(e));
       return true;
@@ -182,12 +182,12 @@ export class MailRuns {
     await this.d.sql`update mails set tries = tries + 1, tried_at = ${this.d.clock.now()}, state = case when tries > 0 then 'unread' else state end, subject = case when tries > 0 then '' else subject end where id = ${m.id} and state = 'new'`;
   }
 
-  private async readOne(m: MailRow, box: Mailbox, chat: ChatRow, setup: Admitted, second: Admitted | null, at: At): Promise<boolean> {
+  private async readOne(m: MailRow, box: Mailbox, chat: ChatRow, setup: Admitted, at: At): Promise<boolean> {
     const { d } = this;
     const now = d.clock.now();
     const s = readSettings(d.home.settings).settings;
     const place = await placeOf(d.sql, m.id);
-    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, s.mailText, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024) }; }, true);
+    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024) }; }, true);
     if (!content) {
       // Not where the records say, or its mailbox broke off: read after the next look.
       if (place) await lookAgain(d.sql, box.id, place.path);
@@ -208,14 +208,7 @@ export class MailRuns {
     if ("failed" in got) { await this.failed(m, got.failed); return true; }
     if ("none" in got) { await d.sql`update mails set state = 'unread', subject = '' where id = ${m.id} and state = 'new'`; return true; }
     const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
-    let o = await outcomeOf(d, box, m, c, x, got.is.answer, null, row);
-    if (second && leavesSilently(o, now, s.timeZone, new Date(m.arrived_at))) {
-      const again = await asked<Doubt>(d, chat, second, doubtPrompt(x, m, c), doubtIn);
-      if ("waits" in again) return await wait(again.waits);
-      if ("is" in again) o = await outcomeOf(d, box, m, c, x, got.is.answer, again.is, row);
-      // The second reader is a further check: without its answer the first one's stands.
-      else if ("failed" in again) d.log.write("error", "logMailFailed", { reason: again.failed });
-    }
+    const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
     await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => endMail(tx, mail, how, now));
     return true;
   }

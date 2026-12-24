@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { nearer, pingsOf, placeOf, staysOf, toldInChat, type Judged, type Lead } from "./rules.ts";
 
-const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, key: false, alarm: false, root: false, sure: true, fake: false, ...more });
+const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, key: false, alarm: false, root: false, sure: true, fake: false, bank: false, ...more });
 const lead = (more: Partial<Lead> = {}): Lead => ({ ...j({ asks: "act", by: "2026-03-10" }), arrived: "2026-03-01", live: "act", place: "receipts", ...more });
 const DAY = "2026-03-02";
 
@@ -38,7 +38,7 @@ test("[ML23] a mail pings when its day is near, and at most twice", () => {
   expect(act("2026-03-10")).toEqual(["2026-03-03", "2026-03-09"]);
   expect(act(null)).toEqual(["2026-03-09"]);
   expect(act("2026-05-01", { root: true })).toEqual([DAY, "2026-04-24"]);
-  expect(pingsOf(j({ alarm: true, asks: "act", by: "now" }), DAY, false)).toEqual([DAY, "2026-03-03"]);
+  expect([true, false].map((own) => pingsOf(j({ alarm: true, asks: "act", by: "now" }), DAY, own))).toEqual([[DAY, "2026-03-03"], []]);
   for (const quiet of ["nothing", "know", "hold"] as const) expect(pingsOf(j({ asks: quiet, by: "2026-03-03" }), DAY, true)).toEqual([]);
   // Told as part of another, it is silent unless it brings a nearer day.
   expect(pingsOf(j({ asks: "act", by: "2026-03-10" }), DAY, false)).toEqual([]);

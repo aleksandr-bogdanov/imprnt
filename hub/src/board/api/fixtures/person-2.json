@@ -720,7 +720,7 @@
             "value": [
               ""
             ],
-            "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept under a system account of its own, where the Hub can use it and not read it."
+            "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine."
           },
           {
             "id": "chat",

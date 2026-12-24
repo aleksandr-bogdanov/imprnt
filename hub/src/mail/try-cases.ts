@@ -5,20 +5,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { contentOf } from "./content.ts";
 import type { Imap } from "./imap.ts";
-import type { Mailbox, MailRow } from "./boxes.ts";
-import { ibans, type Facts } from "./facts.ts";
+import { HOSTS, type Mailbox, type MailRow } from "./boxes.ts";
+import type { Facts } from "./facts.ts";
 import { keyOut, outcomeOf, rowOf } from "./judge.ts";
 import { envelope } from "./parse.ts";
 import { answerIn, promptOf, type Context, type ReadDeps } from "./reader.ts";
 import { cases, verdict, type Case } from "./test-cases.ts";
 import { FakeImap, signedIn } from "./test-imap.ts";
 
-const NO_FACTS: Facts = { first: false, replies: null, links: [], like: null, to: null, given: null, self: false, runs: [], unread: [] };
+const NO_FACTS: Facts = { first: false, replies: null, links: [], self: false, runs: [], unread: [] };
 const TODAY = "2026-03-02";
 const MATTERS = [{ id: null, chat: 1, name: "flat", about: "The lease, the landlord and repairs", takes: "", folder: null, closed: false }];
-
-/** What the guards ask of the store: the bank accounts the earlier mails named, and no other codes this hour. */
-const storeOf = (c: Case) => async (words: TemplateStringsArray) => words.join("").includes("mail_banks") ? ibans((c.before ?? []).map((b) => b.body).join("\n")).map((iban) => ({ iban })) : [{ n: 0 }];
 
 /** The open mail a case's last earlier one makes, as the Hub would have it. */
 async function openOf(c: Case, d: ReadDeps, box: Mailbox, at: Date): Promise<MailRow | null> {
@@ -26,7 +23,7 @@ async function openOf(c: Case, d: ReadDeps, box: Mailbox, at: Date): Promise<Mai
   if (!b) return null;
   const x = { matters: [], open: [], facts: NO_FACTS };
   const m = { id: 1, sender: b.from.slice(b.from.indexOf("<") + 1, -1), subject: b.subject, arrived_at: at, proof: "proven" } as unknown as MailRow;
-  const o = await outcomeOf(d, box, m, { text: b.body, cut: false, attachments: [], files: [], links: [] }, x as unknown as Context, answerIn(verdict(b.fake), x, keyOut)!.answer, null, async () => null);
+  const o = await outcomeOf(d, box, m, { text: b.body, cut: false, attachments: [], files: [], links: [] }, x as unknown as Context, answerIn(verdict(b.fake), x, keyOut)!.answer, async () => null);
   return { ...m, state: "told", answer: o.answer, line: o.line, ...rowOf(o, at, at, "UTC", 0) } as MailRow;
 }
 
@@ -45,10 +42,10 @@ export async function tryCases(ask: (prompt: string, cwd: string) => Promise<str
       const uids = (await imap.uids({ path: "INBOX", validity: (await imap.state("INBOX")).validity }))!;
       const at = { path: "INBOX", validity: (await imap.state("INBOX")).validity, uid: uids.at(-1)! };
       const content = (await contentOf(imap, at, 20_000, null))!;
-      const e = envelope(Buffer.from(c.raw.slice(0, c.raw.indexOf("\r\n\r\n") + 4)), []);
+      const e = envelope(Buffer.from(c.raw.slice(0, c.raw.indexOf("\r\n\r\n") + 4)), [], HOSTS.icloud);
       const x: Context = {
         person: "Kim", today: TODAY, own: ["me@example.org"], matters: MATTERS, thread: [], wishes: [], cases: [],
-        open: (c.open ?? []).map((o, i) => ({ id: i + 1, ...o })), facts: { ...NO_FACTS, to: e.to, ...c.facts },
+        open: (c.open ?? []).map((o, i) => ({ id: i + 1, ...o })), facts: { ...NO_FACTS, ...c.facts },
       };
       const m = { sender_name: e.sender.name, sender: e.sender.address, subject: e.subject, arrived_at: e.date!, proof: e.proof } as MailRow;
       const said = await ask(promptOf(x, m, content), cwd);
@@ -58,9 +55,9 @@ export async function tryCases(ask: (prompt: string, cwd: string) => Promise<str
       let line = "";
       if (got) {
         // From here on it is the Hub's own code, so a case is judged by what its person would see.
-        const d = { sql: storeOf(c), clock: { now: () => e.date! }, home: { settings: join(cwd, "settings.yaml") } } as unknown as ReadDeps, box = { person: 1, host: "imap.example.org", entered_at: new Date(0) } as Mailbox;
+        const d = { clock: { now: () => e.date! }, home: { settings: join(cwd, "settings.yaml") } } as unknown as ReadDeps, box = { person: 1, host: HOSTS.icloud, entered_at: new Date(0) } as Mailbox;
         const before = await openOf(c, d, box, e.date!);
-        const o = await outcomeOf(d, box, m, content, x, got.answer, null, async (id) => id === 1 ? before : null);
+        const o = await outcomeOf(d, box, m, content, x, got.answer, async (id) => id === 1 ? before : null);
         const r = rowOf(o, e.date!, e.date!, "UTC", 0);
         line = o.line;
         const { told } = c;

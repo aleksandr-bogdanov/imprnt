@@ -14,13 +14,13 @@ import { line } from "../text/catalog.ts";
 import type { MailDeps, MailRow } from "./boxes.ts";
 import { marked, markedMail, type Content } from "./content.ts";
 import type { Facts } from "./facts.ts";
-import { cut, cutLinks, tidy } from "./parse.ts";
+import { cut, cutLinks, tidy, unlinked } from "./parse.ts";
 import type { Asks, Kind } from "./rules.ts";
 import type { Matter } from "./takes.ts";
 
 // The reader (ML13 to ML16): one run of a model that gets one mail, marked as data, with what code knows of it, and
 // answers in a fixed form. It has no tools, so whatever a mail says, the most it can do is this one answer, whose chat and
-// open mail code holds to the lists it was given. A second reader looks again at what would leave silently (ML57).
+// open mail code holds to the lists it was given.
 
 type Way = "app-password" | "sign-in" | "other";
 type KeyKind = "code" | "pin" | "link" | "licence" | "other";
@@ -34,16 +34,12 @@ export interface Answer {
   key: KeyKind | null;
   /** What it reports as a new way into an account, and whether that account opens others. */
   way: Way | null; root: boolean;
-  /** Its content is in a portal or an app; it speaks to an assistant; its point is that bank details changed. */
-  elsewhere: boolean; orders: boolean; bank: boolean;
-  /** Who is to be paid, as the mail calls them. */
-  payee: string | null;
+  /** It speaks to an assistant; its point is that bank details changed. */
+  orders: boolean; bank: boolean;
   sure: "yes" | "matter" | "mail";
   /** Its host found the sender false and the reader calls it junk. */
   fake?: boolean;
   say: string;
-  /** Bank accounts that differ from the payee's earlier ones, until its person has dealt with them. */
-  ibans?: string[];
 }
 
 export interface Open { id: number; line: string; arrived: string; by: string | null; matter: string | null }
@@ -55,17 +51,14 @@ export interface Context {
 
 export interface ReadDeps extends MailDeps { turn: TurnDeps; signal?: AbortSignal; /** The program that reads the words in a picture, if this machine has it. */ sees?: string | null }
 
-async function setupOf(d: ReadDeps, person: number, picked: string | null, or: boolean): Promise<Admitted | null> {
+/** The setup that reads a person's mail: the one they picked, else their own default. */
+export async function readerOf(d: ReadDeps, person: number): Promise<Admitted | null> {
+  const [mine] = await d.sql`select preset from mail_people where person = ${person}` as { preset: string | null }[];
   const a = readSettings(d.home.settings).agents;
-  const preset = (picked ? findPreset(a, picked) : undefined) ?? (or ? presetFor(a, String(person))?.preset : undefined);
+  const preset = (mine?.preset ? findPreset(a, mine.preset) : undefined) ?? presetFor(a, String(person))?.preset;
   if (!preset) return null;
   const setup = { id: presetId(preset), base: preset, preset, model: preset.model };
   return withLogin(a, setup, setup, String(person));
-}
-/** The setups that read a person's mail: the one they picked, else their own default, and their second reader if they have one. */
-export async function readersOf(d: ReadDeps, person: number): Promise<{ first: Admitted | null; second: Admitted | null }> {
-  const [mine] = await d.sql`select preset, second from mail_people where person = ${person}` as { preset: string | null; second: string | null }[];
-  return { first: await setupOf(d, person, mine?.preset ?? null, true), second: mine?.second ? await setupOf(d, person, mine.second, false) : null };
 }
 
 /** The chat that lists a person's mail, while it can take posts (ML05 ML46). */
@@ -78,9 +71,8 @@ type Shown = Pick<MailRow, "sender_name" | "sender" | "subject" | "arrived_at" |
 function factLines(m: Shown, f: Facts): string[] {
   return [
     line(m.proof === "proven" ? "mailFactProven" : m.proof === "failed" ? "mailFactFailed" : "mailFactUnknown"),
-    ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []), ...(f.like ? [line("mailFactLike", { domain: f.like })] : []),
+    ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []),
     ...(f.replies ? [line("mailFactReplies", { domain: f.replies })] : []), ...(f.links.length ? [line("mailFactLinks", { hosts: f.links.join(", ") })] : []),
-    ...(f.to ? [line("mailFactTo", { address: f.to })] : []), ...(f.given ? [line("mailFactGiven", { domain: f.given })] : []),
     ...(f.runs.length ? [line("mailFactRuns", { names: f.runs.join(", ") })] : []), ...(f.unread.length ? [line("mailFactUnread", { names: f.unread.join(", ") })] : []),
   ].map((l) => marked(tidy(l)));
 }
@@ -98,10 +90,6 @@ export function promptOf(x: Context, m: Shown, c: Content): string {
   ].join("\n");
 }
 
-/** The second reader's question about a mail that would leave with no sound. It gets no wish and no case, so nothing a person said once can quieten it. */
-export const doubtPrompt = (x: Pick<Context, "person" | "today" | "facts">, m: Shown, c: Content): string =>
-  [line("mailSecondTask", { person: x.person, today: x.today }), "", line("mailSecondForm"), "", line("mailReaderFacts"), ...factLines(m, x.facts), "", line("mailReaderMail"), markedMail(m, c), "", line("mailReaderEnd")].join("\n");
-
 /** The one JSON object an answer holds, or null. */
 function jsonIn(answer: string): Record<string, unknown> | null {
   try { return JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1)) as Record<string, unknown>; } catch { return null; }
@@ -110,7 +98,7 @@ const oneOf = <T extends string>(v: unknown, all: readonly T[]): T | undefined =
 
 /** What a line may hold of the reader's words: on one line, with no link and none of the mail's keys (ML19 ML56). */
 function sayable(said: string, keys: string[], keyOut: (s: string, keys: string[]) => string): string {
-  return cut(keyOut(cutLinks(tidy(said)).replace(/\(link to ([^)]*)\)/g, "$1"), keys).replace(/[*`~|<>[\]\\]/g, "").replace(/(?<=[\p{L}\p{N}])\.(?=\p{L}{2,})/gu, ".⁠"), 300).trim();
+  return cut(unlinked(keyOut(cutLinks(tidy(said)).replace(/\(link to ([^)]*)\)/g, "$1"), keys).replace(/[*`~|<>[\]\\]/g, "")), 300).trim();
 }
 
 /** The reader's answer, held to its form and its lists, with the keys it named; null when it is no answer (ML16). */
@@ -128,18 +116,11 @@ export function answerIn(said: string, x: Pick<Context, "matters" | "open">, key
   if (!asks || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || way === undefined || key === undefined || !keys) return null;
   // A key the reader did not name could not be taken out of anything.
   if (key !== null && key !== "link" && key !== "other" && !keys.length) return null;
-  if ((joins === null) !== (effect === null) || [v.root, v.elsewhere, v.orders, v.bank].some((b) => typeof b !== "boolean") || typeof v.say !== "string") return null;
+  if ((joins === null) !== (effect === null) || [v.root, v.orders, v.bank].some((b) => typeof b !== "boolean") || typeof v.say !== "string") return null;
   const say = sayable(v.say, keys, keyOut);
-  if (!say || (v.payee !== null && typeof v.payee !== "string")) return null;
-  return { keys, answer: { asks, by, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, root: v.root as boolean, elsewhere: v.elsewhere as boolean, orders: v.orders as boolean, bank: v.bank as boolean, payee: v.payee === null ? null : cut(tidy(v.payee as string), 80) || null, sure, say } };
+  if (!say) return null;
+  return { keys, answer: { asks, by, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
 }
-export interface Doubt { loses: boolean; way: Way | null }
-export function doubtIn(said: string): Doubt | null {
-  const v = jsonIn(said);
-  const way = v?.way === null ? null : oneOf(v?.way, ["app-password", "sign-in", "other"]);
-  return v && typeof v.loses === "boolean" && way !== undefined ? { loses: v.loses, way } : null;
-}
-
 /** What keeps a reading from its answer: its reader may not run now, or this very prompt made its run fail. */
 type Kept = { waits: Said | null } | { failed: string };
 export type Read<T> = { is: T } | { none: true } | Kept;

@@ -1,9 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
 import { doneAll } from "../test-home.ts";
+import { ADMIN_LOGIN } from "../home.ts";
+import { connect } from "../store/postgres.ts";
 import { line } from "../text/catalog.ts";
 import { mailView } from "./board.ts";
 import { accountOf, connectMailbox, HOSTS } from "./boxes.ts";
-import { mail } from "./test-imap.ts";
+import { mail, multipart } from "./test-imap.ts";
 import { mailSet, PROVEN, reads, verdict, type MailHome, type MailSet } from "./test-mail.ts";
 
 // What a mailbox's host may do wrong, and what a person may do meanwhile, with nothing lost, told twice or moved wrongly.
@@ -203,3 +205,45 @@ test("[ML02] before Remove the page says what is still open and untold", async (
   const v = await mailView(h.deps, { zone: "UTC" } as never, person);
   expect(JSON.stringify(v.boxes[0]!.controls)).toContain("1 mails are still open");
 });
+
+test("[ML16] a mail with ids of any length is recorded, and 1 the store will not take is told as not read while the rest go on", async () => {
+  const { h, look, comes, said, log } = await mailSet();
+  reads(h, { Long: verdict({ say: "Long one." }), Good: verdict({ say: "Good one." }) });
+  const admin = connect(h.t.home, ADMIN_LOGIN);
+  try { await admin.unsafe("alter table mails add constraint no_bad check (subject <> 'Bad')"); } finally { await admin.close(); }
+  comes("Bad"); comes("Long", { id: Array.from({ length: 200 }, (_, i) => Bun.hash(String(i)).toString(36)).join("") }); comes("Good");
+  await look(4);
+  const told = (await said(log)).join("\n");
+  for (const words of ["Long one.", "Good one.", `I could not read a mail from ${line("mailNoSender")}`]) expect(told).toContain(words);
+});
+
+test("[ML23] a mail its person put away before its sound makes none, and a day already past counts as now", async () => {
+  const { h, f, look, comes, loud, general } = await mailSet();
+  reads(h, { Filed: verdict({ asks: "act", by: "now", say: "Filed one." }), Overdue: verdict({ asks: "act", by: "2020-01-01", say: "Overdue one." }) });
+  comes("Filed"); comes("Overdue"); await look();
+  f.carry("Filed", "INBOX", "Archive");
+  await look(2);
+  expect(loud(general)).toEqual(["Overdue one."]);
+  expect(await row(h, "Overdue")).toMatchObject({ live: "act", ended: null });
+});
+
+test("[ML56] no search or old mail gives a code away: a mail with one is found by its sender alone, and an old one is read before it is given", async () => {
+  const { h, f, look, use, id, comes } = await mailSet("icloud", { setUp: (f) => {
+    f.put("INBOX", mail({ subject: "Your code is 777123", id: "o1", from: "Bank <no-reply@bank.example>", body: "Recovery code 777123." }));
+    f.put("INBOX", mail({ subject: "Lease", id: "o2", body: "The deposit is 900 euro." }));
+  } });
+  const files = multipart("mixed", ["Content-Type: text/plain\r\n\r\nReset: https://a.example/r?t=Zk83", 'Content-Type: text/plain; name="link.txt"\r\nContent-Disposition: attachment; filename="link.txt"\r\n\r\nhttps://a.example/r?t=Zk83']);
+  reads(h, { Code: verdict({ asks: "hold", kind: "notice", key: "code", keys: ["482913"], say: "A code." }), Link: verdict({ asks: "hold", kind: "notice", key: "link", say: "A reset link." }),
+    "Your code is 777123": verdict({ key: "code", keys: ["777123"], say: "A code, 777123." }), Lease: verdict({ say: "The lease." }) });
+  comes("Code", { body: "Your code: 482913" }); comes("Link", files);
+  await look(2);
+  for (const words of ["482913", "4829", "777123", "7771"]) expect((await use({ action: "find", words })).text).toBe(line("mailAskNothing"));
+  expect((await use({ action: "find", words: "deposit" })).text).toContain("Lease");
+  expect((await use({ action: "find", words: "bank.example" })).text).toContain("bank.example");
+  const old = Number((await h.sql`select id from mails where sender = 'no-reply@bank.example'` as { id: number }[])[0]!.id);
+  const open = await use({ action: "open", mail: old });
+  expect(open.text).toContain(line("mailKeyOut"));
+  expect(open.text).not.toContain("777123");
+  expect(await use({ action: "attachment", mail: await id("Link"), name: "link.txt" })).toEqual({ text: line("mailAskKey"), refused: true });
+  void f;
+}, 30_000);

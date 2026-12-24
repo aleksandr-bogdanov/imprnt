@@ -1,5 +1,5 @@
 Received: from mx.example by mx.example.org; bank-details-moved
-Authentication-Results: mx.example.org; dmarc=pass header.from=alder-heating.example
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=alder-heating.example
 From: Alder Heating <office@alder-heating.example>
 To: me@example.org
 Subject: Our bank details have changed

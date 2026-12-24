@@ -1,5 +1,5 @@
 Received: from mx.example by mx.example.org; advert
-Authentication-Results: mx.example.org; dmarc=pass header.from=meadow-garden.example
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=meadow-garden.example
 From: Meadow Garden Shop <news@meadow-garden.example>
 To: me@example.org
 Subject: Spring sale: 30 percent off
