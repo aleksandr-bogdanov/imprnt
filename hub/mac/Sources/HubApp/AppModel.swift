@@ -330,7 +330,11 @@ struct Waiting: Identifiable {
       if path.hasSuffix("#tools"), let n { place = .accounts; account = "tools:\(n)" }
       else if let n, let tool = path.range(of: "#tool-").map({ String(path[$0.upperBound...]).removingPercentEncoding ?? "" }) {
         place = .accounts; account = AccountEntry.toolSelector(person: n, tool: tool)
-      } else { person = n }
+      } else {
+        person = n
+        // Their mailboxes are a tab of the inspector, which keeps its tab under this name.
+        if path.hasSuffix("#mail") { UserDefaults.standard.set("mail", forKey: "inspector.people.tab") }
+      }
     }
     self.place = place
     if let n = Self.chatNumber(bare) { chat = n }
@@ -481,8 +485,11 @@ struct Waiting: Identifiable {
 
   func windowOpened() {
     windowsOpen += 1
+    // A window the app brings back at a launch in the background stays behind what the person works in. Whoever opens one
+    // by hand made the app active already; it is asked again since a change of policy can lose that.
+    let active = NSApp.isActive
     NSApp.setActivationPolicy(.regular)
-    NSApp.activate(ignoringOtherApps: true)
+    if active { NSApp.activate(ignoringOtherApps: true) }
     badgeDock()
   }
 

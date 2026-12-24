@@ -211,7 +211,7 @@ public enum Lines {
   public static let macSignInWaits = "Waiting for the machine to start sign-in"
   public static let macDone = "Done"
   public static let macColApp = "App"
-  public static let macColRunsOn = "Machine"
+  public static let macColRunsOn = "Setup"
   public static let macColOpenChats = "Open chats"
   public static let macSetup = "Setup"
   public static let macQuietHours = "Quiet hours"
@@ -312,4 +312,5 @@ public enum Lines {
   public static func statusQuotaWho(person: String) -> String { "\(person)'s account" }
   public static let secretBackupKeyNotesName = "Notes backup key"
   public static let secretBackupKeyChatsName = "Chats backup key"
+  public static let mailHeading = "Mail"
 }

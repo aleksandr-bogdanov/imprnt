@@ -1,7 +1,7 @@
 import HubKit
 import SwiftUI
 
-// The detail of the selected row, on the window's trailing edge (P2): the Mac's own inspector, with up to three tabs
+// The detail of the selected row, on the window's trailing edge (P2): the Mac's own inspector, with up to four tabs
 // as a segmented control, shown or hidden with Option-Command-I and kept so per page. A page adds it with
 //
 //   .hubInspector("chats", tabs: [InspectorTab(id: "overview", title: Lines.macOverview), ...]) { tab in ... }
@@ -13,7 +13,7 @@ struct InspectorTab: Hashable, Identifiable {
   let title: String
 }
 
-/// The focused page's inspector, for the View menu's Show Inspector and its tabs' Option-Command-1 to 3.
+/// The focused page's inspector, for the View menu's Show Inspector and its tabs' Option-Command-1 to 4.
 struct InspectorControl {
   var shown: Binding<Bool>
   var tabs: [InspectorTab]

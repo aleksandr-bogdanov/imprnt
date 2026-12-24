@@ -87,6 +87,19 @@ import Testing
   }
 
   // None ticked posts the empty value after the boxes, as the page's form does, so it reads as none.
+  @Test func mailboxes() throws {
+    guard case .person(let plain) = try Fixtures.page("person-2") else { throw Fixtures.Failure.notAPage }
+    // The demo has none: the form for a new one, whose server is asked for another host alone.
+    let connect = try #require(plain.mail?.connect)
+    #expect(plain.mail?.boxes.isEmpty == true && plain.mail?.empty != nil && plain.mail?.choose == nil)
+    let server = try #require(connect.inputs.first { $0.name == "server" })
+    #expect(!connect.asks(server) && connect.asks(server) { _ in ["other"] })
+    let sample = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../mail-sample.json").standardizedFileURL
+    let mail = try #require(try JSONDecoder().decode([String: MailView].self, from: Data(contentsOf: sample))["person"])
+    #expect(mail.boxes.map(\.item.state) == [.on, .bad] && mail.boxes[0].item.controls.count == 2 && mail.boxes[0].password?.inputs.first?.kind == .secret)
+    #expect(mail.choose?.inputs.last?.kind == .switch && mail.connect == nil && mail.saves.isEmpty)
+  }
+
   @Test func boxesPostAsThePage() throws {
     guard case .person(let p) = try Fixtures.page("person-2"), let form = p.quiet?.form else { Issue.record("no quiet hours"); return }
     let important = form.inputs.first { $0.kind == .checks }!

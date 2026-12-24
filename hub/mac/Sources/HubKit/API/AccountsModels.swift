@@ -263,7 +263,33 @@ public struct PluginItem: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// A person's own page: their name, Runs on, quiet hours, harvest, councils, tools and plugins.
+/// A person's mailboxes: each as an item with its password form, how their mail is read, the copies kept of a mailbox,
+/// and a new one's form.
+public struct MailView: Decodable, Sendable, Hashable {
+  public struct Box: Decodable, Sendable, Hashable, Identifiable {
+    public var item: Item
+    public var password: BoardForm?
+    public var id: String { item.id }
+    public init(from decoder: Decoder) throws {
+      item = try Item(from: decoder)
+      password = try decoder.container(keyedBy: AnyKey.self).optional("password")
+    }
+  }
+  public var title: String
+  public var about: String
+  public var empty: String?
+  public var boxes: [Box]
+  public var choose: BoardForm?
+  public var saves: [Item]
+  public var connect: BoardForm?
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    title = c.string("title"); about = c.string("about"); empty = c.optional("empty")
+    boxes = c.list("boxes"); choose = c.optional("choose"); saves = c.list("saves"); connect = c.optional("connect")
+  }
+}
+
+/// A person's own page: their name, Runs on, quiet hours, harvest, mailboxes, councils, tools and plugins.
 public struct PersonView: Decodable, Sendable, Hashable {
   public struct RunsOn: Decodable, Sendable, Hashable {
     public struct Login: Decodable, Sendable, Hashable {
@@ -320,6 +346,8 @@ public struct PersonView: Decodable, Sendable, Hashable {
   public var runsOn: RunsOn?
   public var quiet: Quiet?
   public var harvest: BoardForm?
+  /// Absent when the Board could not read the store.
+  public var mail: MailView?
   public var councils: BoardForm?
   public var tools: Tools?
   public var plugins: Plugins?
@@ -327,7 +355,7 @@ public struct PersonView: Decodable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: AnyKey.self)
     base = try Base(from: decoder)
     personId = c.value("personId", 0); name = c.string("name"); about = c.string("about"); needs = c.optional("needs")
-    rename = c.optional("rename"); runsOn = c.optional("runsOn"); quiet = c.optional("quiet"); harvest = c.optional("harvest")
+    rename = c.optional("rename"); runsOn = c.optional("runsOn"); quiet = c.optional("quiet"); harvest = c.optional("harvest"); mail = c.optional("mail")
     councils = c.optional("councils"); tools = c.optional("tools"); plugins = c.optional("plugins")
   }
 }

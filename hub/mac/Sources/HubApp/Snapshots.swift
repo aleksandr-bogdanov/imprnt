@@ -170,6 +170,17 @@ import SwiftUI
       }
       // People: a person on each tab, and Add a person after a refused Add.
       for tab in PersonInspector.tabs.map(\.id) { shots.append(Shot(name: "people-" + tab, place: .people, person: 2, tab: tab)) }
+      // Their mailboxes, one read and one out of reach, and a new one in its sheet.
+      if let mailed = try withMail(data("person-2"), "person"), case .person(let person) = mailed {
+        shots.append(Shot(name: "people-mail-boxes", place: .people, person: 2, tab: "mail", height: 1130, page: mailed))
+        let model = app.page(person.base.path)
+        if let form = person.mail?.connect {
+          shots.append(Shot(name: "sheet-mail-connect", view: AnyView(FormSheet(model: model, form: form).environment(app)), sheet: true))
+        }
+        if let form = person.mail?.boxes.first?.password {
+          shots.append(Shot(name: "sheet-mail-password", view: AnyView(FormSheet(model: model, form: form).environment(app)), sheet: true))
+        }
+      }
       if case .personAdd(let refused) = try page("press-person-add-invalid") {
         let model = app.page("/settings/people/new")
         shots.append(Shot(name: "sheet-add-person", view: AnyView(AddPersonSheet(model: model).environment(app)), page: .personAdd(refused), sheet: true))
@@ -206,6 +217,7 @@ import SwiftUI
       // Status taller, busy as the fixture is, and calm: nothing waiting, nothing to read about, the menu's count too.
       if case .status(let busy) = try page("status"), var quiet = app.summary {
         shots.append(Shot(name: "status-tall", place: .status, height: 1130, page: .status(busy)))
+        if let mailed = try withMail(data("status"), "status") { shots.append(Shot(name: "status-mail", place: .status, height: 2600, page: mailed)) }
         var calm = busy
         calm.warnings?.act = []; calm.warnings?.info = []; calm.asks = []; calm.cutOff?.items = []
         quiet.warnings = []; quiet.asks = []; quiet.cutOff = []; quiet.waiting = 0
@@ -231,6 +243,21 @@ import SwiftUI
       print(error)
       NSApp.terminate(nil)
     }
+  }
+
+  /// Mailboxes as the Board gives them, made up: the demo Board has none.
+  private static func mailSample() throws -> [String: Any] {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Tests/mail-sample.json").standardizedFileURL
+    return try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any] ?? [:]
+  }
+
+  /// A page's answer with its mailboxes in it.
+  private static func withMail(_ data: Data, _ name: String) throws -> Page? {
+    guard var answer = try JSONSerialization.jsonObject(with: data) as? [String: Any], var page = answer["page"] as? [String: Any] else { return nil }
+    page["mail"] = (page["mail"] as? [String: Any] ?? [:]).filter { $0.key != "empty" }.merging(try mailSample()[name] as? [String: Any] ?? [:]) { $1 }
+    answer["page"] = page
+    guard case .page(let mailed) = try JSONDecoder().decode(Answer.self, from: JSONSerialization.data(withJSONObject: answer)) else { return nil }
+    return mailed
   }
 
   /// Draws one picture: the window with its title bar and toolbar, laid out and given a moment to settle.
