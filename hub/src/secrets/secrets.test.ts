@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { redact } from "./redact.ts";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { ADMIN_LOGIN, DATABASE_NAME, machineLogin } from "../home.ts";
@@ -587,3 +588,8 @@ test("[SE02][SE04] a main home with the store of a Hub before page 219 is brough
   await board.exited;
   await upgraded(h, v);
 }, SLOW);
+
+test("[PC18] a word that begins like a token stays, and a token goes", () => {
+  expect(redact("My sketchbooks, a ghostwriter and skateboarding")).toBe("My sketchbooks, a ghostwriter and skateboarding");
+  for (const token of ["sk-abcdefghij", "sk_live_abcdefgh", "ghp_abcdefghijkl", "AKIAABCDEFGHIJKL", "skabcdefgh12"]) expect(redact(`x ${token} y`)).toBe("x  y");
+});

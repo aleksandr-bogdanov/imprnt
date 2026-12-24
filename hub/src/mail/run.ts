@@ -28,6 +28,8 @@ const HELD_MS = 60_000;
 const WARN_MS = 60_000;
 /** The most mails read before they are told, so a long queue does not hold up the first ones. */
 const TOGETHER = 30;
+/** The most mails of a batch read at once: each is an engine of its own on the machine that runs the chats. */
+const AT_ONCE = 3;
 
 /** `one` when the work is about 1 mail or 1 count alone. */
 type At = <T>(box: Mailbox, work: (imap: Imap) => Promise<T>, one?: boolean) => Promise<T | null>;
@@ -129,35 +131,45 @@ export class MailRuns {
         }
         const [n] = await d.sql`select count(*)::int as n from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged'` as { n: number }[];
         const readOne = n!.n < TOGETHER && !stopped() && await this.readNext(person, at, every);
-        // A whole look is read before any of it is told, so mails of one matter come as one message.
-        const told = !readOne && await tellAll(d, person);
+        // A whole look is read before any of it is told, so mails of one matter come as one message. A batch is told as it is read, since its person waits for it.
+        const told = readOne !== "new" && await tellAll(d, person);
         await tellUnread(d, person);
-        worked ||= readOne || told;
+        worked ||= readOne !== false || told;
         if (!worked) await endBatch(d, person);
       }
     } finally { for (const imap of open.values()) await imap.close().catch(() => {}); }
   }
 
-  /** Reads the person's oldest new mail, and what a batch took only once every other one is told (ML15 ML65); false when there is none, or none can be read now. */
-  private async readNext(person: number, at: At, every: number): Promise<boolean> {
+  /** Reads the person's oldest new mail, and what a batch took, a few at once, only once every other one is told (ML15 ML65); false when there is none, or none can be read now. */
+  private async readNext(person: number, at: At, every: number): Promise<"new" | "batch" | false> {
     const { d } = this;
     const now = d.clock.now();
     if ((this.held.get(person)?.until ?? 0) > now.getTime()) return false;
     const chat = await mailChat(d.sql, person);
-    const [m] = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and not m.bare and m.gone_at is null
+    const next = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and not m.bare and m.gone_at is null
                               and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)})
                               and (m.backlog_at is null or not exists (select 1 from mails x join mailboxes y on y.id = x.mailbox where y.person = ${person} and x.state = 'judged' and x.backlog_at is null))
-                              order by m.backlog_at is not null, m.backlog_rank / ${TOGETHER}, m.arrived_at, m.id limit 1` as MailRow[];
-    if (!chat || !m) return false;
+                              order by m.backlog_at is not null, m.backlog_rank, m.arrived_at, m.id limit ${AT_ONCE}` as MailRow[];
+    if (!chat || !next.length) return false;
     const reader = await readerOf(d, person);
     if (!reader) return false;
-    const box = (await mailbox(d.sql, Number(m.mailbox)))!;
-    // Whatever goes wrong from here on goes wrong with this one mail, so it holds up no other (ML16).
-    try { return await this.readOne(m, box, chat, reader, at); } catch (e) {
-      if (d.signal?.aborted) return false;
-      await this.failed(m, e instanceof MailError ? e.message : String(e));
-      return true;
+    const batch = next[0]!.backlog_at !== null, reads: Promise<boolean>[] = [];
+    for (const m of batch ? next : next.slice(0, 1)) {
+      const box = (await mailbox(d.sql, Number(m.mailbox)))!;
+      // Whatever goes wrong from here on goes wrong with this one mail, so it holds up no other (ML16).
+      const wrong = async (e: unknown): Promise<boolean> => {
+        if (d.signal?.aborted) return false;
+        await this.failed(m, e instanceof MailError ? e.message : String(e));
+        return true;
+      };
+      // Fetched one after the other, on the round's 1 connection, and read side by side.
+      try { const read = await this.fetched(m, box, chat, reader, at); reads.push(read().catch(wrong)); } catch (e) { reads.push(wrong(e)); }
     }
+    const did = await Promise.all(reads);
+    // One that found no room beside the others is read next.
+    if (!did.includes(true)) return false;
+    this.held.delete(person);
+    return batch ? "batch" : "new";
   }
 
   /** Counts a reading that failed on its mail: it is tried once more after the next look, then listed as not read (ML16). The subject of one nobody read may hold a key, so it is kept no longer (ML56). */
@@ -166,7 +178,8 @@ export class MailRuns {
     await this.d.sql`update mails set tries = tries + 1, tried_at = ${this.d.clock.now()}, state = case when tries > 0 then 'unread' else state end, subject = case when tries > 0 then '' else subject end where id = ${m.id} and state = 'new'`;
   }
 
-  private async readOne(m: MailRow, box: Mailbox, chat: ChatRow, setup: Admitted, at: At): Promise<boolean> {
+  /** Fetches a mail with all its reader is told, and gives the reading of it: false when it may not be read now. */
+  private async fetched(m: MailRow, box: Mailbox, chat: ChatRow, setup: Admitted, at: At): Promise<() => Promise<boolean>> {
     const { d } = this;
     const now = d.clock.now();
     const s = readSettings(d.home.settings).settings;
@@ -176,7 +189,7 @@ export class MailRuns {
       // Not where the records say, or its mailbox broke off: read after the next look.
       if (place) await lookAgain(d.sql, box.id, place.path);
       await d.sql`update mails set tried_at = ${now} where id = ${m.id}`;
-      return true;
+      return async () => true;
     }
     const { c, head, answered } = content;
     // An old mail may be read after a newer one, and says nothing new about that.
@@ -187,15 +200,16 @@ export class MailRuns {
       if (why) await waits(d, box.person, why);
       return false;
     };
-    const got = await asked(d, chat, setup, promptOf(x, m, c), (a) => answerIn(a, x, keyOut));
-    if ("waits" in got) return await wait(got.waits);
-    this.held.delete(box.person);
-    if ("failed" in got) { await this.failed(m, got.failed); return true; }
-    if ("none" in got) { await this.failed(m, line("logMailNoAnswer", { fields: got.none.join(", ") })); return true; }
-    const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
-    const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
-    await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, now));
-    return true;
+    return async () => {
+      const got = await asked(d, chat, setup, promptOf(x, m, c), (a) => answerIn(a, x, keyOut));
+      if ("waits" in got) return await wait(got.waits);
+      if ("failed" in got) { await this.failed(m, got.failed); return true; }
+      if ("none" in got) { await this.failed(m, line("logMailNoAnswer", { fields: got.none.join(", ") })); return true; }
+      const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
+      const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
+      await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, now));
+      return true;
+    };
   }
 }
 

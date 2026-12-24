@@ -27,8 +27,8 @@ type KeyKind = "code" | "pin" | "link" | "licence" | "other";
 export interface Answer {
   /** What happens if the person does nothing, and by when. */
   asks: Asks; by: string | null;
-  /** The step it wants, when it asks for one. */
-  needs: Needs | null;
+  /** The step it wants, when it asks for one, and that in words; an answer without the words is one all the same. */
+  needs: Needs | null; step?: string | null;
   /** Whose matter it is, by its chat if it has one and by its row if it has that, the open mail it continues and what it does to that one. */
   chat: number | null; matter: number | null; joins: number | null; effect: "adds" | "replaces" | "closes" | null;
   kind: Kind;
@@ -84,7 +84,7 @@ const list = (title: string, all: string[]): string[] => all.length ? ["", title
 export function promptOf(x: Context, m: Shown, c: Content): string {
   const matters = x.matters.map((c, i) => [line(c.about ? "mailReaderMatter" : "mailReaderMatterBare", { number: i + 1, matter: c.name, about: c.about }), ...(c.takes ? [line("mailTakes", { takes: c.takes })] : [])].join(" "));
   return [
-    line("mailReaderTask", { person: x.person, today: x.today, addresses: x.own.join(", ") }), "", line("mailReaderAsks"), "", line("mailReaderKinds"), "", line("mailReaderMarks"), "", line("mailReaderSay"), "", line("mailReaderForm"),
+    line("mailReaderTask", { person: x.person, today: x.today, addresses: x.own.join(", ") }), "", line("mailReaderAsks"), "", line("mailReaderKinds"), "", line("mailReaderMarks"), "", line("mailReaderSay"), "", line("mailReaderStep"), "", line("mailReaderForm"),
     "", line("mailReaderMatters"), ...(matters.length ? matters.map(marked) : [line("mailReaderNone")]),
     ...list(line("mailReaderOpen"), x.open.map((o, i) => line("mailReaderOpenOne", { number: i + 1, date: o.arrived, line: o.line, by: o.by ?? line("mailReaderNone"), matter: o.matter ?? line("mailReaderNone") }))),
     ...list(line("mailReaderThreads"), x.thread), ...list(line("mailReaderWishes"), x.wishes), ...list(line("mailReaderCases"), x.cases),
@@ -124,7 +124,7 @@ export function answerIn(said: string, x: Pick<Context, "matters" | "open">, key
     const bad = { asks: !asks, needs: needs === undefined, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed, way: way === undefined, root: typeof v.root !== "boolean", orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
     return { wrong: Object.entries(bad).filter(([, b]) => b).map(([field]) => field) };
   }
-  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
+  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, step: needs && typeof v.step === "string" ? sayable(v.step, keys, keyOut).slice(0, 120).replace(/[.\s]+$/, "") || null : null, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
 }
 /** What keeps a reading from its answer: its reader may not run now, or this very prompt made its run fail. */
 type Kept = { waits: Said | null } | { failed: string };

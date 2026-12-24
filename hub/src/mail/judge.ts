@@ -6,7 +6,7 @@ import { keyPattern, maskOf, type Content } from "./content.ts";
 import { domainOf, factsOf, ownerOf, PROVIDERS, type Facts } from "./facts.ts";
 import { envelope, unlinked } from "./parse.ts";
 import type { Answer, Context, Open, ReadDeps } from "./reader.ts";
-import { dayIn, nearer, pingAt, pingsOf, placeOf, staysOf, type Judged, type Lead } from "./rules.ts";
+import { dayIn, nearer, pingAt, pingsOf, placeOf, shortDay, staysOf, type Judged, type Lead } from "./rules.ts";
 import { matterOf, mattersOf } from "./takes.ts";
 import { closest } from "./words.ts";
 
@@ -78,6 +78,9 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   }
   // Of a false one the line is the Hub's own alone: neither the reader's words nor a file's name, which its sender chose.
   if (x.facts.runs.length && !false_) after.push(line("mailRuns", { names: x.facts.runs.slice(0, 3).map(unlinked).join(", ") }));
+  // The Hub says itself what to do about bank details and accounts, never the mail.
+  if (a.asks !== "act" || a.bank || a.way) a.step = null;
+  if (a.step) after.unshift(needsLine(a, d.clock.now()));
   if (a.sure === "mail") before.push(line("mailDoubt"));
   let lead: Outcome["lead"] = null;
   if (a.joins !== null) {
@@ -97,6 +100,11 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
  */
 const mayEnd = (m: MailRow, a: Answer, t: MailRow): boolean => t.live !== "alarm" && (m.proof === "proven" ? !(a.effect === "closes" && (a.way || a.bank))
   : m.proof === "none" && t.proof === "none" && m.sender !== "" && m.sender.toLowerCase() === t.sender.toLowerCase() && ![a, t.answer!].some((x) => x.way || x.bank));
+
+/** "Needs you", with the day when there is one. */
+export const needsKey = (a: Answer, now: Date): Line => a.by && a.by !== "now" ? line("mailDebugNeedsBy", { day: shortDay(new Date(a.by), "UTC", now) }) : line("mailDebugNeeds");
+/** What a mail wants of its person, as its line ends with it. */
+export const needsLine = (a: Answer, now: Date): Line => line("mailNeedsLine", { key: needsKey(a, now), step: a.step ?? "" });
 
 export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, bank: a.bank, sure: a.sure !== "mail" });
 

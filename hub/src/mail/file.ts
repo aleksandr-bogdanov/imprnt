@@ -91,8 +91,8 @@ export async function settleMoves(sql: SQL, box: number, at: Date): Promise<void
 /** Has the next look read a folder again, whatever its host says of it, since a mail was not where the records say. */
 export const lookAgain = async (sql: SQL, box: number, path: string): Promise<void> => { await sql`update mail_folders set messages = -1 where mailbox = ${box} and path = ${path}`; };
 
-/** What the Hub may file and mark: mail found, taken by a batch or ended since filing was switched on. Any other old mail stays where it is (ML08 ML09). */
-const OURS = (sql: SQL, box: Mailbox) => sql`greatest(m.found_at, m.backlog_at, m.ended_at) > ${box.approved_at}`;
+/** What the Hub may file and mark: mail its person is done with, whenever that was, and mail found or taken by a batch since filing was switched on. Any other old mail stays where it is (ML08 ML09). */
+const OURS = (sql: SQL, box: Mailbox) => sql`(m.ended in ('done', 'answered') or greatest(m.found_at, m.backlog_at, m.ended_at) > ${box.approved_at})`;
 
 /**
  * The mails nothing keeps in the inbox any more, whose every post landed, and those their person gave a place, not tried

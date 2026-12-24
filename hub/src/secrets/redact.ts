@@ -2,7 +2,8 @@
 const SECRET = [
   /\b[a-z][a-z0-9+.-]*:\/\/\S+/gi,
   /\bwww\.\S+/gi,
-  /\b(?:sk|pk|rk|ghp|gho|ghs|ghu|github_pat|xox[abprs]|glpat|AKIA|AIza)[-_A-Za-z0-9]{8,}/g,
+  // A word may begin with the same letters, such as sketchbooks: a token has a sign after them, or a digit.
+  /\b(?:(?:sk|pk|rk|ghp|gho|ghs|ghu|github_pat|xox[abprs]|glpat)(?=[-_]|[A-Za-z]*\d)|AKIA|AIza)[-_A-Za-z0-9]{8,}/g,
   /\bbearer\s+\S+/gi,
   /\b((?:api[_-]?key|token|secret|password|passwd|pwd|auth)[\w-]*\\?["']?\s*[=:]\s*)(?:\\?"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|[^\s&|;]+)/gi,
   // A credential given as a command's argument, its value after a space: --password "correct horse".

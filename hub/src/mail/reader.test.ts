@@ -13,7 +13,7 @@ const answer = (said: string) => { const got = answerIn(said, LISTS, keyOut); re
 
 test("[ML13] the reader's answer says what happens and by when, whose matter it is, what it joins, its kind, its marks, how sure it is and 1 line", () => {
   expect(answer(`Here: ${verdict({ asks: "act", by: "2026-02-01", matter: 1, joins: 1, effect: "adds", kind: "receipt" })}`)!.answer).toEqual({
-    asks: "act", by: "2026-02-01", needs: "reply", chat: 7, matter: null, joins: 40, effect: "adds", kind: "receipt", key: null, way: null, root: false, orders: false, bank: false, sure: "yes", say: "The office says hello." });
+    asks: "act", by: "2026-02-01", needs: "reply", chat: 7, matter: null, joins: 40, effect: "adds", kind: "receipt", key: null, way: null, step: null, root: false, orders: false, bank: false, sure: "yes", say: "The office says hello." });
   expect(answer(verdict({ matter: 2 }))!.answer).toMatchObject({ chat: null, matter: 3 });
 });
 

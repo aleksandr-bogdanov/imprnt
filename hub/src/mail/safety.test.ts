@@ -97,7 +97,7 @@ test("[ML33] a move that broke off, and then its person moved the mail: 1 is lef
   }
 }, 30_000);
 
-test("[ML08] while filing is off nothing is written in the mailbox; switched on, it files mail found since and what is ended since, and off again nothing", async () => {
+test("[ML08] while filing is off nothing is written in the mailbox; switched on, it files mail found since and all its person is done with, and off again nothing", async () => {
   const s = await mailSet("icloud", { files: false });
   const { h, f, look, comes, days } = s;
   reads(h, { Before: verdict(), Pay: verdict({ asks: "act", by: "now", say: "Pay." }), After: verdict() });
@@ -106,10 +106,10 @@ test("[ML08] while filing is off nothing is written in the mailbox; switched on,
   await setFiling(h.deps, s.person, true);
   h.t.clock.advance(1_000);
   comes("After"); await look(3);
-  expect([f.in("INBOX"), f.in("Archive"), [...f.find("Pay").flags]]).toEqual([["Before", "Pay"], ["After"], []]);
+  expect([f.in("INBOX"), f.in("Archive"), [...f.find("Pay").flags]]).toEqual([["Pay"], ["Before", "After"], []]);
   // Told before the switch and done with after it.
   await s.presses(s.general, "Pay.", line("buttonMailGotIt")); await look();
-  expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Before"], ["After", "Pay"]]);
+  expect([f.in("INBOX"), f.in("Archive")]).toEqual([[], ["Before", "After", "Pay"]]);
   await setFiling(h.deps, s.person, false);
   const n = writes(s).length;
   comes("After"); await look(3);

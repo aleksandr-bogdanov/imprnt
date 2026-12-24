@@ -1,0 +1,30 @@
+{
+  "about": "What the person has to do stands in its step, and the summary does not say it too.",
+  "expect": {
+    "asks": "act",
+    "by": "2026-03-20",
+    "sure": "yes"
+  },
+  "told": {
+    "live": "act",
+    "has": [
+      "Paperlantern",
+      "Needs you",
+      "xport"
+    ],
+    "not": [
+      "Check something"
+    ]
+  },
+  "fake": {
+    "asks": "act",
+    "by": "2026-03-20",
+    "needs": "check",
+    "step": "Export your sketchbooks as PDF",
+    "kind": "notice",
+    "say": "Paperlantern, the sketching app, stops working after 20 March."
+  },
+  "facts": {
+    "first": true
+  }
+}

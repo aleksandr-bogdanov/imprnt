@@ -13,7 +13,7 @@ import { moveOf } from "./file.ts";
 import { mailChat } from "./reader.ts";
 import { sendsFrom } from "./send.ts";
 import { unlinked } from "./parse.ts";
-import { dayIn, toldInChat } from "./rules.ts";
+import { dayIn, dayWords, toldInChat } from "./rules.ts";
 import { judgedOf } from "./judge.ts";
 import { folderOf, mattersOf, type Matter } from "./takes.ts";
 import { addCase } from "./words.ts";
@@ -305,7 +305,6 @@ export async function tellUnread(d: MailDeps, person: number): Promise<void> {
     }
   });
 }
-export const dayWords = (at: Date, zone: string): string => new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short", year: "numeric" }).format(at);
 
 /** Says in the Mail chat, once for each mail, that mails wait while their reader may not run (ML47). */
 export async function waits(d: MailDeps, person: number, why: Said): Promise<void> {

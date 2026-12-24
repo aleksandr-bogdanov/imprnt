@@ -20,7 +20,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   const { h, f, person, flat, general, log, look, comes, said, loud, presses } = s;
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
   const act = (say: string) => verdict({ asks: "act", by: "2027-06-01", needs: "send", say });
-  reads(h, { Early: verdict({ say: "An early one." }), Club: verdict({ say: "The club meets." }), Rent: verdict({ matter: 1, say: "The rent goes up." }), Shoes: verdict({ asks: "nothing", kind: "advert", say: "Shoes are cheap." }), Fee: verdict({ asks: "act", by: "now", needs: "pay", kind: "receipt", say: "Pay the fee." }), Form: act("Send the form."), Odd: verdict({ sure: "mail", say: "Odd." }), Orders: verdict({ orders: true, say: "Secret words." }) });
+  reads(h, { Early: verdict({ say: "An early one." }), Club: verdict({ say: "The club meets." }), Rent: verdict({ matter: 1, say: "The rent goes up." }), Shoes: verdict({ asks: "nothing", kind: "advert", say: "Shoes are cheap." }), Fee: verdict({ asks: "act", by: "now", needs: "pay", step: "Pay the 20 euro fee.", kind: "receipt", say: "The club wants its fee." }), Form: act("Send the form."), Odd: verdict({ sure: "mail", say: "Odd." }), Orders: verdict({ orders: true, say: "Secret words." }) });
   comes("Early");
   await look();
   expect((await said(log)).join("\n")).not.toContain("Belongs in");
@@ -35,13 +35,13 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   comes("Rent"); comes("Shoes"); comes("Fee"); comes("Form"); comes("Odd"); comes("Orders");
   await look();
   const all = await said(log), of = (words: string) => all.filter((t) => t.includes(words));
-  // The mail that needs its person has its line in bold and what it needs in full size. All else is small, and only what is off has a warning.
+  // The mail that needs its person says what it needs. Only what is off has a warning.
   expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **Title:** Rent\n-# **After Got it:** Lease\n-# **Told in:** flat"]);
   expect(of("The club meets.")).toEqual(["The club meets.\n-# **Title:** Club\n-# **Belongs in:** Archive"]);
   expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **Title:** Shoes\n-# **After Got it:** Seen"]);
-  expect(of("Pay the fee.")).toEqual(["**Pay the fee.**\n-# **Title:** Fee\n**Needs you:** Pay\n-# **After Got it:** Receipts"]);
+  expect(of("The club wants its fee.")).toEqual(["The club wants its fee.\n-# **Title:** Fee\n-# **Needs you:** Pay the 20 euro fee\n-# **After Got it:** Receipts"]);
   expect(of("Send the form.").length).toBe(1);
-  expect(of("Send the form.")[0]).toContain("**Send the form.**\n-# **Title:** Form\n**Needs you by 1 Jun 2027:** Send documents\n");
+  expect(of("Send the form.")[0]).toContain("Send the form.\n-# **Title:** Form\n-# **Needs you by 1 Jun 2027:** Send documents\n");
   expect(of("Odd.")[0]).toContain("Odd.\n");
   expect(of("Odd.")[0]).toEndWith("\n-# **Not sure:** What this mail wants from you");
   // What gives orders shows none of its sender's words.
@@ -109,7 +109,7 @@ test("[ML65] new mail goes before a batch, a day still to come sounds, and with 
   // The clock moves on only once what was begun has ended.
   await h.run(12);
   await look(3);
-  expect(prompts().flatMap((p) => /Subject: (.*)/.exec(p)?.[1] ?? [])).toEqual(["New", "Old 1", "Old 2", "Old 3", "Question"]);
+  expect(prompts().flatMap((p) => /Subject: (.*)/.exec(p)?.[1] ?? [])).toEqual(["New", "Question", "Old 3", "Old 2", "Old 1"]);
   const rows = Object.fromEntries((await h.mails()).map((m) => [m.subject, m.live]));
   expect(rows).toMatchObject({ "Old 1": null, "Old 2": "act", "Old 3": null, Question: null });
   expect((await said(log)).at(-1)).toContain(line("mailOldDoneOff", { n: 4 }));

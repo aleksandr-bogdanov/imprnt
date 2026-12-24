@@ -1,0 +1,13 @@
+Received: from mx.example by mx.example.org; ends
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=paperlantern.example
+From: Paperlantern <hello@paperlantern.example>
+To: me@example.org
+Subject: Paperlantern will be discontinued
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <ends@paperlantern.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+after 20 March 2026 Paperlantern stops working. Export your sketchbooks as PDF before then, or they are lost.
+Our friends at Inkwell, a free app, can import the files.

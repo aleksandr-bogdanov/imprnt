@@ -5,9 +5,10 @@ import { line, type Line, type LineKey } from "../text/catalog.ts";
 import type { MailDeps, MailRow } from "./boxes.ts";
 import { tidy, unlinked } from "./parse.ts";
 import { mailChat, type Answer } from "./reader.ts";
-import { dayIn, type Needs, type Place } from "./rules.ts";
+import { needsKey, needsLine } from "./judge.ts";
+import { dayIn, shortDay, type Needs, type Place } from "./rules.ts";
 import { matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
-import { askAll, dayWords, post, retire } from "./tell.ts";
+import { askAll, post, retire } from "./tell.ts";
 
 // Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
 // only repeats what was decided. And the batches in which a person has their old mail go the way of new mail (ML65).
@@ -23,8 +24,6 @@ const folderOf = (matters: Matter[], m: MailRow, a: Answer, place: Place): Line 
 const bold = (platform: Platform, s: string): string => platform === "discord" ? `**${s.replace(/\*/g, "")}**` : s;
 /** One fact on a line of its own, small where the platform has small text. */
 const fact = (platform: Platform, key: string, value: string | number): string => HUB_LINES[platform](String(value), `${key}:`);
-/** A day, with its year only when that is not this one. */
-const shortDay = (at: Date, zone: string, now: Date): string => { const day = dayWords(at, zone), year = ` ${dayIn(now, zone).slice(0, 4)}`; return day.endsWith(year) ? day.slice(0, -year.length) : day; };
 
 /** A mail's line with its debug information. */
 export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platform, zone: string, now: Date): string {
@@ -39,13 +38,11 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
   if (!a || !c.place) return [bold(platform, line("mailDebugUnread")), ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
   const needs = a.asks === "act", place = folderOf(matters, m, a, c.place);
   // What has a line of its own below is not said twice.
-  const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${line("mailUnproven", { address })}`, "");
-  const key = a.by && a.by !== "now" ? line("mailDebugNeedsBy", { day: shortDay(new Date(a.by), "UTC", now) }) : line("mailDebugNeeds");
+  const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${line("mailUnproven", { address })}`, "").replace(` ${needsLine(a, now)}`, "");
   return [
-    needs ? bold(platform, words) : words,
+    words,
     ...(title ? [fact(platform, line("mailDebugTitle"), title)] : []),
-    // An answer from before the reader named the step has none.
-    ...(needs ? [`${bold(platform, `${key}:`)} ${line(NEEDS[a.needs ?? "check"])}`] : []),
+    ...(needs ? [fact(platform, needsKey(a, now), a.step ?? line(a.bank ? "mailNeedsConfirm" : NEEDS[a.needs ?? "check"]))] : []),
     ...from,
     fact(platform, line(c.moves ? "mailDebugGoes" : "mailDebugBelongs"), place),
     ...(c.home ? [fact(platform, line("mailDebugToldIn"), c.home)] : []),

@@ -1,3 +1,4 @@
+import { dayIn } from "../backup/copy.ts";
 import { timeOn } from "../daily.ts";
 export { dayIn } from "../backup/copy.ts";
 
@@ -87,3 +88,7 @@ const HOUR = "09:00";
 export const pingAt = (day: string, arrived: string, now: Date, zone: string): Date => day <= arrived ? now : timeOn(day, HOUR, zone);
 /** Whether the chat of its matter hears of a mail: nothing routine, and never a bare key. */
 export const toldInChat = (j: Judged): boolean => j.chat !== null && j.asks !== "nothing" && !(j.key && j.asks !== "act") && !j.alarm;
+
+export const dayWords = (at: Date, zone: string): string => new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short", year: "numeric" }).format(at);
+/** A day, with its year only when that is not this one. */
+export const shortDay = (at: Date, zone: string, now: Date): string => { const day = dayWords(at, zone), year = ` ${dayIn(now, zone).slice(0, 4)}`; return day.endsWith(year) ? day.slice(0, -year.length) : day; };
