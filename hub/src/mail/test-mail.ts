@@ -77,14 +77,14 @@ export interface MailSet {
   presses(c: ChatRow, words: string, label: string): Promise<void>;
   prompts(): string[];
 }
-/** A running Hub: Kim's General, chats about the flat and the bank, the Mail chat, and a mailbox whose trial run was approved unless told. */
-export async function mailSet(kind: HostKind = "icloud", o: { answered?: boolean; setUp?: (f: FakeImap) => void } = {}): Promise<MailSet> {
+/** A running Hub: Kim's General, chats about the flat and the bank, the Mail chat, and a mailbox whose mail is filed unless told. */
+export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; setUp?: (f: FakeImap) => void } = {}): Promise<MailSet> {
   const h = await mailHome();
   const { id: person, discord } = await h.person("Kim", { discord: "1" });
   const [flat, bank, log] = [await h.chat(person, "discord", "flat"), await h.chat(person, "discord", "bank"), await h.chat(person, "discord", "mail")];
   const { f, box } = await h.connect(person, kind, o.setUp);
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
-  if (o.answered !== false) await h.sql`update mailboxes set trial = 'answered', saves = 'no', approved_at = connected_at - interval '1 second'`;
+  if (o.files !== false) await h.sql`update mailboxes set approved_at = connected_at - interval '1 second'`;
   reads(h, {});
   await h.start();
   await h.run(2);

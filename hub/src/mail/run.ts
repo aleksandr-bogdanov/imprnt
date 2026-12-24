@@ -9,13 +9,13 @@ import { boxName, enter, look, LOOK_MS, mailbox, mailboxes, type Mailbox, type M
 import { count, countDue, mailWarnings } from "./check.ts";
 import { contentOf, MOST_TEXT, placeOf } from "./content.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
-import { oldOf } from "./debug.ts";
+import { endBatch } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
-import { drawBoard, endMail, endTold, landed, passed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
+import { drawBoard, endMail, endTold, landed, passed, ping, post, taps, tellAll, tellUnread, waits } from "./tell.ts";
+import { saveDue, saveSome } from "./save.ts";
 import { sendDrafts } from "./send.ts";
-import { batchStep, trialDue, trialStep } from "./trial.ts";
 
 // The mail loop of the main machine: for each person, one round after another of looking for new mail, reading it one at
 // a time, telling all of a look together, and filing what nothing keeps in the inbox (ML11 ML15 ML31). Every step is
@@ -134,42 +134,46 @@ export class MailRuns {
         const told = !readOne && await tellAll(d, person);
         await tellUnread(d, person);
         worked ||= readOne || told;
-        // The mail that was there before comes after every new one (ML07).
-        if (!worked) worked = await this.trial(person, at, every);
+        if (!worked) { await endBatch(d, person); worked = await this.save(person, at, every); }
       }
     } finally { for (const imap of open.values()) await imap.close().catch(() => {}); }
   }
 
-  /** One step of a batch of old mail, of a trial, or of what its proposal decided; false when there is none now. */
-  private async trial(person: number, at: At, every: number): Promise<boolean> {
+  /** The next step of a copy made before the first move (ML52); false when there is none now. */
+  private async save(person: number, at: At, every: number): Promise<boolean> {
     const { d } = this;
     for (const box of await mailboxes(d.sql, person)) {
-      if (box.state !== "on" || box.away_since !== null) continue;
-      // A batch its person asked for comes before the trial.
-      const batch = (box.wait_until === null || new Date(box.wait_until) <= d.clock.now()) && await oldOf(d.sql, box.id) !== null;
-      if (!batch && !(await trialDue(d.sql, box, d.clock.now()))) continue;
-      if ((batch || box.trial === "asked") && (this.held.get(person)?.until ?? 0) > d.clock.now().getTime()) continue;
-      const did = await at(box, (imap) => batch ? batchStep(d, box, imap) : trialStep(d, box, imap)).catch(async (e) => {
+      if (box.state !== "on" || box.away_since !== null || !saveDue(box, d.clock.now())) continue;
+      if (await at(box, async (imap) => {
+        const why = await saveSome(d, box, imap);
+        // Nothing moves without the copy, so filing goes off; switched on again, the copy goes on from what is saved.
+        if (why !== null) await d.sql.begin(async (tx) => {
+          const chat = await mailChat(tx, person);
+          await tx`update mailboxes set approved_at = null, saves = 'no' where id = ${box.id}`;
+          if (chat) await post(tx, chat, "typeMailTold", "told", [], line("mailSaveFailed", { reason: why }), d.clock.now());
+        });
+        return true;
+      }).catch(async (e) => {
         if (!(e instanceof MailError)) throw e;
-        // Its host refused something the trial or the copy needs: tried again after the next look, not at once.
+        // Its host refused something the copy needs: tried again after the next look, not at once.
         d.log.write("error", "logMailFailed", { reason: e.message });
         await d.sql`update mailboxes set wait_until = ${new Date(d.clock.now().getTime() + every)} where id = ${box.id}`;
         return false;
-      });
-      if (typeof did === "object" && did) this.held.set(person, { until: d.clock.now().getTime() + HELD_MS, why: did.waits });
-      else if (did) return true;
+      })) return true;
     }
     return false;
   }
 
-  /** Reads the person's oldest new mail (ML15); false when there is none, or none can be read now. */
+  /** Reads the person's oldest new mail, and what a batch took only once every other one is told (ML15 ML65); false when there is none, or none can be read now. */
   private async readNext(person: number, at: At, every: number): Promise<boolean> {
     const { d } = this;
     const now = d.clock.now();
     if ((this.held.get(person)?.until ?? 0) > now.getTime()) return false;
     const chat = await mailChat(d.sql, person);
     const [m] = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and not m.bare and m.gone_at is null
-                              and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)}) order by m.arrived_at, m.id limit 1` as MailRow[];
+                              and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)})
+                              and (m.backlog_at is null or not exists (select 1 from mails x join mailboxes y on y.id = x.mailbox where y.person = ${person} and x.state = 'judged' and x.backlog_at is null))
+                              order by m.backlog_at is not null, m.arrived_at, m.id limit 1` as MailRow[];
     if (!chat || !m) return false;
     const reader = await readerOf(d, person);
     if (!reader) return false;
@@ -193,14 +197,14 @@ export class MailRuns {
     const now = d.clock.now();
     const s = readSettings(d.home.settings).settings;
     const place = await placeOf(d.sql, m.id);
-    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024) }; }, true);
+    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024), answered: m.backlog_at !== null && await imap.replied(place) }; }, true);
     if (!content) {
       // Not where the records say, or its mailbox broke off: read after the next look.
       if (place) await lookAgain(d.sql, box.id, place.path);
       await d.sql`update mails set tried_at = ${now} where id = ${m.id}`;
       return true;
     }
-    const { c, head } = content;
+    const { c, head, answered } = content;
     const open = await openMails(d.sql, box.person);
     const x = await contextOf(d, box, m, c, head, openFor(d, open));
     const wait = async (why: Said | null): Promise<boolean> => {
@@ -214,7 +218,9 @@ export class MailRuns {
     if ("failed" in got) { await this.failed(m, got.failed); return true; }
     if ("none" in got) { await this.failed(m, line("logMailNoAnswer", { fields: got.none.join(", ") })); return true; }
     const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
-    const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
+    // Of what they sent before the mailbox was connected the Hub knows nothing, so an old mail's own mark says that it waits for no answer (ML65).
+    const answer = answered && got.is.answer.needs === "reply" ? { ...got.is.answer, asks: "know" as const, by: null, needs: null } : got.is.answer;
+    const o = await outcomeOf(d, box, m, c, x, answer, row);
     await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => endMail(tx, mail, how, now));
     return true;
   }

@@ -16,7 +16,7 @@ test("connecting signs in once, keeps nothing that did not work, and changes not
   const h = await mailHome();
   const { id } = await h.person("Kim", { discord: "1" });
   const { f, box } = await h.connect(id, "icloud", (f) => f.put("INBOX", mail({ subject: "Old" })));
-  expect(box).toMatchObject({ host: "imap.mail.me.com", sign_in: "me@example.org", state: "on", trial: "none" });
+  expect(box).toMatchObject({ host: "imap.mail.me.com", sign_in: "me@example.org", state: "on", approved_at: null, saves: "no" });
   expect(f.commands.every((c) => /^(LOGIN|CAPABILITY|LIST|STATUS|LOGOUT)/.test(c))).toBe(true);
   const again = (more: object) => connectMailbox(h.deps, id, { host: HOSTS.icloud, signIn: "other", addresses: ["me@example.org"], password: "app-password", ...more });
   expect(await again({ signIn: "me@example.org" })).toEqual({ why: line("mailAlready", { mailbox: "me@example.org" }) });

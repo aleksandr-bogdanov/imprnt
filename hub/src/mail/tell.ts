@@ -144,6 +144,8 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
         // Told at home. Here is only a copy, for debug information, with no button.
         if (debug) await post(tx, mine, "typeMailLine", "log", [m.id], shown(m, home), at);
       }
+      // One from a batch asks with no sound, since its day is over.
+      else if (m.live === "alarm" && !m.pings.length) await asks(d, tx, mine, person, "mail-alarm", "line", m.id, line("mailWasItYou", { line: m.line! }), ALARM(), true);
       else if (waits && !lead && m.live !== "alarm") await asks(d, tx, mine, person, "mail-open", "line", m.id, shown(m), OPEN(a), true);
       else lines.push({ id: m.id, text: shown(m) });
     }
@@ -337,7 +339,7 @@ export async function drawBoard(d: MailDeps, apps: Apps, person: number): Promis
   const open = await d.sql`select m.line, m.live, m.answer, m.arrived_at from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.live is not null and m.live <> 'with' and m.gone_at is null` as Pick<MailRow, "line" | "live" | "answer" | "arrived_at">[];
   const due = (m: Pick<MailRow, "answer">): string => m.answer?.by === "now" ? "0" : m.answer?.by ?? "9";
   const today = dayIn(now, s.timeZone);
-  const [n] = await d.sql`select count(*)::int as came, count(m.reported_at)::int as told, max(b.looked_at) as looked from mailboxes b left join mails m on m.mailbox = b.id and m.state not in ('old', 'own') and to_char(m.found_at at time zone ${s.timeZone}, 'YYYY-MM-DD') = ${today} where b.person = ${person}` as { came: number; told: number; looked: Date | null }[];
+  const [n] = await d.sql`select count(*)::int as came, count(m.reported_at)::int as told, max(b.looked_at) as looked from mailboxes b left join mails m on m.mailbox = b.id and m.state not in ('old', 'own') and m.backlog_at is null and to_char(m.found_at at time zone ${s.timeZone}, 'YYYY-MM-DD') = ${today} where b.person = ${person}` as { came: number; told: number; looked: Date | null }[];
   if (!n?.looked) return;
   const rows = open.sort((a, b) => due(a) < due(b) ? -1 : due(a) > due(b) ? 1 : 0).map((m) => {
     const by = m.answer?.by, text = m.line!.slice(0, 80) + (m.line!.length > 80 ? "..." : "");

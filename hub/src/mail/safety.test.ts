@@ -4,7 +4,9 @@ import { ADMIN_LOGIN } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { line } from "../text/catalog.ts";
 import { mailView } from "./board.ts";
-import { accountOf, connectMailbox, HOSTS } from "./boxes.ts";
+import { accountOf, connectMailbox, HOSTS, mailboxes } from "./boxes.ts";
+import { setFiling } from "./save.ts";
+import { MAIL_SCHEMA } from "./schema.ts";
 import { mail, multipart } from "./test-imap.ts";
 import { mailSet, PROVEN, reads, verdict, type MailHome, type MailSet } from "./test-mail.ts";
 
@@ -96,17 +98,23 @@ test("[ML33] a move that broke off, and then its person moved the mail: 1 is lef
   }
 }, 30_000);
 
-test("[ML08] before Approve nothing is written in the mailbox, and after it only mail found since is filed", async () => {
-  const s = await mailSet("icloud", { answered: false });
+test("[ML08] while filing is off nothing is written in the mailbox; switched on, it files mail found since and what is ended since, and off again nothing", async () => {
+  const s = await mailSet("icloud", { files: false });
   const { h, f, look, comes, days } = s;
-  await h.sql`update mailboxes set trial = 'withdrawn'`;
   reads(h, { Before: verdict(), Pay: verdict({ asks: "act", by: "now", say: "Pay." }), After: verdict() });
   comes("Before"); comes("Pay"); await look(3); await days(3);
   expect(writes(s)).toEqual([]);
-  await h.sql`update mailboxes set trial = 'answered', saves = 'no', approved_at = ${h.t.clock.now()}`;
+  await setFiling(h.deps, s.person, true, false);
   h.t.clock.advance(1_000);
   comes("After"); await look(3);
   expect([f.in("INBOX"), f.in("Archive"), [...f.find("Pay").flags]]).toEqual([["Before", "Pay"], ["After"], []]);
+  // Told before the switch and done with after it.
+  await s.presses(s.general, "Pay.", line("buttonMailGotIt")); await look();
+  expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Before"], ["After", "Pay"]]);
+  await setFiling(h.deps, s.person, false, false);
+  const n = writes(s).length;
+  comes("After"); await look(3);
+  expect(writes(s).length).toBe(n);
 });
 
 test("[ML31] a mail its person took out of the inbox stays where they put it, junk or not", async () => {
@@ -247,3 +255,17 @@ test("[ML56] no search or old mail gives a code away: a mail with one is found b
   expect(await use({ action: "attachment", mail: await id("Link"), name: "link.txt" })).toEqual({ text: line("mailAskKey"), refused: true });
   void f;
 }, 30_000);
+
+test("[ML08] a store from the time of the trial run has filing off and no copy to make, one whose filing was approved files on, and old mail only shown is left for a batch", async () => {
+  const { h, f, person, use } = await mailSet("icloud", { files: false, setUp: (f) => f.put("INBOX", mail({ subject: "Old", id: "old" }), new Date("2026-10-01T10:00:00Z")) });
+  await h.connect(person, "gmail");
+  const admin = connect(h.t.home, ADMIN_LOGIN);
+  await admin.unsafe(`alter table mailboxes add column trial text not null default 'none', add column question bigint; alter table mails add column trial jsonb, add column logged boolean not null default false;
+    update mailboxes set saves = 'first'; update mailboxes set trial = 'answered', saves = 'done', approved_at = now() where host like '%gmail%'; update mails set logged = true, backlog_at = now() where state = 'old'`);
+  // Every install runs the schema, also over one it brought up to date already.
+  for (let i = 0; i < 2; i++) for (const s of MAIL_SCHEMA) await admin.unsafe(s);
+  await admin.close();
+  expect((await mailboxes(h.sql)).map((b) => [b.approved_at !== null, b.saves])).toEqual([[false, "no"], [true, "done"]]);
+  expect((await use({ action: "old" })).text).toBe(line("mailOldStarted", { n: 1 }));
+  expect(f.in("INBOX")).toEqual(["Old"]);
+});

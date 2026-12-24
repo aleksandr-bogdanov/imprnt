@@ -13,15 +13,14 @@ import { cut, envelope, printOf, type Proof } from "./parse.ts";
 import type { Mask } from "./content.ts";
 import type { Answer } from "./reader.ts";
 import type { Live, Place } from "./rules.ts";
-import type { Trial } from "./trial.ts";
 
 // A person's mailboxes (ML02 to ML04) and the look that finds what is new in them (ML11 ML12). Every sign-in to a
 // mailbox is made here, by the Hub's own code on the main machine.
 
 export interface Mailbox {
   id: number; person: number; host: string; port: number; sign_in: string; addresses: string[]; state: "on" | "paused";
-  trial: "none" | "asked" | "proposed" | "answered" | "withdrawn"; connected_at: Date; entered_at: Date; tried_at: Date | null; looked_at: Date | null;
-  prefix: string; saves: "first" | "done" | "no"; away_since: Date | null; away_why: string | null; refused: boolean; question: number | null; /** When its person let the Hub write in it. */ approved_at: Date | null; wait_until: Date | null; counted_at: Date | null; received: number; reported: number; waiting: number;
+  connected_at: Date; entered_at: Date; tried_at: Date | null; looked_at: Date | null;
+  prefix: string; saves: "first" | "done" | "no"; away_since: Date | null; away_why: string | null; refused: boolean; /** When its person let the Hub write in it. */ approved_at: Date | null; wait_until: Date | null; counted_at: Date | null; received: number; reported: number; waiting: number;
 }
 
 export interface MailDeps { sql: SQL; home: Home; clock: Clock; machine: string; log: Log }
@@ -113,7 +112,9 @@ export async function connectMailbox(d: MailDeps, person: number, n: NewMailbox)
     for (const f of looked(await imap.folders())) folders.push([f, await imap.state(f.path).catch((e) => { if (e instanceof MailError && e.trouble === "no" && f.role !== "inbox") return { next: 0, validity: 0 }; throw e; })]);
     const at = d.clock.now();
     const id = await d.sql.begin(async (tx) => {
-      const [row] = await tx`insert into mailboxes (person, host, port, sign_in, account, addresses, prefix, connected_at, entered_at) values (${person}, ${given.host}, ${port}, ${given.signIn}, ${account}, ${tx.array(given.addresses, "text")}, ${imap!.prefix}, ${at}, ${at}) returning id` as { id: number }[];
+      // Filing is 1 switch for all of a person's mail (ML08).
+      const files = (await tx`select 1 from mailboxes where person = ${person} and approved_at is not null`).length > 0;
+      const [row] = await tx`insert into mailboxes (approved_at, person, host, port, sign_in, account, addresses, prefix, connected_at, entered_at) values (${files ? at : null}, ${person}, ${given.host}, ${port}, ${given.signIn}, ${account}, ${tx.array(given.addresses, "text")}, ${imap!.prefix}, ${at}, ${at}) returning id` as { id: number }[];
       for (const [f, s] of folders) await tx`insert into mail_folders (mailbox, path, name, role, base, validity) values (${row!.id}, ${f.path}, ${f.name}, ${f.role}, ${s.next}, ${s.validity})`;
       return Number(row!.id);
     });
@@ -272,6 +273,6 @@ async function record(d: MailDeps, box: Mailbox, f: Numbered & Pick<Folder, "rol
 export interface MailRow {
   id: number; mailbox: number; print: string; sender_name: string; sender: string; subject: string; message_id: string | null; refs: string[]; proof: Proof; leaves: boolean; seen: boolean;
   arrived_at: Date; found_at: Date; state: "old" | "own" | "new" | "unread" | "judged" | "told"; answer: Answer | null; mask: Mask | null; line: string | null;
-  item: number | null; chat: number | null; place: Place | null; place_matter: number | null; live: Live | null; until: Date | null; ended: string | null; ended_at: Date | null; pings: Date[]; pinged: number; trial: Trial | null;
+  item: number | null; chat: number | null; place: Place | null; place_matter: number | null; live: Live | null; until: Date | null; ended: string | null; ended_at: Date | null; pings: Date[]; pinged: number; /** When the batch that took it was asked for; null for a new mail (ML65). */ backlog_at: Date | null;
   listed: boolean; reported_at: Date | null; waits_told: boolean; tries: number; tried_at: Date | null; left_why: string | null; flagged: boolean; flag_ours: boolean; bare: boolean; reached: boolean; kept: boolean; inboxed: boolean; filed_at: Date | null; gone_at: Date | null;
 }
