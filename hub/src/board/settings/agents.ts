@@ -34,12 +34,17 @@ const modelWords = (page: Page, model: string) => CLAUDE_MODEL_NAMES[model] ? t(
 const effortWords = (page: Page, effort: string) => effort === "default" ? t(page, "effortEngineDefault") : esc(effort);
 export const providerWords = (provider: string) => provider === "openrouter" ? "OpenRouter" : provider === "openai" ? "OpenAI" : provider.charAt(0).toUpperCase() + provider.slice(1);
 
-/** The name Add a preset gives a preset when the person leaves Name empty (EN23). */
-export function generatedName(p: { engine: string; pays: string; model: string; provider: string }): string {
-  const model = CLAUDE_MODEL_NAMES[p.model] ? line(CLAUDE_MODEL_NAMES[p.model]!) : p.model;
+/** The name a preset has while its person leaves Name empty, by its model, as its provider's list `listed` it, and its provider (EN23). */
+export function generatedName(p: { engine: string; pays: string; model: string; provider: string }, listed?: string): string {
+  const model = CLAUDE_MODEL_NAMES[p.model] ? line(CLAUDE_MODEL_NAMES[p.model]!) : listed ?? p.model;
   if (p.pays === "plan") return p.engine === "claude-code" ? line("nameClaudePlan", { model }) : line("nameCodexPlan", { model });
   return line("nameKey", { model, provider: providerWords(p.provider) });
 }
+
+/** The name typed for a preset; empty for one made from its choices, which follows them as they change (EN23). */
+export const typedName = (p: Preset, listed?: string): string => !p.description || [generatedName(p), generatedName(p, listed)].includes(p.description) ? "" : p.description;
+/** A generated name with its model, and its provider unless that is known, still to be filled in by the form. */
+export const nameForm = (p: { engine: string; pays: string; provider?: string }): string => generatedName({ ...p, model: "{model}", provider: p.provider ?? "{provider}" });
 
 /** The people a preset is the default of, those it is the fallback of, and how many chats run on it. */
 export function usedByOf(v: SettingsView, p: Preset): { defaults: { id: number; name: string }[]; fallback: { id: number; name: string }[]; chats: number } {
@@ -172,7 +177,7 @@ function editForm(page: Page, v: SettingsView, p: Preset, i: number): string {
     (p.pays === "key" ? row(t(page, "presetPrice"), `<span data-price-now>${priceWords(page, known(v, p)?.price ?? v.agents.prices.find((x) => x.model === p.model))}</span>`) : "") +
     usedBy(page, v, p) +
     `<details class="more" data-opens="setup-${esc(id)}"><summary>${t(page, "detailsOpen")}</summary><div class="more-body">` +
-    field(own("description"), t(page, "presetDescription"), `<input id="${own("description")}" name="description" value="${esc(p.description ?? "")}" placeholder="${esc(generatedName(p))}">`, t(page, "nameHint")) +
+    field(own("description"), t(page, "presetDescription"), `<input id="${own("description")}" name="description" value="${esc(typedName(p, known(v, p)?.name))}" placeholder="${esc(generatedName(p, known(v, p)?.name))}" data-name="${esc(nameForm(p))}">`, t(page, "nameHint")) +
     keys + models +
     field(own("compaction"), t(page, "settingCompaction"), `<input id="${own("compaction")}" name="compaction" value="${esc(p.compaction ?? "")}" placeholder="${esc(compactionText(v.settings.compaction))}" list="${own("compactions")}" autocomplete="off" spellcheck="false">` +
       `<datalist id="${own("compactions")}">${COMPACTIONS.map(([c, k]) => `<option value="${esc(c)}" label="${t(page, k)}"></option>`).join("")}</datalist>`,
@@ -280,13 +285,13 @@ function addForm(page: Page, v: SettingsView, combo: { engine: Engine; pays: "pl
     CLAUDE_MODELS.map((m) => `<label><input type="checkbox" name="models" value="${m}" checked>${modelWords(page, m)}</label>`).join("") + `</div><input type="hidden" name="models" value=""></fieldset>`;
   const lines = pays !== "plan" ? "" : `<fieldset class="f"><legend>${t(page, "detailPlanLines")}</legend><div class="plan-lines">` +
     (["background", "notice", "hold"] as const).map((k) => field(k, t(page, PLAN_LINE_LABELS[k]), numberInput(page, k, k, PLAN_LINES[k], "unitPlanPercent", { min: 1, max: 100 }))).join("") + `</div><p class="hint">${t(page, "presetLinesAbout")}</p></fieldset>`;
-  const name = generatedName({ engine, pays, model: recommended ?? "", provider: providers[0] ?? PLAN_PROVIDER[engine] ?? "" });
+  const name = generatedName({ engine, pays, model: recommended ?? "", provider: providers[0] ?? PLAN_PROVIDER[engine] ?? "" }, known(v, { provider: maker, model: recommended ?? "" })?.name);
   const [title] = TILES[combo.id]!;
   return `<div class="chosen"><div><span class="soft">${t(page, "addStepFirst")}</span><p class="c-t">${t(page, title)}</p></div><a class="btn" href="/settings/agents/new">${t(page, "addChange")}</a></div>` +
     `<form method="post" action="/presets/add" class="form" data-add>${hiddenOf(v)}<input type="hidden" name="from-add" value="yes"><input type="hidden" name="engine" value="${engine}"><input type="hidden" name="pays" value="${pays}">${provider}` +
     `<div class="f">${models.length ? `<label for="model">${t(page, "presetModel")}</label>${modelSelect}` : `<span class="f-l">${t(page, "presetModel")}</span>`}${other}</div>` +
     effort + key +
-    field("description", t(page, "presetDescription"), `<input id="description" name="description" value="" placeholder="${esc(name)}" data-name="${esc(generatedName({ engine, pays, model: "\u0001", provider: "\u0002" }).replace("\u0001", "{model}").replace("\u0002", "{provider}"))}">`, t(page, "nameHintAdd")) +
+    field("description", t(page, "presetDescription"), `<input id="description" name="description" value="" placeholder="${esc(name)}" data-name="${esc(nameForm({ engine, pays }))}">`, t(page, "nameHintAdd")) +
     offered +
     `<details class="more"><summary>${t(page, "addDetails")}</summary><div class="more-body">` +
     field("room", t(page, "presetRoom"), numberInput(page, "room", "room", DEFAULT_ROOM, "unitTokens", { min: 1 }), t(page, "presetRoomAboutBoard", { tokens: DEFAULT_ROOM.toLocaleString("en-US") })) +

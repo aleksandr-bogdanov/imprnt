@@ -199,10 +199,27 @@ struct EffortFollowsModel: ViewModifier {
   }
 
   static func shaped(_ input: Input, in form: BoardForm, model: PageModel, efforts: [PresetRow.Efforts]) -> Input {
+    if let naming = input.naming {
+      var shaped = input
+      shaped.placeholder = named(naming, in: form, model: model) ?? input.placeholder
+      return shaped
+    }
     guard input.name == "effort", let picked = picked(form, model), let choices = efforts.first(where: { $0.model == picked })?.choices else { return input }
     var shaped = input
     shaped.choices = choices
     return shaped
+  }
+
+  /// The name the picks so far give, or nil while no model is picked or typed.
+  private static func named(_ naming: Input.Naming, in form: BoardForm, model: PageModel) -> String? {
+    let pick = { (name: String) -> Choice? in
+      guard let input = form.inputs.first(where: { $0.name == name }) else { return nil }
+      let value = (model.drafts.value(input, in: form).first ?? "").trimmingCharacters(in: .whitespaces)
+      return value.isEmpty ? nil : input.choices.first { $0.value == value } ?? Choice(value: value)
+    }
+    guard let picked = pick("model") ?? pick("model-other") else { return nil }
+    let words = naming.recommended?.value == picked.value ? naming.recommended?.shown ?? picked.shown : picked.shown
+    return naming.form.replacingOccurrences(of: "{model}", with: words).replacingOccurrences(of: "{provider}", with: pick("provider")?.shown ?? "")
   }
 
   func body(content: Content) -> some View {

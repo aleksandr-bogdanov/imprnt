@@ -63,6 +63,11 @@ export interface Input {
   /** What a number measures, which a program words by its system. A number with \`suggestions\` is an amount, offered as a menu. */
   measure?: Measure;
   modes?: { value: string; label: string; amount?: { label: string; unit: string; unitOne?: string; measure?: Measure; min: number; max?: number; start: number; suggestions: { value: string }[] } }[];
+  /**
+   * A name made from the form's other inputs while this one is empty: `{model}` is the label of the picked `model`, or
+   * the typed `model-other`, and `{provider}` that of the picked `provider`. `recommended` is the model whose label also says so, with its bare name.
+   */
+  naming?: { form: string; recommended?: { value: string; label: string } };
   /** The input does something only while another of its form holds one of these values, and shows only then. */
   when?: { input: string; values: string[] };
   /** What keeps the pick from working now, and the form that puts it right, where there is one. */

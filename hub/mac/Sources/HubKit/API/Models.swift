@@ -123,6 +123,8 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   public struct When: Decodable, Sendable, Hashable { public var input: String; public var values: [String] }
   /// Why the pick cannot work now, and the form that puts it right.
   public struct Note: Decodable, Sendable, Hashable { public var line: String; public var set: BoardForm? }
+  /// A name made from the form's model and provider while this input is empty (EN23).
+  public struct Naming: Decodable, Sendable, Hashable { public var form: String; public var recommended: Choice? }
   public var id: String
   public var name: String
   public var label: String
@@ -138,6 +140,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   public var modes: [Mode]
   public var when: When?
   public var note: Note?
+  public var naming: Naming?
   public var min: Double?
   public var max: Double?
   public var placeholder: String?
@@ -163,7 +166,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
     id = c.string("id"); name = c.string("name"); label = c.string("label")
     kind = Kind(rawValue: c.string("kind")) ?? .unsupported
     value = c.list("value"); choices = c.list("choices"); suggestions = c.list("suggestions")
-    measure = c.optional("measure"); modes = c.list("modes"); when = c.optional("when"); note = c.optional("note")
+    measure = c.optional("measure"); modes = c.list("modes"); when = c.optional("when"); note = c.optional("note"); naming = c.optional("naming")
     unit = c.optional("unit"); unitOne = c.optional("unitOne"); min = c.optional("min"); max = c.optional("max")
     placeholder = c.optional("placeholder"); help = c.optional("help"); typed = c.optional("typed")
     changed = c.value("changed", false); tip = c.optional("tip"); resolved = c.optional("resolved")

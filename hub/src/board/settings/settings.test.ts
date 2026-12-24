@@ -118,6 +118,12 @@ test("[EN04][EN25] a preset's model and effort change on its card: what named it
   expect(a.household).toBe(presetId(now));
   expect(a.presets.some((p) => presetId(p) === old)).toBe(false);
   expect((await h.sql`select args from requests where chat = ${chat.id} and kind = 'change'`).map((r: { args: unknown }) => r.args)).toEqual([{ preset: presetId(now) }]);
+  // With Name left empty, the name is made from the model and the provider, and made again as they change (EN23).
+  for (const model of ["vendor/blind", "vendor/seeing"]) {
+    const { version, agents } = readSettings(h.t.home.settings), was = presetId(agents.presets.find((p) => p.effort === "high" && p.engine === "opencode")!);
+    await b.post("/presets/edit", { version, preset: was, model, effort: "high", description: "", room: "" });
+    expect(readSettings(h.t.home.settings).agents.presets.find((p) => p.model === model && p.effort === "high")!.description).toBe(line("nameKey", { model, provider: "OpenRouter" }));
+  }
 }, SLOW);
 
 test("[EN08][EN22] making a preset the household's default can move every open chat to it, and so can the default's own card later", async () => {

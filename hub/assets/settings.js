@@ -131,9 +131,8 @@
     });
   }
 
-  // The name a new preset gets when Name is left empty, as the choices made so far give it.
-  const name = document.querySelector("input[data-name]");
-  if (name) {
+  // The name a preset gets while Name is empty, as the choices made so far give it.
+  for (const name of document.querySelectorAll("input[data-name]")) {
     const form = name.form;
     const fill = () => {
       const model = form.querySelector('select[name="model"]');

@@ -40,7 +40,7 @@ import { FILE_HEADERS, workerFileIn, workerFileOut } from "../workers/files.ts";
 import { chatPage, dashboardsPage, emptyPage, emptyPageWith, notFoundPage, statusPage, type ChatView, type StatusData } from "./pages.ts";
 import { flowOf, placeOf, settingsPage, tabOfForm } from "./settings/shell.ts";
 import { composeTyped, refusedSetting } from "./settings/fields.ts";
-import { generatedName, COMBOS } from "./settings/agents.ts";
+import { generatedName, typedName, COMBOS } from "./settings/agents.ts";
 import { URGENT } from "./settings/people.ts";
 import { LIMITS, TABS, type PersonRow, type SettingsView, type Tab } from "./settings/view.ts";
 import { AFTER_ANSWER, DETAILS, machineSlots } from "../settings/settings.ts";
@@ -165,8 +165,6 @@ function presetOfForm(text: (name: string) => string, all: (name: string) => str
   for (const k of ["engine", "model", "provider", "effort", "pays", "key", "description"]) if (text(k)) p[k] = text(k);
   // Another model typed beside the list wins over the list (EN06).
   if (text("model-other")) p.model = text("model-other");
-  // A name left empty is made from the choices, as Add a setup shows it (EN23).
-  if (!p.description && text("from-add") && p.engine && p.pays && p.model) p.description = generatedName({ engine: String(p.engine), pays: String(p.pays), model: String(p.model), provider: String(p.provider ?? "") });
   // A plan preset's three lines (LG14), kept as typed when they are no whole number, and refused as such.
   for (const k of ["background", "notice", "hold"]) if (text(k)) p[k] = /^\d+$/.test(text(k)) ? Number(text(k)) : text(k);
   // Boxes of models post one value each, after an empty marker; an older form typed them with commas.
@@ -1264,17 +1262,21 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       // A new setup on an effort its engine's latest list for one of its models lacks is refused in the engine's terms (EN25).
       const adding = path === "/presets/add" ? presetOfForm(text, (name) => form.getAll(name).map(String)) : null;
       // Whether an OpenCode model sees images is what its provider lists, kept with the preset; unknown keeps what it had (VN20).
-      const seen = async (p: Partial<Preset> | undefined) => p?.engine === "opencode" && p.provider === "openrouter" ? (await models()).find((m) => m.id === p.model)?.images : undefined;
+      const listed = async (p: Partial<Preset> | undefined) => p?.provider === "openrouter" ? (await models()).find((m) => m.id === p.model) : undefined;
+      const seen = async (p: Partial<Preset> | undefined) => p?.engine === "opencode" ? (await listed(p))?.images : undefined;
       if (adding && await seen(adding)) adding.images = true;
+      // A name left empty is made from the choices, as the form shows it, and made again as they change (EN23).
+      if (adding && !adding.description && text("from-add") && adding.engine && adding.pays && adding.model) adding.description = generatedName({ engine: adding.engine, pays: adding.pays, model: adding.model, provider: adding.provider ?? "" }, (await listed(adding))?.name);
       const old = path === "/presets/edit" ? findPreset(readSettings(home.settings).agents, text("preset")) : undefined;
       const edited = old && { ...old, model: text("model-other") || text("model") || old.model, effort: text("effort") || old.effort };
       const editImages = await seen(edited);
+      const editName = !old || !edited ? "" : text("description") && typedName({ ...old, description: text("description") }, (await listed(old))?.name) || generatedName(edited, (await listed(edited))?.name);
       const editUnlisted = edited && presetId(edited) !== presetId(old) ? await read((q) => effortUnlisted(q, edited, [edited.model])) : null;
       const unlisted = adding && !presetProblem(adding) ? await read((q) => effortUnlisted(q, adding as Preset, modelsOf(adding as Preset))) : null;
       const changes: Record<string, (a: Agents) => Changed> = {
         "/presets/add": (a) => unlisted ? { refused: line("presetNotAdded", { reason: unlisted }) } : addPreset(a, adding, clock.now()),
         "/presets/room": (a) => setRoom(a, text("preset"), text("room")),
-        "/presets/edit": (a) => editUnlisted ? { refused: line("defaultNotSaved", { reason: editUnlisted }) } : editPreset(a, text("preset"), { model: edited?.model, effort: edited?.effort, ...(form.has("compaction") ? { compaction: text("compaction") } : {}), description: text("description"), key: text("key"), images: editImages, room: text("room"),
+        "/presets/edit": (a) => editUnlisted ? { refused: line("defaultNotSaved", { reason: editUnlisted }) } : editPreset(a, text("preset"), { model: edited?.model, effort: edited?.effort, ...(form.has("compaction") ? { compaction: text("compaction") } : {}), description: editName, key: text("key"), images: editImages, room: text("room"),
           background: text("background"), notice: text("notice"), hold: text("hold"), ...(form.has("models") ? { models: form.getAll("models").map(String) } : {}) }),
         "/presets/remove": (a) => stuck ? { refused: line("presetChatsStay", { preset: presetName(gone!), n: stuck }) } : removePreset(withoutPreset(a, text("preset")), text("preset"), names),
         "/presets/household": (a) => setHousehold(a, text("preset") || null),

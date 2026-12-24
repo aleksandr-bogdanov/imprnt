@@ -6,7 +6,7 @@ import { line, type LineKey } from "../../text/catalog.ts";
 import type { Offer } from "../engine-install.ts";
 import { time, type Page } from "../html.ts";
 import {
-  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, effortsFor, madeByOf, generatedName, hiddenFields, householdAsk, keyChoices, keySet, known, modelChoices, modelsByMaker, otherChats,
+  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, effortsFor, madeByOf, generatedName, hiddenFields, nameForm, typedName, householdAsk, keyChoices, keySet, known, modelChoices, modelsByMaker, otherChats,
   PLAN_LINE_LABELS, PLAN_NAMES, providerWords, removeWords, START_EFFORT, TILES, usedByOf,
 } from "../settings/agents.ts";
 import type { SettingsView } from "../settings/view.ts";
@@ -57,7 +57,7 @@ function editForm(page: Page, v: SettingsView, p: Preset): { form: Form; more: s
     // The card names the typed model by its choice, Other model, as the page shows it.
     ...(p.engine === "codex" ? [{ id: "model-other", name: "model-other", label: ln(page, "modelOther"), kind: "text" as const, value: [""], placeholder: ln(page, "modelOtherPlaceholder", { engine: line(ENGINE_NAMES[p.engine]) }) }] : []),
     { id: "effort", name: "effort", label: ln(page, "presetEffort"), kind: "choice", value: [p.effort], choices: efforts(effortsFor(v, p, p.effort)) },
-    { id: "description", name: "description", label: ln(page, "presetDescription"), kind: "text", value: [p.description ?? ""], placeholder: generatedName(p), help: ln(page, "nameHint") },
+    { id: "description", name: "description", label: ln(page, "presetDescription"), kind: "text", value: [typedName(p, known(v, p)?.name)], placeholder: generatedName(p, known(v, p)?.name), naming: { form: nameForm(p) }, help: ln(page, "nameHint") },
     ...(p.pays === "key" ? [{ id: "key", name: "key", label: ln(page, "presetKey"), kind: "choice" as const, value: [p.key ?? ""], choices: keyChoices(v, p.provider, p.key).map((k) => ({ value: k, label: k })) }] : []),
     ...(p.engine === "claude-code" ? [modelsInput(page, modelsOf(p))] : []),
     { id: "compaction", name: "compaction", label: ln(page, "settingCompaction"), kind: "modes", value: [p.compaction ?? ""],
@@ -70,7 +70,7 @@ function editForm(page: Page, v: SettingsView, p: Preset): { form: Form; more: s
   const marker = p.engine === "claude-code" ? { models: "" } : {};
   return {
     form: { id: `preset:${id}`, title: p.description ?? generatedName(p), inputs, submit: press("save", ln(page, "settingsSave"), "/presets/edit", { ...hiddenFields(v), preset: id, ...marker }) },
-    more: inputs.map((i) => i.name).filter((n) => !["model", "model-other", "effort"].includes(n)),
+    more: inputs.map((i) => i.name).filter((n) => !["model", "model-other", "effort", "description"].includes(n)),
   };
 }
 
@@ -152,7 +152,8 @@ function addForm(page: Page, v: SettingsView, combo: { engine: Engine; pays: "pl
       { id: "key-value", name: "key-value", label: ln(page, "keyPasteLabel"), kind: "secret" as const, value: [""], placeholder: ln(page, "keyPastePlaceholder"), help: ln(page, "keyPasteHint") },
     ] : []),
     { id: "description", name: "description", label: ln(page, "presetDescription"), kind: "text", value: [""],
-      placeholder: generatedName({ engine, pays, model: recommended ?? "", provider: providers[0] ?? PLAN_PROVIDER[engine] ?? "" }), help: ln(page, "nameHintAdd") },
+      placeholder: generatedName({ engine, pays, model: recommended ?? "", provider: providers[0] ?? PLAN_PROVIDER[engine] ?? "" }, known(v, { provider: maker, model: recommended ?? "" })?.name), help: ln(page, "nameHintAdd"),
+      naming: { form: nameForm({ engine, pays }), ...(recommended ? { recommended: { value: recommended, label: known(v, { provider: maker, model: recommended })?.name ?? modelWords(recommended) } } : {}) } },
     ...(engine === "claude-code" ? [modelsInput(page, CLAUDE_MODELS)] : []),
     roomInput(page, DEFAULT_ROOM),
     ...(pays === "plan" ? planLines(page, PLAN_LINES) : []),
