@@ -1,8 +1,5 @@
 import type { SQL } from "bun";
-import { entryChat, type ChatRow } from "../chat/posts.ts";
-import { personServer } from "../chat/servers.ts";
-import { STEPS } from "../chat/lifecycle.ts";
-import { freeName, nameKey } from "../chat/names.ts";
+import { type ChatRow } from "../chat/posts.ts";
 import { findPreset, presetFor, presetId, presetName } from "../engines/presets.ts";
 import { ln, press } from "../board/api/parts.ts";
 import type { Form, Input } from "../board/api/types.ts";
@@ -14,6 +11,7 @@ import { line, type Line } from "../text/catalog.ts";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
 import { sizeWords } from "./content.ts";
+import { makeChat } from "./log.ts";
 import { startTrial, trialCost } from "./trial.ts";
 import { deleteSave, savesOf } from "./save.ts";
 
@@ -137,21 +135,8 @@ export function mailHtml(page: Page, v: MailView, pressed?: MailPress): string {
     (v.choose ? form(v.choose) : "") + fold(v.connect, !v.boxes.length || pressed?.typed !== undefined);
 }
 
-/** The Mail chat the Hub makes: a chat like any other, through the steps of one, that starts out knowing what it is for (ML05). */
-async function makeMailChat(d: MailDeps, person: number): Promise<void> {
-  const agents = readSettings(d.home.settings).agents;
-  const setup = presetFor(agents, String(person));
-  const general = await entryChat(d.sql, person);
-  const server = await personServer(d.sql, person);
-  const at = d.clock.now();
-  await d.sql.begin(async (tx) => {
-    const name = await freeName(tx, line("mailChatName"));
-    const [chat] = await tx`insert into chats (person, platform, place, server, name, name_key, machine, preset, preset_follows, model, engine, state, added_at)
-                            values (${person}, 'discord', null, ${server}, ${name}, ${nameKey(name)}, ${setup?.machine ?? agents.householdMachine ?? d.machine}, ${setup?.id ?? null}, true, null, ${setup?.preset.engine ?? null}, 'making', ${at}) returning id` as { id: number }[];
-    for (const [i, step] of STEPS.entries()) await tx`insert into chat_steps (chat, step, ordinal, asked_from, result) values (${chat!.id}, ${step}, ${i}, ${general?.id ?? null}, ${step === "brief" ? { brief: line("mailChatBrief") } : null})`;
-    await listIn(tx, person, Number(chat!.id));
-  });
-}
+/** The Mail chat the Hub makes (ML05). */
+const makeMailChat = (d: MailDeps, person: number): Promise<void> => makeChat(d, person, line("mailChatName"), line("mailChatBrief"), (tx, chat) => listIn(tx, person, chat));
 
 const listIn = (sql: SQL, person: number, chat: number) => sql`insert into mail_people (person, chat) values (${person}, ${chat}) on conflict (person) do update set chat = excluded.chat`;
 

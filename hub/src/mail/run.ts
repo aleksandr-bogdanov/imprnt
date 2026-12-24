@@ -8,12 +8,13 @@ import { boxName, enter, look, LOOK_MS, mailbox, mailboxes, type Mailbox, type M
 import { count, countDue, mailWarnings } from "./check.ts";
 import { contentOf, MOST_TEXT, placeOf } from "./content.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
+import { oldOf } from "./log.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
 import { dayIn } from "./rules.ts";
 import { drawBoard, endMail, endTold, landed, passed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
-import { trialDue, trialStep } from "./trial.ts";
+import { batchStep, trialDue, trialStep } from "./trial.ts";
 
 // The mail loop of the main machine: for each person, one round after another of looking for new mail, reading it one at
 // a time, telling all of a look together, and filing what nothing keeps in the inbox (ML11 ML15 ML31). Every step is
@@ -137,13 +138,16 @@ export class MailRuns {
     } finally { for (const imap of open.values()) await imap.close().catch(() => {}); }
   }
 
-  /** One step of a trial, or of what its proposal decided; false when there is none now. */
+  /** One step of a batch of old mail, of a trial, or of what its proposal decided; false when there is none now. */
   private async trial(person: number, at: At, every: number): Promise<boolean> {
     const { d } = this;
     for (const box of await mailboxes(d.sql, person)) {
-      if (box.state !== "on" || box.away_since !== null || !(await trialDue(d.sql, box, d.clock.now()))) continue;
-      if (box.trial === "asked" && (this.held.get(person)?.until ?? 0) > d.clock.now().getTime()) continue;
-      const did = await at(box, (imap) => trialStep(d, box, imap)).catch(async (e) => {
+      if (box.state !== "on" || box.away_since !== null) continue;
+      // A batch its person asked for comes before the trial.
+      const batch = (box.wait_until === null || new Date(box.wait_until) <= d.clock.now()) && await oldOf(d.sql, box.id) !== null;
+      if (!batch && !(await trialDue(d.sql, box, d.clock.now()))) continue;
+      if ((batch || box.trial === "asked") && (this.held.get(person)?.until ?? 0) > d.clock.now().getTime()) continue;
+      const did = await at(box, (imap) => batch ? batchStep(d, box, imap) : trialStep(d, box, imap)).catch(async (e) => {
         if (!(e instanceof MailError)) throw e;
         // Its host refused something the trial or the copy needs: tried again after the next look, not at once.
         d.log.write("error", "logMailFailed", { reason: e.message });

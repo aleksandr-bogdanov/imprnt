@@ -132,7 +132,7 @@ export const MAIL_SCHEMA = [
   `create index if not exists mail_places_mail on mail_places (mail)`,
   // Where a mail was told: a post, or a question with its buttons at the version that names it. It leaves the inbox only
   // once each has landed (ML31). `went_with` is the message whose turn took it (ML26). `kind`: line, in the Mail chat;
-  // told, anywhere else.
+  // log, in the mail log, which no move waits for; told, anywhere else.
   `create table if not exists mail_posts (
      id bigserial primary key,
      mail bigint not null references mails(id) on delete cascade,
@@ -184,6 +184,11 @@ export const MAIL_SCHEMA = [
      takes text not null default '',
      closed boolean not null default false,
      unique (person, chat))`,
+  // `log` is the chat that shows how each mail was sorted (ML64). `backlog_at` is when an old mail's batch was asked for
+  // (ML65), and `logged` that a mail has its entry.
+  `alter table mail_people add column if not exists log bigint`,
+  `alter table mails add column if not exists backlog_at timestamptz`,
+  `alter table mails add column if not exists logged boolean not null default false`,
   // The senders its person asked to be taken off the list of (ML59).
   `create table if not exists mail_left (
      person integer not null references people(id) on delete cascade,

@@ -101,7 +101,7 @@ const FILEABLE = (sql: SQL, box: Mailbox, after: Date) => sql`
   select m.* from mails m where m.mailbox = ${box.id} and ${mayWrite(box)} and m.filed_at is null and m.gone_at is null and not m.bare and (m.kept or m.found_at > ${box.approved_at})
     and ((m.kept and m.place is not null and m.live is null and m.state <> 'judged') or (m.state = 'told' and m.live is null and m.reported_at is not null))
     and (m.tried_at is null or m.tried_at <= ${after})
-    and not exists (select 1 from mail_posts x left join posts p on p.id = x.post left join questions q on q.id = x.question where x.mail = m.id and ((p.id is not null and p.delivered_at is null and p.refused_at is null) or (q.id is not null and q.platform_id is null)))
+    and not exists (select 1 from mail_posts x left join posts p on p.id = x.post left join questions q on q.id = x.question where x.mail = m.id and x.kind <> 'log' and ((p.id is not null and p.delivered_at is null and p.refused_at is null) or (q.id is not null and q.platform_id is null)))
   order by m.arrived_at, m.id`;
 
 /** The mails whose mark a person sees is not what it should be: it is on while one waits for them (ML23), and only the Hub's own is taken off. */
