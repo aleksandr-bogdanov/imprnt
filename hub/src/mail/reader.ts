@@ -101,44 +101,50 @@ function sayable(said: string, keys: string[], keyOut: (s: string, keys: string[
   return cut(unlinked(keyOut(cutLinks(tidy(said)).replace(/\(link to ([^)]*)\)/g, "$1"), keys).replace(/[*`~|<>[\]\\]/g, "")), 300).trim();
 }
 
-/** The reader's answer, held to its form and its lists, with the keys it named; null when it is no answer (ML16). */
-export function answerIn(said: string, x: Pick<Context, "matters" | "open">, keyOut: (s: string, keys: string[]) => string): { answer: Answer; keys: string[] } | null {
+/** The reader's answer, held to its form and its lists, with the keys it named; else the fields that make it no answer (ML16). */
+export function answerIn(said: string, x: Pick<Context, "matters" | "open">, keyOut: (s: string, keys: string[]) => string): Took<{ answer: Answer; keys: string[] }> {
   const v = jsonIn(said);
-  if (!v) return null;
+  if (!v) return { wrong: ["JSON"] };
   const pick = <T>(all: T[], n: unknown): T | null | undefined => n === null ? null : Number.isInteger(n) ? all[(n as number) - 1] : undefined;
   const asks = oneOf(v.asks, ["nothing", "know", "hold", "act"]), kind = oneOf(v.kind, ["letter", "receipt", "reading", "advert", "junk", "notice"]), sure = oneOf(v.sure, ["yes", "matter", "mail"]);
   const by = v.by === null || v.by === "now" ? v.by as string | null : typeof v.by === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.by) && !isNaN(Date.parse(v.by)) ? v.by : undefined;
   const matter = pick(x.matters, v.matter), joins = pick(x.open, v.joins);
-  const effect = v.effect === null ? null : oneOf(v.effect, ["adds", "replaces", "closes"]);
+  // What a mail does to an open one means nothing when it names none.
+  const effect = joins === null ? null : oneOf(v.effect, ["adds", "replaces", "closes"]);
   const way = v.way === null ? null : oneOf(v.way, ["app-password", "sign-in", "other"]);
   const key = v.key === null ? null : oneOf(v.key, ["code", "pin", "link", "licence", "other"]);
   const keys = Array.isArray(v.keys) && v.keys.every((k) => typeof k === "string") ? (v.keys as string[]).map((k) => tidy(k)).filter((k) => k.replace(/[\s-]/g, "").length >= 3).slice(0, 20) : undefined;
-  if (!asks || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || way === undefined || key === undefined || !keys) return null;
+  const say = typeof v.say === "string" && keys ? sayable(v.say, keys, keyOut) : "";
   // A key the reader did not name could not be taken out of anything.
-  if (key !== null && key !== "link" && key !== "other" && !keys.length) return null;
-  if ((joins === null) !== (effect === null) || [v.root, v.orders, v.bank].some((b) => typeof b !== "boolean") || typeof v.say !== "string") return null;
-  const say = sayable(v.say, keys, keyOut);
-  if (!say) return null;
+  const unnamed = key && key !== "link" && key !== "other" && !keys?.length;
+  if (!asks || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || way === undefined || key === undefined || !keys || unnamed || !say || [v.root, v.orders, v.bank].some((b) => typeof b !== "boolean")) {
+    const bad = { asks: !asks, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed, way: way === undefined, root: typeof v.root !== "boolean", orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
+    return { wrong: Object.entries(bad).filter(([, b]) => b).map(([field]) => field) };
+  }
   return { keys, answer: { asks, by, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
 }
 /** What keeps a reading from its answer: its reader may not run now, or this very prompt made its run fail. */
 type Kept = { waits: Said | null } | { failed: string };
-export type Read<T> = { is: T } | { none: true } | Kept;
+/** What an answer gave, or the fields of the form it got wrong. */
+export type Took<T> = T | { wrong: string[] };
+export type Read<T> = { is: T } | { none: string[] } | Kept;
 
 /**
  * Asks a reader: a run with no tool of any kind, as a job of the Mail chat, through the gate every engine run passes. An
- * answer `is` does not take is asked for once more (ML16). `waits` when the plan's background threshold, the login, the
+ * answer `is` does not take is asked for once more, with what was wrong with it (ML16). `waits` when the plan's background threshold, the login, the
  * key or the provider holds it now, with that as the reason (ML47), or the machine has no room, with none. `failed` when
  * the run itself broke off with nothing holding it.
  */
-export async function asked<T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, is: (answer: string) => T | null): Promise<Read<T>> {
+export async function asked<T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, is: (answer: string) => Took<T>): Promise<Read<T>> {
+  let wrong: string[] = [];
   for (let i = 0; i < 2; i++) {
-    const answer = await ask(d, chat, setup, prompt);
+    const answer = await ask(d, chat, setup, wrong.length ? `${prompt}\n\n${line("mailReaderAgain", { fields: wrong.join(", ") })}` : prompt);
     if (typeof answer !== "string") return answer;
     const got = is(answer);
-    if (got !== null) return { is: got };
+    if (!(got !== null && typeof got === "object" && "wrong" in got)) return { is: got as T };
+    wrong = got.wrong;
   }
-  return { none: true };
+  return { none: wrong };
 }
 
 /** One tool-less run and its answer, whose own record of the talk goes as it ends, since it holds the mail (ML18). */
