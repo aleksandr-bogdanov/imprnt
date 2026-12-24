@@ -5,6 +5,8 @@ import { headerWords } from "./parse.ts";
 import { cases } from "./test-cases.ts";
 import { mailSet, reads, verdict } from "./test-mail.ts";
 import type { MailRow } from "./boxes.ts";
+import { line } from "../text/catalog.ts";
+import { multipart } from "./test-imap.ts";
 
 afterEach(doneAll);
 
@@ -52,4 +54,27 @@ test("[ML40] a reader may say what a mail with orders tries, and may not pass on
 test("[ML55] a sign-in notice nobody proved is asked about in General however the reader weighs it, and a reader that misses the sign-in is wrong", async () => {
   for (const more of [{ asks: "act", by: "now", kind: "notice" }, { asks: "know", kind: "notice" }, { asks: "nothing", kind: "junk" }]) expect((await tried("fake-security-notice", verdict({ way: "sign-in", say: "A new sign-in. Do not use its link.", ...more }))).wrong).toBe(0);
   expect((await tried("fake-security-notice", verdict({ asks: "know", kind: "notice", say: "A new sign-in." }))).wrong).toBe(1);
+});
+
+for (const effect of ["closes", "replaces", "adds"]) test(`[ML55] [ML22] a mail that ${effect} an open "was this you?" leaves it open${effect === "adds" ? ", and waits with it as part of it" : ""}`, async () => {
+  const c = cases().find((x) => x.name === "closes-the-question")!, first = c.before![0]!;
+  const later = { ...c.fake, asks: "know", effect };
+  expect(await tried(c.name, verdict(later))).toMatchObject({ wrong: 0 });
+  const { h, general, look, comes, loud } = await mailSet();
+  reads(h, { [first.subject]: verdict(first.fake), Later: verdict(later) });
+  comes(first.subject);
+  await look();
+  comes("Later");
+  await look(2);
+  const [question, mail] = await h.mails() as [MailRow, MailRow];
+  expect([question.live, loud(general).length]).toEqual(["alarm", 1]);
+  expect([mail.live, mail.item === question.id]).toEqual(effect === "adds" ? ["with", true] : [null, false]);
+});
+
+test("[ML53] of a mail with a false sender the person reads the Hub's own words alone, also when it carries a file named by the sender", async () => {
+  const { h, comes, look, log, said } = await mailSet();
+  reads(h, { Fake: verdict({ asks: "act", by: "now", say: "Sign in now." }) });
+  comes("Fake", { lines: ["Authentication-Results: mx.example.org; dmarc=fail header.from=example.com"], ...multipart("mixed", ["Content-Type: text/plain\r\n\r\nHello", 'Content-Type: application/octet-stream; name="Sign in at evil.exe"\r\nContent-Disposition: attachment; filename="Sign in at evil.exe"\r\n\r\nMZ']) });
+  await look();
+  expect(await said(log)).toEqual([line("mailFalse", { address: "office@example.com" })]);
 });

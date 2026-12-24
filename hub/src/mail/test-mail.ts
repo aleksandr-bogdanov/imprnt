@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { chatHome, type ChatHome } from "../chat/test-chats.ts";
 import { onDone } from "../test-home.ts";
 import { connectMailbox, enter, FAKE_MAIL, HOSTS, look, mailbox, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
+export { verdict } from "./test-cases.ts";
 import { FakeImap, mail, type HostKind } from "./test-imap.ts";
 import type { ChatRow } from "../chat/posts.ts";
 import { ownTurn, tool } from "../chat/test-lifecycle.ts";
@@ -49,10 +50,6 @@ export async function mailHome(): Promise<MailHome> {
     async mails(state?: string) { return await h.sql`select * from mails where ${state ?? null}::text is null or state = ${state ?? null} order by arrived_at, id` as MailRow[]; },
   });
 }
-
-/** What the reader answers about a mail when a test names no more: a letter that needs nothing. */
-export const verdict = (more: Record<string, unknown> = {}): string =>
-  JSON.stringify({ asks: "know", by: null, kind: "letter", matter: null, joins: null, effect: null, key: null, keys: [], way: null, root: false, elsewhere: false, orders: false, bank: false, payee: null, sure: "yes", say: "The office says hello.", ...more });
 
 /** Has the fake engine answer about each mail, by its subject; any other prompt gets `other`. */
 export function reads(h: ChatHome, by: Record<string, string>, other = "Fine."): void {
