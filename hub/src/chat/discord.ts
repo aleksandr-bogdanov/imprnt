@@ -235,6 +235,8 @@ export class Discord implements ChatApp {
     return { content: discordContent(text, opts), ...(opts.buttons?.length ? { components: components(opts.buttons) } : {}) };
   }
 
+  async pin(place: string, id: string): Promise<void> { await this.call("PUT", `/channels/${place}/messages/pins/${id}`).catch(() => {}); }
+
   async remove(place: string, id: string): Promise<Done> {
     try { await this.call("DELETE", `/channels/${place}/messages/${id}`, undefined, undefined, false); return "done"; } catch (e) {
       if (e instanceof RateLimited) return e.posted();

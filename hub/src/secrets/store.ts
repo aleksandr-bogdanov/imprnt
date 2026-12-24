@@ -21,7 +21,7 @@ import { line, type LineKey } from "../text/catalog.ts";
 //                                      registration gave, on the main machine, gone when the sign-in ends
 //   codes/<engine>/<login>/<id>        the code a plan sign-in's approval page showed, pasted on the Board: on the main
 //                                      machine until that sign-in's machine takes it, or the sign-in ends
-//   mailboxes/<person>/<mailbox>      a mailbox's app password, held by the main machine and shown to nobody (ML03)
+//   mailboxes/<person>/<mailbox>      a mailbox's app password, listed, and held by its keeper alone, never in the home (ML03)
 //   backup-keys/<archive>              an archive's backup key, made at backup setup, on every machine that copies
 //   backup/rclone, backup/recovery     the backup destinations' logins in rclone's config, and the recovery file that
 //                                      holds them with both keys (BK19 BK39); never in an archive (SE17)
@@ -41,10 +41,10 @@ export function kindOf(name: string): SecretKind | null {
 /** Secrets a value typed on the Board reaches every machine with, since any machine's chats may use it (SE03, EN18 LG33). */
 export const everywhere = (name: string): boolean => ["key", "tool-key"].includes(kindOf(name) ?? "");
 
-/** Where a secret's value sits in a home; null for a plan login, which the store never holds (SE03). */
+/** Where a secret's value sits in a home; null for a plan login and a mailbox's password, which the store never holds (SE03 ML03). */
 export function valuePath(home: Home, name: string): string | null {
   const kind = kindOf(name);
-  if (!kind || kind === "plan-login") return null;
+  if (!kind || kind === "plan-login" || kind === "mailbox") return null;
   if (kind === "password") return join(home.passwords, name.slice("passwords/".length));
   if (kind === "machine-key") return join(home.root, "key");
   // Where the backup keeps them (backup/keys.ts, backup/programs.ts).

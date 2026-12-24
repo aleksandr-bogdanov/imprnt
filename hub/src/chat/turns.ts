@@ -1,6 +1,6 @@
 import { marked } from "../mail/content.ts";
 import { mailsFor } from "../mail/hand.ts";
-import { MAIL_POSTS } from "../mail/schema.ts";
+import { MAIL_ASKS, MAIL_POSTS } from "../mail/schema.ts";
 import { engineProgram } from "../engines/installed.ts";
 import type { SQL } from "bun";
 import { QUIET } from "./questions.ts";
@@ -547,7 +547,7 @@ interface Handover { files: number[]; words: number[]; mails: number[] }
 /** Written as the engine takes the prompt; a turn that ends before leaves them for the person's next message. */
 async function handOver(sql: SQL, message: number, h: Handover): Promise<void> {
   if (h.files.length) await sql`update files set went_with = ${message} where id in ${sql(h.files)} and went_with is null`;
-  if (h.mails.length) await sql`update mail_posts set went_with = ${message} where post in ${sql(h.mails)} and went_with is null`;
+  if (h.mails.length) await sql`update mail_posts set went_with = ${message} where id in ${sql(h.mails)} and went_with is null`;
   if (h.words.length) await sql`update voices set went_with = ${message} where file in ${sql(h.words)} and went_with is null`;
 }
 
@@ -588,9 +588,12 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
     const o = replied[0];
     // A withdrawn original never reaches the agent, neither its words nor its files (MS32).
     if (o && o.outcome !== "withdrawn") {
-      // A proposal for the folders names strangers' mails, so it comes marked as they do (ML27 ML41).
-      if ((await sql`select 1 from questions where chat = ${chat.id} and platform_id = ${message.reply_to} and starts_with(kind, 'mail-folders')`).length) {
-        out.push(line("agentMailReply"), marked(o.text));
+      // A question about mail holds its sender's words, or a model's about them, so it comes marked (ML27 ML41).
+      const asked = await sql`select id, kind from questions where chat = ${chat.id} and platform_id = ${message.reply_to} and starts_with(kind, ${MAIL_ASKS})` as { id: number; kind: string }[];
+      if (asked[0]) {
+        const about = await sql`select mail from mail_posts where question = ${asked[0].id}` as { mail: number }[];
+        if (about.length) mails.push(...about.map((x) => Number(x.mail)));
+        else out.push(line("agentMailReply"), marked(o.text));
         await sql`update chats set holds_mail = true where id = ${chat.id}`;
       } else out.push(line("agentReply", { sender: senderOf(o.sender), time: shownTime(new Date(o.sent_at ?? o.received_at), zone), text: o.text }));
       for (const f of await sql`select * from files where message = ${o.id} order by id` as FileRow[]) {
@@ -602,7 +605,7 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
     } else if (!o) {
       const posted = await sql`select * from posts where chat = ${chat.id} and platform_id = ${message.reply_to} and kind != 'secretShown'` as { id: number; kind: string; text: string; delivered_at: Date }[];
       // A post about a mail holds its sender's words, so it comes marked, with the mail itself (ML26 ML27).
-      if (posted[0] && (MAIL_POSTS as string[]).includes(posted[0].kind)) mails.push(Number(posted[0].id));
+      if (posted[0] && (MAIL_POSTS as string[]).includes(posted[0].kind)) mails.push(...(await sql`select mail from mail_posts where post = ${posted[0].id}` as { mail: number }[]).map((x) => Number(x.mail)));
       else if (posted[0]) out.push(line("agentReply", { sender: line("agentYou"), time: shownTime(new Date(posted[0].delivered_at), zone), text: posted[0].text }));
     }
   }

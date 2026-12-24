@@ -165,6 +165,8 @@ export interface ChatApp {
   post(place: string, text: string, opts?: Shape): Promise<Posted>;
   /** Edits one of the Hub's messages in place: its text and its buttons, none removing them (PC02 AP15). */
   edit(place: string, id: string, text: string, opts?: Shape): Promise<Posted>;
+  /** Keeps one of the Hub's messages at hand at the top of its chat, without a sound (ML58). What the platform refuses is left as it is. */
+  pin?(place: string, id: string): Promise<void>;
   /** Deletes one of the Hub's messages (PC12). */
   remove(place: string, id: string): Promise<Done>;
   /** Takes the bot's own reaction off a message. */

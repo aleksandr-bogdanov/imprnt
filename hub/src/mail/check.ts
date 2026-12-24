@@ -9,10 +9,10 @@ import { line } from "../text/catalog.ts";
 import { boxName, subjectOf, mailboxes, type MailDeps, type Mailbox } from "./boxes.ts";
 import type { Imap } from "./imap.ts";
 import { envelope, printOf } from "./parse.ts";
-import { landed, safe } from "./report.ts";
+import { landed } from "./tell.ts";
 
 // What shows that no mail is missed (ML43 to ML46): once a day each mailbox is counted afresh at its host against the
-// mails reported, and Status warns while a mail stays in an inbox, a mailbox is out of reach, or no chat lists the mail.
+// mails reported, and Status warns while a mail is not told or its host will not move it, a mailbox is out of reach, or no chat lists the mail.
 
 const DAY_MS = 86_400_000;
 export const countDue = (box: Mailbox, now: Date): boolean => box.counted_at === null || now.getTime() - new Date(box.counted_at).getTime() >= DAY_MS;
@@ -31,13 +31,13 @@ export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void
       for (const h of heads) {
         if (!h.head || !h.at) continue;
         const e = envelope(h.head, box.addresses);
-        if (e.received && h.at >= since) there.set(printOf(h.head), { path: f.path, who: `${safe(e.sender.name || e.sender.address)}: ${safe(e.subject)}`.slice(0, 120) });
+        if (e.received && h.at >= since) there.set(printOf(h.head), { path: f.path, who: e.sender.address.slice(0, 120) || line("mailNoSender") });
       }
     });
   }
   await landed(sql);
   const known = new Map((await sql`select m.print, m.state, m.reported_at is not null as told from mails m where m.mailbox = ${box.id} and m.print = any(${sql.array([...there.keys()], "text")})` as { print: string; state: string; told: boolean }[]).map((r) => [r.print, r]));
-  const never = [...there].filter(([print]) => { const k = known.get(print); return !k || (!k.told && !["new", "unread", "reported"].includes(k.state) && k.state !== "own"); }).map(([, m]) => m);
+  const never = [...there].filter(([print]) => { const k = known.get(print); return !k || (!k.told && !["new", "unread", "judged", "told"].includes(k.state) && k.state !== "own"); }).map(([, m]) => m);
   const own = [...there.keys()].filter((p) => known.get(p)?.state === "own").length;
   const told = [...known.values()].filter((k) => k.told).length;
   const at = d.clock.now();
@@ -71,22 +71,19 @@ export async function mailWarnings(d: MailDeps, held: (person: number) => Said |
     const chat = (await sql`select 1 from mail_people p join chats c on c.id = p.chat where p.person = ${box.person} and c.gone_at is null
       and (c.state = 'open' or (c.state = 'making' and not exists (select 1 from chat_steps s where s.chat = c.id and s.state in ('failed', 'unknown'))))`).length > 0;
     if (!chat) findings.push({ kind: "mail-chat", subject: subjectOf(box), what: { key: "mailNoChatWhat", slots: { mailbox } }, todo: { key: "mailNoChatTodo" }, facts: [] });
-    const rows = await sql`select m.state, m.asks, m.told, m.folder, m.left_why, m.found_at, p.quiet, exists (select 1 from mail_posts x join posts o on o.id = x.post where x.mail = m.id and o.delivered_at is null) as unposted
-                           from mails m join people p on p.id = ${box.person} where m.mailbox = ${box.id} and m.state in ('new', 'unread', 'reported') and m.gone_at is null and m.found_at <= ${new Date(now.getTime() - s.mailInbox * 60_000)}
-                             and exists (select 1 from mail_places x join mail_folders f on f.mailbox = x.mailbox and f.path = x.path where x.mail = m.id and f.role = 'inbox')` as { state: string; asks: boolean; told: boolean; folder: string | null; left_why: string | null; found_at: Date; quiet: string | null; unposted: boolean }[];
+    const rows = await sql`select m.state, m.found_at, p.quiet from mails m join people p on p.id = ${box.person} where m.mailbox = ${box.id} and m.state in ('new', 'unread', 'judged', 'told') and m.reported_at is null
+                             and m.gone_at is null and m.found_at <= ${new Date(now.getTime() - s.mailUntold * 60_000)}` as { state: string; found_at: Date; quiet: string | null }[];
     const why = new Map<string, { n: number; reason: Said }>();
     for (const m of rows) {
-      if (!late(new Date(m.found_at), now, s.mailInbox * 60_000, m.quiet, s.timeZone)) continue;
-      const reason: Said | null = m.state === "new" ? held(box.person) ?? { key: "mailWhyUnread" } : m.state === "unread" ? { key: "mailWhyNoVerdict" } : m.unposted ? { key: "mailWhyUnposted" } : m.asks || m.folder === null ? { key: "mailWhyAsks" }
-        // Until the first proposal is answered that is where new mail waits (ML10).
-        : box.read_state !== "answered" && (!m.told || box.saves === "first") ? null : m.left_why ? { key: "mailWhyHost", slots: { reason: m.left_why } } : { key: "mailWhyUnmoved" };
-      if (!reason) continue;
-      const k = why.get(reason.key) ?? { n: 0, reason };
-      why.set(reason.key, { ...k, n: k.n + 1 });
+      if (!late(new Date(m.found_at), now, s.mailUntold * 60_000, m.quiet, s.timeZone)) continue;
+      const reason: Said = m.state === "new" ? held(box.person) ?? { key: "mailWhyUnread" } : { key: "mailWhyUnposted" };
+      why.set(reason.key, { n: (why.get(reason.key)?.n ?? 0) + 1, reason });
     }
-    for (const [key, { n, reason }] of why) findings.push({ kind: "mail-inbox", subject: `${subjectOf(box)}:${key}`, what: { key: "mailInboxWhat", slots: { mailbox, n, time: time(s.mailInbox), reason } }, todo: { key: "mailInboxTodo" }, facts: [] });
+    for (const [key, { n, reason }] of why) findings.push({ kind: "mail-untold", subject: `${subjectOf(box)}:${key}`, what: { key: "mailUntoldWhat", slots: { mailbox, n, time: time(s.mailUntold), reason } }, todo: { key: "mailUntoldTodo" }, facts: [] });
+    const [stuck] = await sql`select count(*)::int as n, max(left_why) as why from mails where mailbox = ${box.id} and state = 'told' and live is null and filed_at is null and left_why is not null and gone_at is null` as { n: number; why: string | null }[];
+    if (stuck!.n) findings.push({ kind: "mail-unfiled", subject: subjectOf(box), what: { key: "mailUnfiledWhat", slots: { mailbox, n: stuck!.n, reason: stuck!.why! } }, todo: { key: "mailUnfiledTodo" }, facts: [] });
   }
-  await settleWarnings(sql, d.machine, ["mail-away", "mail-chat", "mail-inbox"], findings, now);
+  await settleWarnings(sql, d.machine, ["mail-away", "mail-chat", "mail-untold", "mail-unfiled"], findings, now);
 }
 
 export interface MailStatus { id: number; mailbox: string; paused: boolean; received: number; reported: number; waiting: number; looked: Date | null }

@@ -252,6 +252,7 @@ export class FakeTelegram {
         this.edits.push({ chat: x.chat, message_id: x.message_id, text: x.text, ...(markup ? { reply_markup: markup } : {}) });
         return this.ok({ message_id: x.message_id, chat: { id: Number(x.chat) }, text: x.text });
       }
+      case "pinChatMessage": return this.ok(true);
       case "deleteMessage": {
         // A message can only be deleted if it was sent less than 48 hours ago (Bot API: deleteMessage); the words are this fake's.
         const old = this.sent.find((y) => y.chat === String(body.chat_id) && y.message_id === Number(body.message_id));

@@ -123,8 +123,8 @@ export interface PersonView extends ViewBase {
 }
 
 /**
- * A person's mailboxes: each with its last count, its state and where its first read is, with Read mailbox while it may
- * start; `choose`: the chat that lists the mail and the preset that reads it, saved with Save;
+ * A person's mailboxes: each with its last count, its state and where its trial run is, with the button for one while it may
+ * start; `choose`: the chat that lists the mail and the presets that read it, saved with Save;
  * `saves`: the copies made before the first move, each with where it lies and Delete (ML52); `connect`: a new one.
  */
 export interface MailView { title: string; about: string; empty?: string; boxes: (Item & { password: Form })[]; choose?: Form; saves?: Item[]; connect: Form }

@@ -40,7 +40,7 @@
       "form": {
         "id": "runs-on:2",
         "title": "Machine",
-        "version": "b0970bbe0668843b",
+        "version": "aaa3d6e480995959",
         "inputs": [
           {
             "id": "preset",
@@ -123,7 +123,7 @@
           "path": "/presets/person",
           "fields": {
             "version": [
-              "b0970bbe0668843b"
+              "aaa3d6e480995959"
             ],
             "person-label-1": [
               "Sam"
@@ -340,20 +340,16 @@
                 "label": "A backup that works again"
               },
               {
-                "value": "mailReport",
-                "label": "A mail's report"
+                "value": "typeMailLine",
+                "label": "A line for each new mail"
               },
               {
-                "value": "mailLines",
-                "label": "The list of new mail"
+                "value": "typeMailTold",
+                "label": "Mail told in the chat of its matter"
               },
               {
-                "value": "mailFoldersFine",
-                "label": "What a mailbox's first read found"
-              },
-              {
-                "value": "mailNeedsYou",
-                "label": "A mail that needs you soon"
+                "value": "mailNotMe",
+                "label": "What to do when a sign-in was not you"
               },
               {
                 "value": "mailRefusedLine",
@@ -579,7 +575,7 @@
     "harvest": {
       "id": "harvest:2",
       "title": "Harvest",
-      "version": "b0970bbe0668843b",
+      "version": "aaa3d6e480995959",
       "apply": true,
       "inputs": [
         {
@@ -620,7 +616,7 @@
         "path": "/presets/harvest",
         "fields": {
           "version": [
-            "b0970bbe0668843b"
+            "aaa3d6e480995959"
           ],
           "person-label-1": [
             "Sam"
@@ -646,7 +642,7 @@
     },
     "mail": {
       "title": "Mail",
-      "about": "The Hub reads each new mail, reports it in the chat that has the matter, and moves it to its folder. Connecting, pausing and removing change nothing in the mailbox.",
+      "about": "The Hub reads each new mail, tells it in 1 line, keeps it in the inbox while it is open and then puts it away. Connecting, pausing and removing change nothing in the mailbox.",
       "boxes": [],
       "empty": "No mailbox is connected.",
       "connect": {
@@ -724,7 +720,7 @@
             "value": [
               ""
             ],
-            "help": "Made in the account's security settings at the host. It is not the password of the account."
+            "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept under a system account of its own, where the Hub can use it and not read it."
           },
           {
             "id": "chat",
@@ -734,7 +730,7 @@
             "value": [
               "new"
             ],
-            "help": "It is silent. Mail about a matter another chat handles is reported there.",
+            "help": "It is silent. Mail about a matter another chat handles is told there too.",
             "choices": [
               {
                 "value": "new",
@@ -769,7 +765,7 @@
       "id": "councils:2",
       "title": "Councils",
       "about": "Multiple presets answer a question together from different angles",
-      "version": "b0970bbe0668843b",
+      "version": "aaa3d6e480995959",
       "lines": [
         "Available presets: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Available machines: pi, mac."
       ],
@@ -817,7 +813,7 @@
         "path": "/presets/councils",
         "fields": {
           "version": [
-            "b0970bbe0668843b"
+            "aaa3d6e480995959"
           ],
           "person-label-1": [
             "Sam"
@@ -898,7 +894,7 @@
             "path": "/presets/tool",
             "fields": {
               "version": [
-                "b0970bbe0668843b"
+                "aaa3d6e480995959"
               ],
               "person-label-1": [
                 "Sam"
@@ -1001,7 +997,7 @@
           "path": "/presets/tool",
           "fields": {
             "version": [
-              "b0970bbe0668843b"
+              "aaa3d6e480995959"
             ],
             "person-label-1": [
               "Sam"
@@ -1068,7 +1064,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "b0970bbe0668843b"
+                  "aaa3d6e480995959"
                 ],
                 "person": [
                   "2"
@@ -1123,7 +1119,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "b0970bbe0668843b"
+                      "aaa3d6e480995959"
                     ],
                     "person": [
                       "2"
@@ -1178,7 +1174,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "b0970bbe0668843b"
+                      "aaa3d6e480995959"
                     ],
                     "person": [
                       "2"
@@ -1233,7 +1229,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "b0970bbe0668843b"
+                      "aaa3d6e480995959"
                     ],
                     "person": [
                       "2"
@@ -1288,7 +1284,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "b0970bbe0668843b"
+                      "aaa3d6e480995959"
                     ],
                     "person": [
                       "2"
@@ -1343,7 +1339,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "b0970bbe0668843b"
+                      "aaa3d6e480995959"
                     ],
                     "person": [
                       "2"
@@ -1413,7 +1409,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "b0970bbe0668843b"
+                  "aaa3d6e480995959"
                 ],
                 "person": [
                   "2"
@@ -1480,7 +1476,7 @@
           "path": "/plugins/save",
           "fields": {
             "version": [
-              "b0970bbe0668843b"
+              "aaa3d6e480995959"
             ],
             "person": [
               "2"

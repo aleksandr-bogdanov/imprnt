@@ -13,11 +13,11 @@ import { line, type Line } from "../text/catalog.ts";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
 import { sizeWords } from "./content.ts";
-import { firstReadCost, startFirstRead } from "./first.ts";
+import { startTrial, trialCost } from "./trial.ts";
 import { deleteSave, savesOf } from "./save.ts";
 
-// A person's mailboxes on their page in Settings (ML02 ML05 ML07): connect, pause and remove them, start the first read,
-// and pick the chat that lists the mail and the preset that reads it. The page is drawn from the same data the API gives.
+// A person's mailboxes on their page in Settings (ML02 ML05 ML07): connect, pause and remove them, start the trial run,
+// and pick the chat that lists the mail and the presets that read it. The page is drawn from the same data the API gives.
 
 /** What a press on this part of the page did, and what was typed when it did not. The password is never among it. */
 export interface MailPress { notice: Line; refused: boolean; typed?: Record<string, string> }
@@ -36,7 +36,7 @@ const mayList = async (sql: SQL, person: number): Promise<ChatRow[]> =>
 export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page: Page, person: number, pressed?: MailPress): Promise<MailView> {
   const { sql } = d;
   const agents = readSettings(d.home.settings).agents;
-  const [mine] = await sql`select chat, preset from mail_people where person = ${person}` as { chat: string | null; preset: string | null }[];
+  const [mine] = await sql`select chat, preset, second from mail_people where person = ${person}` as { chat: string | null; preset: string | null; second: string | null }[];
   const discord = await onDiscord(sql, person);
   const chats = (await mayList(sql, person)).map((c) => ({ value: String(c.id), label: c.name }));
   const own = presetFor(agents, String(person))?.preset;
@@ -72,6 +72,8 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { ...chat(kept ? String(mine!.chat) : ""), choices: [...(kept ? [] : [{ value: "", label: line("mailChatNone") }]), ...(discord ? [{ value: NEW, label: line("mailChatNew") }] : []), ...chats] },
           { id: "preset", name: "preset", label: line("mailPresetLabel"), kind: "choice", value: [mine?.preset && findPreset(agents, mine.preset) ? mine.preset : ""], help: line("mailPresetAbout"),
             choices: [{ value: "", label: own ? line("mailPresetOwn", { setup: presetName(own) }) : line("personHouseholdNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
+          { id: "second", name: "second", label: line("mailSecondLabel"), kind: "choice", value: [mine?.second && findPreset(agents, mine.second) ? mine.second : ""], help: line("mailSecondAbout"),
+            choices: [{ value: "", label: line("mailSecondNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/mail/choose", { person }) } satisfies Form,
     } : { empty: ln(page, "mailNoneYet") }),
@@ -93,19 +95,20 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
   };
 }
 
-/** Where a mailbox's first read is, with what it would cost before it starts (ML07). */
-async function firstOf(d: Pick<MailDeps, "sql" | "home" | "clock">, b: Mailbox, reads: Parameters<typeof firstReadCost>[2]): Promise<{ line: Line; start?: true }> {
-  if (b.read_state === "asked") {
-    const [n] = await d.sql`select count(*)::int as n from mails where mailbox = ${b.id} and plan is not null` as { n: number }[];
-    return { line: line("mailReadGoing", { n: n!.n, all: (await firstReadCost(d, b, reads)).mails }) };
+/** Where a mailbox's trial run is, with what it would cost before it starts (ML07). */
+async function firstOf(d: Pick<MailDeps, "sql" | "home" | "clock">, b: Mailbox, reads: Parameters<typeof trialCost>[2]): Promise<{ line: Line; start?: true }> {
+  if (b.trial === "asked") {
+    const [n] = await d.sql`select count(*)::int as n from mails where mailbox = ${b.id} and trial is not null` as { n: number }[];
+    return { line: line("mailReadGoing", { n: n!.n, all: (await trialCost(d, b, reads)).mails }) };
   }
-  if (b.read_state === "proposed") {
+  if (b.trial === "proposed") {
     const [q] = await d.sql`select 1 from questions where id = ${b.question} and state = 'open'`;
     return { line: line(q || b.saves !== "first" ? "mailReadProposed" : "mailSaveGoing") };
   }
+  if (b.trial === "answered") return { line: line("mailReadDone") };
   if (!b.looked_at) return { line: line("mailReadLater") };
-  const { mails, cost } = await firstReadCost(d, b, reads);
-  if (!mails) return b.read_state === "none" ? { line: line("mailReadEmpty"), start: true } : { line: line("mailReadNothing") };
+  const { mails, cost } = await trialCost(d, b, reads);
+  if (!mails) return { line: line("mailReadEmpty"), start: true };
   return { line: line("mailReadCost", { mailbox: boxName(b), n: mails, cost }), start: true };
 }
 
@@ -177,11 +180,11 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     return !mine && !(await pickChat(d, person, text("chat"))) ? { notice: line("mailPickChat"), refused: true } : done(line("mailConnected", { mailbox: name }));
   }
   if (act === "choose") {
-    const preset = text("preset");
+    const preset = text("preset"), second = text("second");
     const [mine] = await sql`select chat from mail_people where person = ${person}` as { chat: string | null }[];
-    if (preset && !findPreset(readSettings(d.home.settings).agents, preset)) return { notice: line("presetGone"), refused: true };
+    if ([preset, second].some((p) => p && !findPreset(readSettings(d.home.settings).agents, p))) return { notice: line("presetGone"), refused: true };
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
-    await sql`insert into mail_people (person, preset) values (${person}, ${preset || null}) on conflict (person) do update set preset = excluded.preset`;
+    await sql`insert into mail_people (person, preset, second) values (${person}, ${preset || null}, ${second || null}) on conflict (person) do update set preset = excluded.preset, second = excluded.second`;
     return done(line("settingsSaved"));
   }
   if (act === "unsave") {
@@ -201,6 +204,6 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     case "pause": await sql`update mailboxes set state = 'paused' where id = ${box.id}`; return done(line("mailPaused", said));
     case "resume": await sql`update mailboxes set state = 'on', tried_at = null, away_since = null, away_why = null where id = ${box.id}`; return done(line("mailResumed", said));
     case "remove": await removeMailbox(d, box); return done(line("mailRemoved", said));
-    default: return await startFirstRead(sql, box) ? done(line("mailReadStarted", said)) : { notice: line("mailReadNot"), refused: true };
+    default: return await startTrial(sql, box) ? done(line("mailReadStarted", said)) : { notice: line("mailReadNot"), refused: true };
   }
 }

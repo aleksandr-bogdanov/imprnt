@@ -98,11 +98,16 @@ export interface Envelope {
   sender: Address; subject: string; date: Date | null; messageId: string | null;
   /** The mails this one answers, by their ids, the newest last. */
   refs: string[]; replyTo: string | null;
-  /** False when the host's own check of the sender failed (ML19). */
-  confirmed: boolean;
+  /** What the host's own check of the sender found (ML19); unknown when it wrote none. */
+  proof: Proof;
+  /** Which of the person's addresses it was sent to, as far as its header says. */
+  to: string | null;
+  /** Whether its sender takes a one-press unsubscribe (RFC 8058): the address for it, else null. */
+  leave: string | null;
   /** False for a draft or a sent mail of the mailbox's own (ML11). */
   received: boolean;
 }
+export type Proof = "proven" | "failed" | "unknown";
 
 const ids = (s: string | undefined): string[] => (s ?? "").match(/<[^<>\s]+>/g) ?? [];
 
@@ -110,14 +115,20 @@ const ids = (s: string | undefined): string[] => (s ?? "").match(/<[^<>\s]+>/g) 
  * Whether the host found the sender to be who the mail says, from the results it wrote on top (RFC 8601). Only lines of
  * the host that wrote the topmost one count, since a sender can write such lines too.
  */
-function confirmed(h: Headers): boolean {
+function proofOf(h: Headers, sender: string): Proof {
   const lines = h.get("authentication-results") ?? [];
+  if (!lines.length) return "unknown";
   const by = (l: string) => (l.split(";")[0] ?? "").trim().split(/\s/)[0]!.toLowerCase().split(".").slice(-2).join(".");
   const said = lines.filter((l) => by(l) === by(lines[0]!)).join("; ").toLowerCase();
-  const result = (check: string) => new RegExp(`(?:^|[;\\s])${check}\\s*=\\s*(\\w+)`).exec(said)?.[1] ?? null;
-  const dmarc = result("dmarc");
-  if (dmarc === "fail") return false;
-  return dmarc === "pass" || !(result("spf") === "fail" || result("dkim") === "fail") || result("dkim") === "pass";
+  const dmarc = /(?:^|[;\s])dmarc\s*=\s*(\w+)/.exec(said)?.[1];
+  if (dmarc === "fail") return "failed";
+  if (dmarc === "pass") return "proven";
+  // A signature proves the domain that made it. It speaks for the sender only when that is the sender's own.
+  const own = sender.slice(sender.lastIndexOf("@") + 1).toLowerCase();
+  const near = (d: string | undefined) => !!d && !!own && (d === own || own.endsWith(`.${d}`) || d.endsWith(`.${own}`));
+  const passes = said.split(";").some((p) => /(?:^|\s)dkim\s*=\s*pass/.test(p) && near(/header\.[di]\s*=\s*@?([a-z0-9.-]+)/.exec(p)?.[1]) || /(?:^|\s)spf\s*=\s*pass/.test(p) && near(/smtp\.(?:mailfrom|helo)\s*=\s*(?:[^\s@;]*@)?([a-z0-9.-]+)/.exec(p)?.[1]));
+  if (passes) return "proven";
+  return /(?:^|[;\s])(?:spf|dkim)\s*=\s*pass/.test(said) || !/(?:^|[;\s])(?:spf|dkim)\s*=\s*(?:fail|softfail|permerror)/.test(said) ? "unknown" : "failed";
 }
 
 export function envelope(head: Buffer, own: string[]): Envelope {
@@ -126,10 +137,13 @@ export function envelope(head: Buffer, own: string[]): Envelope {
   const sender = addresses(one("from") ?? "")[0] ?? addresses(one("sender") ?? "")[0] ?? { name: headerWords(one("from") ?? ""), address: "" };
   const date = new Date((one("date") ?? "").slice(0, 200).replace(/\([^)]*\)/g, "").trim());
   const mine = own.some((a) => a.toLowerCase() === sender.address.toLowerCase());
+  const domains = new Set(own.map((a) => a.slice(a.indexOf("@") + 1).toLowerCase()));
+  const all = ["to", "cc", "delivered-to", "x-original-to", "envelope-to"].flatMap((n) => (h.get(n) ?? []).flatMap((l) => addresses(l))).map((a) => a.address.toLowerCase());
+  const leave = /^\s*list-unsubscribe\s*=\s*one-click\s*$/i.test(one("list-unsubscribe-post") ?? "") ? /<(https:\/\/[^>\s]+)>/i.exec(one("list-unsubscribe") ?? "")?.[1] ?? null : null;
   return {
     sender, subject: headerWords(one("subject") ?? ""), date: isNaN(date.getTime()) ? null : date, messageId: ids(one("message-id"))[0] ?? null,
     refs: [...new Set([...ids(one("references")), ...ids(one("in-reply-to"))])], replyTo: addresses(one("reply-to") ?? "")[0]?.address ?? null,
-    confirmed: confirmed(h), received: !mine || h.has("received"),
+    proof: proofOf(h, sender.address), to: all.find((a) => domains.has(a.slice(a.indexOf("@") + 1))) ?? h.get("delivered-to")?.flatMap((l) => addresses(l))[0]?.address.toLowerCase() ?? null, leave, received: !mine || h.has("received"),
   };
 }
 
@@ -252,6 +266,13 @@ export function htmlText(html: string): string {
   }
   return entities(out + html.slice(at).replace(/\s+/g, " "));
 }
+
+/** The hosts a text's or a page's links lead to, in order. */
+export function linkHosts(text: string): string[] {
+  return [...new Set([...text.slice(0, 500_000).matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})(?=[/:?#\s"'<>)]|$)/gi)].map((m) => m[1]!.toLowerCase()))];
+}
+/** A text with each link cut to its host: the rest of one may be a key, and no model needs it (ML56). */
+export const cutLinks = (s: string): string => s.replace(/\bhttps?:\/\/([^\s/?#<>"')\]]+)[^\s<>"')\]]*/gi, (_, host: string) => `(link to ${host.replace(/^.*@/, "")})`);
 
 /** A text with its marks that hide or turn words taken out, and no run of empty lines. */
 export const plainText = (s: string): string =>

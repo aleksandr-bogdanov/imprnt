@@ -3,13 +3,15 @@ import { readSettings } from "../settings/settings.ts";
 import { line } from "../text/catalog.ts";
 import type { Asked, Got } from "./ask.ts";
 import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
-import { attachmentBytes, contentOf, marked, markedMail, MOST_PDF_BYTES, placeOf } from "./content.ts";
-import { planLines, replan } from "./first.ts";
-import { moveMail, undoMove } from "./file.ts";
+import { attachmentBytes, contentOf, marked, markedMail, masked, MOST_FILE_BYTES, placeOf } from "./content.ts";
+import { publicHost } from "./facts.ts";
+import { undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
-import type { Verdict } from "./reader.ts";
-import { dropPlace, folderName, foldersOf, mapOf, mapText, matterChats, setPlace } from "./map.ts";
-import { chatName, dayOf, moved } from "./report.ts";
+import { envelope } from "./parse.ts";
+import { mailChat, type ReadDeps } from "./reader.ts";
+import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
+import { dayWords, endMail, post, tellIn } from "./tell.ts";
+import { addCase, addWish, dropWords, saidWords, wordsOf } from "./words.ts";
 
 // What a chat asks of its person's mailboxes (ML04 ML26 ML28 ML29 ML34): a row the chat's machine writes, and the main
 // machine, which alone signs in to a mailbox, answers. A row goes as soon as its answer is read, since it may hold a
@@ -21,12 +23,12 @@ const OLD_MS = 10 * 60_000;
 const MOST_FOUND = 20;
 
 /** Answers what the chats ask, each on its own, so a long read of new mail holds up no person's question. */
-export async function answerAsked(d: MailDeps, once: (key: string, work: () => Promise<unknown>) => void): Promise<void> {
+export async function answerAsked(d: ReadDeps, once: (key: string, work: () => Promise<unknown>) => void): Promise<void> {
   await d.sql`delete from mail_requests where asked_at < ${new Date(d.clock.now().getTime() - OLD_MS)}`;
   for (const r of await d.sql`select id, person, chat, asked from mail_requests where got is null order by id` as { id: number; person: number; chat: number; asked: Asked }[]) {
     once(`mail-asked:${r.id}`, async () => {
       let got: Got;
-      try { got = await done(d, { person: Number(r.person), chat: Number(r.chat) }, r.asked); } catch (e) {
+      try { got = await done(d, Number(r.person), r.asked); } catch (e) {
         if (!(e instanceof MailError)) { d.log.write("error", "logMailFailed", { reason: String(e) }); got = { why: line("mailAskFailed") }; }
         else got = { why: line("mailAskAway", { reason: e.message }) };
       }
@@ -43,80 +45,53 @@ async function inside<T>(d: MailDeps, box: Mailbox, work: (imap: Imap) => Promis
 
 const said = (v: unknown): string => typeof v === "string" ? v.trim() : "";
 
-async function done(d: MailDeps, who: { person: number; chat: number }, a: Asked): Promise<Got> {
+async function done(d: ReadDeps, person: number, a: Asked): Promise<Got> {
   const { sql } = d;
-  const boxes = await mailboxes(sql, who.person);
-  // Where mail belongs may be said before any mailbox is connected (ML48).
-  if (a.action === "map") return { text: await mapText(sql, who.person) };
-  if (a.action === "place") {
-    const why = await setPlace(d, who.person, { folder: said(a.folder), chat: said(a.chat), takes: said(a.says).replace(/\s+/g, " ").slice(0, 500), archive: a.archive === true, closed: a.closed === true });
-    return why ? { why } : { text: [line("mailMapSet"), await mapText(sql, who.person)].join("\n") };
+  const now = d.clock.now();
+  const says = said(a.says).replace(/\s+/g, " ").slice(0, 500);
+  // What they want may be said before any mailbox is connected (ML29 ML48).
+  switch (a.action) {
+    case "matters": return { text: await takesText(sql, person) };
+    case "matter": {
+      const why = await setMatter(sql, person, { chat: said(a.chat), folder: said(a.folder), takes: says, closed: a.closed === true });
+      return why ? { why } : { text: await takesText(sql, person) };
+    }
+    case "unmatter": return await dropMatter(sql, person, { chat: said(a.chat), folder: said(a.folder) }) ? { text: line("mailTakesDropped") } : { why: line("mailAskNoWords") };
+    case "words": { const all = await wordsOf(sql, person); return { text: all.length ? [line("mailAskData"), ...all.map((s) => marked(line("mailAskSaidOne", { number: s.id, says: saidWords(s) })))].join("\n") : line("mailAskNoWords") }; }
+    case "remember": if (!says) return { why: line("mailAskWhat") }; if (a.mail === undefined) { await addWish(sql, person, says, now); return { text: line("mailAskRemembered") }; } break;
+    case "forget": return await dropWords(sql, person, Number(a.number) || 0) ? { text: line("mailAskForgotten") } : { why: line("mailAskNoWords") };
   }
-  if (a.action === "unplace") return await dropPlace(sql, who.person, said(a.folder), said(a.chat)) ? { text: line("mailMapDropped") } : { why: line("mailMapNoEntry") };
-  if (a.action === "memory") {
-    const rows = await sql`select about, says from mail_memory where person = ${who.person} order by at desc` as { about: string; says: string }[];
-    return { text: rows.length ? rows.map((r) => marked(line("mailReaderSaid", r))).join("\n") : line("mailAskNoMemory") };
-  }
-  const about = said(a.about).toLowerCase().slice(0, 200);
-  if (a.action === "remember") {
-    const says = said(a.says).slice(0, 500);
-    if (!about || !says) return { why: line("mailAskWhat") };
-    await remember(sql, who.person, about, says, d.clock.now());
-    return { text: line("mailAskRemembered") };
-  }
-  if (a.action === "forget") return (await sql`delete from mail_memory where person = ${who.person} and about = ${about} returning id`).length ? { text: line("mailAskForgotten") } : { why: line("mailAskNoMemory") };
+  const boxes = await mailboxes(sql, person);
   if (!boxes.length) return { why: line("mailAskNone") };
   const most = readSettings(d.home.settings).settings.mailText;
   if (a.action === "find") return await find(d, boxes, a);
-  if (a.action === "texts") return await texts(d, who.person, (a.mails as number[]) ?? [], most);
-  if (a.action === "plan") {
-    const out: string[] = [];
-    for (const box of boxes.filter((b) => b.read_state === "proposed")) {
-      out.push(line("mailFolders", { mailbox: boxName(box) }));
-      for (const l of await planLines(sql, box.id)) out.push(marked(line("mailFoldersLine", { now: l.now, suggested: l.suggested ?? line("mailStays"), mails: l.mails, example: l.example })));
-    }
-    return out.length ? { text: out.join("\n") } : { why: line("mailNoPlan") };
-  }
-  if (a.action === "replan") {
-    const box = boxes.find((b) => b.read_state === "proposed" && (!said(a.mailbox) || b.addresses.includes(said(a.mailbox).toLowerCase())));
-    if (!box) return { why: line("mailNoPlan") };
-    if (!said(a.folder) || !(said(a.now) || said(a.suggested) || a.mail)) return { why: line("mailAskWhat") };
-    const why = await replan(d, box, { ...(said(a.now) ? { now: said(a.now) } : {}), ...(said(a.suggested) ? { suggested: said(a.suggested) } : {}), ...(Number.isInteger(a.mail) ? { mail: a.mail as number } : {}), to: said(a.folder) });
-    return why ? { why } : { text: line("mailReplanned") };
-  }
+  if (a.action === "check") return await spotCheck(d, person);
+  if (a.action === "leave") return await leave(d, person, boxes, said(a.sender));
+  if (a.action === "texts") return await texts(d, person, (a.mails as number[]) ?? [], most);
   // Everything else is about one mail, of this person's own.
-  const [m] = await sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where m.id = ${Number.isInteger(a.mail) ? a.mail as number : 0} and b.person = ${who.person} and m.gone_at is null` as MailRow[];
+  const [m] = await sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where m.id = ${Number.isInteger(a.mail) ? a.mail as number : 0} and b.person = ${person} and m.gone_at is null` as MailRow[];
   const box = m && await mailbox(sql, Number(m.mailbox));
-  const place = m && await placeOf(sql, m.id);
-  if (!m || !box || !place) return { why: line("mailAskNoMail") };
+  if (!m || !box) return { why: line("mailAskNoMail") };
+  const id = Number(m.id);
   switch (a.action) {
-    case "open": return await texts(d, who.person, [Number(m.id)], most);
-    case "attachment": return await inside(d, box, async (imap): Promise<Got> => {
-      const c = await contentOf(imap, place, 1);
-      const file = c?.attachments.find((x) => x.name.toLowerCase() === said(a.name).toLowerCase());
-      if (!file) return { why: line("mailAskNoFile") };
-      if (file.size > MOST_PDF_BYTES) return { why: line("mailAskBigFile") };
-      return { text: "", file: { name: file.name, base64: (await attachmentBytes(imap, place, file)).toString("base64") } };
-    });
-    case "handled": {
-      if (m.flagged) await inside(d, box, (imap) => imap.flag(place, false));
-      await sql`update mails set flagged = false, verdict = verdict || '{"need":"no"}'::jsonb where id = ${m.id}`;
-      return { text: line("mailAskHandled") };
-    }
+    case "open": return await texts(d, person, [id], most);
+    case "attachment": return await attachment(d, box, m, said(a.name), most);
+    case "remember": await addCase(sql, person, m, says, now); return { text: line("mailAskRemembered") };
+    case "done": case "drop":
+      if (!m.live) return { why: line("mailAskNotOpen") };
+      await sql.begin(async (tx) => { await endMail(tx, id, a.action === "drop" ? "dropped" : a.keep === true ? "kept" : "done", now); if (says) await addCase(tx, person, m, says, now); });
+      return { text: line("mailAskDone") };
     case "undo": {
-      const back = await inside(d, box, (imap) => undoMove(d, box, imap, Number(m.id)));
+      const back = await inside(d, box, (imap) => undoMove(d, box, imap, id));
       if (back === null) return { why: line("mailAskNoUndo") };
-      await sql`update mails set state = 'filed' where id = ${m.id} and state = 'reported'`;
-      return { text: line("mailAskBack", { folder: await nameOf(sql, box, back) }) };
+      await sql`update mails set live = 'hand', inboxed = true, ended = null, ended_at = null where id = ${id}`;
+      const [folder] = await sql`select name from mail_folders where mailbox = ${box.id} and path = ${back}` as { name: string }[];
+      return { text: line("mailAskBack", { folder: folder?.name ?? back }) };
     }
-    case "move": return await move(d, box, m, a);
+    case "move": return await move(d, person, box, m, a, says);
     default: return { why: line("mailAskWhat") };
   }
 }
-
-const nameOf = async (sql: SQL, box: Mailbox, path: string): Promise<string> => (await folderName(sql, box, path)) ?? path;
-
-const remember = (sql: SQL, person: number, about: string, says: string, at: Date) => sql`insert into mail_memory (person, about, says, at) values (${person}, ${about}, ${says}, ${at}) on conflict (person, about) do update set says = excluded.says, at = excluded.at`;
 
 /** Mails by words in their sender or subject, as recorded, or anywhere in them, as their host finds them. */
 async function find(d: MailDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
@@ -125,8 +100,7 @@ async function find(d: MailDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
   const ids = new Set<number>();
   const missed: string[] = [];
   for (const box of boxes) {
-    const matches = words.map((w) => w.toLowerCase());
-    for (const r of await sql`select id from mails where mailbox = ${box.id} and gone_at is null and (select bool_and(position(w in lower(sender_name || ' ' || sender || ' ' || subject)) > 0) from unnest(${sql.array(matches, "text")}) w) is not false` as { id: number }[]) ids.add(Number(r.id));
+    for (const r of await sql`select id from mails where mailbox = ${box.id} and gone_at is null and (select bool_and(position(w in lower(sender_name || ' ' || sender || ' ' || subject)) > 0) from unnest(${sql.array(words.map((w) => w.toLowerCase()), "text")}) w) is not false` as { id: number }[]) ids.add(Number(r.id));
     if (!words.length) continue;
     try {
       await inside(d, box, async (imap) => {
@@ -146,62 +120,107 @@ async function find(d: MailDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
   const [from, to] = [day(a.from), day(a.to)];
   const rows = await sql`select * from mails where id = any(${sql.array([...ids], "bigint")}) and (${from}::timestamptz is null or arrived_at >= ${from}) and (${to}::timestamptz is null or arrived_at < ${to}::timestamptz + interval '1 day')
                          order by arrived_at desc limit ${MOST_FOUND + 1}` as MailRow[];
-  const zone = readSettings(d.home.settings).settings.timeZone;
-  const out: string[] = [];
-  for (const m of rows.slice(0, MOST_FOUND)) {
-    const place = await placeOf(sql, m.id);
-    const chat = m.chat === null ? null : await chatName(sql, Number(m.chat));
-    out.push(marked(line("mailAskFound", { number: Number(m.id), date: dayOf(new Date(m.arrived_at), zone), sender: m.sender_name, address: m.sender, subject: m.subject, folder: place ? await nameOf(sql, boxes.find((b) => b.id === Number(m.mailbox))!, place.path) : "", chat: chat ?? line("mailReaderNone") })));
-  }
+  const out = await listOf(d, rows.slice(0, MOST_FOUND));
   return { text: [out.length ? line("mailAskData") : line("mailAskNothing"), ...out, ...(rows.length > MOST_FOUND ? [line("mailAskMore")] : []), ...missed].join("\n") };
 }
 
-/** Mails' texts, fetched fresh, together at most `most` characters; the first named come first. */
-async function texts(d: MailDeps, person: number, ids: number[], most: number): Promise<Got> {
+/** Mails as an agent lists them. One nobody read shows no subject, since that may hold a key (ML56). */
+async function listOf(d: MailDeps, rows: MailRow[]): Promise<string[]> {
+  const zone = readSettings(d.home.settings).settings.timeZone;
+  return await Promise.all(rows.map(async (m) => {
+    const place = await placeOf(d.sql, m.id);
+    const folder = place && (await d.sql`select name from mail_folders where mailbox = ${m.mailbox} and path = ${place.path}` as { name: string }[])[0]?.name;
+    return marked(line("mailAskFound", { number: Number(m.id), date: dayWords(new Date(m.arrived_at), zone), sender: m.sender_name, address: m.sender, says: m.line ?? (unseen(m) ? line("mailNotRead") : m.subject), folder: folder ?? "" }));
+  }));
+}
+
+/** 5 mails at random of those that left with no sound, for their person to judge (ML61). */
+async function spotCheck(d: MailDeps, person: number): Promise<Got> {
+  const rows = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'told' and m.live is null and m.ended is null and m.pinged = 0 and m.gone_at is null and m.arrived_at > ${new Date(d.clock.now().getTime() - 30 * 86_400_000)} order by random() limit 5` as MailRow[];
+  return { text: rows.length ? [line("mailAskCheck"), ...await listOf(d, rows)].join("\n") : line("mailAskNothing") };
+}
+
+/** Whether nobody has read a mail yet, so no one knows whether it carries a key. */
+const unseen = (m: MailRow): boolean => m.state === "new" || (m.state === "unread" && !m.answer);
+
+/** Mails' texts, fetched fresh, together at most `most` characters; the first named come first. No key is ever in them, and of one that gives orders only its line (ML56 ML40). */
+async function texts(d: ReadDeps, person: number, ids: number[], most: number): Promise<Got> {
   const out: string[] = [];
   let left = most;
   for (const box of await mailboxes(d.sql, person)) {
     const mine = (await d.sql`select * from mails where mailbox = ${box.id} and id = any(${d.sql.array(ids, "bigint")})` as MailRow[]).sort((a, b) => ids.indexOf(Number(a.id)) - ids.indexOf(Number(b.id)));
-    if (!mine.length) continue;
+    const give = mine.filter((m) => !unseen(m) && !m.answer?.orders);
+    for (const m of mine) if (!give.includes(m)) out.push(line("mailAskNumber", { number: Number(m.id) }), m.line ? marked(m.line) : "", line(m.answer?.orders ? "mailAskOrders" : "mailAskNotRead"));
+    if (!give.length) continue;
     await inside(d, box, async (imap) => {
-      for (const m of mine) {
+      for (const m of give) {
         const place = left > 0 ? await placeOf(d.sql, m.id) : null;
-        const c = place && await contentOf(imap, place, left);
-        out.push(line("mailAskNumber", { number: Number(m.id) }), c ? markedMail(m, c) : line(left > 0 ? "mailAskNoMail" : "mailAskNoRoom"));
-        left -= c ? c.text.length + c.pdfs.reduce((n, p) => n + p.text.length, 0) : 0;
+        // A mask fits the mail as the reader had it, so one with a mask is fetched at that same length.
+        const whole = place && await contentOf(imap, place, m.mask ? most : left, d.sees ?? null);
+        const c = whole && m.mask ? masked(whole, m.mask) : whole;
+        out.push(line("mailAskNumber", { number: Number(m.id) }), c ? markedMail(m, c) : whole ? line("mailAskKey") : line(left > 0 ? "mailAskNoMail" : "mailAskNoRoom"));
+        left -= c ? c.text.length + c.files.reduce((n, p) => n + p.text.length, 0) : 0;
       }
     });
   }
   return { text: [line("mailAskData"), ...out].join("\n") };
 }
 
-/** Puts a mail where its person says (ML28 ML29): its report in the right chat, the mail in the right folder, and what they said kept for next time. */
-async function move(d: MailDeps, box: Mailbox, m: MailRow, a: Asked): Promise<Got> {
-  const { sql } = d;
-  const folders = (await foldersOf(sql, box)).filter((f) => f.role !== "trash");
-  // A chat closed to reports gets the mail its person brings (ML50).
-  const chats = await matterChats(sql, box.person);
-  const folder = said(a.folder) ? folders.find((f) => f.name.toLowerCase() === said(a.folder).toLowerCase()) : null;
-  const chat = said(a.chat) ? chats.find((c) => c.name.toLowerCase() === said(a.chat).toLowerCase()) : null;
-  if (folder === undefined) return { why: line("mailAskNoFolder", { folders: folders.map((f) => f.name).join(", ") }) };
-  if (chat === undefined) return { why: line("mailAskNoChat", { chats: chats.map((c) => c.name).join(", ") }) };
-  if (!folder && !chat) return { why: line("mailAskWhat") };
+async function attachment(d: ReadDeps, box: Mailbox, m: MailRow, name: string, most: number): Promise<Got> {
+  if (unseen(m)) return { why: line("mailAskNotRead") };
+  if (m.answer?.orders) return { why: line("mailAskOrders") };
+  const place = await placeOf(d.sql, m.id);
+  if (!place) return { why: line("mailAskNoMail") };
   return await inside(d, box, async (imap): Promise<Got> => {
-    const place = (await placeOf(sql, m.id))!;
-    const content = await contentOf(imap, place, readSettings(d.home.settings).settings.mailText);
-    if (!content) return { why: line("mailAskNoMail") };
-    const v = m.verdict as Verdict | null;
-    const next: Verdict = { ...(v ?? { who: m.sender_name || m.sender, want: m.subject || line("mailNoSubject"), deadline: null, recommendation: "", need: "no" }), chat: chat?.id ?? (m.chat === null ? null : Number(m.chat)), folder: folder?.path ?? v?.folder ?? null, spam: folder ? folder.role === "spam" : v?.spam ?? false, unsure: "no" };
-    await moved(d, box, m, next, content, folder?.path ?? null);
-    const closed = next.chat !== null && (await mapOf(sql, box.person)).some((e) => e.closed && e.chat === next.chat);
-    const goes = next.chat && !closed ? chat?.name ?? await chatName(sql, next.chat) : null;
-    if (goes || next.folder) await remember(sql, box.person, said(a.about).toLowerCase().slice(0, 200) || m.sender, line("mailReaderThread", { chat: goes ?? line("mailReaderNone"), folder: next.folder ? await nameOf(sql, box, next.folder) : line("mailReaderNone") }), d.clock.now());
-    if (!folder) return { text: line(closed ? "mailAskInClosed" : "mailAskInChat", { chat: chat!.name }) };
-    if (box.saves === "first") return { text: line("mailAskUnsaved", { folder: folder.name }) };
-    // Its new report lands first; the mail follows it (ML31).
-    if ((await sql`select 1 from mail_posts x join posts p on p.id = x.post where x.mail = ${m.id} and p.delivered_at is null and p.refused_at is null limit 1`).length) return { text: line("mailAskSoon", { folder: folder.name }) };
-    if (place.path !== folder.path && !(await moveMail(d, box, imap, Number(m.id), place, folder.path))) return { why: line("mailAskNoMail") };
-    await sql`update mails set state = 'filed', left_why = null where id = ${m.id} and state = 'reported'`;
-    return { text: line("mailAskMoved", { folder: folder.name }) };
+    const c = await contentOf(imap, place, most, d.sees ?? null);
+    const file = c?.attachments.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!c || !file) return { why: line("mailAskNoFile") };
+    if (file.runs) return { why: line("mailAskRuns") };
+    // A key may stand in the file itself, where nothing can take it out.
+    if (m.mask && (!file.read || m.mask.at[1 + c.files.findIndex((f) => f.name === file.name)]?.length !== 0)) return { why: line("mailAskKey") };
+    if (file.size > MOST_FILE_BYTES) return { why: line("mailAskBigFile") };
+    return { text: "", file: { name: file.name, base64: (await attachmentBytes(imap, place, file)).toString("base64") } };
   });
+}
+
+/** Puts a mail where its person says (ML28 ML29): told in the right chat, in the right place, and what they said kept as a case. */
+async function move(d: MailDeps, person: number, box: Mailbox, m: MailRow, a: Asked, says: string): Promise<Got> {
+  const { sql } = d;
+  const matters = await mattersOf(sql, person);
+  const chat = said(a.chat) ? matters.find((c) => c.chat !== null && c.name.toLowerCase() === said(a.chat).toLowerCase()) : null;
+  const to = said(a.folder) ? placeNamed(matters, said(a.folder)) : null;
+  if (chat === undefined) return { why: line("mailAskNoChat", { chats: matters.filter((c) => c.chat !== null).map((c) => c.name).join(", ") }) };
+  if (to === undefined) return { why: line("mailAskNoFolder", { folders: placeNames(matters).join(", ") }) };
+  if (!chat && !to) return { why: line("mailAskWhat") };
+  if (chat && !m.answer) return { why: line("mailAskNotRead") };
+  const id = Number(m.id), now = d.clock.now();
+  await sql.begin(async (tx) => {
+    if (chat) await tellIn(d, tx, person, id, chat);
+    if (to) {
+      await endMail(tx, id, "done", now);
+      await tx`update mails set state = 'told', place = ${to.place}, place_matter = ${to.matter}, kept = true, filed_at = null, tried_at = null where id = ${id}`;
+    }
+    if (says) await addCase(tx, person, m, says, now);
+  });
+  if (!to) return { text: line("mailAskInChat", { chat: chat!.name }) };
+  return { text: line(box.trial === "answered" ? "mailAskMoved" : "mailAskUnsaved", { folder: said(a.folder) }) };
+}
+
+/** The one request that leaves a list. No redirect is followed and no address inside the household's network is called, since a stranger chose it. */
+export const leaveAt = async (url: string, isPublic = publicHost): Promise<boolean> => await isPublic(new URL(url).hostname)
+  && await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click", redirect: "manual", signal: AbortSignal.timeout(15_000) }).then((r) => r.ok, () => false);
+
+/** Takes the person off a sender's list, by the one request its newest mail names for that (RFC 8058) and nothing else in it (ML59). */
+async function leave(d: MailDeps, person: number, boxes: Mailbox[], sender: string): Promise<Got> {
+  const { sql } = d;
+  const [m] = await sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and lower(m.sender) = ${sender} and m.leaves and m.proof = 'proven' and m.gone_at is null order by m.arrived_at desc limit 1` as MailRow[];
+  const place = m && await placeOf(sql, m.id);
+  const url = place ? await inside(d, boxes.find((b) => b.id === Number(m.mailbox))!, async (imap) => { const head = await imap.part(place, "HEADER", 1024 * 1024); return envelope(head, []).leave; }) : null;
+  const ok = url !== null && await leaveAt(url);
+  await sql.begin(async (tx) => {
+    if (ok) await tx`insert into mail_left (person, sender, at) values (${person}, ${sender}, ${d.clock.now()}) on conflict do nothing`;
+    const mine = await mailChat(tx, person);
+    if (mine) await post(tx, mine, "typeMailTold", "told", [], line(ok ? "mailLeft" : "mailNotLeft", { address: sender }), d.clock.now());
+  });
+  return { text: "" };
 }

@@ -20,12 +20,11 @@ export const MAIL_TOOL: HubTool = {
   inputSchema: {
     type: "object",
     properties: {
-      action: { type: "string", enum: ["find", "open", "attachment", "move", "undo", "handled", "memory", "remember", "forget", "plan", "replan", "map", "place", "unplace"], description: line("mcpMailAction") },
+      action: { type: "string", enum: ["find", "open", "attachment", "done", "drop", "move", "undo", "check", "words", "remember", "forget", "matters", "matter", "unmatter"], description: line("mcpMailAction") },
       mail: { type: "integer", description: line("mcpMailMail") },
       words: text(line("mcpMailWords")), from: text(line("mcpMailFrom")), to: text(line("mcpMailTo")), name: text(line("mcpMailName")),
-      folder: text(line("mcpMailFolder")), chat: text(line("mcpMailChat")), about: text(line("mcpMailRemember")), says: text(line("mcpMailSays")),
-      now: text(line("mcpMailNow")), suggested: text(line("mcpMailSuggested")), mailbox: text(line("mcpMailBox")),
-      archive: { type: "boolean", description: line("mcpMailArchive") }, closed: { type: "boolean", description: line("mcpMailClosed") },
+      folder: text(line("mcpMailFolder")), chat: text(line("mcpMailChat")), says: text(line("mcpMailSays")), number: { type: "integer", description: line("mcpMailNumber") },
+      keep: { type: "boolean", description: line("mcpMailKeep") }, closed: { type: "boolean", description: line("mcpMailClosed") },
     },
     required: ["action"],
     additionalProperties: false,
@@ -47,7 +46,7 @@ export async function mailTool(ctx: McpContext | undefined, args: Record<string,
     const owner = (await sql`select person from chats where id = ${ctx.chat}` as { person: number }[])[0]?.person;
     if (person === null || person !== Number(owner)) return said(line("mcpMailNotTheirs"), true);
     // Before the answer is read, so no removal slips in between (ML41).
-    if (["find", "open", "attachment", "plan"].includes(String(args.action))) await sql`update chats set holds_mail = true where id = ${ctx.chat}`;
+    if (["find", "open", "attachment", "check", "words"].includes(String(args.action))) await sql`update chats set holds_mail = true where id = ${ctx.chat}`;
     // Only what the tool names: the Hub's own asks are not the agent's.
     if (!(MAIL_TOOL.inputSchema.properties as { action: { enum: string[] } }).action.enum.includes(String(args.action))) return said(line("mailAskWhat"), true);
     const got = await askMail({ sql, clock: ctx.clock ?? systemClock }, { person, chat: ctx.chat }, { ...args, action: String(args.action) }, WAIT_SECONDS);

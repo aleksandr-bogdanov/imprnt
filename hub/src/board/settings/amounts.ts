@@ -16,7 +16,7 @@ export const OFFERS: Partial<Record<SettingKey, readonly number[]>> = {
   fileWait: [15, 30, 60, 120, 300], fastRead: [1, 2, 5, 10], recentFor: [5, 15, 30, 60], slowRead: [5, 10, 15, 30, 60],
   channelRead: [15, 30, 60, 300], retryStart: [10, 30, 60, 120], retryMost: [5, 15, 30, 60],
   lookAgainEvery: [5, 10, 30, 60], messageLength: [5_000, 10_000, 20_000, 50_000, 100_000],
-  mailLook: [1, 5, 10, 15, 30, 60], mailInbox: [30, 60, 120, 240, 480, 1440], mailAway: [15, 30, 60, 120, 360], mailText: [5_000, 10_000, 20_000, 50_000],
+  mailLook: [1, 5, 10, 15, 30, 60], mailUntold: [30, 60, 120, 240, 480, 1440], mailAway: [15, 30, 60, 120, 360], mailText: [5_000, 10_000, 20_000, 50_000],
   failedHelperDays: [1, 3, 7, 14, 30], quietLine: [2, 5, 10, 15, 30], longAttemptLine: [15, 30, 60, 120], checkpoint: [5, 10, 15, 30, 60],
   seatKeep: [1, 6, 12, 24, 48, 168],
   spendPeriod: [1, 7, 14, 30, 90], repairWaits: [1, 5, 10, 15, 30, 60, 120], stallTime: [10, 15, 30, 60, 120], commandLimit: [30, 60, 120, 240, 480],

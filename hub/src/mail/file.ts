@@ -1,27 +1,18 @@
 import type { SQL } from "bun";
-import { placeOf } from "./content.ts";
 import { MailError, type Imap, type Spot } from "./imap.ts";
-import { look, type MailDeps, type Mailbox } from "./boxes.ts";
-import { foldersOf } from "./map.ts";
+import { look, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
+import { placeOf } from "./content.ts";
 import { printOf } from "./parse.ts";
-import type { Verdict } from "./reader.ts";
+import { folderOf } from "./takes.ts";
 
-// Moving mail (ML31 to ML34): a mail leaves the inbox only once every post about it has landed, to a folder its mailbox
-// has or its person named. Each move is written down before it is made and never made twice, and nothing here deletes a mail.
+// Moving mail (ML31 to ML34): a mail leaves the inbox once nothing holds it there and its line has landed, to the place
+// it rests in. Each move is written down before it is made and never made twice, and nothing here deletes a mail.
 
-/**
- * The mails of a mailbox whose report landed, with every other post about them, and whose folder is known, not tried in
- * vain since `after`; none before the mailbox has its copy, or its person wants none (ML52). A post its platform refuses for good holds back no mail whose person said themselves where it goes.
- */
-const FILEABLE = (sql: SQL, { id: box, read_state, saves }: Mailbox, after: Date, answered = read_state === "answered") => sql`
-  select m.id from mails m where m.mailbox = ${box} and ${saves !== "first"} and m.state = 'reported' and m.listed and m.reported_at is not null and (m.told or ${answered}) and m.folder is not null and m.gone_at is null and (m.tried_at is null or m.tried_at <= ${after})
-    and not exists (select 1 from mail_posts x join posts p on p.id = x.post where x.mail = m.id and p.delivered_at is null and not (m.told and p.refused_at is not null)) order by m.arrived_at, m.id`;
-
-/** What a move is for: a proposal it carries out, the move it takes back, and whether the mail `stays` where it is too. */
-interface Why { proposal?: number; undoes?: number; stays?: boolean }
+/** The move this one takes back, and whether the mail `stays` where it is too. */
+interface Why { undoes?: number; stays?: boolean }
 
 /** Moves one mail between two folders of its mailbox, and keeps where it is now. False when it is not in `from` any more. */
-export async function moveMail(d: MailDeps, box: Mailbox, imap: Imap, mail: number, from: Spot, to: string, why: Why = {}): Promise<boolean> {
+async function moveMail(d: MailDeps, box: Mailbox, imap: Imap, mail: number, from: Spot, to: string, why: Why = {}): Promise<boolean> {
   // One move at a time in a mailbox: the loop's and one a person asks for never copy the same mail twice.
   const before = moving.get(box.id);
   let free!: () => void;
@@ -34,8 +25,8 @@ const moving = new Map<number, Promise<void>>();
 async function moveNow(d: MailDeps, box: Mailbox, imap: Imap, mail: number, from: Spot, to: string, why: Why): Promise<boolean> {
   const { sql } = d;
   if ((await placeOf(sql, mail, from.path))?.uid !== from.uid) return false;
-  // A folder of the person's map that this mailbox has no mail in yet is made with its first one (ML48).
-  if ((await foldersOf(sql, box)).some((f) => f.missing && f.path === to)) {
+  // A folder this mailbox does not have yet is made with its first mail (ML51).
+  if (!(await sql`select 1 from mail_folders where mailbox = ${box.id} and path = ${to}`).length) {
     if (!(await imap.folders()).some((f) => f.path === to)) await imap.create(to);
     await look(d, box, imap);
   }
@@ -47,7 +38,7 @@ async function moveNow(d: MailDeps, box: Mailbox, imap: Imap, mail: number, from
   let move = (await sql`select id, since, validity from mail_moves where mail = ${mail} and from_path = ${from.path} and to_path = ${to} and done_at is null order by id desc limit 1` as { id: number; since: number; validity: number }[])[0];
   if (!move) {
     const s = await imap.state(to);
-    move = (await sql`insert into mail_moves (mail, from_path, to_path, since, validity, proposal, was_there, undoes, asked_at) values (${mail}, ${from.path}, ${to}, ${s.next}, ${s.validity}, ${why.proposal ?? null}, ${known !== null}, ${why.undoes ?? null}, ${d.clock.now()}) returning id, since, validity` as { id: number; since: number; validity: number }[])[0]!;
+    move = (await sql`insert into mail_moves (mail, from_path, to_path, since, validity, was_there, undoes, asked_at) values (${mail}, ${from.path}, ${to}, ${s.next}, ${s.validity}, ${known !== null}, ${why.undoes ?? null}, ${d.clock.now()}) returning id, since, validity` as { id: number; since: number; validity: number }[])[0]!;
   }
   const at = await imap.move(from, { path: to, validity: Number(move.validity), next: Number(move.since) }, known, (head) => printOf(head) === print, stays);
   await sql.begin(async (tx) => {
@@ -75,45 +66,58 @@ export async function settleMoves(sql: SQL, box: number, at: Date): Promise<void
 /** Has the next look read a folder again, whatever its host says of it, since a mail was not where the records say. */
 export const lookAgain = async (sql: SQL, box: number, path: string): Promise<void> => { await sql`update mail_folders set messages = -1 where mailbox = ${box} and path = ${path}`; };
 
-/**
- * Files a mailbox's reported mails (ML31), until `stop` says so: flags one that needs the person (ML23), then moves it out
- * of the inbox, or out of spam when it is none, or into spam when it is (ML24). One a person or the host already put
- * somewhere else stays there. A mail waits until its person answered the first proposal for the folders (ML10), or said
- * themselves where it goes.
- */
+/** The mails nothing keeps in the inbox any more, whose every post landed, not tried in vain since `after`; none before the person approved the filing and the mailbox has its copy (ML52). */
+const FILEABLE = (sql: SQL, { id: box, trial, saves }: Mailbox, after: Date) => sql`
+  select m.* from mails m where m.mailbox = ${box} and ${trial === "answered" && saves !== "first"} and m.state = 'told' and m.live is null and m.filed_at is null and m.reported_at is not null and m.gone_at is null
+    and (m.tried_at is null or m.tried_at <= ${after})
+    and not exists (select 1 from mail_posts x left join posts p on p.id = x.post left join questions q on q.id = x.question where x.mail = m.id and ((p.id is not null and p.delivered_at is null and p.refused_at is null) or (q.id is not null and q.platform_id is null)))
+  order by m.arrived_at, m.id`;
+
+/** The mails whose mark a person sees is not what it should be: it is on while one waits for them (ML23). */
+const MARKS = (sql: SQL, box: Mailbox, after: Date) => sql`select m.* from mails m where m.mailbox = ${box.id} and m.gone_at is null and m.state = 'told' and m.flagged <> (m.live is not null and m.live = 'act') and (m.tried_at is null or m.tried_at <= ${after}) order by m.id`;
+
+/** Files what may leave the inbox and sets the marks, until `stop` says so. */
 export async function fileMails(d: MailDeps, box: Mailbox, imap: Imap, retryAfter: Date, stop: () => boolean): Promise<boolean> {
   const { sql } = d;
-  let filed = false;
-  for (const { id } of await FILEABLE(sql, box, retryAfter) as { id: number }[]) {
-    if (stop()) break;
-    const m = (await sql`select folder, verdict, flagged, told from mails where id = ${id}` as { folder: string; verdict: Verdict; flagged: boolean; told: boolean }[])[0]!;
-    const places = (await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${id}` as (Spot & { role: string | null })[]).map((p) => ({ ...p, uid: Number(p.uid), validity: Number(p.validity) }));
-    const inSpam = places.find((p) => p.role === "spam");
-    const at = places.find((p) => p.role === "inbox") ?? (m.told ? places.find((p) => p.role !== "all") ?? places[0] : m.verdict.spam ? (inSpam ? undefined : places[0]) : inSpam);
-    try {
-      if (m.verdict.need !== "no" && !m.flagged && places[0]) {
-        await imap.flag(at ?? places[0], true);
-        await sql`update mails set flagged = true where id = ${id}`;
-      }
-      if (at && at.path !== m.folder && !(await moveMail(d, box, imap, Number(id), at, m.folder))) {
+  let did = false;
+  // The host said no to this one: it stays where it is, with why, and is tried again after the next look.
+  const each = async (m: MailRow, work: () => Promise<boolean>): Promise<void> => {
+    try { did = (await work()) || did; } catch (e) {
+      if (!(e instanceof MailError) || e.trouble !== "no") throw e;
+      await sql`update mails set tried_at = ${d.clock.now()}, left_why = ${e.message} where id = ${m.id}`;
+    }
+  };
+  for (const m of await MARKS(sql, box, retryAfter) as MailRow[]) {
+    if (stop()) return did;
+    await each(m, async () => {
+      const at = await placeOf(sql, m.id);
+      if (at) await imap.flag(at, m.live === "act");
+      await sql`update mails set flagged = ${m.live === "act"} where id = ${m.id}`;
+      return true;
+    });
+  }
+  for (const m of await FILEABLE(sql, box, retryAfter) as MailRow[]) {
+    if (stop()) return did;
+    await each(m, async () => {
+      const to = await folderOf(sql, box, m.place!, m.place_matter === null ? null : Number(m.place_matter));
+      const places = (await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id}` as (Spot & { role: string | null })[]).map((p) => ({ ...p, uid: Number(p.uid), validity: Number(p.validity) }));
+      // One its person or the host put aside stays there, but for junk, for real mail in the junk, and for its person's own word.
+      const at = places.find((p) => p.role === "inbox") ?? places.find((p) => m.place === "junk" ? p.role !== "spam" : p.role === "spam") ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
+      if (to && at && at.path !== to.path && !(await moveMail(d, box, imap, Number(m.id), at, to.path))) {
         // Someone moved it meanwhile: the next look says where it is.
         await lookAgain(sql, box.id, at.path);
-        await sql`update mails set tried_at = ${d.clock.now()} where id = ${id}`;
-        continue;
+        await sql`update mails set tried_at = ${d.clock.now()} where id = ${m.id}`;
+        return false;
       }
-      await sql`update mails set state = 'filed', left_why = null where id = ${id}`;
-      filed = true;
-    } catch (e) {
-      // The host said no to this one: it stays where it is, with why, and is tried again after the next look.
-      if (!(e instanceof MailError) || e.trouble !== "no") throw e;
-      await sql`update mails set tried_at = ${d.clock.now()}, left_why = ${e.message} where id = ${id}`;
-    }
+      await sql`update mails set filed_at = ${d.clock.now()}, left_why = null where id = ${m.id}`;
+      return true;
+    });
   }
-  return filed;
+  return did;
 }
 
-/** Whether a mailbox has a mail to file now. */
-export const toFile = async (sql: SQL, box: Mailbox, retryAfter: Date): Promise<boolean> => (await FILEABLE(sql, box, retryAfter) as unknown[]).length > 0;
+/** Whether a mailbox has a mail to file or to mark now. */
+export const toFile = async (sql: SQL, box: Mailbox, retryAfter: Date): Promise<boolean> => (await FILEABLE(sql, box, retryAfter) as unknown[]).length > 0 || (await MARKS(sql, box, retryAfter) as unknown[]).length > 0;
 
 /** Undoes a mail's last move (ML34): back to where it was, where it stays. Gives the folder, or null when there is none to undo. */
 export async function undoMove(d: MailDeps, box: Mailbox, imap: Imap, mail: number): Promise<string | null> {

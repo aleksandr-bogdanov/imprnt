@@ -5,8 +5,8 @@
 //   gmail   folders are labels: one mail has a number in each, All Mail holds every mail but spam and trash, and leaving
 //           the inbox leaves the mail in its other labels
 //   yandex  "|" between folders, every special folder has its flag, MOVE is offered
-import { createServer, type Server as NetServer, type Socket } from "node:net";
-import { folderPath, type Server } from "./imap.ts";
+import { connect, createServer, type Server as NetServer, type Socket } from "node:net";
+import { folderPath, Imap } from "./imap.ts";
 
 //   other   every folder sits under "INBOX.", none has a flag, MOVE is offered but no expunge of one mail alone
 export type HostKind = "icloud" | "gmail" | "yandex" | "other";
@@ -95,7 +95,7 @@ export class FakeImap {
     await new Promise<void>((done) => f.server.listen(0, "127.0.0.1", done));
     return f;
   }
-  get at(): Server { return { host: "127.0.0.1", port: (this.server.address() as { port: number }).port, secure: false }; }
+  get at(): { host: string; port: number; secure: boolean } { return { host: "127.0.0.1", port: (this.server.address() as { port: number }).port, secure: false }; }
   stop(): void { for (const s of this.sockets) s.destroy(); this.server.close(); }
 
   folder(name: string): void { this.boxes.set(under(this.kind) + folderPath(name), { flags: [], validity: this.validity++, next: 1 }); }
@@ -265,4 +265,19 @@ export class FakeImap {
     }
     return out.join(" ");
   }
+}
+
+/** An open connection to a fake host, signed in without the keeper of passwords. */
+export async function signedIn(f: FakeImap, password = f.password): Promise<Imap> {
+  const socket = connect({ host: f.at.host, port: f.at.port });
+  const got: Buffer[] = [];
+  let wake: (() => void) | null = null, ended = false;
+  const tell = () => { wake?.(); wake = null; };
+  socket.on("data", (b: Buffer) => { got.push(b); tell(); });
+  for (const e of ["close", "error"]) socket.on(e, () => { ended = true; tell(); });
+  const read = async (): Promise<Buffer | null> => { while (!got.length) { if (ended) return null; await new Promise<void>((r) => { wake = r; }); } return got.shift()!; };
+  await read();
+  socket.write(`t LOGIN "${f.name}" "${password}"\r\n`);
+  await read();
+  return await Imap.over({ first: Buffer.alloc(0), read, write: (s) => { socket.write(s); }, close: () => { socket.destroy(); } });
 }

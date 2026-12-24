@@ -1,29 +1,27 @@
-import { connect as plain, type Socket } from "node:net";
-import { connect as tls } from "node:tls";
-
 // The connector to a mailbox (ML02 ML11 ML18 ML33): the few IMAP commands mail needs (RFC 3501, with MOVE from RFC 6851,
 // UIDPLUS from RFC 4315 and special folders from RFC 6154), on one connection that does one thing after another. It
 // reads with BODY.PEEK, so no mail is marked read, and no command here can remove a mail without its copy checked.
 
 /** How a mailbox failed: its host refused the sign-in, could not be reached or broke off, or answered no to a command. */
-export type MailTrouble = "refused" | "away" | "no";
+type MailTrouble = "refused" | "away" | "no";
 
 export class MailError extends Error {
   /** `message` is the host's own words, for the log and a warning's facts. */
   constructor(readonly trouble: MailTrouble, said: string) { super(said); this.name = "MailError"; }
 }
 
-export interface Server { host: string; port: number; secure: boolean }
+/** An open connection to a host that has signed in already (keys.ts): `first` is what came with that. */
+export interface Wire { first: Buffer; read(): Promise<Buffer | null>; write(s: string): void; close(): void }
 
 export type Role = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive" | "all" | "view";
 export interface Folder { path: string; name: string; delimiter: string; role: Role | null; opens: boolean }
-export interface FolderState { messages: number; next: number; validity: number }
+interface FolderState { messages: number; next: number; validity: number }
 /** A folder as its host numbers it now. Numbers it gave under another validity mean nothing (RFC 3501, 2.3.1.1). */
 export interface Numbered { path: string; validity: number }
 /** Where one mail lies: its number, which counts only with its folder's validity. */
 export interface Spot extends Numbered { uid: number }
 /** One mail's header; null, with nothing else known, when its host will not serve that mail. */
-export interface Head { uid: number; head: Buffer | null; at: Date | null; labels: string[] }
+export interface Head { uid: number; head: Buffer | null; at: Date | null; labels: string[]; seen: boolean }
 
 /** A response's parts: an atom or a quoted string, a literal's bytes, nothing, or a list. */
 export type Value = string | Buffer | null | Value[];
@@ -105,33 +103,33 @@ export class Imap {
   private need = 1;
   private wake: (() => void) | null = null;
   private broken: MailError | null = null;
+  private quiet: ReturnType<typeof setTimeout> | undefined;
   private tag = 0;
   private abilities = new Set<string>();
   private opened: (Numbered & { write: boolean }) | null = null;
   /** What this host wants before the name of every folder but the inbox, such as `INBOX.` (RFC 2342). */
   prefix = "";
 
-  private constructor(private readonly socket: Socket) {
-    socket.on("data", (d: Buffer) => { this.chunks.push(d); this.held += d.length; if (this.held >= this.need) this.wake?.(); });
-    const end = (why: string) => () => { this.broken ??= new MailError("away", why); this.wake?.(); };
-    socket.on("error", (e: Error) => end(e.message)());
-    socket.on("close", end("connection closed"));
-    socket.on("timeout", () => { end("no answer")(); socket.destroy(); });
+  private constructor(private readonly wire: Wire) { this.got(wire.first); void this.listen(); }
+
+  private got(d: Buffer): void { if (!d.length) return; this.chunks.push(d); this.held += d.length; if (this.held >= this.need) this.wake?.(); }
+  private end(why: string): void { this.broken ??= new MailError("away", why); this.wake?.(); }
+  private async listen(): Promise<void> {
+    for (;;) {
+      const d = await this.wire.read().catch(() => null);
+      if (!d) return this.end("connection closed");
+      this.got(d);
+    }
   }
 
-  /** Signs in. The password goes to this host alone, over TLS with the host's certificate checked. */
-  static async signIn(server: Server, name: string, password: string): Promise<Imap> {
-    const socket = server.secure ? tls({ host: server.host, port: server.port, servername: server.host }) : plain({ host: server.host, port: server.port });
-    const imap = new Imap(socket);
-    socket.setTimeout(SILENCE_MS);
+  /** Goes on where the sign-in ended: asks what the host can do. */
+  static async over(wire: Wire): Promise<Imap> {
+    const imap = new Imap(wire);
     try {
-      const hello = await imap.response();
-      if (words(hello[1]).toUpperCase() !== "OK") throw new MailError("away", imap.said(hello));
-      await imap.run(`LOGIN ${quoted(name)} ${quoted(password)}`, "refused");
       for (const r of await imap.run("CAPABILITY")) if (words(r[1]).toUpperCase() === "CAPABILITY") for (const a of r.slice(2)) imap.abilities.add(words(a).toUpperCase());
       if (imap.abilities.has("NAMESPACE")) for (const r of await imap.run("NAMESPACE")) if (words(r[1]).toUpperCase() === "NAMESPACE") imap.prefix = words(((r[2] as Value[] | null)?.[0] as Value[] | undefined)?.[0]);
       return imap;
-    } catch (e) { socket.destroy(); throw e; }
+    } catch (e) { wire.close(); throw e; }
   }
 
   /** Whether a mail can leave a folder without touching any other: by MOVE, or by an expunge of that mail alone. */
@@ -142,7 +140,7 @@ export class Imap {
 
   async close(): Promise<void> {
     if (!this.broken) await this.run("LOGOUT").catch(() => {});
-    this.socket.destroy();
+    this.wire.close();
   }
 
   private said(r: Value[]): string { return r.slice(1).map((v) => Array.isArray(v) ? "" : words(v)).join(" ").trim(); }
@@ -154,6 +152,7 @@ export class Imap {
       await new Promise<void>((resolve) => { this.wake = resolve; });
       this.wake = null;
     }
+    this.quiet?.refresh?.();
     if (this.chunks.length > 1) this.chunks = [Buffer.concat(this.chunks)];
   }
 
@@ -185,17 +184,17 @@ export class Imap {
   private async run(command: string, no: MailTrouble = "no", rest: string[] = []): Promise<Value[][]> {
     if (this.broken) throw this.broken;
     // Only while a command waits: between two, a model may read for longer than any host may be silent.
-    this.socket.setTimeout(SILENCE_MS);
-    try { return await this.answered(command, no, rest); } finally { this.socket.setTimeout(0); }
+    this.quiet = setTimeout(() => { this.end("no answer"); this.wire.close(); }, SILENCE_MS);
+    try { return await this.answered(command, no, rest); } finally { clearTimeout(this.quiet); }
   }
 
   private async answered(command: string, no: MailTrouble, rest: string[]): Promise<Value[][]> {
     const tag = `a${++this.tag}`;
-    this.socket.write([tag, command].join(" ") + "\r\n");
+    this.wire.write([tag, command].join(" ") + "\r\n");
     const out: Value[][] = [];
     for (;;) {
       const r = await this.response();
-      if (words(r[0]) === "+" && rest.length) { this.socket.write(rest.shift()! + "\r\n"); continue; }
+      if (words(r[0]) === "+" && rest.length) { this.wire.write(rest.shift()! + "\r\n"); continue; }
       if (words(r[0]) !== tag) {
         out.push(r);
         if (words(r[1]).toUpperCase() === "BYE" && command !== "LOGOUT") throw this.broken = new MailError("away", this.said(r));
@@ -282,10 +281,10 @@ export class Imap {
   private async headsOf(uids: number[]): Promise<Head[]> {
     const out: Head[] = [];
     let got: Value[][];
-    try { got = await this.run(`UID FETCH ${uids.join(",")} (UID INTERNALDATE${this.abilities.has("X-GM-EXT-1") ? " X-GM-LABELS" : ""} BODY.PEEK[HEADER])`); } catch (e) {
+    try { got = await this.run(`UID FETCH ${uids.join(",")} (UID FLAGS INTERNALDATE${this.abilities.has("X-GM-EXT-1") ? " X-GM-LABELS" : ""} BODY.PEEK[HEADER])`); } catch (e) {
       if (!(e instanceof MailError) || e.trouble !== "no") throw e;
       // One mail its host cannot serve holds up no other: each is asked for alone.
-      if (uids.length === 1) return [{ uid: uids[0]!, head: null, at: null, labels: [] }];
+      if (uids.length === 1) return [{ uid: uids[0]!, head: null, at: null, labels: [], seen: false }];
       for (const u of uids) out.push(...await this.headsOf([u]));
       return out;
     }
@@ -296,6 +295,7 @@ export class Imap {
       out.push({
         uid: Number(words(of.get("UID"))), head: Buffer.isBuffer(head) ? head : Buffer.from(head, "latin1"),
         at: new Date(words(of.get("INTERNALDATE")).trim().replace(/^(\d+)-(\w+)-(\d+)/, "$1 $2 $3")), labels: ((of.get("X-GM-LABELS") as Value[] | undefined) ?? []).map(words),
+        seen: ((of.get("FLAGS") as Value[] | undefined) ?? []).some((f) => words(f).toLowerCase() === "\\seen"),
       });
     }
     return out;

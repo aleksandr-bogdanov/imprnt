@@ -11,7 +11,7 @@ import { MailError, type Folder, type Imap, type Numbered } from "./imap.ts";
 // file, and a list that says where it lay, its labels and its marks. It lies in the person's private folder beside their
 // vault, which no backup takes, and any mail program can read it without the Hub.
 
-export interface SaveRow { id: number; person: number; mailbox: number | null; name: string; folder: string; mails: number; bytes: number; done_at: Date | null }
+interface SaveRow { id: number; person: number; mailbox: number | null; name: string; folder: string; mails: number; bytes: number; done_at: Date | null }
 
 /** A line of the list. `path`, `validity` and `uid` are the host's own names for the mail, so a copy that stopped goes on. */
 interface Saved extends Numbered { file: string; folder: string; labels: string[]; read: boolean; flagged: boolean; flags: string[]; arrived: string; bytes: number; uid: number }

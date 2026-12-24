@@ -11,39 +11,59 @@ import { gated, waitCause, withLogin, type Admitted } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
 import { line } from "../text/catalog.ts";
-import type { MailDeps, Mailbox, MailRow } from "./boxes.ts";
-import { entryWords, foldersOf, mapOf, matterChats, mayHold } from "./map.ts";
+import type { MailDeps, MailRow } from "./boxes.ts";
 import { marked, markedMail, type Content } from "./content.ts";
-import { cut, tidy } from "./parse.ts";
+import type { Facts } from "./facts.ts";
+import { cut, cutLinks, tidy } from "./parse.ts";
+import type { Asks, Kind } from "./rules.ts";
+import type { Matter } from "./takes.ts";
 
-// The reader (ML13 to ML16): one run of a model that gets one mail, marked as data, and answers in a fixed form. It has
-// no tools, so whatever a mail says, the most it can do is this one answer, whose chat and folder code holds to the
-// lists it was given.
+// The reader (ML13 to ML16): one run of a model that gets one mail, marked as data, with what code knows of it, and
+// answers in a fixed form. It has no tools, so whatever a mail says, the most it can do is this one answer, whose chat and
+// open mail code holds to the lists it was given. A second reader looks again at what would leave silently (ML57).
 
-export type Need = "no" | "yes" | "soon";
-export interface Verdict {
-  who: string; want: string; deadline: string | null; recommendation: string;
-  /** The chat that handles the matter, null for none. */
-  chat: number | null;
-  /** The folder it belongs in, null when none of the mailbox's fits. */
-  folder: string | null;
-  need: Need; spam: boolean;
-  /** What the reader is not sure of; its chat and folder are then only its best guess. */
-  unsure: "no" | "chat" | "folder" | "both";
+type Way = "app-password" | "sign-in" | "other";
+type KeyKind = "code" | "pin" | "link" | "licence" | "other";
+export interface Answer {
+  /** What happens if the person does nothing, and by when. */
+  asks: Asks; by: string | null;
+  /** Whose matter it is, by its chat if it has one and by its row if it has that, the open mail it continues and what it does to that one. */
+  chat: number | null; matter: number | null; joins: number | null; effect: "adds" | "replaces" | "closes" | null;
+  kind: Kind;
+  /** The kind of key it carries; the key itself is never kept. */
+  key: KeyKind | null;
+  /** What it reports as a new way into an account, and whether that account opens others. */
+  way: Way | null; root: boolean;
+  /** Its content is in a portal or an app; it speaks to an assistant; its point is that bank details changed. */
+  elsewhere: boolean; orders: boolean; bank: boolean;
+  /** Who is to be paid, as the mail calls them. */
+  payee: string | null;
+  sure: "yes" | "matter" | "mail";
+  say: string;
+  /** Bank accounts that differ from the payee's earlier ones, until its person has dealt with them. */
+  ibans?: string[];
 }
 
-export interface Choice { chats: { id: number; name: string; about: string; takes: string }[]; folders: { path: string; name: string; says: string }[] }
+export interface Open { id: number; line: string; arrived: string; by: string | null; matter: string | null }
+/** All a reader is told beside the mail. */
+export interface Context {
+  person: string; today: string; own: string[]; matters: Matter[];
+  open: Open[]; thread: string[]; wishes: string[]; cases: string[]; facts: Facts;
+}
 
-export interface ReadDeps extends MailDeps { turn: TurnDeps; signal?: AbortSignal }
+export interface ReadDeps extends MailDeps { turn: TurnDeps; signal?: AbortSignal; /** The program that reads the words in a picture, if this machine has it. */ sees?: string | null }
 
-/** The setup that reads a person's mail: the one they picked, else their own default. */
-export async function readerOf(d: ReadDeps, person: number): Promise<Admitted | null> {
+async function setupOf(d: ReadDeps, person: number, picked: string | null, or: boolean): Promise<Admitted | null> {
   const a = readSettings(d.home.settings).agents;
-  const picked = (await d.sql`select preset from mail_people where person = ${person}` as { preset: string | null }[])[0]?.preset;
-  const preset = (picked ? findPreset(a, picked) : undefined) ?? presetFor(a, String(person))?.preset;
+  const preset = (picked ? findPreset(a, picked) : undefined) ?? (or ? presetFor(a, String(person))?.preset : undefined);
   if (!preset) return null;
   const setup = { id: presetId(preset), base: preset, preset, model: preset.model };
   return withLogin(a, setup, setup, String(person));
+}
+/** The setups that read a person's mail: the one they picked, else their own default, and their second reader if they have one. */
+export async function readersOf(d: ReadDeps, person: number): Promise<{ first: Admitted | null; second: Admitted | null }> {
+  const [mine] = await d.sql`select preset, second from mail_people where person = ${person}` as { preset: string | null; second: string | null }[];
+  return { first: await setupOf(d, person, mine?.preset ?? null, true), second: mine?.second ? await setupOf(d, person, mine.second, false) : null };
 }
 
 /** The chat that lists a person's mail, while it can take posts (ML05 ML46). */
@@ -51,83 +71,84 @@ export async function mailChat(sql: SQL, person: number): Promise<ChatRow | null
   return (await sql`select c.* from mail_people p join chats c on c.id = p.chat where p.person = ${person} and c.person = p.person and c.state = 'open' and c.gone_at is null` as ChatRow[])[0] ?? null;
 }
 
-/**
- * What a mail may be given to: the person's open chats but General, the Mail chat and those closed to reports, each with
- * what it was made for and what the person's map says it takes; and the mailbox's folders with the map's own.
- */
-export async function choices(sql: SQL, box: Mailbox): Promise<Choice> {
-  const map = await mapOf(sql, box.person);
-  const all = await matterChats(sql, box.person);
-  const chats = all.filter((c) => !map.some((e) => e.closed && e.chat === c.id));
-  const nameOf = (id: number | null) => all.find((c) => c.id === id)?.name ?? null;
-  return {
-    chats: chats.map((c) => ({ ...c, takes: map.filter((e) => e.chat === c.id && e.takes).map((e) => e.takes).join(" ") })),
-    folders: (await foldersOf(sql, box)).filter((f) => mayHold(f.role)).map((f) => ({ path: f.path, name: f.name, says: entryWords(f.entry, nameOf(f.entry?.chat ?? null)).join(" ") })),
-  };
-}
-
-/** Where earlier mails of a mail's thread went, the newest first: by the mails it says it answers, or that answer it (ML14). */
-export async function threadOf(sql: SQL, m: MailRow): Promise<{ chat: number | null; folder: string | null }[]> {
-  return (await sql`select chat, folder from mails where mailbox = ${m.mailbox} and id <> ${m.id} and verdict is not null
-                      and (message_id = any(${sql.array(m.refs, "text")}) or refs && ${sql.array([...m.refs, ...(m.message_id ? [m.message_id] : [])], "text")})
-                    order by arrived_at desc, id desc limit 5` as { chat: number | null; folder: string | null }[]).map((r) => ({ chat: r.chat === null ? null : Number(r.chat), folder: r.folder }));
-}
-
-/** What the reader is handed: the form, the lists, what is known of this sender or thread, and the mail marked as data. */
-export async function promptOf(sql: SQL, box: Mailbox, m: MailRow, c: Content, choice: Choice, today: string): Promise<string> {
-  const person = (await sql`select name from people where id = ${box.person}` as { name: string }[])[0]!.name;
-  const chats = choice.chats.map((x, i) => [line(x.about ? "mailReaderChat" : "mailReaderChatBare", { number: i + 1, chat: x.name, about: x.about }), ...(x.takes ? [line("mailMapTakes", { takes: x.takes })] : [])].join(" "));
-  const folders = choice.folders.map((x, i) => [line("mailReaderFolder", { number: i + 1, folder: x.name }), ...(x.says ? [x.says] : [])].join(" "));
-  const thread = (await threadOf(sql, m)).map((t) => line("mailReaderThread", { chat: choice.chats.find((x) => x.id === t.chat)?.name ?? line("mailReaderNone"), folder: choice.folders.find((f) => f.path === t.folder)?.name ?? line("mailReaderNone") }));
-  const said = (await sql`select about, says from mail_memory where person = ${box.person} order by at desc limit 100` as { about: string; says: string }[]).map((x) => marked(line("mailReaderSaid", { about: x.about, says: x.says })));
+type Shown = Pick<MailRow, "sender_name" | "sender" | "subject" | "arrived_at" | "proof">;
+/** Code's own findings, each a line the mail cannot write itself. */
+function factLines(m: Shown, f: Facts): string[] {
   return [
-    line("mailReaderTask", { person, today }), "", line("mailReaderForm"), "",
-    line("mailReaderChats"), ...(chats.length ? chats.map(marked) : [line("mailReaderNone")]), "",
-    line("mailReaderFolders"), ...(folders.length ? folders.map(marked) : [line("mailReaderNone")]),
-    ...(thread.length ? ["", line("mailReaderThreads"), ...thread] : []), ...(said.length ? ["", line("mailReaderMemory"), ...said] : []),
-    "", line("mailReaderMail"), markedMail(m, c), "", line("mailReaderEnd"),
+    line(m.proof === "proven" ? "mailFactProven" : m.proof === "failed" ? "mailFactFailed" : "mailFactUnknown"),
+    ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []), ...(f.like ? [line("mailFactLike", { domain: f.like })] : []),
+    ...(f.replies ? [line("mailFactReplies", { domain: f.replies })] : []), ...(f.links.length ? [line("mailFactLinks", { hosts: f.links.join(", ") })] : []),
+    ...(f.to ? [line("mailFactTo", { address: f.to })] : []), ...(f.given ? [line("mailFactGiven", { domain: f.given })] : []),
+    ...(f.runs.length ? [line("mailFactRuns", { names: f.runs.join(", ") })] : []), ...(f.unread.length ? [line("mailFactUnread", { names: f.unread.join(", ") })] : []),
+  ].map((l) => marked(tidy(l)));
+}
+const list = (title: string, all: string[]): string[] => all.length ? ["", title, ...all.map(marked)] : [];
+
+/** What the reader is handed: its task and form, the lists, what is known, and the mail marked as data. */
+export function promptOf(x: Context, m: Shown, c: Content): string {
+  const matters = x.matters.map((c, i) => [line(c.about ? "mailReaderMatter" : "mailReaderMatterBare", { number: i + 1, matter: c.name, about: c.about }), ...(c.takes ? [line("mailTakes", { takes: c.takes })] : [])].join(" "));
+  return [
+    line("mailReaderTask", { person: x.person, today: x.today, addresses: x.own.join(", ") }), "", line("mailReaderAsks"), "", line("mailReaderKinds"), "", line("mailReaderMarks"), "", line("mailReaderSay"), "", line("mailReaderForm"),
+    "", line("mailReaderMatters"), ...(matters.length ? matters.map(marked) : [line("mailReaderNone")]),
+    ...list(line("mailReaderOpen"), x.open.map((o, i) => line("mailReaderOpenOne", { number: i + 1, date: o.arrived, line: o.line, by: o.by ?? line("mailReaderNone"), matter: o.matter ?? line("mailReaderNone") }))),
+    ...list(line("mailReaderThreads"), x.thread), ...list(line("mailReaderWishes"), x.wishes), ...list(line("mailReaderCases"), x.cases),
+    "", line("mailReaderFacts"), ...factLines(m, x.facts), "", line("mailReaderMail"), markedMail(m, c), "", line("mailReaderEnd"),
   ].join("\n");
 }
 
-const LONGEST = { who: 120, want: 400, recommendation: 500 };
+/** The second reader's question about a mail that would leave with no sound. It gets no wish and no case, so nothing a person said once can quieten it. */
+export const doubtPrompt = (x: Pick<Context, "person" | "today" | "facts">, m: Shown, c: Content): string =>
+  [line("mailSecondTask", { person: x.person, today: x.today }), "", line("mailSecondForm"), "", line("mailReaderFacts"), ...factLines(m, x.facts), "", line("mailReaderMail"), markedMail(m, c), "", line("mailReaderEnd")].join("\n");
 
 /** The one JSON object an answer holds, or null. */
 function jsonIn(answer: string): Record<string, unknown> | null {
   try { return JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1)) as Record<string, unknown>; } catch { return null; }
 }
+const oneOf = <T extends string>(v: unknown, all: readonly T[]): T | undefined => all.find((a) => a === v);
 
-/** The reader's answer, held to its form and its lists; null when it is no verdict (ML16). */
-export function verdictOf(answer: string, choice: Choice): Verdict | null {
-  const v = jsonIn(answer);
+/** What a line may hold of the reader's words: on one line, with no link and none of the mail's keys (ML19 ML56). */
+function sayable(said: string, keys: string[], keyOut: (s: string, keys: string[]) => string): string {
+  return cut(keyOut(cutLinks(tidy(said)).replace(/\(link to ([^)]*)\)/g, "$1"), keys).replace(/[*`~|<>[\]\\]/g, "").replace(/(?<=[\p{L}\p{N}])\.(?=\p{L}{2,})/gu, ".⁠"), 300).trim();
+}
+
+/** The reader's answer, held to its form and its lists, with the keys it named; null when it is no answer (ML16). */
+export function answerIn(said: string, x: Pick<Context, "matters" | "open">, keyOut: (s: string, keys: string[]) => string): { answer: Answer; keys: string[] } | null {
+  const v = jsonIn(said);
   if (!v) return null;
-  const words = (k: keyof typeof LONGEST): string | null => typeof v[k] === "string" && tidy(v[k]) ? cut(tidy(v[k]), LONGEST[k]) : null;
-  const [who, want, recommendation] = [words("who"), words("want"), words("recommendation")];
-  const pick = <T>(list: T[], n: unknown): T | null | undefined => n === null ? null : Number.isInteger(n) ? list[(n as number) - 1] : undefined;
-  const chat = pick(choice.chats, v.chat), folder = pick(choice.folders, v.folder);
-  const deadline = v.deadline === null ? null : typeof v.deadline === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.deadline) && !isNaN(Date.parse(v.deadline)) ? v.deadline : undefined;
-  if (!who || !want || !recommendation || chat === undefined || folder === undefined || deadline === undefined || typeof v.spam !== "boolean") return null;
-  if (!["no", "yes", "soon"].includes(v.need as string) || !["no", "chat", "folder", "both"].includes(v.unsure as string)) return null;
-  return { who, want, deadline, recommendation, chat: chat?.id ?? null, folder: folder?.path ?? null, need: v.need as Need, spam: v.spam, unsure: v.unsure as Verdict["unsure"] };
+  const pick = <T>(all: T[], n: unknown): T | null | undefined => n === null ? null : Number.isInteger(n) ? all[(n as number) - 1] : undefined;
+  const asks = oneOf(v.asks, ["nothing", "know", "hold", "act"]), kind = oneOf(v.kind, ["letter", "receipt", "reading", "advert", "junk", "notice"]), sure = oneOf(v.sure, ["yes", "matter", "mail"]);
+  const by = v.by === null || v.by === "now" ? v.by as string | null : typeof v.by === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.by) && !isNaN(Date.parse(v.by)) ? v.by : undefined;
+  const matter = pick(x.matters, v.matter), joins = pick(x.open, v.joins);
+  const effect = v.effect === null ? null : oneOf(v.effect, ["adds", "replaces", "closes"]);
+  const way = v.way === null ? null : oneOf(v.way, ["app-password", "sign-in", "other"]);
+  const key = v.key === null ? null : oneOf(v.key, ["code", "pin", "link", "licence", "other"]);
+  const keys = Array.isArray(v.keys) && v.keys.every((k) => typeof k === "string") ? (v.keys as string[]).map((k) => tidy(k)).filter((k) => k.replace(/[\s-]/g, "").length >= 3).slice(0, 20) : undefined;
+  if (!asks || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || way === undefined || key === undefined || !keys) return null;
+  // A key the reader did not name could not be taken out of anything.
+  if (key !== null && key !== "link" && key !== "other" && !keys.length) return null;
+  if ((joins === null) !== (effect === null) || [v.root, v.elsewhere, v.orders, v.bank].some((b) => typeof b !== "boolean") || typeof v.say !== "string") return null;
+  const say = sayable(v.say, keys, keyOut);
+  if (!say || (v.payee !== null && typeof v.payee !== "string")) return null;
+  return { keys, answer: { asks, by, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, root: v.root as boolean, elsewhere: v.elsewhere as boolean, orders: v.orders as boolean, bank: v.bank as boolean, payee: v.payee === null ? null : cut(tidy(v.payee as string), 80) || null, sure, say } };
+}
+export interface Doubt { loses: boolean; way: Way | null }
+export function doubtIn(said: string): Doubt | null {
+  const v = jsonIn(said);
+  const way = v?.way === null ? null : oneOf(v?.way, ["app-password", "sign-in", "other"]);
+  return v && typeof v.loses === "boolean" && way !== undefined ? { loses: v.loses, way } : null;
 }
 
 /** What keeps a reading from its answer: its reader may not run now, or this very prompt made its run fail. */
 type Kept = { waits: Said | null } | { failed: string };
-export type Reading = { verdict: Verdict } | { none: true } | Kept;
+export type Read<T> = { is: T } | { none: true } | Kept;
 
 /**
- * Reads one mail: a run with no tool of any kind, as a job of the Mail chat, through the gate every engine run passes. An
- * answer that is no verdict is asked for once more (ML16). `waits` when the plan's background threshold, the login, the
- * key or the provider holds it now, with that as the reason (ML47), or the machine has no room, with none; the mail is
- * then as unread as before. `failed` when the run itself broke off with nothing holding it.
+ * Asks a reader: a run with no tool of any kind, as a job of the Mail chat, through the gate every engine run passes. An
+ * answer `is` does not take is asked for once more (ML16). `waits` when the plan's background threshold, the login, the
+ * key or the provider holds it now, with that as the reason (ML47), or the machine has no room, with none. `failed` when
+ * the run itself broke off with nothing holding it.
  */
-export async function read(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, choice: Choice): Promise<Reading> {
-  const got = await twice(d, chat, setup, prompt, (answer) => verdictOf(answer, choice));
-  return "is" in got ? { verdict: got.is } : got;
-}
-
-type Read<T> = { is: T } | { none: true } | Kept;
-
-async function twice<T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, is: (answer: string) => T | null): Promise<Read<T>> {
+export async function asked<T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, is: (answer: string) => T | null): Promise<Read<T>> {
   for (let i = 0; i < 2; i++) {
     const answer = await ask(d, chat, setup, prompt);
     if (typeof answer !== "string") return answer;
@@ -136,10 +157,6 @@ async function twice<T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: str
   }
   return { none: true };
 }
-
-/** A tool-less run whose answer is one JSON object that `is` takes; asked once more when it does not. */
-export const answerOf = <T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, is: (v: Record<string, unknown>) => T | null): Promise<Read<T>> =>
-  twice(d, chat, setup, prompt, (answer) => { const v = jsonIn(answer); return v && is(v); });
 
 /** One tool-less run and its answer, whose own record of the talk goes as it ends, since it holds the mail (ML18). */
 async function ask(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string): Promise<string | Kept> {

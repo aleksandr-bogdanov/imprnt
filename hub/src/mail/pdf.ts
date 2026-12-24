@@ -288,3 +288,25 @@ export function pdfText(bytes: Buffer, most: number): { text: string; cut: boole
   if (letters < 20 || unknown > letters / 4) return null;
   return { text: text.slice(0, most), cut: text.length > most || budget.left <= 0 };
 }
+
+/** The pictures a PDF's pages are made of, for a scan, whose text is only in them: as JPEG, or as plain pixels (PNM). */
+export function scansOf(bytes: Buffer): Buffer[] {
+  if (/\/Encrypt\s+\d+\s+\d+\s+R/.test(bytes.toString("latin1"))) return [];
+  const pdf = new Pdfs(bytes);
+  const out: Buffer[] = [];
+  for (const { resources } of pdf.pages()) for (const ref of Object.values(pdf.dict(resources.XObject))) {
+    const x = pdf.at(ref);
+    if (!isDict(x) || nameOf(x.dict.Subtype) !== "Image" || !x.stream) continue;
+    const filter = pdf.at(x.dict.Filter), last = nameOf(pdf.at(Array.isArray(filter) ? filter.at(-1) : filter));
+    const [width, height, bits] = [x.dict.Width, x.dict.Height, x.dict.BitsPerComponent].map((v) => Number(pdf.at(v)));
+    // A small one is a logo or a line.
+    if (!(width! > 300 && height! > 300)) continue;
+    if (last === "DCTDecode") { out.push(x.stream); continue; }
+    if (last !== "FlateDecode" || isDict(pdf.at(x.dict.DecodeParms))) continue;
+    const pixels = pdf.data(x);
+    const kind = bits === 1 ? "P4" : pixels.length >= width! * height! * 3 ? "P6" : "P5";
+    // A black dot is 1 in P4 and 0 in a PDF.
+    out.push(Buffer.concat([Buffer.from(`${kind}\n${width} ${height}\n${bits === 1 ? "" : "255\n"}`), bits === 1 ? Buffer.from(pixels.map((v) => ~v)) : pixels]));
+  }
+  return out;
+}

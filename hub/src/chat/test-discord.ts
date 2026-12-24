@@ -48,6 +48,8 @@ export class FakeDiscord {
   readonly guild = { id: "800000000000000001", name: "Lind household", owner_id: "700000000000000001" };
   /** The bot's application: with the Message Content intent switched on in its settings (the limited one). */
   applicationUnavailable = false;
+  /** The messages the bot pinned. */
+  pins: string[] = [];
   application = { id: "900000000000000001", flags: 1 << 19 };
   /** The server's roles; the one with the guild's id is @everyone. */
   roles = new Map<string, { id: string; name: string; permissions: string }>();
@@ -496,6 +498,7 @@ export class FakeDiscord {
       if (fail && fail.times > 0 && fail.status === 0) { fail.times--; return this.json({ message: "upstream connect error or disconnect/reset before headers" }, 502); }
       return this.json(c, 201);
     }
+    if ((m = p.match(/^\/channels\/\d+\/messages\/pins\/(\d+)$/)) && req.method === "PUT") { this.pins.push(m[1]!); return new Response(null, { status: 204 }); }
     if ((m = p.match(/^\/channels\/(\d+)\/permissions\/(\d+)$/)) && req.method === "PUT") {
       if (this.failingOverwrites > 0) { this.failingOverwrites--; return this.json({ message: "Service Unavailable" }, 503); }
       const c = this.channels.get(m[1]!)!;

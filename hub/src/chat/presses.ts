@@ -73,7 +73,7 @@ async function pressed(deps: PressDeps, platform: Platform, app: ChatApp, press:
     const kinds = { sql, settingsFile: deps.settingsFile, clock, programs: deps.programs };
     const out = await decide(kinds, ids[0]!, ids[1]!, ids[2]!, person, clock.now());
     if (out.decided && out.approve) await follow(kinds, out.row);
-    else if (!out.decided && out.look) await lookAt(kinds, out.look);
+    else if (!out.decided && out.look) await lookAt(kinds, out.look, out.index);
     return out.decided;
   }
   return false;

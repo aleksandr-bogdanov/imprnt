@@ -39,10 +39,9 @@ const OWN: Record<string, [LineKey, string?]> = {
   "hub/chat_rename": ["stepChatRename", "name"], "hub/chat_compact": ["stepChatCompact", "chat"], "hub/chat_harvest": ["stepChatHarvest"],
   "hub/chat_reconnect": ["stepChatReconnect", "chat"], "hub/chat_delete": ["stepChatDelete", "chat"], "hub/chat_retry": ["stepChatRetry", "chat"],
   "hub/chat_change": ["stepChatChange", "chat"],
-  "hub/mail:find": ["stepMailFind", "words"], "hub/mail:open": ["stepMailOpen"], "hub/mail:attachment": ["stepMailFile", "name"],
-  "hub/mail:move": ["stepMailMove", "folder"], "hub/mail:undo": ["stepMailUndo"], "hub/mail:handled": ["stepMailHandled"], "hub/mail:memory": ["stepMailMemory"],
-  "hub/mail:remember": ["stepMailRemember", "about"], "hub/mail:forget": ["stepMailForget", "about"], "hub/mail:plan": ["stepMailPlan"], "hub/mail:replan": ["stepMailReplan", "folder"],
-  "hub/mail:map": ["stepMailMap"], "hub/mail:place": ["stepMailPlace", "folder"], "hub/mail:unplace": ["stepMailUnplace", "folder"],
+  "hub/mail:find": ["stepMailFind", "words"], "hub/mail:open": ["stepMailOpen"], "hub/mail:attachment": ["stepMailFile", "name"], "hub/mail:done": ["stepMailDone"], "hub/mail:drop": ["stepMailDrop"],
+  "hub/mail:move": ["stepMailMove", "folder"], "hub/mail:undo": ["stepMailUndo"], "hub/mail:check": ["stepMailCheck"], "hub/mail:words": ["stepMailWords"],
+  "hub/mail:remember": ["stepMailRemember"], "hub/mail:forget": ["stepMailForget"], "hub/mail:matters": ["stepMailMatters"], "hub/mail:matter": ["stepMailMatter"], "hub/mail:unmatter": ["stepMailUnmatter"],
 };
 
 /** What a tool was given that a person recognizes, the most telling first. */
