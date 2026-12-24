@@ -477,6 +477,7 @@ export async function settle(deps: Pick<TurnLoopDeps, "sql" | "clock" | "apps">,
     // leaves the message itself showing there, and nothing more (AM27).
     if (text) await storeAnswer(tx, chat, message, text, app?.limit ?? 2000, at, "answer", true);
     else if (quiet) await tx`update messages set delivered_at = ${at} where id = ${message} and answered_at is not null and delivered_at is null`;
+    else if (kind === "worker") await unanswered(tx, app, chat, message, line("cardEmptyAnswer"), at);
     else if (!isAgentMessage(kind)) await tx`insert into posts (chat, message, kind, text, stored_at, next_try_at)
                   values (${chat.id}, ${message}, 'answer', ${app ? app.hubLine(line("lineEmptyAnswer")) : line("lineEmptyAnswer")}, ${at}, ${at})`;
     // The files the agent sent with Send a file go out after the answer's words, as parts of it (VN26).
@@ -497,6 +498,14 @@ export async function settle(deps: Pick<TurnLoopDeps, "sql" | "clock" | "apps">,
 const ANSWERED = new Map<string, (tx: SQL, message: number, text: string, at: Date) => Promise<void>>();
 export const onAnswered = (kind: string, fn: (tx: SQL, message: number, text: string, at: Date) => Promise<void>): void => { ANSWERED.set(kind, fn); };
 
+/** The line in a missing answer's place: a worker's report names its worker, since the person sent no message it could be about (WK38). */
+async function unanswered(tx: SQL, app: ChatApp | undefined, chat: ChatRow, message: number, reason: string, at: Date): Promise<void> {
+  const worker = (await tx`select w.name from messages m left join messages o on o.id = m.carry_of join workers w on 'worker-' || w.id = coalesce(o.platform_id, m.platform_id)
+                           where m.id = ${message} and coalesce(o.kind, m.kind) = 'worker'` as { name: string }[])[0];
+  if (worker) await storeLine(tx, app, chat, "workerNoAnswer", { name: worker.name, reason }, at, message);
+  else await storeLine(tx, app, chat, "lineNoAnswer", { reason }, at, message);
+}
+
 /**
  * A message that got no answer: a turn stopped on request (reason null) ends there, with its card, and what follows it
  * is the cut-off turn's (PC30); any other gets one line with why.
@@ -513,7 +522,7 @@ async function noAnswer(deps: Pick<TurnLoopDeps, "sql" | "clock" | "apps">, chat
   }
   await deps.sql.begin(async (tx) => {
     await tx`update messages set outcome = 'failed' where id = ${message}`;
-    await storeLine(tx, deps.apps[chat.platform], chat, "lineNoAnswer", { reason }, deps.clock.now(), message);
+    await unanswered(tx, deps.apps[chat.platform], chat, message, reason, deps.clock.now());
     await storeAskLinks(tx, deps.apps[chat.platform], chat, message, deps.clock.now());
     await decided(tx, "failed");
   });

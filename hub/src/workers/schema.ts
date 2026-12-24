@@ -57,6 +57,18 @@ export const WORKER_SCHEMA = [
      cause text)`,
   // A turn a worker ran is its own, never its chat's answer (BD29 WK17).
   `alter table turns add column if not exists worker bigint`,
+  // A worker's one line in its chat as posted and as shown (WK37), and whether its end was alerted (WK38). A worker that
+  // ended before its Hub had these is over: only a new one is open.
+  `alter table workers
+     add column if not exists status_open boolean not null default false,
+     add column if not exists status_id text,
+     add column if not exists status_shown text,
+     add column if not exists status_at timestamptz,
+     add column if not exists status_tries integer not null default 0,
+     add column if not exists status_next timestamptz,
+     add column if not exists status_gone boolean not null default false,
+     add column if not exists heard boolean not null default false`,
+  `alter table workers alter column status_open set default true`,
 ];
 
 export const WORKER_TABLES = ["workers", "worker_names", "worker_files"];
