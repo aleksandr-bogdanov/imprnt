@@ -37,6 +37,7 @@ import { toolLogins } from "../tools/logins.ts";
 import { chatgptReading } from "../logins/windows.ts";
 import { fallbackReturns } from "../logins/fallback.ts";
 import { workersTick } from "../workers/workers.ts";
+import { chatsWithWorkers, keepWorkers } from "../workers/lines.ts";
 import { effortMarksSwept } from "../logins/state.ts";
 import { chatsWithCouncils, councilsTick, keepCouncils } from "../councils/councils.ts";
 import { Sessions } from "../engines/session.ts";
@@ -189,6 +190,7 @@ export function startChats(given: ChatsDeps): Chats {
   let joinedAt = -Infinity;
   const waits = new Set<number>();
   const statuses = new Set<number>();
+  const workerLines = new Set<number>();
   const once = (set: Set<number>, id: number, kind: TaskKind, work: () => Promise<unknown>) => {
     if (set.has(id)) return;
     set.add(id);
@@ -317,6 +319,8 @@ export function startChats(given: ChatsDeps): Chats {
         for (const id of await chatsWithShows(sql)) once(asking, -id, "step", () => keepShows(post, id));
         // Each council's one status message, edited in place (CO23).
         for (const id of await chatsWithCouncils(sql)) once(statuses, id, "step", () => keepCouncils(post, id));
+        // Each worker's one line, and the alert at its end (WK37 WK38).
+        for (const id of await chatsWithWorkers(sql)) once(workerLines, id, "step", () => keepWorkers(post, id));
         // A Share or Undo approved and not carried out, such as one a restart cut off, and a vault whose join to the
         // shared notes is still to do (SZ17 SZ20).
         once(zoning, 0, "step", async () => {

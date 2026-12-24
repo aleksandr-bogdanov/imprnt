@@ -12,7 +12,7 @@ export interface CardEvent { kind: "tool" | "text"; name?: string; input?: Recor
 /** Links and anything shaped like a token removed, on one line, as a step shows it (PC18). */
 export const clean = (text: string): string => redact(text).replace(/\s+/g, " ").trim();
 
-const cut = (text: string, most: number): string => (text.length > most ? `${text.slice(0, most - 3).replace(/[\uD800-\uDBFF]$/, "").trimEnd()}...` : text);
+export const cut = (text: string, most: number): string => (text.length > most ? `${text.slice(0, most - 3).replace(/[\uD800-\uDBFF]$/, "").trimEnd()}...` : text);
 
 const SHELL = new Set(["Bash", "shell", "bash"]);
 const BUILT_IN: Record<string, LineKey> = {

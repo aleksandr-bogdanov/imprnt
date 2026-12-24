@@ -7,6 +7,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - A **worker** is a throwaway helper agent. A chat starts one for **one job**, and the worker ends with it. `WK01` `WK04`
 - Any chat on **any engine** can start a worker, and a worker runs on **any agent setup**. `WK02` `WK06`
 - The worker's **result comes back to the chat** that started it. The chat tells the person what matters. `WK09` `WK10`
+- **One line in the chat** shows each worker while it runs and how it ended. The person is **alerted at the end, always**: by the chat's answer, or by the Hub where the chat gives none. `WK37` `WK38`
 - **Files the worker made for you are handed to its chat** before its own folder is removed, and the report says where they are now. A **failed or stopped** worker's files are handed over the same way, and its own folder is **kept 7 days**. `WK31` `WK32` `WK35`
 - A person's request is the **permission**. A worker the chat **proposes by itself** starts only after a press of **Approve** ([`AP`](212-approve.md)). A worker that needs the person's answer or yes **asks with buttons** in its chat. `WK07` `WK34`
 - On a **used-up plan**, a worker runs on its person's **fallback setup**, if they set one. `WK36`
@@ -80,10 +81,19 @@ flowchart TD
 - A person can stop any worker with its **Stop** button on the Board ([`BD52`](218-the-board.md)). It needs no agent, so it works while the chat's machine is asleep or the chat is busy. The worker stops as if its chat stopped it (`WK22`), and its report says it was stopped on the Board. Stop on an older job still stops that worker if it returned to Waiting or started another attempt; an already ended worker is never reported as newly stopped. ✅ `WK33`
 - The chat's model is told the report is **not the person's words** and allows no action by itself. ✅ `WK13`
 
+## How does the person see it run and end?
+
+- **One line** in its chat shows each worker, on every platform: its name, its **state**, how long it runs, its setup and its task cut short. It is posted **without a sound**, also during quiet hours, and **edited in place**, a change of state at once and its time at the Edit pace ([`PC05`](202-progress.md)). It ends as **finished**, **failed** with the reason, or **stopped**, also after a restart of the Hub. ✅ `WK37`
+- The line says what a worker **waits for**: its plan or login, the person's answer, or a machine that is off or offline. After the end it says that the chat is reading the report, until the answer is there. ✅ `WK37`
+- **When** a worker ends, however it ends, the person is **alerted once**. The chat's **answer to the report** is that alert, and so is the line or question that takes a failed answer's place. ✅ `WK38`
+- **If** no answer comes, the **Hub alerts with one line** of its own: when the chat's turn on the report ends with nothing, and immediately when something holds the chat that does not pass by itself, such as a used-up plan, a refused login, a pause or a machine that is off. A chat that is only busy answers when it is free. An answer that comes after the Hub's line is posted like any answer. ✅ `WK38`
+- **If** the machine a worker runs on is off or offline for as long as **Report a silent worker after**, the chat gets one line that says so, in place of the silence line (`WK12`). How the worker ended follows once the machine is back. ✅ `WK38`
+- The alerts wait for the end of **quiet hours** ([`X26`](000-everywhere.md)), make no sound in a mail chat, and in an archived chat wait for a reopen (`WK30`). A council's seats show in its status message instead ([`CO23`](210-councils.md)). With **Tidy status messages** off ([`X08`](000-everywhere.md)), the Hub posts no line it could not keep true, and the alerts stay. ✅ `WK37` `WK38`
+
 ## What does a worker have?
 
 - A worker has the **same tools and connections** as its chat, and **no extra rights**. ✅ `WK11`
-- A worker has **no chat, no channel and no status message**. ✅ `WK25`
+- A worker has **no chat and no channel**, and posts nothing itself: what its chat shows of it is the Hub's (`WK37`). ✅ `WK25`
 - The person never talks to it, except to **press a button** on a question it asks (`WK34`). ✅ `WK25`
 - **When** a worker needs the person's answer or yes, it asks with the Hub's **Ask tool** ([`AP21`](212-approve.md)): the question shows in **its chat's channel** with a button for each choice, and the press **comes back to the worker**. An action that needs a yes ([`X08`](000-everywhere.md)) runs only after that press, which **Hub code checks**, never the worker's word. Waiting for the press is **never a stall** ([`SR05`](215-self-repair.md)): it counts like a running tool, and the question waits as [`AP05`](212-approve.md) says. ✅ `WK34`
 - A worker **cannot start** workers, councils or messages. ✅ `WK19`
@@ -107,13 +117,22 @@ flowchart TD
 
 ## What do people see?
 
-Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)). The Hub writes no chat line of its own about a worker, except the two silence lines (`WK12`), the fallback line (`WK36`) and a question the worker asks (`WK34`).
+Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)). The Hub writes no chat line of its own about a worker, except its one line (`WK37`), the alert where the chat gives none (`WK38`), the two silence lines (`WK12`), the fallback line (`WK36`) and a question the worker asks (`WK34`).
 
 | When | The line | ID |
 |---|---|---|
 | Background tasks page, states | Waiting to start · Working · Done · Failed · Stopped | `WK15` |
 | Database cannot be read | Could not load workers from the Hub database right now. | `WK15` |
 | The chat proposes a worker ✅ | A worker is proposed: {task}, on {setup}, on {machine}. Buttons **✅ Approve** **❌ Withdraw** | `WK07` |
+| Waiting to start ✅ | worker {name} waiting to start · {time} · {setup} · {task}[ · {why}] | `WK37` |
+| Running ✅ | worker {name} running · {time} · {setup} · {task}[ · waiting for your answer, or: {machine} is off or offline] | `WK37` |
+| Finished ✅ | worker {name} finished · {time} · {setup} · {task}[ · this chat is reading its report] | `WK37` |
+| Failed ✅ | **Worker {name} failed.** {time} · {setup} · {task} · {reason}[ · this chat is reading its report] | `WK37` |
+| Stopped ✅ | worker {name} stopped · {time} · {setup} · {task}[ · this chat is reading its report] | `WK37` |
+| Ended, the chat's turn failed or said nothing ✅ | Worker {name} has ended, but this chat gave no answer about it: {reason}. Its result is on the Board, under Background tasks. | `WK38` |
+| Ended, the chat is held ✅ | Worker {name} finished. *or* failed: {reason}. *or* was stopped. This chat cannot answer about it yet: {why}. | `WK38` |
+| Ended, nothing came of the report ✅ | Worker {name} finished. *or* failed: {reason}. *or* was stopped. This chat gave no answer about it. Its result is on the Board, under Background tasks. | `WK38` |
+| Its machine is off or offline ✅ | Worker {name}: its machine {machine} has been off or offline for {minutes} min, so it may have stopped. What became of it shows here once {machine} is back. | `WK38` |
 | Worker stopped (result) | Worker {name} was stopped before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed. | `WK12` |
 | Worker stopped on the Board (result) ✅ | Worker {name} was stopped on the Board before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed. | `WK33` |
 | Worker failed (result) | Worker {name} failed before it finished, so it has no result: {reason}. What it had already done was not undone. Start a new worker if the job is still needed. | `WK12` |
@@ -154,6 +173,9 @@ The build turns each of these into an automated test.
 - Start a long worker, then archive its chat. The Background tasks page shows it stopped, and after a reopen the chat has its report.
 - Ask a chat to have a worker on another machine make a PDF. When the worker ends, the PDF is in the chat's own folder on the chat's machine, the report names where, and the worker's own folder is gone.
 - Start a long worker, put its chat's machine to sleep, and press **Stop** on the worker on the Board. The worker shows stopped, and once the machine wakes the chat has a report that says it was stopped on the Board.
+- Start a worker that runs a few minutes. One line in the chat shows it running, with its time, and makes no sound. When it ends, the same line says finished, and the chat's answer makes the one sound.
+- Restart the Hub while a worker runs: its line says failed and why, and you hear of it once.
+- Pause the chat while its worker runs: at the end one line says the worker finished and that the chat is paused.
 - Start a worker that waits 5 minutes with no output. The chat gets one line that points to **Stop** on the Board, and the worker keeps running.
 - Let a worker finish and run a council. The worker shows among the finished workers with its usage and commands. The council's seats show only inside the council.
 - Start a worker on another machine that writes a file, and press **Stop** on it on the Board before it finishes: the file is in the chat's own folder, the report names where, and the worker's own folder is still there. After 7 days it is gone.
@@ -180,5 +202,6 @@ The build turns each of these into an automated test.
 - A worker stopped by an archive reported as failed, because the chat was archived → reported as stopped, `WK30` (3 Dec)
 - A worker whose effort the engine refused was always sent to the setup's effort → to the chat's own effort when it ran on it, with the efforts the engine takes, `WK26` (6 Dec)
 - A worker refused on its chat's own effort was sent to that effort → chats have no effort of their own, so to the setup's, `WK26` [`EN03`](207-engines-and-presets.md) (22 Dec)
+- A worker shows nothing in its chat while it runs → one line, edited in place, and an alert at its end, `WK25` `WK37` `WK38` (24 Dec)
 
 </details>

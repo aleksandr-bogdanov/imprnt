@@ -777,3 +777,87 @@ test("[EN25][WK26] workers end on an engine effort refusal and report its cause 
   await h.run(2);
   expect(await h.sql`select 1 from warnings where kind = 'effort-refused'`).toHaveLength(0);
 }, SLOW);
+
+/** The one line a chat shows of a worker, as Discord shows it now, and the posts that made a sound since a mark. */
+const lineOf = (h: ChatHome, place: string, name: string) => read(h, place).filter((l) => l.includes(`orker ${name}`) && l.includes(" · "));
+const heardIn = (h: ChatHome, place: string, from: number) => h.discord.messages.slice(from).filter((m) => m.channel_id === place && m.author.id === h.discord.bot.id && !(m.flags & 4096)).map((m) => m.content.replace(/^-# /gm, ""));
+
+test("[WK37][WK38] a worker has one line in its chat, posted without a sound and edited in place from running to finished, and its end is heard once, by the chat's own answer", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const go = join(h.t.root, "worker-ends");
+  h.script({ cases: [{ when: WORKER, steps: [{ wait: go }] }, { when: REPORT, steps: [{ text: "Three soups found." }] }], steps: [start("Find three soups")] });
+  h.discord.say(recipes.place, "111", "Hand finding soups to a worker");
+  expect(await until(h, async () => lineOf(h, recipes.place, (await workers(h))[0]?.name).some((l) => l.includes(" running · ")), 60)).toBe(true);
+  const w = (await workers(h))[0];
+  const post = h.discord.messages.find((m) => m.id === w.status_id)!;
+  expect(post.flags & 4096).toBe(4096);
+  expect(post.content).toMatch(new RegExp(`^-# worker ${w.name} running · \\d+s · Claude Code opus · Find three soups$`));
+  await h.run(3, ["turn"]);
+  const mark = h.discord.messages.length;
+  writeFileSync(go, JSON.stringify([{ text: "Leek, pea and onion." }]));
+  expect(await until(h, async () => !(await workers(h))[0].status_open, 90)).toBe(true);
+  await h.run(3);
+  const shown = lineOf(h, recipes.place, w.name);
+  expect(shown).toHaveLength(1);
+  expect(shown[0]).toMatch(new RegExp(`^worker ${w.name} finished · .+ · Claude Code opus · Find three soups$`));
+  expect(heardIn(h, recipes.place, mark)).toEqual(["Three soups found."]);
+}, SLOW);
+
+test("[WK37][WK38] a worker cut off with its Hub shows as failed with why after the restart, and is heard once, by one line where the chat's turn on its report says nothing", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  h.script({ cases: [{ when: WORKER, steps: [{ start: "Bash", input: { command: "sleep 600" } }] }, { when: REPORT, steps: [{ text: "" }] }], steps: [start("Long job")] });
+  h.discord.say(recipes.place, "111", "Start a long worker");
+  expect(await until(h, async () => lineOf(h, recipes.place, (await workers(h))[0]?.name).some((l) => l.includes(" running · ")), 60)).toBe(true);
+  expect(await engineStarted(h)).toBe(true);
+  const w = (await workers(h))[0];
+  await h.stop();
+  const mark = h.discord.messages.length;
+  await h.start();
+  expect(await until(h, async () => !(await workers(h))[0].status_open, 90)).toBe(true);
+  await h.run(3);
+  const shown = lineOf(h, recipes.place, w.name);
+  expect(shown).toHaveLength(1);
+  expect(shown[0]).toStartWith(`**Worker ${w.name} failed.** `);
+  expect(shown[0]).toEndWith(` · Claude Code opus · Long job · ${catalogLine("workerWhyInterrupted")}`);
+  expect(heardIn(h, recipes.place, mark)).toEqual([catalogLine("workerNoAnswer", { name: w.name, reason: catalogLine("cardEmptyAnswer") })]);
+}, SLOW);
+
+test("[WK38] a crashed worker is heard once by the Hub's own line where the chat cannot read its report, or its turn on it ended with nothing", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  h.script({ cases: [{ when: WORKER, steps: [{ tool: "Bash", input: { command: "ls" } }, { die: "engine crashed" }] }], steps: [{ text: "ok" }] });
+  const ctx = await ownTurn(h, recipes.id, mara.id);
+  await h.sql`update chats set paused = true where id = ${recipes.id}`;
+  const mark = h.discord.messages.length;
+  await tool(ctx, "hub_worker", { action: "start", task: "Crash" });
+  expect(await until(h, async () => (await workers(h))[0]?.status_open === false, 90)).toBe(true);
+  const first = (await workers(h))[0];
+  const failed = catalogLine("workerEndFailed", { name: first.name, reason: catalogLine("workerWhyInterrupted") });
+  await h.run(5);
+  expect(heardIn(h, recipes.place, mark)).toEqual([`${failed} ${catalogLine("workerThenWaits", { why: catalogLine("waitPaused") })}`]);
+  // A report whose turn ended with no word of its own in the chat.
+  await h.sql`update workers set heard = false, status_open = true where id = ${first.id}`;
+  await h.sql`update messages set outcome = 'cut' where platform_id = ${`worker-${first.id}`}`;
+  expect(await until(h, async () => !(await workers(h))[0].status_open, 10)).toBe(true);
+  await h.run(3);
+  expect(heardIn(h, recipes.place, mark)).toContain(`${failed} ${catalogLine("workerThenNothing")}`);
+}, SLOW);
+
+test("[WK37][WK38] a running worker whose machine goes offline says so on its line at once, and is told in one line after the silent-worker time", async () => {
+  const { h, mara } = await household({ telegram: true });
+  const chat = mara.telegram!;
+  await h.sql`insert into in_touch (machine, at) values ('attic', ${h.t.clock.now()})`;
+  await h.sql`insert into workers (chat, name, task, preset, model, machine, asker, asked_at, started_at, state, record)
+              values (${chat.id}, 'general-elm', 'Sort', ${presetId(OPUS)}, 'opus', 'attic', ${mara.id}, ${h.t.clock.now()}, ${h.t.clock.now()}, 'working', 0)`;
+  await h.run(2);
+  h.t.clock.advance(60_000);
+  await h.run(2);
+  const mine = () => h.telegram.sent.filter((m) => m.chat === String(chat.place) && m.text.includes("general-elm"));
+  expect(mine()).toHaveLength(1);
+  expect(mine()[0]!.text).toEndWith(` · Sort · ${catalogLine("workerLineAway", { machine: "attic" })}`);
+  h.t.clock.advance(5 * 60_000);
+  await h.run(5);
+  expect(mine().map((m) => m.text).slice(1)).toEqual([catalogLine("workerAway", { name: "general-elm", machine: "attic", minutes: 5 })]);
+}, SLOW);
