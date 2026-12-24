@@ -26,8 +26,8 @@ export async function mailsFor(d: { sql: SQL; clock: Clock; most: number; zone: 
       group by 1, 2, 3 order by 3 desc` as Post[]).map((p) => ({ ...p, rows: [...p.rows], mails: [...p.mails] }));
   const answers = all.filter((p) => p.mails.some((m) => replied.includes(m))).slice(0, 1), since = all.filter((p) => !p.mails.some((m) => replied.includes(m)));
   if (!answers.length && !since.length) return { lines: [], posts: [] };
-  // The Mail chat and the log may have many: they get the posts alone, and open what they need.
-  const alone = (await sql`select 1 from mail_people where ${chat.id} in (chat, log)`).length > 0;
+  // The Mail chat may have many: it gets the posts alone, and opens what it needs.
+  const alone = (await sql`select 1 from mail_people where ${chat.id} = chat`).length > 0;
   const shown = (p: Post) => [line("agentMailPost", { time: shownTime(new Date(p.at), d.zone), numbers: p.mails.join(", ") }), marked(p.text)];
   const some: Post[] = [];
   for (let left = d.most; some.length < since.length && (left -= since[some.length]!.text.length) > 0;) some.push(since[some.length]!);

@@ -9,7 +9,7 @@ import { said } from "../text/said.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { LOOK_MS, mailboxes, type MailDeps, type MailRow } from "./boxes.ts";
 import { mayWrite } from "./file.ts";
-import { logMail } from "./log.ts";
+import { debugOf, detailed } from "./debug.ts";
 import { mailChat } from "./reader.ts";
 import { unlinked } from "./parse.ts";
 import { dayIn, toldInChat } from "./rules.ts";
@@ -93,6 +93,9 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
     const matters = await mattersOf(tx, person);
     const lines: { id: number; text: string }[] = [];
     const adverts: MailRow[] = [];
+    const debug = await debugOf(tx, person), boxes = await mailboxes(tx, person);
+    // What the Mail chat shows of a mail. Its matter's chat and a sound have its line alone.
+    const shown = (m: MailRow): string => debug ? detailed(m, { answer: m.answer, line: m.line!, place: m.place, live: m.live, until: m.until && new Date(m.until), ping: m.pings[0] ? new Date(m.pings[0]) : null }, matters, boxes.some((b) => b.id === Number(m.mailbox) && mayWrite(b)), s.timeZone) : m.line!;
     for (const m of mails) {
       const a = m.answer!;
       const matter = matters.find((c) => c.chat !== null && c.chat === a.chat && !c.closed);
@@ -108,20 +111,23 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
         // What pings with this look is asked with that sound, and not before it.
         else if (!loud) await post(tx, chat, "typeMailTold", "told", [m.id, ...same.map((x) => x.id)], words, at);
       }
-      if (a.sure === "matter" && matters.length) await asks(d, tx, mine, person, "mail-which", "line", m.id, line("mailWhich", { line: m.line! }), [...matters.slice(0, 5).map((c): Choice => ({ label: c.name.slice(0, 60), role: "choice" })), { label: line("mailWhichNone"), role: "withdraw" }], true);
-      else if (isAdvert(m)) adverts.push(m);
-      else if (!chat && waits && !lead) await asks(d, tx, mine, person, "mail-open", "line", m.id, m.line!, OPEN(), true);
-      else lines.push({ id: m.id, text: m.line! });
+      if (a.sure === "matter" && matters.length) await asks(d, tx, mine, person, "mail-which", "line", m.id, line("mailWhich", { line: shown(m) }), [...matters.slice(0, 5).map((c): Choice => ({ label: c.name.slice(0, 60), role: "choice" })), { label: line("mailWhichNone"), role: "withdraw" }], true);
+      else if (isAdvert(m)) {
+        adverts.push(m);
+        // The day's shared line keeps the buttons to unsubscribe, so its debug information stands on its own.
+        if (debug) await post(tx, mine, "typeMailLine", "log", [m.id], shown(m), at);
+      }
+      else if (!chat && waits && !lead) await asks(d, tx, mine, person, "mail-open", "line", m.id, shown(m), OPEN(), true);
+      else lines.push({ id: m.id, text: shown(m) });
     }
     while (lines.length) {
       const some = [lines.shift()!];
-      while (lines.length && [...some, lines[0]!].map((l) => l.text).join("\n").length <= LIMITS[mine.platform].text) some.push(lines.shift()!);
+      // With debug information each has its own post, so a reply to it is about that mail.
+      while (!debug && lines.length && [...some, lines[0]!].map((l) => l.text).join("\n").length <= LIMITS[mine.platform].text) some.push(lines.shift()!);
       await post(tx, mine, "typeMailLine", "line", some.map((l) => l.id), some.map((l) => l.text).join("\n"), at);
     }
     if (adverts.length) await advertLine(d, tx, mine, person, adverts, dayIn(at, s.timeZone));
     await tx`update mails set state = 'told', listed = true where id = any(${tx.array(mails.map((m) => m.id), "bigint")})`;
-    const boxes = await mailboxes(tx, person);
-    for (const m of mails) await logMail(d, tx, person, m, { answer: m.answer, line: m.line!, place: m.place, live: m.live, until: m.until && new Date(m.until), ping: m.pings[0] ? new Date(m.pings[0]) : null }, boxes.some((b) => b.id === Number(m.mailbox) && mayWrite(b)));
     // A matter that keeps coming with no chat of its own is offered one, once (ML60).
     for (const item of new Set(mails.filter((m) => m.item !== null).map((m) => m.item!))) {
       const [n] = await tx`select count(*)::int as n, bool_or(chat is not null or answer->>'matter' is not null) as has from mails where item = ${item} or id = ${item}` as { n: number; has: boolean }[];
@@ -272,7 +278,6 @@ export async function tellUnread(d: MailDeps, person: number): Promise<void> {
     if (!mine) return;
     for (const m of mails) {
       await post(tx, mine, "mailUnread", "line", [Number(m.id)], line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), readSettings(d.home.settings).settings.timeZone) }), d.clock.now());
-      await logMail(d, tx, person, m, { answer: null, line: "", place: null, live: null, until: null, ping: null }, false);
       await tx`update mails set listed = true, live = 'hand', line = ${line("mailUnreadBoard", { address: m.sender || line("mailNoSender") })} where id = ${m.id}`;
     }
   });

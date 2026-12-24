@@ -8,7 +8,7 @@ import { boxName, enter, look, LOOK_MS, mailbox, mailboxes, type Mailbox, type M
 import { count, countDue, mailWarnings } from "./check.ts";
 import { contentOf, MOST_TEXT, placeOf } from "./content.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
-import { oldOf } from "./log.ts";
+import { oldOf } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";

@@ -218,7 +218,7 @@ export async function chatsToPost(sql: SQL): Promise<number[]> {
 export async function postChat(deps: PostDeps, id: number): Promise<void> {
   const { sql, clock } = deps;
   const s = readSettings(deps.settingsFile).settings;
-  const chat = (await sql`select c.*, p.quiet, p.important, exists (select 1 from mail_people m where c.id in (m.chat, m.log)) as silent from chats c join people p on p.id = c.person where c.id = ${id}` as (ChatRow & { quiet: string | null; important: string[]; silent: boolean })[])[0];
+  const chat = (await sql`select c.*, p.quiet, p.important, exists (select 1 from mail_people m where m.chat = c.id) as silent from chats c join people p on p.id = c.person where c.id = ${id}` as (ChatRow & { quiet: string | null; important: string[]; silent: boolean })[])[0];
   const app = chat && deps.apps[chat.platform];
   // A chat not made yet, or whose channel is gone, has nowhere to post: its posts wait (CH34 CH37).
   if (!chat || !app || !chat.place || chat.gone_at || (await blocked(sql, chat.platform, chat.place))) return;
