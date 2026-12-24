@@ -99,12 +99,14 @@ public struct Choice: Codable, Sendable, Hashable {
   public var label: String?
   /// The app's own question before this choice is sent, as switching to another engine asks (BD54).
   public var confirm: String?
-  public init(value: String, label: String? = nil, confirm: String? = nil) {
-    self.value = value; self.label = label; self.confirm = confirm
+  /// What a long list sorts it under, as a model's maker.
+  public var group: String?
+  public init(value: String, label: String? = nil, confirm: String? = nil, group: String? = nil) {
+    self.value = value; self.label = label; self.confirm = confirm; self.group = group
   }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
-    value = c.string("value"); label = c.optional("label"); confirm = c.optional("confirm")
+    value = c.string("value"); label = c.optional("label"); confirm = c.optional("confirm"); group = c.optional("group")
   }
   public var shown: String { label ?? value }
 }

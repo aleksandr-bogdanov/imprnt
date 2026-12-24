@@ -140,6 +140,12 @@ struct ApplyRow: View {
       } label: {
         label(busy: busy)
       }
+    case .choice where input.choices.contains { $0.group != nil }:
+      LabeledContent {
+        GroupedChoiceMenu(choices: input.choices, selection: picked).disabled(!app.confirmed)
+      } label: {
+        label(busy: busy)
+      }
     case .choice:
       LabeledContent {
         Picker(selection: picked) {
@@ -394,5 +400,47 @@ struct Stale: View {
           .controlSize(.small)
       }
     }
+  }
+}
+
+/// A long list as a menu with a submenu for each of its groups, in the order the Board gives them, as the models of
+/// OpenRouter by their maker: those in no group stand on the menu itself, and an empty one, which opens a field, last.
+struct GroupedChoiceMenu: View {
+  let choices: [Choice]
+  let selection: Binding<String>
+
+  var body: some View {
+    let now = choices.first { $0.value == selection.wrappedValue }
+    Menu {
+      items(choices.filter { $0.group == nil && !$0.value.isEmpty })
+      Divider()
+      ForEach(groups, id: \.name) { group in
+        Menu { items(group.choices) } label: {
+          if group.name == now?.group { Label { Text(verbatim: group.name) } icon: { Image(systemName: "checkmark") } } else { Text(verbatim: group.name) }
+        }
+      }
+      if choices.contains(where: { $0.value.isEmpty }) {
+        Divider()
+        items(choices.filter { $0.value.isEmpty })
+      }
+    } label: {
+      Text(verbatim: now?.shown ?? selection.wrappedValue)
+    }
+    .fixedSize()
+  }
+
+  private var groups: [(name: String, choices: [Choice])] {
+    var names: [String] = []
+    for case let name? in choices.map(\.group) where !names.contains(name) { names.append(name) }
+    let by = Dictionary(grouping: choices) { $0.group }
+    return names.map { ($0, by[$0] ?? []) }
+  }
+
+  private func items(_ some: [Choice]) -> some View {
+    Picker(selection: selection) {
+      ForEach(some, id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
+    } label: { EmptyView() }
+      .pickerStyle(.inline)
+      .labelsHidden()
   }
 }

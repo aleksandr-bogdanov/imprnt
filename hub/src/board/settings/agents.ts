@@ -1,5 +1,6 @@
 import { listed } from "../../chat/posts.ts";
 import { compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, effortsOf, PAYS, PLAN_LINES, PLAN_PROVIDER, presetId, presetName, roomOf, type Engine, type Preset } from "../../engines/presets.ts";
+import type { ListedModel } from "../../engines/openrouter.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { confirm, esc, t, time, type Page } from "../html.ts";
 import type { SettingKey } from "../../settings/settings.ts";
@@ -111,21 +112,28 @@ export function effortsFor(v: SettingsView, p: { engine: Engine; provider?: stri
 /** A model's price in one short line, in dollars per million tokens. */
 const priceWords = (page: Page, price: { input: number; output: number } | undefined) => price ? t(page, "setupPrice", { input: money(price.input), output: money(price.output) }) : t(page, "setupNoPrice");
 
+const byName = (a: string, b: string): number => a.localeCompare(b, "en", { sensitivity: "base", numeric: true });
+/** OpenRouter's models but `loose` ones, by maker, both in the order of their names (EN26). */
+export function modelsByMaker(v: SettingsView, loose: readonly string[]): { maker: string; models: ListedModel[] }[] {
+  const makers = new Map<string, ListedModel[]>();
+  for (const m of v.listedModels ?? []) if (!loose.includes(m.id)) makers.set(m.group ?? "", [...(makers.get(m.group ?? "") ?? []), m]);
+  return [...makers].sort(([a], [b]) => byName(a, b)).map(([maker, models]) => ({ maker, models: models.sort((a, b) => byName(a.name ?? a.id, b.name ?? b.id)) }));
+}
+
 /**
  * A model's options: Claude's by name, any other engine's under its maker, each with the efforts it takes and its price,
  * which the page's script shows as another model is picked (EN25 EN26 LG22). A model no list holds stays offered.
  */
 export function modelOptions(page: Page, v: SettingsView, p: { engine: Engine; pays: string; provider?: string }, now?: string, recommended?: string): string {
-  const words = (m: string) => m === recommended ? t(page, "modelRecommended", { model: "\u0001" }).replace("\u0001", modelWords(page, m)) : known(v, { ...p, model: m })?.name ? esc(known(v, { ...p, model: m })!.name!) : modelWords(page, m);
-  const option = (m: string) => `<option value="${esc(m)}" data-words="${known(v, { ...p, model: m })?.name ? esc(known(v, { ...p, model: m })!.name!) : modelWords(page, m)}" data-efforts="${esc(effortsFor(v, { ...p, model: m }).join(" "))}"` +
+  const named = (m: string) => { const name = known(v, { ...p, model: m })?.name; return name ? esc(name) : modelWords(page, m); };
+  const words = (m: string) => m === recommended ? t(page, "modelRecommended", { model: "\u0001" }).replace("\u0001", named(m)) : named(m);
+  const option = (m: string) => `<option value="${esc(m)}" data-words="${named(m)}" data-efforts="${esc(effortsFor(v, { ...p, model: m }).join(" "))}"` +
     `${p.pays === "key" ? ` data-price="${priceWords(page, known(v, { ...p, model: m })?.price)}"` : ""}${m === now ? " selected" : ""}>${words(m)}</option>`;
   const choices = [...new Set([...modelChoices(v, p.engine, p.pays), ...(now ? [now] : [])])];
   const list = p.provider === "openrouter" ? v.listedModels ?? [] : [];
-  const groups = new Map<string, string[]>();
-  for (const m of list) groups.set(m.group ?? "", [...(groups.get(m.group ?? "") ?? []), m.id]);
   const loose = choices.filter((m) => !list.some((x) => x.id === m) || m === recommended);
-  return loose.map(option).join("") + [...groups].sort(([a], [b]) => a.localeCompare(b, "en", { sensitivity: "base" }))
-    .map(([g, ids]) => `<optgroup label="${esc(g)}">${ids.filter((m) => !loose.includes(m)).map(option).join("")}</optgroup>`).join("");
+  return loose.map(option).join("") + (list.length ? modelsByMaker(v, loose) : [])
+    .map(({ maker, models }) => `<optgroup label="${esc(maker)}">${models.map((m) => option(m.id)).join("")}</optgroup>`).join("");
 }
 
 /** A preset's model, picked from its provider's list; with no such list another one may be typed (EN26). */

@@ -53,8 +53,11 @@ export interface Input {
   kind: "text" | "choice" | "segmented" | "number" | "switch" | "textarea" | "checks" | "secret" | "time" | "modes";
   /** Current; a switch is ["on"] or []. */
   value: string[];
-  /** `confirm`: a pick of it asks yes first, as a preset of another engine does. */
-  choices?: { value: string; label: string; confirm?: string }[];
+  /**
+   * `confirm`: a pick of it asks yes first, as a preset of another engine does. `group`: what a long list is sorted
+   * under, as a model's maker, with the group's choices together.
+   */
+  choices?: { value: string; label: string; confirm?: string; group?: string }[];
   /** Offered; any value may be typed. */
   suggestions?: { value: string; label?: string }[];
   /** What a number measures, which a program words by its system. A number with \`suggestions\` is an amount, offered as a menu. */

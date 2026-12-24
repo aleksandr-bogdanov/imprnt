@@ -136,7 +136,8 @@ function apiLines(v: unknown, out: string[] = [], key = ""): string[] {
   if (typeof v === "string") { if (LINE_KEYS.has(key) || LINE_LISTS.has(key)) out.push(v); return out; }
   if (Array.isArray(v)) { for (const x of v) apiLines(x, out, LINE_LISTS.has(key) ? key : ""); return out; }
   if (!v || typeof v !== "object") return out;
-  for (const [k, x] of Object.entries(v)) if (k !== "suggestions" && k !== "inputs" && k !== "fields") apiLines(x, out, k);
+  for (const [k, x] of Object.entries(v)) // The efforts another model takes stand on the page as data for its script, shown once that model is picked.
+  if (k !== "suggestions" && k !== "inputs" && k !== "fields" && k !== "efforts") apiLines(x, out, k);
   // A form's inputs: their labels, help and choices are on the page; what is typed in them is a value.
   for (const i of ((v as { inputs?: { label: string; help?: string; choices?: { label: string }[] }[] }).inputs ?? [])) out.push(i.label, ...(i.help ? [i.help] : []), ...(i.choices ?? []).map((c) => c.label));
   return out;

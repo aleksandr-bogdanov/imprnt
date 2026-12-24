@@ -6,7 +6,7 @@ import { line, type LineKey } from "../../text/catalog.ts";
 import type { Offer } from "../engine-install.ts";
 import { time, type Page } from "../html.ts";
 import {
-  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, effortsFor, madeByOf, generatedName, hiddenFields, householdAsk, keyChoices, keySet, known, modelChoices, otherChats,
+  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, effortsFor, madeByOf, generatedName, hiddenFields, householdAsk, keyChoices, keySet, known, modelChoices, modelsByMaker, otherChats,
   PLAN_LINE_LABELS, PLAN_NAMES, providerWords, removeWords, START_EFFORT, TILES, usedByOf,
 } from "../settings/agents.ts";
 import type { SettingsView } from "../settings/view.ts";
@@ -29,9 +29,9 @@ const efforts = (list: string[]): Choices => list.map((e) => ({ value: e, label:
  */
 function modelList(v: SettingsView, p: { engine: Engine; pays: string; provider?: string }, now: string | undefined, recommended?: string, other = false): Choices {
   const words = (m: string) => known(v, { ...p, model: m })?.name ?? modelWords(m);
-  const listedHere = p.provider === "openrouter" ? (v.listedModels ?? []).map((m) => m.id) : [];
-  const ids = [...new Set([...modelChoices(v, p.engine, p.pays), ...(now ? [now] : []), ...listedHere])];
-  return [...ids.map((m) => ({ value: m, label: m === recommended ? line("modelRecommended", { model: modelWords(m) }) : words(m) })),
+  const loose = [...new Set([...modelChoices(v, p.engine, p.pays), ...(now ? [now] : [])])];
+  return [...loose.map((m) => ({ value: m, label: m === recommended ? line("modelRecommended", { model: words(m) }) : words(m) })),
+    ...(p.provider === "openrouter" ? modelsByMaker(v, loose) : []).flatMap(({ maker, models }) => models.map((m) => ({ value: m.id, label: words(m.id), ...(maker ? { group: maker } : {}) }))),
     ...(other ? [{ value: "", label: line("modelOther") }] : [])];
 }
 
@@ -104,7 +104,7 @@ function presetOf(page: Page, v: SettingsView, p: Preset, offers: Offer[]): Pres
     paysLine: p.pays === "plan" ? ln(page, PLAN_NAMES[p.engine] ?? "payPlan") : ln(page, "keyOfProvider", { provider: providerWords(p.provider) }),
     provider: p.provider, model: p.model, effort: p.effort, ...(p.compaction !== undefined ? { compaction: p.compaction } : {}),
     ...(p.madeBy !== undefined ? { madeBy: Number(p.madeBy) } : {}), ...(p.madeAt !== undefined ? { madeAt: p.madeAt } : {}), form, more,
-    efforts: [...new Set([...modelChoices(v, p.engine, p.pays), p.model])].map((m) => ({ model: m, choices: efforts(effortsFor(v, { ...p, model: m }, m === p.model ? p.effort : undefined)) })),
+    efforts: [...new Set([...modelChoices(v, p.engine, p.pays), p.model, ...(p.provider === "openrouter" ? v.listedModels ?? [] : []).map((m) => m.id)])].map((m) => ({ model: m, choices: efforts(effortsFor(v, { ...p, model: m }, m === p.model ? p.effort : undefined)) })),
     usedBy: {
       people: [...u.defaults.map((x) => ({ id: Number(x.id), name: x.name, role: "default" as const })), ...u.fallback.map((x) => ({ id: Number(x.id), name: x.name, role: "fallback" as const }))],
       chats: u.chats,
@@ -168,7 +168,7 @@ function addForm(page: Page, v: SettingsView, combo: { engine: Engine; pays: "pl
 /** The efforts each model Add offers takes, as the web page's model options carry them (EN25). */
 function addEfforts(v: SettingsView, combo: { engine: Engine; pays: "plan" | "key" }) {
   const maker = combo.engine === "opencode" ? "openrouter" : PLAN_PROVIDER[combo.engine];
-  return modelChoices(v, combo.engine, combo.pays).map((m) => ({ model: m, choices: efforts(effortsFor(v, { engine: combo.engine, provider: maker, model: m })) }));
+  return [...new Set([...modelChoices(v, combo.engine, combo.pays), ...(maker === "openrouter" ? v.listedModels ?? [] : []).map((m) => m.id)])].map((m) => ({ model: m, choices: efforts(effortsFor(v, { engine: combo.engine, provider: maker, model: m })) }));
 }
 
 /** The household's default machine, chosen by name, where the household has more than one (CH06). */

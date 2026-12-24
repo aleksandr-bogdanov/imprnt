@@ -32,7 +32,7 @@ function settingInput(page: Page, key: SettingKey, v: SettingsView): SettingInpu
     ...(note ? { note: { line: ln(page, note.line), ...(note.key ? { set: deepgramKey(page, v) } : {}) } } : {}) };
   if (SWITCHES.has(key)) return { ...base, kind: "switch", value: now === "on" ? ["on"] : [] };
   if (key === "imageReader") return { ...base, kind: "choice", choices: imageReaderChoices(page, v.agents, v.settings, now).map(([value, label]) => ({ value, label })) };
-  if (key === "timeZone") return { ...base, kind: "choice", choices: (ZONES.includes(now) || !now ? ZONES : [now, ...ZONES]).map((z) => ({ value: z, label: z })) };
+  if (key === "timeZone") return { ...base, kind: "choice", choices: (ZONES.includes(now) || !now ? ZONES : [now, ...ZONES]).map((z) => ({ value: z, label: z, ...(z.includes("/") ? { group: z.split("/")[0]! } : {}) })) };
   if (key === "harvestTime") return { ...base, kind: "time" };
   if (key === "compaction") return { ...base, kind: "modes", modes: compactionModes(page) };
   const kind = valueKind(key);
