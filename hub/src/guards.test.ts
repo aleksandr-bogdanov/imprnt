@@ -108,7 +108,8 @@ function namedWords(text: string): string[] {
 function uncatalogued(files: { name: string; text: string }[]): string[] {
   const out: string[] = [];
   for (const f of files) {
-    if (f.name === "text/catalog.ts") continue;
+    // The keeper of the mail passwords writes bytes to a host and to the Hub, never to a person.
+    if (f.name === "text/catalog.ts" || f.name === "mail/door.ts") continue;
     for (const name of namedWords(f.text)) out.push(`${f.name}: named words ${name}`);
     // A Line is made only by `line`: no cast makes one out of other words.
     if (/\bas Line\b/.test(f.text)) out.push(`${f.name}: a cast to Line`);
@@ -146,7 +147,8 @@ test("[X18] every line comes from the Hub's text catalog: its lines keep its rul
   ]);
   const files = sources();
   const writers = files.filter((f) => /process\.(stdout|stderr)\.write|console\.\w+\(/.test(f.text)).map((f) => f.name);
-  expect(writers).toEqual(["text/out.ts"]);
+  // The keeper of the mail passwords is a program alone, which imports nothing of the Hub and prints no words of its own.
+  expect(writers).toEqual(["mail/door.ts", "text/out.ts"]);
   // A line shown at the CLI comes from `line` too: `show` and `ask` take nothing written in place.
   const literals = files.flatMap((f) => [...f.text.matchAll(/\bshow\(\s*"(?:out|err)",\s*["'`]|\bask\(\s*["'`]/g)].map(() => f.name));
   expect(literals).toEqual([]);

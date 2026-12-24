@@ -1,12 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { entries } from "../secrets/list.ts";
 import { showable } from "../secrets/board.ts";
 import { readSettings } from "../settings/settings.ts";
 import { doneAll } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
-import { changePassword, connectMailbox, HOSTS, passwordOf, removeMailbox } from "./boxes.ts";
+import { changePassword, connectMailbox, HOSTS, mailbox, passwordOf, removeMailbox } from "./boxes.ts";
 import { mailHome } from "./test-mail.ts";
 import { mail, type HostKind } from "./test-imap.ts";
 
@@ -16,7 +16,7 @@ test("connecting signs in once, keeps nothing that did not work, and changes not
   const h = await mailHome();
   const { id } = await h.person("Kim", { discord: "1" });
   const { f, box } = await h.connect(id, "icloud", (f) => f.put("INBOX", mail({ subject: "Old" })));
-  expect(box).toMatchObject({ host: "imap.mail.me.com", sign_in: "me@example.org", state: "on", read_state: "none" });
+  expect(box).toMatchObject({ host: "imap.mail.me.com", sign_in: "me@example.org", state: "on", trial: "none" });
   expect(f.commands.every((c) => /^(LOGIN|CAPABILITY|LIST|STATUS|LOGOUT)/.test(c))).toBe(true);
   const again = (more: object) => connectMailbox(h.deps, id, { host: HOSTS.icloud, signIn: "other", addresses: ["me@example.org"], password: "app-password", ...more });
   expect(await again({ signIn: "me@example.org" })).toEqual({ why: line("mailAlready", { mailbox: "me@example.org" }) });
@@ -25,24 +25,31 @@ test("connecting signs in once, keeps nothing that did not work, and changes not
   expect(await again({ addresses: [] })).toEqual({ why: line("mailBadAddress") });
   expect(await again({ password: "p\r\nx" })).toEqual({ why: line("mailBadPassword") });
   expect((await h.sql`select 1 from mailboxes`).length).toBe(1);
+  // Without the keeper no password is taken, and the page says what to run.
+  writeFileSync(join(h.t.home.root, "fake-no-door"), "");
+  expect(await again({})).toEqual({ why: line("mailDoorMissing") });
 });
 
-test("[ML03] the app password is a secret of its person, in one file on this machine, that nothing shows, and goes with the mailbox", async () => {
+test("[ML03] the app password is held by its keeper alone: in no file of the home, no row and no list, and it goes with the mailbox", async () => {
   const h = await mailHome();
   const { id } = await h.person("Kim", { discord: "1" });
   const { f, box } = await h.connect(id, "yandex");
-  const file = join(h.t.home.secrets, "mailboxes", String(id), String(box.id));
-  expect([readFileSync(file, "utf8").trim(), statSync(file).mode & 0o777]).toEqual([f.password, 0o600]);
+  const kept = () => readdirSync(join(h.t.home.root, "fake-door"));
+  expect(kept()).toEqual([box.door]);
+  expect(statSync(join(h.t.home.root, "fake-door", box.door)).mode & 0o777).toBe(0o600);
+  expect(existsSync(join(h.t.home.secrets, "mailboxes"))).toBe(false);
   const listed = (await entries(h.sql, h.t.home, readSettings(h.t.home.settings), h.t.machine)).find((e) => e.name === passwordOf(box));
   expect(listed).toMatchObject({ holder: h.t.machine, title: line("secretMailboxOf", { mailbox: "me@example.org" }) });
   expect(showable(passwordOf(box))).toBe(false);
-  expect(JSON.stringify(await h.sql`select * from mailboxes`)).not.toContain(f.password);
+  expect(JSON.stringify([await h.sql`select * from mailboxes`, await h.sql`select * from secrets`])).not.toContain(f.password);
   f.password = "changed";
   expect(await changePassword(h.deps, box, "wrong")).toBe(line("mailRefused", { host: HOSTS.yandex }));
-  expect(readFileSync(file, "utf8").trim()).toBe("app-password");
+  expect(kept()).toEqual([box.door]);
   expect(await changePassword(h.deps, box, "changed")).toBeNull();
-  await removeMailbox(h.deps, box);
-  expect([existsSync(file), (await h.sql`select 1 from mailboxes`).length, (await h.sql`select 1 from secrets where name = ${passwordOf(box)}`).length]).toEqual([false, 0, 0]);
+  const now = (await mailbox(h.sql, box.id))!;
+  expect([kept(), now.door === box.door]).toEqual([[now.door], false]);
+  await removeMailbox(h.deps, now);
+  expect([kept(), (await h.sql`select 1 from mailboxes`).length, (await h.sql`select 1 from secrets where name = ${passwordOf(box)}`).length]).toEqual([[], 0, 0]);
 });
 
 for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) {

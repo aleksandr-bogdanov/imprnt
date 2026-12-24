@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { deflateSync } from "node:zlib";
 import type { Value } from "./imap.ts";
-import { addresses, decodeBytes, decodePart, envelope, headerWords, htmlText, partsOf, plainText, printOf, textParts } from "./parse.ts";
+import { addresses, cutLinks, decodeBytes, decodePart, envelope, headerWords, htmlText, linkHosts, partsOf, plainText, printOf, textParts } from "./parse.ts";
 import { pdfText } from "./pdf.ts";
 import { mail } from "./test-imap.ts";
 
@@ -30,13 +30,28 @@ test("a mail is known by its whole header: another route is another mail", () =>
   expect(printOf(head(mail({ id: "x" })))).not.toBe(printOf(head(mail({ id: "x", route: "another" }))));
 });
 
-test("the host's check of the sender is read from the host's own lines alone", () => {
-  const of = (...lines: string[]) => envelope(head(mail({ lines })), []).confirmed;
-  expect(of("Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass")).toBe(true);
-  expect(of("Authentication-Results: mx.google.com; dkim=fail; spf=pass; dmarc=fail")).toBe(false);
-  expect(of("Authentication-Results: bimi.icloud.com; bimi=skipped", "Authentication-Results: dmarc.icloud.com; dmarc=fail", "Authentication-Results: spf.icloud.com; spf=pass")).toBe(false);
-  expect(of("Authentication-Results: mx.google.com; spf=fail; dmarc=none", "Authentication-Results: mx.thief.example; dkim=pass; dmarc=pass")).toBe(false);
-  expect(of()).toBe(true);
+test("[ML19] the host's check of the sender is read from the host's own lines alone, and proves only the sender's own domain", () => {
+  const of = (...lines: string[]) => envelope(head(mail({ lines })), []).proof;
+  expect(of("Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass")).toBe("proven");
+  expect(of("Authentication-Results: mx.google.com; dkim=fail; spf=pass; dmarc=fail")).toBe("failed");
+  expect(of("Authentication-Results: bimi.icloud.com; bimi=skipped", "Authentication-Results: dmarc.icloud.com; dmarc=fail", "Authentication-Results: spf.icloud.com; spf=pass")).toBe("failed");
+  expect(of("Authentication-Results: mx.google.com; spf=fail; dmarc=none", "Authentication-Results: mx.thief.example; dkim=pass; dmarc=pass")).toBe("failed");
+  // A thief's own signature is good, and says nothing about whose name the mail bears.
+  expect(of("Authentication-Results: mx.google.com; dkim=pass header.d=thief.example; spf=pass smtp.mailfrom=a@thief.example; dmarc=none")).toBe("unknown");
+  expect(of("Authentication-Results: mx.google.com; dkim=pass header.d=example.com; dmarc=none")).toBe("proven");
+  expect(of()).toBe("unknown");
+});
+
+test("[ML56] each link is cut to where it leads, before any model sees it", () => {
+  expect(cutLinks("Go to https://user:pw@login.example.com:8443/reset?token=abc123 now")).toBe("Go to (link to login.example.com:8443) now");
+  expect(linkHosts('<a href="https://A.example/x">https://b.example</a>')).toEqual(["a.example", "b.example"]);
+});
+
+test("[ML59] only an https address meant for one press counts as an unsubscribe", () => {
+  const of = (...lines: string[]) => envelope(head(mail({ lines })), []).leave;
+  const post = "List-Unsubscribe-Post: List-Unsubscribe=One-Click";
+  expect(of("List-Unsubscribe: <mailto:off@example.com>, <https://example.com/off?u=1>", post)).toBe("https://example.com/off?u=1");
+  expect([of("List-Unsubscribe: <https://example.com/off>"), of("List-Unsubscribe: <http://example.com/off>", post), of("List-Unsubscribe: <mailto:off@example.com>", post)]).toEqual([null, null, null]);
 });
 
 test("a draft or a sent mail of the mailbox's own is told from a received one", () => {

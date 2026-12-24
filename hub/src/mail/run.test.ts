@@ -1,239 +1,246 @@
 import { afterEach, expect, test } from "bun:test";
-import type { ChatRow } from "../chat/posts.ts";
-import { makeFolders } from "../chat/test-lifecycle.ts";
 import { doneAll } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
-import { enter, type Mailbox } from "./boxes.ts";
-import { undoMove } from "./file.ts";
-import { mailHome, reads, verdict, type MailHome } from "./test-mail.ts";
-import { mail, type FakeImap, type HostKind } from "./test-imap.ts";
+import { dayIn, addDays } from "./rules.ts";
+import { mailSet, reads, verdict } from "./test-mail.ts";
+import { mail, type HostKind } from "./test-imap.ts";
 
 afterEach(doneAll);
 
-interface Set { h: MailHome; f: FakeImap; box: Mailbox; person: number; general: ChatRow; flat: ChatRow; log: ChatRow; /** Moves the clock past the next look and lets everything it starts end. */ look(): Promise<void>; said(c: ChatRow): Promise<string[]> }
-
-/** A running Hub: Kim's General, a chat about the flat, the Mail chat, and a mailbox with the folders Flat and Bank. */
-async function set(kind: HostKind = "icloud", answered = true): Promise<Set> {
-  const h = await mailHome();
-  await makeFolders(h);
-  const { id, discord } = await h.person("Kim", { discord: "1" });
-  const flat = await h.chat(id, "discord", "flat");
-  const log = await h.chat(id, "discord", "mail");
-  const { f, box } = await h.connect(id, kind, (f) => { f.folder("Flat"); f.folder("Bank"); });
-  await h.sql`insert into mail_people (person, chat) values (${id}, ${log.id})`;
-  if (answered) await h.sql`update mailboxes set read_state = 'answered', saves = 'no'`;
-  await h.start();
-  await h.run(1);
-  return { h, f, box, person: id, general: discord!, flat, log, look: async () => { h.t.clock.advance(300_000); await h.run(4); }, said: (c) => h.said("discord", c.place) };
-}
-
-for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) {
-  // iCloud's Archive stands first in the list the reader is given.
-  const folder = kind === "icloud" ? 3 : 2;
-
-  test(`[ML11] [ML20] [ML31] ${kind}: a mail about a chat's matter is reported in that chat, named in the Mail chat, and moved unread to its folder`, async () => {
-    const { h, f, flat, log, look, said } = await set(kind);
-    reads(h, { "New rent": verdict({ who: "Your landlord", want: "The rent goes up to 900 euro", deadline: "2026-02-01", recommendation: "Check the lease first", chat: 1, folder }) });
-    f.put("INBOX", mail({ subject: "New rent", from: "Landlord <owner@example.com>", id: "r" }));
-    await look();
-    const [report] = await said(flat);
-    expect(report).toBe([`**The rent goes up to 900 euro**`, line("mailReport", { sender: "Your landlord", address: "`owner@example.com`", date: "5 Jan 2026", subject: "New rent" }), line("mailDeadline", { deadline: "**1 Feb 2026**" }), line("mailRecommend", { recommendation: "Check the lease first" }), line("mailGoesTo", { folder: "Flat" })].join("\n"));
-    expect(await said(log)).toEqual([line("mailLines", { sender: "Landlord", subject: "New rent", chat: "flat" })]);
-    expect([f.in("INBOX"), f.in("Flat"), [...f.find("New rent").flags]]).toEqual([[], ["New rent"], []]);
-    await look();
-    expect([(await said(flat)).length, (await said(log)).length, h.t.engines.calls().length]).toEqual([1, 1, 1]);
-  });
-}
-
-test("[ML19] a report holds the sender's real address, whether the host could confirm it, and nothing that can be pressed or signs in", async () => {
-  const { h, f, log, look, said } = await set();
-  reads(h, { "Your code is 482913": verdict({ who: "The bank @everyone", want: "Press [here](https://evil.example/x) or evil.example, your code is 482913", recommendation: "Do **nothing**" }) });
-  f.put("INBOX", mail({ subject: "Your code is 482913", from: '"bank@example.com" <thief@example.net>', lines: ["Authentication-Results: host.example; dmarc=fail"] }));
+for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML20] [ML31] ${kind}: a mail of a chat's matter is told there and in the Mail chat with no sound, and rests unread in that chat's folder`, async () => {
+  const { h, f, person, flat, log, look, comes, said, loud } = await mailSet(kind);
+  await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
+  reads(h, { "New rent": verdict({ matter: 1, say: "The landlord raised the rent to 900 euro." }) });
+  comes("New rent");
   await look();
-  const [text] = await said(log);
-  expect(text).toContain("`thief@example.net`");
-  expect(text).toContain(line("mailUnconfirmed", { address: "`thief@example.net`" }));
-  for (const never of ["482913", "https://", "evil.example", "](", "Do **"]) expect(text).not.toContain(never);
-  // Discord notifies nobody: the post is silent and mentions no one.
-  expect(h.discord.messages.find((m) => m.content === text)).toMatchObject({ flags: 4096 });
+  expect(await said(flat)).toEqual(["The landlord raised the rent to 900 euro."]);
+  expect((await said(log)).slice(-1)).toEqual(["The landlord raised the rent to 900 euro."]);
+  expect([loud(flat), loud(log)]).toEqual([[], []]);
+  await look();
+  expect([f.in("INBOX"), f.in("Lease"), [...f.find("New rent").flags]]).toEqual([[], ["New rent"], []]);
+  expect([(await said(flat)).length, h.t.engines.calls().length]).toEqual([1, 1]);
 });
 
-test("[ML21] lines found in one look come together, and a mail with no chat has its whole report in the Mail chat, without a sound", async () => {
-  const { h, f, flat, log, look, said } = await set();
-  reads(h, { One: verdict({ chat: 1 }), Two: verdict({ chat: 1 }), Three: verdict({ want: "Nothing much" }) });
-  for (const [i, s] of ["One", "Two", "Three"].entries()) f.put("INBOX", mail({ subject: s, id: s }), new Date(Date.UTC(2026, 0, 5, 10, i)));
+test("[ML21] every mail has 1 silent line, those of a look come together, and the day's adverts share one line that is edited", async () => {
+  const { h, log, look, comes, said, loud } = await mailSet();
+  const ad = (say: string) => verdict({ asks: "nothing", kind: "advert", say });
+  reads(h, { One: verdict({ say: "First thing." }), Two: verdict({ say: "Second thing." }), Shoes: ad("Shoes are cheap."), Hats: ad("Hats are cheap.") });
+  comes("One"); comes("Two"); comes("Shoes", { from: "Shoe Shop <news@example.com>" });
   await look();
-  const posts = await said(log);
-  expect(posts.length).toBe(2);
-  expect(posts[0]).toStartWith("**Nothing much**");
-  expect(posts[1]).toBe(["One", "Two"].map((s) => line("mailLines", { sender: "Office", subject: s, chat: "flat" })).join("\n"));
-  expect(h.discord.messages.filter((m) => m.channel_id === log.place).every((m) => m.flags === 4096)).toBe(true);
-  expect((await said(flat)).length).toBe(2);
+  expect(await said(log)).toEqual(["First thing.\nSecond thing.", line("mailAdverts", { names: "Shoe Shop" })]);
+  comes("Hats", { from: "Hat Shop <hats@example.com>" });
+  await look();
+  expect((await said(log)).filter((t) => t.startsWith("Adverts"))).toEqual([line("mailAdverts", { names: "Shoe Shop and Hat Shop" })]);
+  expect(loud(log)).toEqual([]);
 });
 
-test("[ML15] one person's mails are read one at a time, oldest first, so the second mail of a thread sees where the first went", async () => {
-  const { h, f, look } = await set();
-  reads(h, { First: verdict({ chat: 1, folder: 3 }), "Re: First": verdict({ chat: 1, folder: 3 }) });
-  f.put("INBOX", mail({ subject: "Re: First", id: "b", lines: ["References: <a@example.com>"] }), new Date("2026-01-05T11:00:00Z"));
-  f.put("INBOX", mail({ subject: "First", id: "a" }), new Date("2026-01-05T10:00:00Z"));
+test("[ML23] a mail to act on now pings in General after 1 more look, once more after 3 days, and then never again; it stays flagged until Done", async () => {
+  const { h, f, general, look, days, comes, loud, presses } = await mailSet();
+  reads(h, { Pay: verdict({ asks: "act", by: "now", kind: "receipt", say: "The power firm wants 80 euro, overdue." }) });
+  comes("Pay");
   await look();
-  const prompts = h.t.engines.calls().map((c) => c.stdin || c.args.join(" "));
-  expect(prompts.map((p) => /Subject: (.*)/.exec(p)?.[1])).toEqual(["First", "Re: First"]);
-  expect(prompts[0]).not.toContain(line("mailReaderThreads"));
-  expect(prompts[1]).toContain(line("mailReaderThread", { chat: "flat", folder: "Flat" }));
+  expect(loud(general)).toEqual([]);
+  await look();
+  expect(loud(general)).toEqual(["The power firm wants 80 euro, overdue."]);
+  expect([f.in("INBOX"), [...f.find("Pay").flags]]).toEqual([["Pay"], ["\\Flagged"]]);
+  await days(3);
+  expect(loud(general)).toEqual([line("mailQAgain", { line: "The power firm wants 80 euro, overdue." }), line("mailStill", { line: "The power firm wants 80 euro, overdue." })]);
+  await days(6);
+  expect(loud(general).length).toBe(2);
+  await presses(general, "Still open", line("buttonMailDone"));
+  expect(loud(general).at(-1)).toBe(line("mailQDone", { line: line("mailStill", { line: "The power firm wants 80 euro, overdue." }) }));
+  expect([f.in("INBOX"), f.in("Receipts"), [...f.find("Pay").flags]]).toEqual([[], ["Pay"], []]);
 });
 
-test("[ML16] a mail the reader gives no verdict on is listed as not read, stays in the inbox, and holds up no other", async () => {
-  const { h, f, log, look, said } = await set();
-  reads(h, { Odd: "I would rather not.", Fine: verdict({ folder: 3 }) });
-  f.put("INBOX", mail({ subject: "Odd", id: "a" }), new Date("2026-01-05T09:00:00Z"));
-  f.put("INBOX", mail({ subject: "Fine", id: "b" }));
+test("[ML23] a later day pings a week before and on its eve, in the matter's chat, at 9 in the morning; and 7 days after it the mail leaves with a word", async () => {
+  const { h, f, flat, log, general, look, days, comes, said, loud } = await mailSet();
+  const by = addDays(dayIn(h.t.clock.now(), "UTC"), 20);
+  reads(h, { Lease: verdict({ asks: "act", by, matter: 1, say: "Sign the lease." }) });
+  comes("Lease");
+  await look(2);
+  expect([await said(flat), loud(flat)]).toEqual([["Sign the lease."], []]);
+  await days(12);
+  expect(loud(flat)).toEqual([]);
+  await days(1);
+  expect(loud(flat)).toEqual(["Sign the lease."]);
+  await days(6);
+  expect(loud(flat).length).toBe(2);
+  await days(7);
+  expect([f.in("INBOX"), loud(flat).length]).toEqual([["Lease"], 2]);
+  await days(2);
+  expect((await said(log)).at(-1)).toBe(line("mailQLeft", { line: "Sign the lease." }));
+  expect([f.in("INBOX"), f.in("Archive"), loud(general)]).toEqual([[], ["Lease"], []]);
+});
+
+test("[ML23] pings wait out quiet hours", async () => {
+  const { h, person, general, look, comes, loud } = await mailSet();
+  await h.sql`update people set quiet = '00:00-23:59' where id = ${person}`;
+  reads(h, { Pay: verdict({ asks: "act", by: "now", say: "Pay now." }) });
+  comes("Pay");
+  await look(3);
+  expect(loud(general)).toEqual([]);
+  await h.sql`update people set quiet = null where id = ${person}`;
   await look();
-  expect(await said(log)).toContain(line("mailLineUnread", { sender: "Office", subject: "Odd" }));
+  expect(loud(general)).toEqual(["Pay now."]);
+});
+
+test("[ML22] mails of one matter are told as one: what adds waits with it, what settles it ends it before it ever pings", async () => {
+  const { h, f, general, log, look, comes, said, loud } = await mailSet();
+  reads(h, { Bounced: verdict({ asks: "act", by: "now", kind: "notice", say: "A debit of 30 euro bounced." }), Again: verdict({ asks: "know", kind: "notice", joins: 1, effect: "adds", say: "The second try bounced too." }), Paid: verdict({ asks: "nothing", kind: "receipt", joins: 1, effect: "closes", say: "The 30 euro are paid." }) });
+  comes("Bounced"); comes("Again");
+  await look(2);
+  expect(loud(general)).toEqual(["A debit of 30 euro bounced.\nThe second try bounced too."]);
+  expect(f.in("INBOX")).toEqual(["Bounced", "Again"]);
+  comes("Paid");
+  await look();
+  expect(loud(general)).toEqual([line("mailQClosed", { line: "A debit of 30 euro bounced.\nThe second try bounced too." })]);
+  await look();
+  expect([f.in("INBOX"), f.in("Receipts"), f.in("Rubbish").sort()]).toEqual([[], ["Paid"], ["Again", "Bounced"]]);
+
+  reads(h, { Request: verdict({ asks: "act", by: "now", say: "Send 5 euro." }), Settled: verdict({ asks: "nothing", kind: "receipt", joins: 1, effect: "closes", say: "The 5 euro came." }) });
+  comes("Request");
+  await look();
+  comes("Settled");
+  await look(3);
+  expect(loud(general).length).toBe(1);
+  expect((await said(log)).join("\n")).toContain("The 5 euro came.");
+});
+
+test("[ML22] a sender nobody proved closes nothing", async () => {
+  const { h, f, look, comes } = await mailSet();
+  reads(h, { Bill: verdict({ asks: "act", by: "now", say: "Pay 80 euro." }), Paid: verdict({ kind: "receipt", joins: 1, effect: "closes", say: "It is paid." }) });
+  comes("Bill");
+  await look();
+  comes("Paid", { lines: [] });
+  await look();
+  expect(f.in("INBOX")).toEqual(["Bill"]);
+});
+
+test("[ML23] an answer the person sent, and their own hand, end a stay; a mail they put back stays", async () => {
+  const { h, f, log, look, comes, said } = await mailSet();
+  const ask = (say: string) => verdict({ asks: "act", by: null, say });
+  reads(h, { Asks: ask("Ann asks for an answer."), Moved: ask("Bob asks too."), Back: verdict({ say: "Nothing much." }) });
+  comes("Asks"); comes("Moved"); comes("Back");
+  await look(2);
+  expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Asks", "Moved"], ["Back"]]);
+  f.put("Sent Messages", mail({ subject: "Re: Asks", id: "re", from: "me@example.org", lines: ["In-Reply-To: <Asks@example.com>"] }), h.t.clock.now(), { sent: true });
+  f.carry("Moved", "INBOX", "Junk");
+  f.carry("Back", "Archive", "INBOX");
+  await look(3);
+  expect(await said(log)).toContain(line("mailQAnswered", { line: "Ann asks for an answer." }));
+  expect([f.in("INBOX"), f.in("Junk"), f.in("Archive")]).toEqual([["Back"], ["Moved"], ["Asks"]]);
+});
+
+test("[ML32] unsure of the chat it asks once which, and learns; unsure of the mail it stays 7 days and says so first", async () => {
+  const { h, f, flat, log, look, days, comes, said, presses, prompts, use } = await mailSet();
+  reads(h, { Which: verdict({ sure: "matter", say: "The keys are ready." }), Odd: verdict({ sure: "mail", say: "Something about a course." }), "Which again": verdict({ matter: 1, say: "Again." }) });
+  comes("Which"); comes("Odd");
+  await look(2);
+  expect(await said(log)).toEqual(expect.arrayContaining([line("mailWhich", { line: "The keys are ready." }), `${line("mailDoubt")} Something about a course.`]));
+  await presses(log, "Where does this belong", "flat");
+  expect(await said(flat)).toEqual(["The keys are ready."]);
+  comes("Which again");
+  await look();
+  const says = line("mailCaseMatter", { matter: "flat" });
+  expect(prompts().at(-1)).toContain(says);
+  expect((await use({ action: "words" })).text).toContain(says);
   expect(f.in("INBOX")).toEqual(["Odd"]);
-  await look();
-  expect(h.t.engines.calls().length).toBe(3);
+  await days(8);
+  expect(f.in("INBOX")).toEqual([]);
 });
 
-test("[ML22] a mail whose chat is archived is reported in the Mail chat, which names it, and after a reopen in that chat again", async () => {
-  const { h, f, flat, log, look, said } = await set();
-  reads(h, { First: verdict({ chat: 1, folder: 3 }), Second: verdict({ folder: 2 }), Third: verdict({ chat: 1, folder: 3 }) });
-  f.put("INBOX", mail({ subject: "First", id: "a" }));
-  await look();
-  h.discord.channels.get(flat.place!)!.parent_id = h.folders!.archive;
-  await h.run(4);
-  f.put("INBOX", mail({ subject: "Second", id: "b", lines: ["In-Reply-To: <a@example.com>"] }), new Date("2026-01-05T11:00:00Z"));
-  await look();
-  expect((await said(log)).at(-1)).toContain(line("mailChatArchived", { chat: "flat" }));
-  h.discord.channels.get(flat.place!)!.parent_id = h.folders!.chats;
-  await h.run(4);
-  f.put("INBOX", mail({ subject: "Third", id: "c", lines: ["In-Reply-To: <a@example.com>"] }), new Date("2026-01-05T12:00:00Z"));
-  await look();
-  expect((await said(flat)).filter((t) => t.includes(line("mailRecommend", { recommendation: "Answer them" }))).length).toBe(2);
+test("[ML16] an answer in no form is asked for once more, then the mail is told as not read by its sender alone, and stays", async () => {
+  const { h, f, log, look, comes, said, prompts } = await mailSet();
+  reads(h, { "Your code 482913": "I would rather not.", Fine: verdict({ say: "All fine." }) });
+  comes("Your code 482913"); comes("Fine");
+  await look(3);
+  const told = (await said(log)).join("\n");
+  expect(told).toContain(line("mailUnread", { address: "office@example.com", date: "" }).split(",")[0]!);
+  expect(told).toContain("All fine.");
+  expect(told).not.toContain("482913");
+  expect([f.in("INBOX"), prompts().length]).toEqual([["Your code 482913"], 3]);
 });
 
-test("[ML23] a mail that needs the person soon and has no chat has 1 line in General, and every mail that needs them is flagged", async () => {
-  const { h, f, general, look, said } = await set();
-  reads(h, { Urgent: verdict({ who: "The court", want: "Appear on Friday", need: "soon", deadline: "2026-01-09", folder: 3 }), Known: verdict({ chat: 1, need: "soon", folder: 3 }), Later: verdict({ need: "yes", folder: 3 }), Idle: verdict({ folder: 3 }) });
-  for (const s of ["Urgent", "Known", "Later", "Idle"]) f.put("INBOX", mail({ subject: s, id: s }));
-  await look();
-  expect((await said(general)).map((t) => t.replace(/^-# /, ""))).toEqual([line("mailNeedsYou", { when: line("mailNeedsBy", { deadline: "9 Jan 2026" }), sender: "The court", want: "Appear on Friday", chat: "mail" })]);
-  expect(f.in("Flat").sort()).toEqual(["Idle", "Known", "Later", "Urgent"]);
-  expect(["Urgent", "Known", "Later", "Idle"].map((s) => f.find(s).flags.has("\\Flagged"))).toEqual([true, true, true, false]);
-});
-
-test("[ML24] spam goes to the host's spam folder with its line, and a mail the host wrongly put there is reported and comes out", async () => {
-  const { h, f, log, look, said } = await set();
-  reads(h, { Win: verdict({ spam: true, folder: null }), Invoice: verdict({ folder: 2 }) });
-  f.put("INBOX", mail({ subject: "Win", id: "a" }));
-  f.put("Junk", mail({ subject: "Invoice", id: "b" }));
-  await look();
-  expect(await said(log)).toContain(line("mailLineSpam", { sender: "Office", subject: "Win" }));
-  expect([f.in("INBOX"), f.in("Junk"), f.in("Bank")]).toEqual([[], ["Win"], ["Invoice"]]);
-});
-
-test("[ML25] [ML31] a mail moves only after its report landed, also when the Hub stopped in between, and is reported once", async () => {
-  const { h, f, flat, look, said } = await set();
-  reads(h, { Lease: verdict({ chat: 1, folder: 3 }) });
-  h.discord.failing = { status: 500, times: 1_000, channel: flat.place! };
-  f.put("INBOX", mail({ subject: "Lease" }));
-  await look();
-  expect([f.in("INBOX"), (await said(flat)).length, (await h.mails())[0]!.state]).toEqual([["Lease"], 0, "reported"]);
+test("[ML25] [ML31] a mail leaves only after its line landed, also when the Hub stopped in between, and is told once", async () => {
+  const { h, f, log, look, comes, said } = await mailSet();
+  reads(h, { Lease: verdict({ say: "The lease is signed." }) });
+  h.discord.failing = { status: 500, times: 1_000, channel: log.place! };
+  comes("Lease");
+  await look(2);
+  expect([f.in("INBOX"), await said(log)]).toEqual([["Lease"], []]);
   await h.stop();
   h.discord.failing = null;
   await h.start();
   h.t.clock.advance(3_600_000);
-  await h.run(5);
-  expect([f.in("INBOX"), f.in("Flat"), (await said(flat)).length, h.t.engines.calls().length]).toEqual([[], ["Lease"], 1, 1]);
+  await h.run(6);
+  await look();
+  expect([f.in("INBOX"), f.in("Archive"), await said(log), h.t.engines.calls().length]).toEqual([[], ["Lease"], ["The lease is signed."], 1]);
 });
 
-test("[ML31] quiet hours hold a report, so the mail waits in the inbox with it", async () => {
-  const { h, f, person, look } = await set();
-  await h.sql`update people set quiet = '00:00-23:59' where id = ${person}`;
-  reads(h, { Lease: verdict({ chat: 1, folder: 3 }) });
-  f.put("INBOX", mail({ subject: "Lease" }));
-  await look();
-  expect(f.in("INBOX")).toEqual(["Lease"]);
-  await h.sql`update people set quiet = null where id = ${person}`;
-  await h.run(3);
-  expect(f.in("Flat")).toEqual(["Lease"]);
+test("[ML10] before the trial run is approved mail is told and nothing moves", async () => {
+  const { h, f, log, look, comes, said } = await mailSet("icloud", { answered: false });
+  reads(h, { Lease: verdict({ say: "The lease is signed." }) });
+  comes("Lease");
+  await look(2);
+  expect([f.in("INBOX"), await said(log)]).toEqual([["Lease"], ["The lease is signed."]]);
+  expect(f.commands.some((c) => /^UID (COPY|MOVE|STORE)|^CREATE/.test(c))).toBe(false);
 });
 
-test("[ML31] a mail a filter or the person already put aside is reported and stays there", async () => {
-  const { h, f, flat, look, said } = await set();
-  reads(h, { Filtered: verdict({ chat: 1, folder: 2 }) });
-  f.put("Flat", mail({ subject: "Filtered" }));
-  await look();
-  expect([(await said(flat)).length, f.in("Flat"), f.in("Bank"), (await h.mails())[0]!.state]).toEqual([1, ["Filtered"], [], "filed"]);
+test("[ML50] a chat closed to mail gets none by itself, and its mail still rests in its folder", async () => {
+  const { h, f, flat, log, look, comes, said, use } = await mailSet();
+  expect((await use({ action: "matter", chat: "flat", folder: "Lease", says: "only the landlord", closed: true })).refused).toBe(false);
+  reads(h, { Rent: verdict({ matter: 1, say: "The rent goes up." }) });
+  comes("Rent");
+  await look(2);
+  expect([await said(flat), f.in("Lease")]).toEqual([[], ["Rent"]]);
+  expect(await said(log)).toContain("The rent goes up.");
 });
 
-test("[ML32] a mail whose folder is unsure asks in its report and stays in the inbox", async () => {
-  const { h, f, log, look, said } = await set();
-  reads(h, { What: verdict({ folder: 2, unsure: "folder" }), Who: verdict({ chat: 1, folder: 3, unsure: "chat" }) });
-  f.put("INBOX", mail({ subject: "What", id: "a" }));
-  f.put("INBOX", mail({ subject: "Who", id: "b" }));
+test("[ML58] 1 pinned message lists what is open, the soonest first, is edited in place and makes no sound", async () => {
+  const { h, log, look, comes, said, loud, presses, general } = await mailSet();
+  const by = addDays(dayIn(h.t.clock.now(), "UTC"), 30);
+  reads(h, { Later: verdict({ asks: "act", by, say: "Renew the pass." }), Now: verdict({ asks: "act", by: "now", say: "Call the office." }) });
+  comes("Later"); comes("Now");
+  await look(2);
+  const board = async () => h.discord.messages.filter((m) => m.channel_id === log.place && m.content.startsWith("Open now:")).map((m) => m.content.split("\n").slice(0, -1));
+  const shown = await board();
+  expect(shown.at(-1)![1]).toBe(line("mailBoardNow", { line: "Call the office." }));
+  expect(shown.at(-1)![2]).toContain("Renew the pass.");
+  await presses(general, "Call the office.", line("buttonMailDone"));
   await look();
-  const posts = (await said(log)).join("\n");
-  expect(posts).toContain(line("mailAsks", { chat: line("mailAsksNoChat"), folder: "Bank" }));
-  expect(posts).toContain(line("mailAsks", { chat: "flat", folder: "Flat" }));
-  // A sure folder is no reason to wait for the chat.
-  expect([f.in("INBOX"), f.in("Flat")]).toEqual([["What"], ["Who"]]);
+  expect((await board()).at(-1)!.length).toBe(2);
+  expect((await board()).length).toBe(shown.length);
+  expect(h.discord.pins.length).toBe(1);
+  expect(loud(log)).toEqual([]);
+  void said;
 });
 
-test("[ML10] mails that come before the folders are agreed are reported and wait in the inbox", async () => {
-  const { h, f, flat, look, said } = await set("icloud", false);
-  reads(h, { Lease: verdict({ chat: 1, folder: 3, need: "yes" }) });
-  f.put("INBOX", mail({ subject: "Lease" }));
-  await look();
-  expect([(await said(flat)).length, f.in("INBOX")]).toEqual([1, ["Lease"]]);
-  expect((await said(flat))[0]).not.toContain(line("mailGoesTo", { folder: "Flat" }));
-  await h.sql`update mailboxes set read_state = 'answered', saves = 'no'`;
-  await h.run(3);
-  expect(f.in("Flat")).toEqual(["Lease"]);
+test("[ML60] a chat is offered once when a third mail joins a matter with none", async () => {
+  const { h, log, look, comes, said } = await mailSet();
+  reads(h, { A: verdict({ asks: "act", by: null, say: "A claim is open." }), B: verdict({ joins: 1, effect: "adds", say: "More on it." }), C: verdict({ joins: 1, effect: "adds", say: "Still more." }) });
+  for (const s of ["A", "B", "C"]) { comes(s); await look(); }
+  expect((await said(log)).filter((t) => t === line("mailNewChat", { line: "A claim is open." })).length).toBe(1);
 });
 
-test("[ML33] a move that breaks off after its copy ends with 1 mail, and a host that says no leaves it in the inbox with why", async () => {
-  const { h, f, look } = await set();
-  reads(h, { Lease: verdict({ folder: 3 }), Bill: verdict({ folder: 2 }) });
-  f.put("INBOX", mail({ subject: "Lease", id: "a" }));
-  f.faults.push({ when: /^UID COPY/, how: "after" });
+test("[ML48] [ML49] a folder needs no chat: its mail is told like mail with none, bills rest there too, and forgetting it moves nothing", async () => {
+  const { h, f, flat, general, log, look, comes, said, loud, use, prompts, presses } = await mailSet();
+  expect((await use({ action: "matter", folder: "Garden" })).refused).toBe(true);
+  const set = await use({ action: "matter", folder: "Garden", says: "the allotment and its club, no seed shops" }, flat);
+  expect(set.text).toContain("Garden: ");
+  // The matters are flat, bank and Garden, in this order.
+  reads(h, { Fee: verdict({ asks: "act", by: "now", kind: "receipt", matter: 3, say: "The club wants its yearly fee." }), Minutes: verdict({ matter: 3, say: "The club's minutes." }), Where: verdict({ sure: "matter", say: "A key for the shed." }) });
+  comes("Fee"); comes("Minutes"); comes("Where");
+  await look(2);
+  expect(prompts()[0]).toContain("| 3: Garden Takes only: the allotment and its club, no seed shops");
+  expect([await said(flat), loud(general)]).toEqual([[], ["The club wants its yearly fee."]]);
+  expect((await said(log)).join("\n")).toContain("The club's minutes.");
+  await presses(general, "yearly fee", line("buttonMailDone"));
+  await presses(log, "A key for the shed.", "Garden");
   await look();
-  expect([f.in("INBOX"), f.in("Flat")]).toEqual([["Lease"], ["Lease"]]);
-  await look();
-  expect([f.in("INBOX"), f.in("Flat")]).toEqual([[], ["Lease"]]);
-  f.faults.push({ when: /^UID COPY/, how: "NO [OVERQUOTA] full" });
-  f.put("INBOX", mail({ subject: "Bill", id: "b" }));
-  await look();
-  expect([f.in("INBOX"), (await h.mails("reported"))[0]!.left_why]).toEqual([["Bill"], "NO [OVERQUOTA] full"]);
-  await look();
-  expect([f.in("INBOX"), f.in("Bank"), (await h.mails("filed")).length]).toEqual([[], ["Bill"], 2]);
-  expect(f.mails.length).toBe(2);
-});
-
-test("[ML34] a move is recorded and can be undone, and a mail put back in the inbox stays there", async () => {
-  const { h, f, box, look } = await set();
-  reads(h, { Lease: verdict({ folder: 3 }) });
-  f.put("INBOX", mail({ subject: "Lease" }));
-  await look();
-  const [m] = await h.mails();
-  expect((await h.sql`select from_path, to_path, done_at is not null as done from mail_moves` as object[])).toEqual([{ from_path: "INBOX", to_path: "Flat", done: true }]);
-  const imap = await enter(h.t.home, box);
-  expect(await undoMove(h.deps, box, imap, m!.id)).toBe("INBOX");
-  expect(await undoMove(h.deps, box, imap, m!.id)).toBeNull();
-  await imap.close();
-  expect([f.in("INBOX"), f.in("Flat")]).toEqual([["Lease"], []]);
-  await look(); await look();
-  expect([f.in("INBOX"), h.t.engines.calls().length]).toEqual([["Lease"], 1]);
-});
-
-test("a mail moved by hand while its report was on its way is left where the person put it", async () => {
-  const { h, f, person, look } = await set();
-  await h.sql`update people set quiet = '00:00-23:59' where id = ${person}`;
-  reads(h, { Lease: verdict({ folder: 3 }) });
-  f.put("INBOX", mail({ subject: "Lease" }));
-  await look();
-  f.carry("Lease", "INBOX", "Bank");
-  await h.sql`update people set quiet = null where id = ${person}`;
-  await h.run(3); await look(); await look();
-  expect([f.in("INBOX"), f.in("Flat"), f.in("Bank"), (await h.mails())[0]!.state]).toEqual([[], [], ["Lease"], "filed"]);
+  expect([f.in("INBOX"), f.in("Garden").sort()]).toEqual([[], ["Fee", "Minutes", "Where"]]);
+  expect((await use({ action: "matters" })).text).toContain("Garden");
+  expect(await use({ action: "unmatter", folder: "garden" })).toEqual({ text: line("mailTakesDropped"), refused: false });
+  await look(2);
+  expect(f.in("Garden").length).toBe(3);
+  expect((await use({ action: "matters" })).text).toBe(line("mailTakesNone"));
 });

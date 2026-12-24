@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
-import { folderName, folderPath, Imap, type Head, type Spot } from "./imap.ts";
+import { folderName, folderPath, type Head, type Imap, type Spot } from "./imap.ts";
 import { headersOf, partsOf, printOf } from "./parse.ts";
-import { FakeImap, mail, multipart, type HostKind } from "./test-imap.ts";
+import { FakeImap, mail, multipart, signedIn, type HostKind } from "./test-imap.ts";
 
 const open: { stop(): void }[] = [];
 afterEach(() => { for (const o of open.splice(0)) o.stop(); });
@@ -9,7 +9,7 @@ afterEach(() => { for (const o of open.splice(0)) o.stop(); });
 async function host(kind: HostKind): Promise<{ f: FakeImap; imap: Imap }> {
   const f = await FakeImap.start(kind);
   open.push(f);
-  const imap = await Imap.signIn(f.at, f.name, f.password);
+  const imap = await signedIn(f);
   open.push({ stop: () => void imap.close().catch(() => {}) });
   return { f, imap };
 }
@@ -25,19 +25,6 @@ const next = async (imap: Imap, path: string) => ({ path, ...await imap.state(pa
 const by = (m: Whole) => (h: Buffer) => printOf(h) === printOf(m.head);
 
 const KINDS: HostKind[] = ["icloud", "gmail", "yandex", "other"];
-
-test("a refused password, a busy host and a host that is not there are told apart", async () => {
-  const f = await FakeImap.start("icloud");
-  open.push(f);
-  await expect(Imap.signIn(f.at, f.name, "wrong")).rejects.toMatchObject({ trouble: "refused" });
-  f.faults.push({ when: /^LOGIN/, how: "NO [UNAVAILABLE] try later" });
-  await expect(Imap.signIn(f.at, f.name, f.password)).rejects.toMatchObject({ trouble: "away" });
-  f.faults.push({ when: /^LOGIN/, how: "before" });
-  await expect(Imap.signIn(f.at, f.name, f.password)).rejects.toMatchObject({ trouble: "away" });
-  const { at } = f;
-  f.stop();
-  await expect(Imap.signIn(at, f.name, f.password)).rejects.toMatchObject({ trouble: "away" });
-});
 
 test("each host's own folders are known, by their flag or by the name the host gives them", async () => {
   const roles = async (kind: HostKind) => Object.fromEntries((await (await host(kind)).imap.folders()).filter((f) => f.role).map((f) => [f.path, f.role]));
@@ -100,7 +87,7 @@ test("a move that broke off after its copy is finished without a second copy", a
   f.faults.push({ when: /^UID COPY/, how: "after" });
   await expect(imap.move(lease!, flat, null, is)).rejects.toMatchObject({ trouble: "away" });
   expect([f.in("INBOX"), f.in("Flat")]).toEqual([["Lease"], ["Lease"]]);
-  const again = await Imap.signIn(f.at, f.name, f.password);
+  const again = await signedIn(f);
   expect(await again.move(lease!, flat, null, is)).toMatchObject({ uid: 1 });
   await again.close();
   expect([f.in("INBOX"), f.in("Flat")]).toEqual([[], ["Lease"]]);
@@ -138,7 +125,7 @@ test("a number under another validity names no mail: it is not read, flagged or 
   f.put("INBOX", mail({ subject: "Bank", id: "b" }));
   f.renumber("INBOX");
   const flat = await next(imap, "Flat");
-  const later = await Imap.signIn(f.at, f.name, f.password);
+  const later = await signedIn(f);
   open.push({ stop: () => void later.close().catch(() => {}) });
   expect(await later.structure(lease!)).toBeNull();
   expect((await later.part(lease!, "1", 100)).length).toBe(0);
@@ -147,14 +134,11 @@ test("a number under another validity names no mail: it is not read, flagged or 
   expect([f.in("INBOX"), f.in("Flat"), [...f.mails[0]!.flags]]).toEqual([["Bank"], [], []]);
 });
 
-test("a host may be silent between 2 commands, and not while one waits", async () => {
+test("a connection that ends is known at once", async () => {
   const { f, imap } = await host("yandex");
-  const socket = (imap as unknown as { socket: { timeout?: number } }).socket;
-  expect(socket.timeout ?? 0).toBe(0);
   await imap.state("INBOX");
-  expect(socket.timeout ?? 0).toBe(0);
   expect(imap.over).toBe(false);
   f.stop();
-  await Bun.sleep(50);
+  await expect(imap.state("INBOX")).rejects.toMatchObject({ trouble: "away" });
   expect(imap.over).toBe(true);
 });

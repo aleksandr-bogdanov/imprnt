@@ -100,7 +100,7 @@ test("[MS05] only the Hub writes a stamp: each is written once and only after th
   expect(await stamp(h.sql, late.id, "answered", h.t.clock.now())).toBe(false);
   expect(await refused(h.sql`update messages set delivered_at = ${h.t.clock.now()} where id = ${late.id}`)).toContain("check constraint");
   // The Hub's MCP server, the one an engine is handed, has no tool that writes a stamp, and refuses one by name.
-  expect((answer({ jsonrpc: "2.0", id: 1, method: "tools/list" }) as any).result.tools.map((t: any) => t.name)).toEqual(["ask", "sync", "send_file", "chat_new", "chat_archive", "chat_reopen", "chat_rename", "chat_compact", "chat_harvest", "chat_reconnect", "chat_delete", "chat_retry", "chat_change", "hub_worker", "hub_message", "hub_council", "hub_secret"]);
+  expect((answer({ jsonrpc: "2.0", id: 1, method: "tools/list" }) as any).result.tools.map((t: any) => t.name)).toEqual(["ask", "sync", "send_file", "chat_new", "chat_archive", "chat_reopen", "chat_rename", "chat_compact", "chat_harvest", "chat_reconnect", "chat_delete", "chat_retry", "chat_change", "hub_worker", "hub_message", "hub_council", "hub_secret", "mail"]);
   expect((answer({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "stamp", arguments: { message: late.id, stamp: "delivered" } } }) as any).error.message).toBe(catalogLine("mcpUnknownTool", { tool: "stamp" }));
   expect((await h.message("x1")).delivered_at).toBeNull();
 }, SLOW);
@@ -721,7 +721,8 @@ test("[MS27] when the main machine comes back, each chat's messages sent meanwhi
   await h.run(2);
   const stored = await h.sql`select platform_id from messages where chat = ${fresh.id} order by id` as { platform_id: string }[];
   expect(stored.map((r) => r.platform_id)).toEqual(many.map((m) => m.id));
-  expect((await h.said("telegram", 502))).toEqual([catalogLine("lineOutage", { start: "2026-11-30 09:00", end: "2026-12-01 15:00", lost: "2026-11-30 15:00" })]);
+  // The night's harvest may have its own line there by now.
+  expect((await h.said("telegram", 502)).filter((t) => !t.includes("harvest"))).toEqual([catalogLine("lineOutage", { start: "2026-11-30 09:00", end: "2026-12-01 15:00", lost: "2026-11-30 15:00" })]);
   // Only people on Telegram are told.
   expect((await h.said("discord", general!.place)).every((p) => !p.includes("was down"))).toBe(true);
 }, SLOW);

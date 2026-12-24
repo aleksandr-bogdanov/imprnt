@@ -4,10 +4,9 @@ import { join } from "node:path";
 import type { PersonView } from "../board/api/types-accounts.ts";
 import type { StatusView } from "../board/api/types.ts";
 import { testBoard, type TestBoard } from "../board/test-board.ts";
-import { readValue } from "../secrets/store.ts";
 import { doneAll } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
-import { mailboxes, passwordOf } from "./boxes.ts";
+import { mailboxes } from "./boxes.ts";
 import { mailHome, reads, verdict } from "./test-mail.ts";
 import { mail } from "./test-imap.ts";
 
@@ -33,7 +32,6 @@ test("[ML02] a person's page connects a mailbox by host, sign-in name, addresses
   expect(yes.text).toContain(line("mailConnected", { mailbox: "me@example.org" }));
   const [box] = await mailboxes(h.sql, person);
   expect(box).toMatchObject({ host: "imap.example.net", addresses: ["me@example.org", "too@example.org"], state: "on" });
-  expect(readValue(h.t.home, passwordOf(box!))).toBe(f.password);
   expect(yes.html.includes(f.password)).toBe(false);
   // The same in the API, and no secret in it.
   const v = (await page<PersonView>(b, at)).mail!;
@@ -51,7 +49,7 @@ test("[ML02] a person's page connects a mailbox by host, sign-in name, addresses
   const { id: other } = await h.person("Robin", { discord: "2" });
   expect((await b.post("/mail/remove", { person: String(other), box: String(box!.id) })).status).toBe(404);
   await b.post("/mail/remove", fields);
-  expect([(await mailboxes(h.sql)).length, readValue(h.t.home, passwordOf(box!)), f.in("INBOX")]).toEqual([0, null, ["Old"]]);
+  expect([(await mailboxes(h.sql)).length, f.in("INBOX")]).toEqual([0, ["Old"]]);
   expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8").includes(f.password)).toBe(false);
 }, 60_000);
 
@@ -80,7 +78,7 @@ test("[ML05] the first mailbox makes the person's Mail chat, or uses the one the
   expect(Number((await h.sql`select chat from mail_people where person = ${ann}` as { chat: string }[])[0]!.chat)).toBe(Number(own.id));
 }, 60_000);
 
-test("[ML07] the Board says how many mails there are and what reading them costs, and only Read mailbox starts it", async () => {
+test("[ML07] the Board says how many mails a trial run judges and what that costs, and only its button starts it", async () => {
   const h = await mailHome();
   const { id: person } = await h.person("Kim", { discord: "1" });
   const log = await h.chat(person, "discord", "mail");
@@ -93,12 +91,27 @@ test("[ML07] the Board says how many mails there are and what reading them costs
   await h.start();
   await h.run(3);
   const first = (await page<PersonView>(b, at)).mail!.boxes[0]!;
-  expect(first.lines![1]).toBe(line("mailReadCost", { mailbox: "me@example.org", n: 2, cost: line("mailCostTokens", { tokens: 1 }) }));
+  expect(first.lines![1]).toBe(line("mailReadCost", { mailbox: "me@example.org", n: 2, cost: line("mailCostTokens", { tokens: 8 }) }));
   expect((await b.get(at)).text).toContain(first.lines![1]!);
-  expect((await mailboxes(h.sql))[0]!.read_state).toBe("none");
+  expect((await mailboxes(h.sql))[0]!.trial).toBe("none");
   expect((await b.post("/mail/read", { person: String(person), box: String(box.id) })).text).toContain(line("mailReadStarted", { mailbox: "me@example.org" }));
-  expect((await mailboxes(h.sql))[0]!.read_state).toBe("asked");
+  expect((await mailboxes(h.sql))[0]!.trial).toBe("asked");
   expect((await page<PersonView>(b, at)).mail!.boxes[0]!.controls.some((c) => c.id === "read")).toBe(false);
   expect((await b.post("/mail/read", { person: String(person), box: String(box.id) })).text).toContain(line("mailReadNot"));
   expect(f.in("INBOX")).toEqual(["A", "B"]);
+}, 60_000);
+
+test("[ML57] a person picks the model that checks silent mail, and none is picked for them", async () => {
+  const h = await mailHome();
+  const { id: person } = await h.person("Kim", { discord: "1" });
+  const log = await h.chat(person, "discord", "mail");
+  await h.connect(person, "icloud");
+  await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
+  const b = await testBoard(h.t);
+  const second = async () => (await page<PersonView>(b, `/settings/people/${person}`)).mail!.choose!.inputs.find((i) => i.id === "second")!;
+  const at = await second();
+  expect(at.value).toEqual([""]);
+  await b.post("/mail/choose", { person: String(person), chat: String(log.id), preset: "", second: at.choices![1]!.value });
+  expect((await second()).value).toEqual([at.choices![1]!.value]);
+  expect((await b.post("/mail/choose", { person: String(person), chat: String(log.id), preset: "", second: "nothing" })).text).toContain(line("presetGone"));
 }, 60_000);
