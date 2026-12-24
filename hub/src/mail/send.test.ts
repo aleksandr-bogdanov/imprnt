@@ -30,17 +30,25 @@ async function waiting(more: Record<string, unknown> = {}, kind: "icloud" | "gma
   });
 }
 
+/** Writes in the chat of the drafts as its person, and waits for its agent's turn, which fetches the mail first. */
+async function says(s: MailSet, text: string): Promise<void> {
+  const before = s.prompts().length;
+  s.h.discord.say(s.flat.place!, "1", text);
+  for (let i = 0; i < 60 && s.prompts().length === before; i++) { await s.h.run(1, ["turn"]); await Bun.sleep(60); }
+  await s.h.run(3);
+}
+
 test("[ML35] [ML36] [ML39] only the press sends, exactly the text shown, once, in its thread, with a copy that ends the wait", async () => {
   const s = await waiting({ lines: [PROVEN, "References: <first@example.com>"] });
   const text = "Guten Tag,\n\n.ja, *gern* für 108 €.\n\nGrüße";
-  expect(await s.draft(text)).toEqual({ text: line("mailDraftShown"), refused: false });
+  expect(await s.draft(text)).toEqual({ text: line("mailDraftShown", { mail: s.mail }), refused: false });
   const [shown] = s.drafts();
   expect(shown!.buttons).toEqual([SEND]);
   for (const part of ["office@example.com", "Re: Prüfung", "me@example.org", asWritten("discord", text)]) expect(shown!.content).toContain(part);
   // A yes in words is a message like any other, and no action of the tool sends.
-  s.h.discord.say(s.flat.place!, "1", "yes, send it");
-  await s.h.run(6);
+  await says(s, "yes, send it");
   expect(await s.use({ action: "send", mail: s.mail }, s.flat)).toEqual({ text: line("mailAskWhat"), refused: true });
+  expect((await s.h.sql`select state from questions where kind = 'mail-draft'` as { state: string }[]).map((q) => q.state)).toEqual(["open"]);
   expect(s.smtp.commands).toEqual([]);
   await s.presses(s.flat, "Prüfung", SEND);
   expect(s.smtp.taken.length).toBe(1);
@@ -128,4 +136,56 @@ test("[ML36] [ML03] no value adds a header, long words stay whole, and no passwo
   onDone(async () => smtp.stop());
   await expect(handOver({ host: "127.0.0.1", port: smtp.port, secure: "starttls" }, "me", "app-password", "a@example.com", "b@example.com", raw)).rejects.toThrow("502");
   expect(smtp.commands.some((c) => c.startsWith("AUTH"))).toBe(false);
+});
+
+test("[ML66] [ML21] [ML36] Reply starts the agent of the mail's own chat once, words change the draft, and Send ends the mail there", async () => {
+  const s = await waiting();
+  const { h, flat, log, smtp } = s;
+  reads(h, { Fee: verdict({ asks: "act", by: null, needs: "reply", matter: 1, say: "The club asks if you come." }), Bill: verdict({ asks: "act", by: null, needs: "pay", matter: 1, say: "The club wants 5 euro." }) });
+  s.comes("Fee", { id: "fee", body: "Do you come on Sunday?" }); s.comes("Bill");
+  await s.look();
+  const at = (words: string) => h.discord.messages.find((m) => m.channel_id === flat.place && m.content.includes(words))!;
+  const labels = (words: string) => (at(words).components ?? []).flatMap((r: any) => r.components).map((b: any) => b.label);
+  expect([labels("if you come"), labels("5 euro")]).toEqual([[line("buttonMailReply"), line("buttonMailGotIt")], [line("buttonMailGotIt")]]);
+  expect((await s.said(log)).join("\n")).not.toContain("The club");
+
+  const fee = await s.id("Fee"), wanted = line("mailReplyWanted", { mail: fee }), runs = () => s.prompts().filter((p) => p.includes(wanted));
+  const reply = at("if you come").components!.flatMap((r: any) => r.components)[0].custom_id;
+  void h.discord.press(at("if you come").id, "1", reply); void h.discord.press(at("if you come").id, "1", reply);
+  await Bun.sleep(100);
+  for (let i = 0; i < 60 && !runs().length; i++) { await h.run(1, ["turn"]); await Bun.sleep(60); }
+  await h.run(5);
+  expect(runs().length).toBe(1);
+  expect(runs()[0]).toContain("| Do you come on Sunday?");
+  // It is still open, with its buttons.
+  expect(labels("if you come")).toEqual([line("buttonMailReply"), line("buttonMailGotIt")]);
+
+  await s.use({ action: "draft", mail: fee, text: "Yes." }, flat);
+  await h.run(3);
+  await says(s, "say it warmer");
+  // The agent has the draft and the number of its mail beside those words.
+  expect(s.prompts().at(-1)).toContain(`about mail ${fee}]`);
+  expect(s.prompts().at(-1)).toContain("| Yes.");
+  await s.use({ action: "draft", mail: fee, text: "Yes, gladly!" }, flat);
+  await h.run(3);
+  expect(smtp.taken).toEqual([]);
+  await s.presses(flat, "gladly", SEND);
+  expect(smtp.taken.map((t) => t.raw.trimEnd().split("\r\n").at(-1))).toEqual(["Yes, gladly!"]);
+  await s.look();
+  expect(await s.said(flat)).toContain(line("mailQAnswered", { line: "The club asks if you come." }));
+  expect(smtp.taken.length).toBe(1);
+}, 60_000);
+
+test("[ML16] [ML35] a mail nobody could read is read when its person wants to answer it, and is then told as one that needs them", async () => {
+  const s = await waiting();
+  reads(s.h, { Odd: "I would rather not." });
+  s.comes("Odd", { id: "odd" });
+  await s.look(4);
+  const [{ id }] = await s.h.sql`select id from mails where state = 'unread'` as [{ id: number }];
+  reads(s.h, { Odd: verdict({ asks: "act", by: null, needs: "reply", say: "They ask again." }) });
+  expect((await s.use({ action: "draft", mail: Number(id), text: "Hello." }, s.flat)).refused).toBe(false);
+  await s.h.run(3);
+  expect(s.drafts().at(-1)!.content).toContain("Re: Odd");
+  await s.look();
+  expect(await s.said(s.log)).toContain("They ask again.");
 });

@@ -33,7 +33,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   await look();
   const all = await said(log), of = (words: string) => all.filter((t) => t.includes(words));
   // The mail that needs its person has its line in bold and what it needs in full size. All else is small, and only what is off has a warning.
-  expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **From:** Office\n-# **Belongs in:** Lease"]);
+  expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **From:** Office\n-# **Belongs in:** Lease\n-# **Told in:** flat"]);
   expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **From:** Office\n-# **Belongs in:** Rubbish"]);
   expect(of("Pay the fee.")).toEqual(["**Pay the fee.**\n**Needs you:** Pay\n-# **From:** Office\n-# **Belongs in:** Receipts, once you're done"]);
   expect(of("Send the form.").length).toBe(1);
@@ -45,7 +45,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   expect(all.join("\n")).not.toContain(": Orders");
   expect(loud(log)).toEqual([]);
   expect([...await said(flat), ...await said(general)].join("\n")).not.toContain("Belongs in");
-  await presses(log, "Send the form.", line("buttonMailDone"));
+  await presses(log, "Send the form.", line("buttonMailGotIt"));
   await look();
   expect(f.in("Lease")).toEqual(["Rent"]);
   // Off again, a mail has its line alone.

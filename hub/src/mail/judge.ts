@@ -25,6 +25,8 @@ export async function openMails(sql: SQL, person: number): Promise<(MailRow & { 
 }
 
 const zoneOf = (d: ReadDeps): string => readSettings(d.home.settings).settings.timeZone;
+/** Open mails as the reader is told of them. */
+export const openFor = (d: ReadDeps, open: Awaited<ReturnType<typeof openMails>>): Open[] => open.map((o) => ({ id: Number(o.id), line: o.line!, arrived: dayIn(new Date(o.arrived_at), zoneOf(d)), by: o.answer!.by, matter: o.matter_name }));
 
 /** All the reader is told beside a mail. */
 export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, head: Buffer | null, open: Open[]): Promise<Context> {
@@ -110,7 +112,7 @@ export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, 
   const r = rowOf(o, new Date(m.arrived_at), now, s.timeZone, LOOK_MS);
   await d.sql.begin(async (tx) => {
     const [was] = await tx`select state from mails where id = ${m.id} for update` as { state: string }[];
-    if (was?.state !== "new") return;
+    if (was?.state !== m.state) return;
     const matter = r.place === "matter" ? r.place_matter ?? (await tx`select place_matter from mails where id = ${r.item}` as { place_matter: number | null }[])[0]?.place_matter ?? null : null;
     // The one it would wait with may have ended while this one was read.
     const live = r.live === "with" && !(await tx`select 1 from mails where id = ${r.item} and live is not null`).length ? null : r.live;

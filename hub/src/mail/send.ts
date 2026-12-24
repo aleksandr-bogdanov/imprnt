@@ -93,7 +93,9 @@ export async function draftAnswer(d: MailDeps, person: number, chat: number, box
     await tx`update questions set subject = ${{ what: line("mailWhat"), mail: Number(m.id), draft: shows } satisfies DraftSubject}, buttons = ${JSON.stringify([{ label: line("buttonMailSend"), role: "approve" }])}::text::jsonb where id = ${q}`;
     await tx`insert into mail_drafts (mail, question, sender, recipient, subject, answers, refs, text, message_id, state, at)
              values (${m.id}, ${q}, ${from}, ${to}, ${subject}, ${answers}, ${tx.array([...new Set([...before.slice(-20), ...(answers ? [answers] : [])])], "text")}, ${text}, ${`<${crypto.randomUUID()}@${domainOf(from)}>`}, 'shown', ${at})`;
-    return { text: line("mailDraftShown") };
+    // The person's next words come to the agent with this draft and its mail's number, so they can change it (ML26).
+    await tx`insert into mail_posts (mail, question, version, kind) values (${m.id}, ${q}, 1, 'log')`;
+    return { text: line("mailDraftShown", { mail: Number(m.id) }) };
   });
 }
 

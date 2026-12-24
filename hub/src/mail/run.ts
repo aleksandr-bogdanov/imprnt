@@ -11,9 +11,8 @@ import { contentOf, MOST_TEXT, placeOf } from "./content.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
 import { oldOf } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
-import { contextOf, keyOut, openMails, outcomeOf, settle } from "./judge.ts";
+import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
-import { dayIn } from "./rules.ts";
 import { drawBoard, endMail, endTold, landed, passed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
 import { sendDrafts } from "./send.ts";
 import { batchStep, trialDue, trialStep } from "./trial.ts";
@@ -54,7 +53,7 @@ export class MailRuns {
     once("mail-sent", () => sendDrafts(d));
     once("mail-told", async () => {
       await taps(d);
-      await landed(d.sql);
+      await landed(d.sql, d.clock.now());
       for (const person of people) { await passed(d, person); await ping(d, person); await drawBoard(d, d.apps, person); }
     });
     for (const person of people) once(`mail:${person}`, () => this.round(person));
@@ -203,7 +202,7 @@ export class MailRuns {
     }
     const { c, head } = content;
     const open = await openMails(d.sql, box.person);
-    const x = await contextOf(d, box, m, c, head, open.map((o) => ({ id: Number(o.id), line: o.line!, arrived: dayIn(new Date(o.arrived_at), s.timeZone), by: o.answer!.by, matter: o.matter_name })));
+    const x = await contextOf(d, box, m, c, head, openFor(d, open));
     const wait = async (why: Said | null): Promise<boolean> => {
       this.held.set(box.person, { until: now.getTime() + HELD_MS, why });
       if (why) await waits(d, box.person, why);
