@@ -20,8 +20,11 @@ export async function mapOf(sql: SQL, person: number): Promise<Entry[]> {
 /** A folder a mailbox has, or one of the person's map that it gets with its first mail; `name` as the person calls it. */
 export interface Place { path: string; name: string; role: string | null; missing: boolean; entry: Entry | null }
 
+/** What finding a folder needs to know of its mailbox. */
+export type Box = Pick<Mailbox, "id" | "person" | "prefix">;
+
 /** A mailbox's folders with the map's, each once, the map's first. */
-export async function foldersOf(sql: SQL, box: Pick<Mailbox, "id" | "person">): Promise<Place[]> {
+export async function foldersOf(sql: SQL, box: Box): Promise<Place[]> {
   const there = await sql`select path, name, role from mail_folders where mailbox = ${box.id} order by path` as { path: string; name: string; role: string | null }[];
   const out: Place[] = [];
   for (const entry of await mapOf(sql, box.person)) {
@@ -30,7 +33,7 @@ export async function foldersOf(sql: SQL, box: Pick<Mailbox, "id" | "person">): 
     // On Gmail the archive is All Mail: a mail leaves the inbox and is there already.
     const at = (entry.archive ? there.find((f) => f.role === "all") : undefined) ?? named ?? (entry.archive ? there.find((f) => f.role === "archive") : undefined);
     if (at && !mayHold(at.role)) continue;
-    const path = at?.path ?? folderPath(entry.folder);
+    const path = at?.path ?? box.prefix + folderPath(entry.folder);
     if (!out.some((f) => f.path === path)) out.push({ path, name: entry.folder, role: at?.role ?? null, missing: !at, entry });
   }
   return [...out, ...there.filter((f) => !out.some((x) => x.path === f.path)).map((f) => ({ ...f, missing: false, entry: null }))];
@@ -39,7 +42,7 @@ export async function foldersOf(sql: SQL, box: Pick<Mailbox, "id" | "person">): 
 /** Whether mail may be filed there: not in a folder its host keeps for something else. */
 export const mayHold = (role: string | null): boolean => role === null || role === "archive" || role === "all";
 
-export const folderName = async (sql: SQL, box: Pick<Mailbox, "id" | "person">, path: string): Promise<string | null> => (await foldersOf(sql, box)).find((f) => f.path === path)?.name ?? null;
+export const folderName = async (sql: SQL, box: Box, path: string): Promise<string | null> => (await foldersOf(sql, box)).find((f) => f.path === path)?.name ?? null;
 
 /** What the map says of a folder, for the reader and for the person's agent; `chat` names its chat. */
 export const entryWords = (e: Entry | null, chat: string | null): Line[] => !e ? [] : [

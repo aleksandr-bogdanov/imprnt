@@ -24,9 +24,15 @@ const quotedPrintable = (s: string): Buffer => Buffer.from(s.replace(/[ \t]+(?=\
 export const decodePart = (raw: Buffer, encoding: string): Buffer =>
   /^base64$/i.test(encoding) ? Buffer.from(raw.toString("latin1").replace(/[^A-Za-z0-9+/]/g, ""), "base64") : /^quoted-printable$/i.test(encoding) ? quotedPrintable(raw.toString("latin1")) : raw;
 
+/** The first `n` characters of a stranger's or a model's words, never half of one: the database takes no half. */
+export const cut = (s: string, n: number): string => s.slice(0, n).replace(/\p{Cs}/gu, "");
+
+/** The most of one header line that is read: more than any person writes, less than one built to be slow. */
+const MOST_LINE = 8_000;
+
 /** A header's words, its encoded ones read (RFC 2047); a header sent as plain bytes is read as UTF-8. */
 export function headerWords(raw: string): string {
-  const joined = raw.replace(/(=\?[^?]+\?[bqBQ]\?[^?]*\?=)\s+(?==\?)/g, "$1");
+  const joined = raw.slice(0, MOST_LINE).replace(/(=\?[^?]+\?[bqBQ]\?[^?]*\?=)\s+(?==\?)/g, "$1");
   // Two encoded words may split one character between them, so neighbours in one set are read together.
   const read = joined.replace(/(?:=\?[^?]+\?[bqBQ]\?[^?]*\?=)+/g, (run) => {
     const parts: { set: string; bytes: Buffer }[] = [];
@@ -49,11 +55,12 @@ export type Headers = Map<string, string[]>;
 /** A header's lines by name, in lower case, each as sent and unfolded, top first. */
 export function headersOf(head: Buffer): Headers {
   const out: Headers = new Map();
-  for (const l of head.toString("latin1").replace(/\r?\n(?=[ \t])/g, "").split(/\r?\n/)) {
+  for (const l of head.toString("latin1").replace(/\0/g, "").replace(/\r?\n(?=[ \t])/g, "").split(/\r?\n/)) {
     const at = l.indexOf(":");
     if (at <= 0) continue;
     const name = l.slice(0, at).trim().toLowerCase();
-    out.set(name, [...(out.get(name) ?? []), l.slice(at + 1).trim()]);
+    const same = out.get(name);
+    if (same) same.push(l.slice(at + 1).trim()); else out.set(name, [l.slice(at + 1).trim()]);
   }
   return out;
 }
@@ -63,6 +70,7 @@ export interface Address { name: string; address: string }
 /** The addresses of a From or a To line, in order (RFC 5322); a comma inside quotes or a comment ends none. */
 export function addresses(raw: string): Address[] {
   const out: Address[] = [];
+  raw = raw.slice(0, MOST_LINE);
   let quote = false, angle = "", inAngle = false, words = "", depth = 0;
   const end = () => {
     const address = (angle || words).trim().replace(/\s+/g, "");
@@ -116,7 +124,7 @@ export function envelope(head: Buffer, own: string[]): Envelope {
   const h = headersOf(head);
   const one = (name: string) => h.get(name)?.[0];
   const sender = addresses(one("from") ?? "")[0] ?? addresses(one("sender") ?? "")[0] ?? { name: headerWords(one("from") ?? ""), address: "" };
-  const date = new Date((one("date") ?? "").replace(/\([^)]*\)/g, "").trim());
+  const date = new Date((one("date") ?? "").slice(0, 200).replace(/\([^)]*\)/g, "").trim());
   const mine = own.some((a) => a.toLowerCase() === sender.address.toLowerCase());
   return {
     sender, subject: headerWords(one("subject") ?? ""), date: isNaN(date.getTime()) ? null : date, messageId: ids(one("message-id"))[0] ?? null,
@@ -150,7 +158,7 @@ export function partsOf(structure: Value): { part: Part; alternative: string | n
   const walk = (v: Value, at: string, alternative: string | null): void => {
     if (!Array.isArray(v)) return;
     if (Array.isArray(v[0])) {
-      const kids = v.filter((x, i) => Array.isArray(x) && v.slice(0, i).every(Array.isArray));
+      const end = v.findIndex((x) => !Array.isArray(x)), kids = end < 0 ? v : v.slice(0, end);
       const kind = text(v[kids.length]).toLowerCase();
       kids.forEach((k, i) => walk(k, at ? `${at}.${i + 1}` : String(i + 1), kind === "alternative" ? at || "0" : alternative));
       return;

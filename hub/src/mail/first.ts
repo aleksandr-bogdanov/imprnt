@@ -1,6 +1,6 @@
 import type { SQL } from "bun";
 import { LIMITS, type Platform } from "../chat/app.ts";
-import { ask as askQuestion, claim, correct, registerKind, type KindDeps, type QuestionRow, type Subject } from "../chat/questions.ts";
+import { ask as askQuestion, claim, correct, YES_OR_WITHDRAW, registerKind, type KindDeps, type QuestionRow, type Subject } from "../chat/questions.ts";
 import { listed, storeAnswer, type ChatRow } from "../chat/posts.ts";
 import type { Preset } from "../engines/presets.ts";
 import { priceOn } from "../logins/cost.ts";
@@ -8,12 +8,14 @@ import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { boxName, look, mailbox, type Mailbox, type MailDeps, type MailRow } from "./boxes.ts";
-import { contentOf, marked, placeOf } from "./content.ts";
+import { contentOf, marked, placeOf, sizeWords } from "./content.ts";
 import { moveMail } from "./file.ts";
-import { MailError, type Imap } from "./imap.ts";
+import { folderPath, MailError, type Imap } from "./imap.ts";
+import { cut } from "./parse.ts";
 import { entryWords, FOLDER_NAME, foldersOf, matterChats, mayHold } from "./map.ts";
 import { answerOf, mailChat, readerOf, type ReadDeps } from "./reader.ts";
 import { safe } from "./report.ts";
+import { noSave, saveSome, sizeOf } from "./save.ts";
 
 // The mail that was there before (ML06 to ML10): on a person's word every old mail is read, a part at a time, and
 // given a folder; the folders are proposed as one question, now and suggested; after Approve they are made and the mails
@@ -54,7 +56,7 @@ async function readPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean 
   const setup = await readerOf(d, box.person);
   if (!chat || !setup) return false;
   const [next] = await sql`select plan_state from mails where id in (${OLD(sql, box.id)}) and plan_state is distinct from 'read' order by plan_state nulls first limit 1` as { plan_state: "open" | null }[];
-  if (!next) return await propose(d, box, chat);
+  if (!next) return await propose(d, box, chat, imap);
   const whole = next.plan_state === "open";
   const mails = await sql`select * from mails where id in (${OLD(sql, box.id)}) and plan_state is not distinct from ${next.plan_state} order by arrived_at desc, id desc limit ${whole ? PART_WHOLE : PART}` as MailRow[];
   const there = await folderNames(sql, box.id);
@@ -66,7 +68,7 @@ async function readPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean 
   for (const [i, m] of mails.entries()) {
     const place = (await placeOf(sql, m.id))!;
     from.set(Number(m.id), place.path);
-    const c = await contentOf(imap, place, whole ? WHOLE : FIRST_LINES, whole);
+    const c = await contentOf(imap, place, whole ? WHOLE : FIRST_LINES, whole).catch((e) => { if (e instanceof MailError && e.trouble !== "no") throw e; return null; });
     shown.push(marked([line("mailSortMail", { number: i + 1, sender: m.sender_name, address: m.sender, subject: m.subject, date: new Date(m.arrived_at).toISOString().slice(0, 10), folder: there.find((f) => f.path === place.path)?.name ?? "" }), c?.text ?? ""].join("\n")));
   }
   const chats = await matterChats(sql, box.person);
@@ -86,13 +88,16 @@ async function readPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean 
   };
   const got = await answerOf(d, chat, setup, prompt, sorted);
   if ("waits" in got) return got;
+  // A part that makes its run fail is read again in smaller ones, and then left where it is, so it holds up no other.
+  const failed = "failed" in got;
   await sql.begin(async (tx) => {
     for (const m of mails) {
-      const plan = "none" in got ? null : got.is.get(Number(m.id)) ?? null;
-      const open = plan === "?" && !whole;
+      const plan = "is" in got ? got.is.get(Number(m.id)) ?? null : null;
+      const open = (plan === "?" || failed) && !whole;
       await tx`update mails set plan = ${plan === "?" ? null : plan}, plan_from = ${from.get(Number(m.id))!}, plan_state = ${open ? "open" : "read"} where id = ${m.id}`;
     }
   });
+  if (failed) { d.log.write("error", "logMailFailed", { reason: got.failed }); return { waits: null }; }
   return true;
 }
 
@@ -110,23 +115,25 @@ export async function planLines(sql: SQL, box: number): Promise<PlanLine[]> {
 type FolderSubject = Subject & { box: number; silent: true };
 
 /** The proposal as its question shows it: the largest changes first, as many as a message holds, and the rest by their number. */
-async function shownPlan(sql: SQL, box: Mailbox, platform: Platform): Promise<string> {
+async function shownPlan(sql: SQL, box: Mailbox, platform: Platform, save: Save): Promise<string> {
   const all = await planLines(sql, box.id);
-  const room = LIMITS[platform].text - 500;
-  const out: string[] = [line("mailFolders", { mailbox: boxName(box) })];
+  const room = LIMITS[platform].text - 900;
   const moves = all.filter((l) => l.suggested !== null);
+  const out: string[] = [line(moves.length ? "mailFolders" : "mailFoldersFine", { mailbox: boxName(box) })];
   for (const [i, l] of moves.entries()) {
-    const said = line("mailFoldersLine", { now: safe(l.now), suggested: safe(l.suggested!), mails: l.mails, example: safe(l.example).slice(0, 60) || line("mailNoSubject") });
+    const said = line("mailFoldersLine", { now: safe(l.now), suggested: safe(l.suggested!), mails: l.mails, example: cut(safe(l.example), 60) || line("mailNoSubject") });
     if (out.join("\n").length + said.length > room) { out.push(line("mailFoldersMore", { n: moves.length - i })); break; }
     out.push(said);
   }
   const stay = all.filter((l) => l.suggested === null).reduce((n, l) => n + l.mails, 0);
   if (stay) out.push(line("mailFoldersStay", { n: stay }));
+  if (save.why) out.push("", line("mailSaveFailed", { reason: save.why }));
+  if (save.save !== undefined) out.push("", save.save ? line("mailSaveOn", { n: save.mails!, size: sizeWords(save.bytes!) }) : line("mailSaveOff"));
   return out.join("\n");
 }
 
 /** Evens out the names the parts gave, once, unless they are the person's own, and asks the one question (ML08). Nothing to move is no question. */
-async function propose(d: ReadDeps, box: Mailbox, chat: ChatRow): Promise<boolean | { waits: Said | null }> {
+async function propose(d: ReadDeps, box: Mailbox, chat: ChatRow, imap: Imap): Promise<boolean | { waits: Said | null }> {
   const { sql } = d;
   const setup = (await readerOf(d, box.person))!;
   const moves = (await planLines(sql, box.id)).filter((l) => l.suggested !== null);
@@ -141,16 +148,26 @@ async function propose(d: ReadDeps, box: Mailbox, chat: ChatRow): Promise<boolea
     if ("waits" in got) return got;
     if ("is" in got) await sql.begin(async (tx) => { for (const [a, b] of got.is) if (a !== b) await tx`update mails set plan = ${named(there, b)} where mailbox = ${box.id} and plan = ${a} and state = 'old'`; });
   }
+  // Asked also when nothing moves now, since new mail does from here on (ML52).
+  const save = box.saves === "first" ? { save: true, ...await sizeOf(imap) } : {};
   await sql.begin(async (tx) => {
-    if (!moves.length) {
+    if (!moves.length && box.saves !== "first") {
       await tx`update mailboxes set read_state = 'answered' where id = ${box.id}`;
       await storeAnswer(tx, chat, null, line("mailFoldersFine", { mailbox: boxName(box) }), LIMITS[chat.platform].text, d.clock.now(), "mailFoldersFine");
       return;
     }
-    const id = await askQuestion({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, { chat: chat.id, person: box.person, kind: "mail-folders", proposal: { box: box.id } }, d.clock.now());
-    await tx`update mailboxes set read_state = 'proposed', question = ${id} where id = ${box.id}`;
+    await asks(d, tx, box, chat.id, save);
   });
   return true;
+}
+
+/** What a proposal says of the copy made first (ML52): whether, how much it is, and why the last one is not whole. */
+interface Save { save?: boolean; mails?: number; bytes?: number; why?: string }
+const saveOf = (s: Subject | null): Save => { const { save, mails, bytes, why } = (s ?? {}) as Save; return { ...(save === undefined ? {} : { save, mails: mails!, bytes: bytes! }), ...(why ? { why } : {}) }; };
+
+async function asks(d: MailDeps, tx: SQL, box: Mailbox, chat: number, save: Save): Promise<void> {
+  const id = await askQuestion({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, { chat, person: box.person, kind: "mail-folders", proposal: { box: box.id, ...save } }, d.clock.now());
+  await tx`update mailboxes set read_state = 'proposed', question = ${id} where id = ${box.id}`;
 }
 
 /** Corrects the open proposal in words (ML08): the same message, a new version, so a press on the older one moves nothing. */
@@ -160,13 +177,13 @@ export async function replan(d: MailDeps, box: Mailbox, a: { now?: string; sugge
   const to = a.to.toLowerCase() === line("mailStays") ? null : named(there.filter((f) => mayHold(f.role)).map((f) => f.name), a.to);
   if (to !== null && (there.some((f) => !mayHold(f.role) && f.name.toLowerCase() === to.toLowerCase()) || (!there.some((f) => f.name === to) && !FOLDER_NAME.test(to)))) return line("mailBadFolder");
   return await sql.begin(async (tx) => {
-    const [open] = await tx`select q.id from questions q where q.id = ${box.question} and q.state = 'open' for update` as { id: number }[];
+    const [open] = await tx`select q.id, q.subject from questions q where q.id = ${box.question} and q.state = 'open' for update` as { id: number; subject: Subject }[];
     if (!open) return line("mailNoPlan");
     const changed = await tx`update mails m set plan = ${to} from mail_folders f where f.mailbox = m.mailbox and f.path = m.plan_from and m.mailbox = ${box.id} and m.state = 'old' and m.plan_state = 'read'
                  and (${a.mail ?? null}::bigint is null or m.id = ${a.mail ?? null}) and (${a.now ?? null}::text is null or lower(f.name) = lower(${a.now ?? null}))
                  and (${a.suggested ?? null}::text is null or lower(coalesce(m.plan, f.name)) = lower(${a.suggested ?? null})) returning m.id`;
     if (!changed.length) return line("mailNoPlanned");
-    await correct({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, Number(open.id), { proposal: { box: box.id } });
+    await correct({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, Number(open.id), { proposal: { box: box.id, ...saveOf(open.subject) } });
     return null;
   });
 }
@@ -179,11 +196,16 @@ async function built(deps: KindDeps, id: number, person: number): Promise<{ box:
 
 registerKind("mail-folders", {
   ownTool: true,
+  leads: { pending: "leadApproved", done: "leadApproved", failed: "leadMailSaveFailed" },
   async build(deps, p, person) {
     const { box, platform } = await built(deps, Number(p.box), person);
-    const subject: FolderSubject = { what: boxName(box), box: box.id, silent: true };
-    return { shows: await shownPlan(deps.sql, box, platform), subject, snapshot: "" };
+    const save = saveOf(p as Subject);
+    const subject: FolderSubject & Save = { what: boxName(box), box: box.id, silent: true, ...save };
+    const [approve, withdraw] = YES_OR_WITHDRAW();
+    return { shows: await shownPlan(deps.sql, box, platform, save), subject, snapshot: "", ...(save.save === undefined ? {} : { buttons: [approve!, { label: line("buttonMailSave"), role: "look" as const }, withdraw!] }) };
   },
+  // The one choice beside Approve: a press turns the copy off or on, and the message says which (ML52).
+  async look(deps, row) { await correct(deps, Number(row.id), { proposal: { box: Number(row.subject!.box), ...saveOf(row.subject), save: !row.subject!.save } }); },
   // The mail loop, which alone enters a mailbox, finds the approved question and claims it once the mails are moved.
   async run() {},
 });
@@ -210,27 +232,50 @@ async function carryOut(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean>
   const { sql } = d;
   const [q] = await sql`select * from questions where id = ${box.question}` as QuestionRow[];
   if (q?.state === "open") return false;
+  // Whatever was decided about the folders, new mail is filed from here on: the copy comes before that (ML52).
+  if (box.saves === "first") {
+    if (q?.subject?.save === false) { await noSave(d, box); return true; }
+    const why = await saveSome(d, box, imap);
+    if (why === null) return true;
+    const chat = await mailChat(sql, box.person);
+    if (!chat) return false;
+    const now = await sizeOf(imap);
+    await sql.begin(async (tx) => {
+      if (q) await tx`update questions set state = 'failed', done_at = ${d.clock.now()}, subject = subject || ${JSON.stringify({ failed: why })}::text::jsonb where id = ${q.id}`;
+      await asks(d, tx, box, chat.id, { save: true, ...now, why });
+    });
+    return true;
+  }
   if (q?.state !== "approved") {
     // Withdrawn, or gone with its chat: the folders stay as they are and are used that way.
     await sql`update mailboxes set read_state = 'answered', question = null where id = ${box.id}`;
     return true;
   }
-  const [before] = await sql`select id from mail_moves where proposal = ${q.id} limit 1` as { id: number }[];
-  const wanted = await sql`select distinct m.plan from mails m join mail_folders f on f.mailbox = m.mailbox and f.path = m.plan_from where m.mailbox = ${box.id} and m.state = 'old' and m.plan <> f.name` as { plan: string }[];
-  const missing = async () => { const has = new Set((await folderNames(sql, box.id)).map((f) => f.name)); return wanted.filter((w) => !has.has(w.plan)); };
-  if (!before && (await missing()).length) {
+  const wanted = async () => (await sql`select distinct m.plan from mails m join mail_folders f on f.mailbox = m.mailbox and f.path = m.plan_from where m.mailbox = ${box.id} and m.state = 'old' and m.plan <> f.name
+                                          and not exists (select 1 from mail_folders t where t.mailbox = m.mailbox and t.name = m.plan) order by m.plan` as { plan: string }[]).map((w) => w.plan);
+  const missing = await wanted();
+  if (missing.length) {
     const there = new Set((await imap.folders()).map((f) => f.name));
-    for (const { plan } of await missing()) if (!there.has(plan)) await imap.create(plan);
+    for (const plan of missing) if (!there.has(plan)) await imap.create(box.prefix + folderPath(plan)).catch(async (e) => {
+      if (!(e instanceof MailError) || e.trouble !== "no") throw e;
+      // Its host will not have this folder: the mails meant for it stay, and the person is told.
+      await sql.begin(async (tx) => {
+        await tx`update mails set plan = null where mailbox = ${box.id} and plan = ${plan}`;
+        const chat = await mailChat(tx, box.person);
+        if (chat) await storeAnswer(tx, chat, null, line("mailFolderNotMade", { folder: safe(plan), reason: safe(e.message) }), LIMITS[chat.platform].text, d.clock.now(), "mailFoldersFine");
+      });
+    });
     await look(d, box, imap);
   }
-  const mails = await sql`select m.id, m.plan_from, t.path as to_path, p.uid from mails m join mail_folders f on f.mailbox = m.mailbox and f.path = m.plan_from
-                            join mail_folders t on t.mailbox = m.mailbox and t.name = m.plan and t.path <> m.plan_from left join mail_places p on p.mail = m.id and p.path = m.plan_from
-                          where m.mailbox = ${box.id} and m.state = 'old' and m.gone_at is null order by m.id limit ${MOVES}` as { id: number; plan_from: string; to_path: string; uid: number | null }[];
+  const mails = await sql`select m.id, m.plan_from, t.path as to_path from mails m join mail_folders f on f.mailbox = m.mailbox and f.path = m.plan_from
+                            join mail_folders t on t.mailbox = m.mailbox and t.name = m.plan and t.path <> m.plan_from
+                          where m.mailbox = ${box.id} and m.state = 'old' and m.gone_at is null order by m.id limit ${MOVES}` as { id: number; plan_from: string; to_path: string }[];
   for (const m of mails) {
     if (d.signal?.aborted) return false;
     // One that is no longer where the proposal saw it stays where it is now (ML09); so does one its host will not move.
-    if (m.uid !== null) {
-      try { await moveMail(d, box, imap, Number(m.id), { path: m.plan_from, uid: Number(m.uid) }, m.to_path, Number(q.id)); } catch (e) {
+    const at = await placeOf(sql, m.id, m.plan_from);
+    if (at) {
+      try { await moveMail(d, box, imap, Number(m.id), at, m.to_path, { proposal: Number(q.id) }); } catch (e) {
         if (!(e instanceof MailError) || e.trouble !== "no") throw e;
         await sql`update mails set left_why = ${e.message} where id = ${m.id}`;
       }
@@ -248,6 +293,7 @@ async function carryOut(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean>
     await tx`update mailboxes set read_state = 'answered', question = null where id = ${box.id}`;
     await tx`update mails set plan = null, plan_from = null where mailbox = ${box.id}`;
     const moved = Number((await tx`select count(*) as n from mail_moves where proposal = ${q.id} and done_at is not null` as { n: number }[])[0]!.n);
+    if (!moved) return;
     const empty = await tx`select distinct f.name from mail_moves v join mail_folders f on f.mailbox = ${box.id} and f.path = v.from_path and f.role is null where v.proposal = ${q.id} and f.messages = 0 order by f.name` as { name: string }[];
     const shows = [line("mailFoldersDone", { n: moved, mailbox: boxName(box) }), ...(empty.length ? [line("mailFoldersEmpty", { folders: listed(empty.slice(0, 20).map((f) => safe(f.name))) })] : [])].join(" ");
     await askQuestion({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, { chat: q.chat, person: box.person, kind: "mail-folders-undo", proposal: { box: box.id, of: Number(q.id), shows } }, d.clock.now());
@@ -260,12 +306,12 @@ async function undoPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean>
   const { sql } = d;
   const [q] = await sql`select * from questions where kind = 'mail-folders-undo' and state = 'approved' and done_at is null and (subject->>'box')::bigint = ${box.id} order by id limit 1` as QuestionRow[];
   if (!q) return false;
-  const moves = await sql`select v.id, v.mail, v.from_path, v.to_path, v.was_there, p.uid from mail_moves v left join mail_places p on p.mail = v.mail and p.path = v.to_path
-                          where v.proposal = ${Number(q.subject!.of)} and v.done_at is not null and v.undone_at is null order by v.id desc limit ${MOVES}` as { id: number; mail: number; from_path: string; to_path: string; was_there: boolean; uid: number | null }[];
+  const moves = await sql`select v.id, v.mail, v.from_path, v.to_path, v.was_there from mail_moves v where v.proposal = ${Number(q.subject!.of)} and v.done_at is not null and v.undone_at is null order by v.id desc limit ${MOVES}` as { id: number; mail: number; from_path: string; to_path: string; was_there: boolean }[];
   for (const m of moves) {
     if (d.signal?.aborted) return false;
-    if (m.uid !== null) {
-      try { await moveMail(d, box, imap, Number(m.mail), { path: m.to_path, uid: Number(m.uid) }, m.from_path, null, m.was_there); } catch (e) {
+    const at = await placeOf(sql, m.mail, m.to_path);
+    if (at) {
+      try { await moveMail(d, box, imap, Number(m.mail), at, m.from_path, { undoes: Number(m.id), stays: m.was_there }); } catch (e) {
         if (!(e instanceof MailError) || e.trouble !== "no") throw e;
         await sql`update mails set left_why = ${e.message} where id = ${m.mail}`;
       }

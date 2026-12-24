@@ -18,7 +18,12 @@ export interface Server { host: string; port: number; secure: boolean }
 export type Role = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive" | "all" | "view";
 export interface Folder { path: string; name: string; delimiter: string; role: Role | null; opens: boolean }
 export interface FolderState { messages: number; next: number; validity: number }
-export interface Head { uid: number; head: Buffer; at: Date; size: number; labels: string[] }
+/** A folder as its host numbers it now. Numbers it gave under another validity mean nothing (RFC 3501, 2.3.1.1). */
+export interface Numbered { path: string; validity: number }
+/** Where one mail lies: its number, which counts only with its folder's validity. */
+export interface Spot extends Numbered { uid: number }
+/** One mail's header; null, with nothing else known, when its host will not serve that mail. */
+export interface Head { uid: number; head: Buffer | null; at: Date | null; labels: string[] }
 
 /** A response's parts: an atom or a quoted string, a literal's bytes, nothing, or a list. */
 export type Value = string | Buffer | null | Value[];
@@ -46,7 +51,9 @@ const FLAG_ROLES: Record<string, Role> = {
 /** What hosts call their own folders where they give no flag for one, as iCloud does for Junk and Archive. */
 const NAMED_ROLES: Record<string, Role> = {
   "sent": "sent", "sent messages": "sent", "sent items": "sent", "drafts": "drafts", "junk": "spam", "spam": "spam", "junk e-mail": "spam",
-  "trash": "trash", "deleted messages": "trash", "deleted items": "trash", "archive": "archive",
+  "trash": "trash", "deleted messages": "trash", "deleted items": "trash", "bin": "trash", "archive": "archive",
+  "papierkorb": "trash", "gelöschte elemente": "trash", "gelöschte objekte": "trash", "corbeille": "trash", "papelera": "trash", "cestino": "trash", "корзина": "trash", "удаленные": "trash", "удалённые": "trash",
+  "gesendet": "sent", "gesendete elemente": "sent", "gesendete objekte": "sent", "отправленные": "sent", "entwürfe": "drafts", "черновики": "drafts", "spamverdacht": "spam", "спам": "spam",
 };
 
 /** Reads one whole response, its literals included, into its parts. */
@@ -100,31 +107,38 @@ export class Imap {
   private broken: MailError | null = null;
   private tag = 0;
   private abilities = new Set<string>();
-  private opened: { path: string; write: boolean } | null = null;
+  private opened: (Numbered & { write: boolean }) | null = null;
+  /** What this host wants before the name of every folder but the inbox, such as `INBOX.` (RFC 2342). */
+  prefix = "";
 
   private constructor(private readonly socket: Socket) {
     socket.on("data", (d: Buffer) => { this.chunks.push(d); this.held += d.length; if (this.held >= this.need) this.wake?.(); });
     const end = (why: string) => () => { this.broken ??= new MailError("away", why); this.wake?.(); };
     socket.on("error", (e: Error) => end(e.message)());
     socket.on("close", end("connection closed"));
-    socket.setTimeout(SILENCE_MS, () => { end("no answer")(); socket.destroy(); });
+    socket.on("timeout", () => { end("no answer")(); socket.destroy(); });
   }
 
   /** Signs in. The password goes to this host alone, over TLS with the host's certificate checked. */
   static async signIn(server: Server, name: string, password: string): Promise<Imap> {
     const socket = server.secure ? tls({ host: server.host, port: server.port, servername: server.host }) : plain({ host: server.host, port: server.port });
     const imap = new Imap(socket);
+    socket.setTimeout(SILENCE_MS);
     try {
       const hello = await imap.response();
       if (words(hello[1]).toUpperCase() !== "OK") throw new MailError("away", imap.said(hello));
       await imap.run(`LOGIN ${quoted(name)} ${quoted(password)}`, "refused");
       for (const r of await imap.run("CAPABILITY")) if (words(r[1]).toUpperCase() === "CAPABILITY") for (const a of r.slice(2)) imap.abilities.add(words(a).toUpperCase());
+      if (imap.abilities.has("NAMESPACE")) for (const r of await imap.run("NAMESPACE")) if (words(r[1]).toUpperCase() === "NAMESPACE") imap.prefix = words(((r[2] as Value[] | null)?.[0] as Value[] | undefined)?.[0]);
       return imap;
     } catch (e) { socket.destroy(); throw e; }
   }
 
   /** Whether a mail can leave a folder without touching any other: by MOVE, or by an expunge of that mail alone. */
   get canMove(): boolean { return this.abilities.has("MOVE") || this.abilities.has("UIDPLUS"); }
+
+  /** Whether this connection has ended, as a host ends one that was idle for long. */
+  get over(): boolean { return this.broken !== null; }
 
   async close(): Promise<void> {
     if (!this.broken) await this.run("LOGOUT").catch(() => {});
@@ -170,6 +184,12 @@ export class Imap {
   /** Runs one command and gives its untagged answers; one the host refuses is thrown as `no`, in the host's words. */
   private async run(command: string, no: MailTrouble = "no", rest: string[] = []): Promise<Value[][]> {
     if (this.broken) throw this.broken;
+    // Only while a command waits: between two, a model may read for longer than any host may be silent.
+    this.socket.setTimeout(SILENCE_MS);
+    try { return await this.answered(command, no, rest); } finally { this.socket.setTimeout(0); }
+  }
+
+  private async answered(command: string, no: MailTrouble, rest: string[]): Promise<Value[][]> {
     const tag = `a${++this.tag}`;
     this.socket.write([tag, command].join(" ") + "\r\n");
     const out: Value[][] = [];
@@ -196,7 +216,7 @@ export class Imap {
       const path = words(r[4]);
       const byFlag = flags.map((f) => FLAG_ROLES[f]).find(Boolean) ?? null;
       const role = path.toUpperCase() === "INBOX" ? "inbox" : byFlag;
-      found.push({ path, name: folderName(path), delimiter: words(r[3]) || "/", role, opens: !flags.includes("\\noselect") && !flags.includes("\\nonexistent"), flagged: role !== null });
+      found.push({ path, name: folderName(this.prefix && path.startsWith(this.prefix) ? path.slice(this.prefix.length) : path), delimiter: words(r[3]) || "/", role, opens: !flags.includes("\\noselect") && !flags.includes("\\nonexistent"), flagged: role !== null });
     }
     const has = new Set(found.map((f) => f.role));
     return found.map(({ flagged, ...f }) => {
@@ -214,55 +234,71 @@ export class Imap {
     throw new MailError("no", "STATUS gave no answer");
   }
 
-  private async open(path: string, write: boolean): Promise<void> {
-    if (this.opened?.path === path && (this.opened.write || !write)) return;
+  /** Opens a folder and gives the validity its numbers have now; `fresh` when what its host said of it before may be old. */
+  private async open(path: string, write = false, fresh = false): Promise<number> {
+    if (!fresh && this.opened?.path === path && (this.opened.write || !write)) return this.opened.validity;
     this.opened = null;
-    await this.run(`${write ? "SELECT" : "EXAMINE"} ${quoted(path)}`);
-    this.opened = { path, write };
+    let validity = 0;
+    for (const r of await this.run(`${write ? "SELECT" : "EXAMINE"} ${quoted(path)}`)) validity = Number(/^\[UIDVALIDITY (\d+)\]$/i.exec(words(r[2]))?.[1] ?? validity);
+    this.opened = { path, validity, write };
+    return validity;
   }
 
-  /** The numbers of a folder's mails from `from` on, in order. */
-  async uids(path: string, from = 1): Promise<number[]> {
-    await this.open(path, false);
-    // `n:*` always names the last mail, also when its number is below n.
-    return (await this.run(`UID SEARCH UID ${from}:*`)).filter((r) => words(r[1]).toUpperCase() === "SEARCH").flatMap((r) => r.slice(2).map((v) => Number(words(v)))).filter((u) => u >= from).sort((a, b) => a - b);
+  /** Opens a folder to work with numbers it gave before; false when they mean nothing any more. */
+  private async holds(at: Numbered, write = false, fresh = false): Promise<boolean> { return (await this.open(at.path, write, fresh)) === at.validity; }
+
+  /** The numbers a search in the open folder gives. */
+  private async found(what: string, rest: string[] = []): Promise<number[]> {
+    return (await this.run(`UID SEARCH ${what}`, "no", rest)).filter((r) => words(r[1]).toUpperCase() === "SEARCH").flatMap((r) => r.slice(2).map((v) => Number(words(v))));
   }
+  // `n:*` always names the last mail, also when its number is below n.
+  private async from(n: number): Promise<number[]> { return (await this.found(`UID ${n}:*`)).filter((u) => u >= n).sort((a, b) => a - b); }
+
+  /** The numbers of a folder's mails, in order; null when its host has numbered it afresh. */
+  async uids(at: Numbered): Promise<number[] | null> { return (await this.holds(at, false, true)) ? await this.from(1) : null; }
 
   /** The numbers of a folder's mails that arrived on this day or later, in the host's own time. */
-  async since(path: string, day: Date): Promise<number[]> {
-    await this.open(path, false);
-    const said = `${day.getUTCDate()}-${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][day.getUTCMonth()]}-${day.getUTCFullYear()}`;
-    return (await this.run(`UID SEARCH SINCE ${said}`)).filter((r) => words(r[1]).toUpperCase() === "SEARCH").flatMap((r) => r.slice(2).map((v) => Number(words(v))));
+  async since(path: string, day: Date): Promise<{ at: Numbered; uids: number[] }> {
+    const at = { path, validity: await this.open(path, false, true) };
+    return { at, uids: await this.found(`SINCE ${day.getUTCDate()}-${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][day.getUTCMonth()]}-${day.getUTCFullYear()}`) };
   }
 
   /** The numbers of a folder's mails that hold every one of these words, anywhere in them, as the host finds them. */
-  async search(path: string, find: string[]): Promise<number[]> {
-    await this.open(path, false);
+  async search(at: Numbered, find: string[]): Promise<number[]> {
+    if (!(await this.holds(at))) return [];
     // Words beyond ASCII go as literals, each sent once the host is ready for it (RFC 3501, 7.5).
     const plain = find.every((w) => /^[\x20-\x7e]*$/.test(w));
-    const pieces = plain ? [`UID SEARCH ${find.map((w) => `TEXT ${quoted(w)}`).join(" ")}`]
-      : find.reduce((p, w) => [...p.slice(0, -1), `${p.at(-1)} TEXT {${Buffer.byteLength(w)}}`, w], ["UID SEARCH CHARSET UTF-8"]);
-    return (await this.run(pieces[0]!, "no", pieces.slice(1))).filter((r) => words(r[1]).toUpperCase() === "SEARCH").flatMap((r) => r.slice(2).map((v) => Number(words(v))));
+    const pieces = plain ? [find.map((w) => `TEXT ${quoted(w)}`).join(" ")] : find.reduce((p, w) => [...p.slice(0, -1), `${p.at(-1)} TEXT {${Buffer.byteLength(w)}}`, w], ["CHARSET UTF-8"]);
+    return await this.found(pieces[0]!, pieces.slice(1));
   }
 
-  /** Mails' whole headers with the time each arrived, given to `each` a batch at a time. */
-  async heads(path: string, uids: number[], each: (heads: Head[]) => Promise<void> | void): Promise<void> {
-    const labels = this.abilities.has("X-GM-EXT-1") ? " X-GM-LABELS" : "";
+  /** Mails' whole headers with the time each arrived, given to `each` a batch at a time, until it says it has enough. */
+  async heads(at: Numbered, uids: number[], each: (heads: Head[]) => Promise<boolean | void> | boolean | void): Promise<void> {
     for (let i = 0; i < uids.length; i += BATCH) {
-      await this.open(path, false);
-      const out: Head[] = [];
-      for (const r of await this.run(`UID FETCH ${uids.slice(i, i + BATCH).join(",")} (UID INTERNALDATE RFC822.SIZE${labels} BODY.PEEK[HEADER])`)) {
-        const of = this.fetched(r);
-        const head = of?.get("BODY[HEADER]");
-        if (!of || head === undefined || head === null || Array.isArray(head)) continue;
-        out.push({
-          uid: Number(words(of.get("UID"))), head: Buffer.isBuffer(head) ? head : Buffer.from(head, "latin1"),
-          at: new Date(words(of.get("INTERNALDATE")).trim().replace(/^(\d+)-(\w+)-(\d+)/, "$1 $2 $3")), size: Number(words(of.get("RFC822.SIZE"))),
-          labels: ((of.get("X-GM-LABELS") as Value[] | undefined) ?? []).map(words),
-        });
-      }
-      await each(out.sort((a, b) => a.uid - b.uid));
+      if (!(await this.holds(at)) || await each((await this.headsOf(uids.slice(i, i + BATCH))).sort((a, b) => a.uid - b.uid))) return;
     }
+  }
+
+  private async headsOf(uids: number[]): Promise<Head[]> {
+    const out: Head[] = [];
+    let got: Value[][];
+    try { got = await this.run(`UID FETCH ${uids.join(",")} (UID INTERNALDATE${this.abilities.has("X-GM-EXT-1") ? " X-GM-LABELS" : ""} BODY.PEEK[HEADER])`); } catch (e) {
+      if (!(e instanceof MailError) || e.trouble !== "no") throw e;
+      // One mail its host cannot serve holds up no other: each is asked for alone.
+      if (uids.length === 1) return [{ uid: uids[0]!, head: null, at: null, labels: [] }];
+      for (const u of uids) out.push(...await this.headsOf([u]));
+      return out;
+    }
+    for (const r of got) {
+      const of = this.fetched(r);
+      const head = of?.get("BODY[HEADER]");
+      if (!of || head === undefined || head === null || Array.isArray(head)) continue;
+      out.push({
+        uid: Number(words(of.get("UID"))), head: Buffer.isBuffer(head) ? head : Buffer.from(head, "latin1"),
+        at: new Date(words(of.get("INTERNALDATE")).trim().replace(/^(\d+)-(\w+)-(\d+)/, "$1 $2 $3")), labels: ((of.get("X-GM-LABELS") as Value[] | undefined) ?? []).map(words),
+      });
+    }
+    return out;
   }
 
   private fetched(r: Value[]): Map<string, Value> | null {
@@ -270,9 +306,9 @@ export class Imap {
   }
 
   /** One mail's structure (BODYSTRUCTURE), or null when it is not there any more. */
-  async structure(path: string, uid: number): Promise<Value | null> {
-    await this.open(path, false);
-    for (const r of await this.run(`UID FETCH ${uid} (UID BODYSTRUCTURE)`)) {
+  async structure(at: Spot): Promise<Value | null> {
+    if (!(await this.holds(at))) return null;
+    for (const r of await this.run(`UID FETCH ${at.uid} (UID BODYSTRUCTURE)`)) {
       const s = this.fetched(r)?.get("BODYSTRUCTURE");
       if (s) return s;
     }
@@ -280,55 +316,74 @@ export class Imap {
   }
 
   /** A part of one mail as it was sent, its first `most` bytes. */
-  async part(path: string, uid: number, section: string, most: number): Promise<Buffer> {
-    await this.open(path, false);
-    for (const r of await this.run(`UID FETCH ${uid} (UID BODY.PEEK[${section}]<0.${most}>)`)) {
+  async part(at: Spot, section: string, most: number): Promise<Buffer> {
+    if (await this.holds(at)) for (const r of await this.run(`UID FETCH ${at.uid} (UID BODY.PEEK[${section}]<0.${most}>)`)) {
       const b = this.fetched(r)?.get(`BODY[${section}]`.toUpperCase());
       if (b !== undefined) return Buffer.isBuffer(b) ? b : Buffer.from(words(b), "latin1");
     }
     return Buffer.alloc(0);
   }
 
-  async create(name: string): Promise<void> { await this.run(`CREATE ${quoted(folderPath(name))}`); }
+  /** How many mails a folder holds and what they take in all, as their host counts it. */
+  async sizes(path: string): Promise<{ mails: number; bytes: number }> {
+    const { messages } = await this.state(path);
+    if (!messages) return { mails: 0, bytes: 0 };
+    await this.open(path, false, true);
+    const all = (await this.run("UID FETCH 1:* (UID RFC822.SIZE)")).map((r) => this.fetched(r)?.get("RFC822.SIZE")).filter((s) => s !== undefined);
+    return { mails: all.length, bytes: all.reduce((n: number, s) => n + Number(words(s)), 0) };
+  }
+
+  /** One mail as it was sent, byte for byte, with its marks and, on Gmail, its labels; null when it is not there any more. */
+  async whole(at: Spot): Promise<{ raw: Buffer; at: string; flags: string[]; labels: string[] } | null> {
+    if (await this.holds(at)) for (const r of await this.run(`UID FETCH ${at.uid} (UID FLAGS INTERNALDATE${this.abilities.has("X-GM-EXT-1") ? " X-GM-LABELS" : ""} BODY.PEEK[])`)) {
+      const of = this.fetched(r), raw = of?.get("BODY[]");
+      if (!of || !raw || Array.isArray(raw)) continue;
+      const list = (name: string) => ((of.get(name) as Value[] | undefined) ?? []).map(words);
+      return { raw: Buffer.isBuffer(raw) ? raw : Buffer.from(raw, "latin1"), at: words(of.get("INTERNALDATE")).trim(), flags: list("FLAGS"), labels: list("X-GM-LABELS").map(folderName) };
+    }
+    return null;
+  }
+
+  async create(path: string): Promise<void> { await this.run(`CREATE ${quoted(path)}`); }
 
   /** Sets or takes the flag a person sees on a mail (ML23). */
-  async flag(path: string, uid: number, on: boolean): Promise<void> {
-    await this.open(path, true);
-    await this.run(`UID STORE ${uid} ${on ? "+" : "-"}FLAGS.SILENT (\\Flagged)`);
+  async flag(at: Spot, on: boolean): Promise<void> {
+    if (await this.holds(at, true)) await this.run(`UID STORE ${at.uid} ${on ? "+" : "-"}FLAGS.SILENT (\\Flagged)`);
   }
 
   /**
-   * Moves one mail and gives its number in `to`; null when it is in neither folder any more (ML33). `since` is the number
-   * `to` would have given next before the first try, or the mail's own there: a try that broke off after its copy is
-   * found by it, so the mail is never copied twice. It leaves `from` only once `is` has known it in `to`, and not at all when it `stays` there.
+   * Moves one mail and gives where it lies in `to`; null when it is in neither folder any more (ML33). `to` is as that
+   * folder was before the first try, so a try that broke off after its copy is found by it and the mail is never copied
+   * twice; `known` is where the mail lies there already. It leaves `from` only once `is` has known it in `to`, and not at all when it `stays`.
    */
-  async move(from: string, uid: number, to: string, since: number, is: (head: Buffer) => boolean, stays = false): Promise<number | null> {
-    const seen = async (path: string, uids: () => number[] | Promise<number[]>): Promise<number | null> => {
-      // What the host said of a folder before may be old: it is opened again.
-      this.opened = null;
-      let found: number | null = null;
-      await this.heads(path, await uids(), (heads) => { found ??= heads.find((h) => is(h.head))?.uid ?? null; });
-      return found;
+  async move(from: Spot, to: Numbered & { next: number }, known: Spot | null, is: (head: Buffer) => boolean, stays = false): Promise<Spot | null> {
+    const seen = async (at: Numbered, uids: number[]): Promise<Spot | null> => {
+      let uid: number | null = null;
+      await this.heads(at, uids, (heads) => { uid = heads.find((h) => h.head && is(h.head))?.uid ?? null; return uid !== null; });
+      return uid === null ? null : { ...at, uid };
     };
-    const there = () => seen(to, () => this.uids(to, since));
+    const there = async (): Promise<Spot | null> => {
+      const at = { path: to.path, validity: await this.open(to.path, false, true) };
+      // In a folder numbered afresh since, `next` says nothing: all of it is looked through, the newest first.
+      return (known?.validity === at.validity ? await seen(at, [known.uid]) : null) ?? await seen(at, (await this.from(at.validity === to.validity ? to.next : 1)).reverse());
+    };
     let at = await there();
-    const here = (await seen(from, () => [uid])) !== null;
-    // On Gmail a folder is a label, so a move to one the mail has already only takes the other off. An expunge there may
-    // put the mail in the trash, if its person set it so.
-    const labels = this.abilities.has("X-GM-EXT-1");
-    if (at === null || (labels && here && !stays)) {
-      if (!here) return null;
-      await this.open(from, true);
-      const moves = this.abilities.has("MOVE") && !stays;
-      await this.run(`UID ${moves ? "MOVE" : "COPY"} ${uid} ${quoted(to)}`);
+    const here = (await this.holds(from, false, true)) && (await seen(from, [from.uid])) !== null;
+    if (!here) return at;
+    const moves = this.abilities.has("MOVE") && !stays;
+    // On Gmail a folder is a label, so a move to one the mail has already only takes the other off, where an expunge may
+    // put the mail in the trash or delete it, as its person set. A host with no UIDPLUS has no expunge of one mail alone.
+    if (at === null || (moves && (this.abilities.has("X-GM-EXT-1") || !this.abilities.has("UIDPLUS")))) {
+      if (!(await this.holds(from, true))) return null;
+      await this.run(`UID ${moves ? "MOVE" : "COPY"} ${from.uid} ${quoted(to.path)}`);
       at = await there();
       if (at === null) throw new MailError("no", "the moved mail is not in its folder");
       if (moves) return at;
     }
-    if (here && !stays) {
-      await this.open(from, true);
-      await this.run(`UID STORE ${uid} +FLAGS.SILENT (\\Deleted)`);
-      await this.run(`UID EXPUNGE ${uid}`);
+    if (!stays) {
+      if (!(await this.holds(from, true))) throw new MailError("no", "the folder was numbered afresh");
+      await this.run(`UID STORE ${from.uid} +FLAGS.SILENT (\\Deleted)`);
+      await this.run(`UID EXPUNGE ${from.uid}`);
     }
     return at;
   }

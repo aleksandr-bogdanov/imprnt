@@ -11,7 +11,8 @@ export const MAIL_SCHEMA = [
   // `state` is on or paused. `away_since` is when a mailbox was last not reached, with why in the host's words, and
   // `refused` that its password was (ML45). `read_state` is how far the first read of its old mails got: none, asked,
   // proposed or answered (ML07 ML08), and
-  // `question` the open proposal.
+  // `question` the open proposal. `prefix` is what its host wants before the name of every folder but the inbox.
+  // `saves` is first while a copy of the whole mailbox is still to be made before anything moves, then done or no (ML52).
   `create table if not exists mailboxes (
      id bigserial primary key,
      person integer not null references people(id) on delete cascade,
@@ -21,6 +22,8 @@ export const MAIL_SCHEMA = [
      addresses text[] not null,
      state text not null default 'on',
      read_state text not null default 'none',
+     prefix text not null default '',
+     saves text not null default 'first',
      connected_at timestamptz not null,
      tried_at timestamptz,
      looked_at timestamptz,
@@ -39,7 +42,7 @@ export const MAIL_SCHEMA = [
      chat bigint,
      preset text)`,
   // A folder as last looked at: while its host says the same three numbers, nothing in it changed. A mail numbered
-  // below \`base\` was there when the mailbox was connected, so it is no new mail (ML10).
+  // below `base` was there when the mailbox was connected, so it is no new mail (ML10).
   `create table if not exists mail_folders (
      mailbox bigint not null references mailboxes(id) on delete cascade,
      path text not null,
@@ -50,10 +53,11 @@ export const MAIL_SCHEMA = [
      next bigint not null default 0,
      messages bigint not null default -1,
      primary key (mailbox, path))`,
-  // One mail of one mailbox, known by its whole header's hash (ML12). \`state\`: old, there before the mailbox was
+  // One mail of one mailbox, known by its whole header's hash (ML12). `state`: old, there before the mailbox was
   // connected; own, written by the mailbox's person; new, not read yet; unread, read twice with no verdict; reported,
   // its reports stored; filed, where it stays. `plan` is the folder a first read suggests
   // for an old mail in `plan_from`, null to stay; `plan_state` is open for one to be read whole, or read.
+  // `reported_at` is when its report landed, kept here since a post may go with its chat; `tries` how often reading it failed.
   `create table if not exists mails (
      id bigserial primary key,
      mailbox bigint not null references mailboxes(id) on delete cascade,
@@ -77,6 +81,8 @@ export const MAIL_SCHEMA = [
      plan_from text,
      plan_state text,
      waits_told boolean not null default false,
+     reported_at timestamptz,
+     tries integer not null default 0,
      tried_at timestamptz,
      left_why text,
      flagged boolean not null default false,
@@ -102,17 +108,20 @@ export const MAIL_SCHEMA = [
      stale boolean not null default false,
      primary key (mail, post))`,
   `create index if not exists mail_posts_post on mail_posts (post)`,
-  // Each move, written before it is made with the number its folder would give next, so one that broke off is found
-  // done or done once (ML33 ML34). \`proposal\` is the question whose Approve asked for it,
-  // \`was_there\` that the mail had that folder already, as one with several labels may, so an Undo leaves it that one.
+  // Each move, written before it is made with the number its folder would give next and that number's validity, so one that broke off is found
+  // done or done once (ML33 ML34). `proposal` is the question whose Approve asked for it,
+  // `was_there` that the mail had that folder already, as one with several labels may, so an Undo leaves it that one,
+  // `undoes` the move this one takes back.
   `create table if not exists mail_moves (
      id bigserial primary key,
      mail bigint not null references mails(id) on delete cascade,
      from_path text not null,
      to_path text not null,
      since bigint not null,
+     validity bigint not null,
      proposal bigint,
      was_there boolean not null default false,
+     undoes bigint,
      asked_at timestamptz not null,
      done_at timestamptz,
      undone_at timestamptz)`,
@@ -135,6 +144,18 @@ export const MAIL_SCHEMA = [
      takes text not null default '',
      archive boolean not null default false,
      closed boolean not null default false)`,
+  // The one copy made of each mailbox before its first move, in its person's private folder (ML52). It outlives the
+  // mailbox's own row, so a person can still find and delete it.
+  `create table if not exists mail_saves (
+     id bigserial primary key,
+     person integer not null references people(id) on delete cascade,
+     mailbox bigint references mailboxes(id) on delete set null,
+     name text not null,
+     folder text not null,
+     mails integer not null default 0,
+     bytes bigint not null default 0,
+     started_at timestamptz not null,
+     done_at timestamptz)`,
   // What a chat asks of its person's mailboxes, for the main machine to answer; gone once read, since an answer may
   // hold a mail's text (ML04 ML18).
   `create table if not exists mail_requests (
@@ -149,6 +170,8 @@ export const MAIL_SCHEMA = [
 ];
 
 /** The mailboxes, and what their people said. */
-export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_memory", "mail_map"];
+export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_memory", "mail_map", "mail_saves"];
 /** What was in the mailboxes, which points at the chats' posts: with the chats in a backup, and read anew without them. */
-export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves", "mail_requests"];
+export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves"];
+/** What is on its way between a chat and the mailboxes. It may hold a mail's text, so no backup takes its rows (ML18). */
+export const MAIL_PASSING = ["mail_requests"];

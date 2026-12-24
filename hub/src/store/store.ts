@@ -12,7 +12,7 @@ import { COUNCIL_SCHEMA, COUNCIL_TABLES } from "../councils/schema.ts";
 import { REPAIR_SCHEMA, REPAIR_TABLES } from "../repair/schema.ts";
 import { VIEW_SCHEMA } from "../grafana/views.ts";
 import { SECRET_SCHEMA, SECRET_TABLES } from "../secrets/schema.ts";
-import { MAIL_SCHEMA, MAIL_TABLES, MAILBOX_TABLES } from "../mail/schema.ts";
+import { MAIL_PASSING, MAIL_SCHEMA, MAIL_TABLES, MAILBOX_TABLES } from "../mail/schema.ts";
 
 // The Hub's tables and the few things H1 reads and writes in them. A warning is a row keyed by its cause; only the check
 // that raised it removes it, when it sees the cause gone, and writes that to the history list (X06 BD25).
@@ -686,7 +686,7 @@ export const SCHEMA = [
 
 export const TABLES = ["warnings", "history", "checks", "machine_reports", "gaps", "turns", "chart_history_moves", "engine_versions",
   "people", "accounts", "bots", "discord_servers", "chats", "messages", "files", "posts", "strangers", "model_efforts", "models_seen", "cards", "questions", "in_touch",
-  "chat_steps", "jobs", "requests", "tombstones", "turn_records", "engine_processes", "logins", "windows", "told", "plan_logins", "voices", "uploads", "tool_logins", "tool_signins", "tool_asks", ...MACHINE_TABLES, ...WORKER_TABLES, ...SLOT_TABLES, ...SYNC_TABLES, ...MESSAGE_TABLES, ...COUNCIL_TABLES, "zone_rules_pending", "skill_folders", "daily_runs", ...BACKUP_TABLES, ...SECRET_TABLES, ...REPAIR_TABLES, ...MAILBOX_TABLES, ...MAIL_TABLES, "hub_zone", "health_samples", "hub_words"];
+  "chat_steps", "jobs", "requests", "tombstones", "turn_records", "engine_processes", "logins", "windows", "told", "plan_logins", "voices", "uploads", "tool_logins", "tool_signins", "tool_asks", ...MACHINE_TABLES, ...WORKER_TABLES, ...SLOT_TABLES, ...SYNC_TABLES, ...MESSAGE_TABLES, ...COUNCIL_TABLES, "zone_rules_pending", "skill_folders", "daily_runs", ...BACKUP_TABLES, ...SECRET_TABLES, ...REPAIR_TABLES, ...MAILBOX_TABLES, ...MAIL_TABLES, ...MAIL_PASSING, "hub_zone", "health_samples", "hub_words"];
 
 /** A catalog line, kept as its key and slots so the Board shows it in the household's language. */
 /** A slot may hold another line, as a history entry holds the warning it is about. */

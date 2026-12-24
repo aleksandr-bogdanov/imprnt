@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { MAIL_TABLES } from "../mail/schema.ts";
+import { MAIL_PASSING, MAIL_TABLES } from "../mail/schema.ts";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { COUNCIL_TABLES } from "../councils/schema.ts";
@@ -87,7 +87,7 @@ export async function dumpDatabase(home: Home, programs: Machine, machine: strin
       const notes = join(into, "notes-database.sql");
       const chats = join(into, "chats-database.sql");
       // Revealed values belong to chat history (SE13 SE17); the notes part holds no secret values either way.
-      const skip = CHAT_TABLES.map((t) => `--exclude-table-data=${t}`);
+      const skip = [...CHAT_TABLES, ...MAIL_PASSING].map((t) => `--exclude-table-data=${t}`);
       const a = await run([...base, "--clean", "--if-exists", ...skip, "-f", notes]);
       if (a.code !== 0) return null;
       await o.between?.();

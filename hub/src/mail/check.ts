@@ -9,7 +9,7 @@ import { line } from "../text/catalog.ts";
 import { boxName, subjectOf, mailboxes, type MailDeps, type Mailbox } from "./boxes.ts";
 import type { Imap } from "./imap.ts";
 import { envelope, printOf } from "./parse.ts";
-import { safe } from "./report.ts";
+import { landed, safe } from "./report.ts";
 
 // What shows that no mail is missed (ML43 to ML46): once a day each mailbox is counted afresh at its host against the
 // mails reported, and Status warns while a mail stays in an inbox, a mailbox is out of reach, or no chat lists the mail.
@@ -19,22 +19,24 @@ export const countDue = (box: Mailbox, now: Date): boolean => box.counted_at ===
 
 /**
  * The daily count (ML43): every mail its host shows as received since the mailbox was connected, by its own header,
- * against those with a post that landed. Its folders are the host's, listed now, never the records'.
+ * against those whose report landed. Its folders are the host's, listed now, never the records'.
  */
 export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void> {
   const { sql } = d;
   const since = new Date(box.connected_at);
   const there = new Map<string, { path: string; who: string }>();
   for (const f of (await imap.folders()).filter((f) => f.opens && !["sent", "drafts", "view"].includes(f.role ?? ""))) {
-    await imap.heads(f.path, await imap.since(f.path, new Date(since.getTime() - DAY_MS)), (heads) => {
+    const { at, uids } = await imap.since(f.path, new Date(since.getTime() - DAY_MS));
+    await imap.heads(at, uids, (heads) => {
       for (const h of heads) {
+        if (!h.head || !h.at) continue;
         const e = envelope(h.head, box.addresses);
         if (e.received && h.at >= since) there.set(printOf(h.head), { path: f.path, who: `${safe(e.sender.name || e.sender.address)}: ${safe(e.subject)}`.slice(0, 120) });
       }
     });
   }
-  const known = new Map((await sql`select m.print, m.state, exists (select 1 from mail_posts x join posts p on p.id = x.post where x.mail = m.id and x.kind in ('report', 'line') and p.delivered_at is not null) as told
-                                   from mails m where m.mailbox = ${box.id} and m.print = any(${sql.array([...there.keys()], "text")})` as { print: string; state: string; told: boolean }[]).map((r) => [r.print, r]));
+  await landed(sql);
+  const known = new Map((await sql`select m.print, m.state, m.reported_at is not null as told from mails m where m.mailbox = ${box.id} and m.print = any(${sql.array([...there.keys()], "text")})` as { print: string; state: string; told: boolean }[]).map((r) => [r.print, r]));
   const never = [...there].filter(([print]) => { const k = known.get(print); return !k || (!k.told && !["new", "unread", "reported"].includes(k.state) && k.state !== "own"); }).map(([, m]) => m);
   const own = [...there.keys()].filter((p) => known.get(p)?.state === "own").length;
   const told = [...known.values()].filter((k) => k.told).length;
@@ -77,7 +79,7 @@ export async function mailWarnings(d: MailDeps, held: (person: number) => Said |
       if (!late(new Date(m.found_at), now, s.mailInbox * 60_000, m.quiet, s.timeZone)) continue;
       const reason: Said | null = m.state === "new" ? held(box.person) ?? { key: "mailWhyUnread" } : m.state === "unread" ? { key: "mailWhyNoVerdict" } : m.unposted ? { key: "mailWhyUnposted" } : m.asks || m.folder === null ? { key: "mailWhyAsks" }
         // Until the first proposal is answered that is where new mail waits (ML10).
-        : box.read_state !== "answered" && !m.told ? null : m.left_why ? { key: "mailWhyHost", slots: { reason: m.left_why } } : { key: "mailWhyUnmoved" };
+        : box.read_state !== "answered" && (!m.told || box.saves === "first") ? null : m.left_why ? { key: "mailWhyHost", slots: { reason: m.left_why } } : { key: "mailWhyUnmoved" };
       if (!reason) continue;
       const k = why.get(reason.key) ?? { n: 0, reason };
       why.set(reason.key, { ...k, n: k.n + 1 });

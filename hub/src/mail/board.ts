@@ -12,7 +12,9 @@ import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
+import { sizeWords } from "./content.ts";
 import { firstReadCost, startFirstRead } from "./first.ts";
+import { deleteSave, savesOf } from "./save.ts";
 
 // A person's mailboxes on their page in Settings (ML02 ML05 ML07): connect, pause and remove them, start the first read,
 // and pick the chat that lists the mail and the preset that reads it. The page is drawn from the same data the API gives.
@@ -45,6 +47,8 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
   const chat = (value: string): Input => ({ id: "chat", name: "chat", label: line("mailChatLabel"), kind: "choice", value: [value], help: line(discord ? "mailChatAbout" : "mailChatAboutTelegram"),
     choices: [...(discord ? [{ value: NEW, label: line("mailChatNew") }] : [{ value: "", label: line("mailChatNone") }]), ...chats] });
   const boxes = await mailboxes(sql, person);
+  // One still being made is told with its mailbox.
+  const saves = (await savesOf(sql, person)).filter((s) => s.done_at || s.mailbox === null);
   const kept = chats.some((c) => c.value === String(mine?.chat));
   return {
     title: ln(page, "mailHeading"), about: ln(page, "mailAbout"),
@@ -71,6 +75,11 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
         ],
         submit: press("choose", ln(page, "settingsSave"), "/mail/choose", { person }) } satisfies Form,
     } : { empty: ln(page, "mailNoneYet") }),
+    ...(saves.length ? { saves: saves.map((s) => ({
+      id: `mail-save:${s.id}`, title: ln(page, "mailSaveTitle", { mailbox: s.name }), state: s.done_at ? "on" as const : "idle" as const,
+      lines: [s.done_at ? line("mailSaveIs", { n: s.mails, size: sizeWords(s.bytes) }) : line("mailSaveStopped"), line("mailSaveWhere", { folder: s.folder })],
+      controls: [press("unsave", ln(page, "buttonMailUnsave"), "/mail/unsave", { person, save: s.id }, "danger", { confirm: ln(page, "confirmMailUnsave", { mailbox: s.name }) })],
+    })) } : {}),
     connect: { id: `mail-connect:${person}`, title: ln(page, "mailConnectHeading"),
       inputs: [
         { id: "host", name: "host", label: line("mailHostLabel"), kind: "choice", value: [typed?.host ?? "icloud"], choices: [...(Object.keys(HOSTS) as (keyof typeof HOSTS)[]).map((h) => ({ value: h, label: line(HOST_NAMES[h]) })), { value: OTHER, label: line("mailHostOther") }] },
@@ -90,10 +99,13 @@ async function firstOf(d: Pick<MailDeps, "sql" | "home" | "clock">, b: Mailbox, 
     const [n] = await d.sql`select count(*)::int as n from mails where mailbox = ${b.id} and plan is not null` as { n: number }[];
     return { line: line("mailReadGoing", { n: n!.n, all: (await firstReadCost(d, b, reads)).mails }) };
   }
-  if (b.read_state === "proposed") return { line: line("mailReadProposed") };
+  if (b.read_state === "proposed") {
+    const [q] = await d.sql`select 1 from questions where id = ${b.question} and state = 'open'`;
+    return { line: line(q || b.saves !== "first" ? "mailReadProposed" : "mailSaveGoing") };
+  }
   if (!b.looked_at) return { line: line("mailReadLater") };
   const { mails, cost } = await firstReadCost(d, b, reads);
-  if (!mails) return { line: line("mailReadEmpty") };
+  if (!mails) return b.read_state === "none" ? { line: line("mailReadEmpty"), start: true } : { line: line("mailReadNothing") };
   return { line: line("mailReadCost", { mailbox: boxName(b), n: mails, cost }), start: true };
 }
 
@@ -112,6 +124,7 @@ export function mailHtml(page: Page, v: MailView, pressed?: MailPress): string {
   const boxes = v.boxes.map((b) => `<li><p><strong>${esc(b.title)}</strong></p><p class="hint">${esc(b.subtitle ?? "")}</p>${b.lines!.map((l) => `<p>${esc(l)}</p>`).join("")}<div class="actions">${b.controls.map(controlHtml).join("")}</div>${fold(b.password, false)}</li>`).join("");
   return (pressed ? `<div class="note${pressed.refused ? " strong" : ""}" role="${pressed.refused ? "alert" : "status"}"><p>${esc(pressed.notice)}</p></div>` : "") +
     `<p class="hint">${t(page, "mailAbout")}</p>${boxes ? `<ul class="cards">${boxes}</ul>` : `<p class="empty">${esc(v.empty!)}</p>`}` +
+    (v.saves ? `<ul class="cards">${v.saves.map((s) => `<li><p><strong>${esc(s.title)}</strong></p>${s.lines!.map((l) => `<p>${esc(l)}</p>`).join("")}<div class="actions">${s.controls!.map(controlHtml).join("")}</div></li>`).join("")}</ul>` : "") +
     (v.choose ? form(v.choose) : "") + fold(v.connect, !v.boxes.length || pressed?.typed !== undefined);
 }
 
@@ -142,7 +155,7 @@ async function pickChat(d: MailDeps, person: number, chat: string): Promise<bool
 }
 
 /** Whether the Board has this press, by its path. */
-export const MAIL_PRESS = /^\/mail\/(connect|password|pause|resume|remove|read|choose)$/;
+export const MAIL_PRESS = /^\/mail\/(connect|password|pause|resume|remove|read|choose|unsave)$/;
 
 /** Carries out a press; null when its person or mailbox is not there. */
 export async function pressMail(d: MailDeps, path: string, text: (name: string) => string): Promise<MailPress | null> {
@@ -170,6 +183,12 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
     await sql`insert into mail_people (person, preset) values (${person}, ${preset || null}) on conflict (person) do update set preset = excluded.preset`;
     return done(line("settingsSaved"));
+  }
+  if (act === "unsave") {
+    const save = (await savesOf(sql, person)).find((s) => s.id === Number(text("save")) && (s.done_at || s.mailbox === null));
+    if (!save) return null;
+    await deleteSave(d, save);
+    return done(line("mailUnsaved", { mailbox: save.name }));
   }
   const box = await mailbox(sql, Number(text("box")));
   if (!box || box.person !== person) return null;

@@ -6,7 +6,7 @@ import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type M
 import { attachmentBytes, contentOf, marked, markedMail, MOST_PDF_BYTES, placeOf } from "./content.ts";
 import { planLines, replan } from "./first.ts";
 import { moveMail, undoMove } from "./file.ts";
-import { MailError, type Imap } from "./imap.ts";
+import { MailError, type Imap, type Numbered } from "./imap.ts";
 import type { Verdict } from "./reader.ts";
 import { dropPlace, folderName, foldersOf, mapOf, mapText, matterChats, setPlace } from "./map.ts";
 import { chatName, dayOf, moved } from "./report.ts";
@@ -99,7 +99,7 @@ async function done(d: MailDeps, who: { person: number; chat: number }, a: Asked
       return { text: "", file: { name: file.name, base64: (await attachmentBytes(imap, place, file)).toString("base64") } };
     });
     case "handled": {
-      if (m.flagged) await inside(d, box, (imap) => imap.flag(place.path, place.uid, false));
+      if (m.flagged) await inside(d, box, (imap) => imap.flag(place, false));
       await sql`update mails set flagged = false, verdict = verdict || '{"need":"no"}'::jsonb where id = ${m.id}`;
       return { text: line("mailAskHandled") };
     }
@@ -114,7 +114,7 @@ async function done(d: MailDeps, who: { person: number; chat: number }, a: Asked
   }
 }
 
-const nameOf = async (sql: SQL, box: Pick<Mailbox, "id" | "person">, path: string): Promise<string> => (await folderName(sql, box, path)) ?? path;
+const nameOf = async (sql: SQL, box: Mailbox, path: string): Promise<string> => (await folderName(sql, box, path)) ?? path;
 
 const remember = (sql: SQL, person: number, about: string, says: string, at: Date) => sql`insert into mail_memory (person, about, says, at) values (${person}, ${about}, ${says}, ${at}) on conflict (person, about) do update set says = excluded.says, at = excluded.at`;
 
@@ -130,10 +130,10 @@ async function find(d: MailDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
     if (!words.length) continue;
     try {
       await inside(d, box, async (imap) => {
-        const folders = await sql`select path, role from mail_folders where mailbox = ${box.id}` as { path: string; role: string | null }[];
+        const folders = await sql`select path, validity, role from mail_folders where mailbox = ${box.id}` as (Numbered & { role: string | null })[];
         const all = folders.filter((f) => f.role === "all" || f.role === "spam" || f.role === "trash");
         for (const f of folders.some((x) => x.role === "all") ? all : folders) {
-          const uids = await imap.search(f.path, words);
+          const uids = await imap.search({ path: f.path, validity: Number(f.validity) }, words);
           for (const r of await sql`select mail from mail_places where mailbox = ${box.id} and path = ${f.path} and uid = any(${sql.array(uids, "bigint")})` as { mail: number }[]) ids.add(Number(r.mail));
         }
       });
@@ -197,9 +197,10 @@ async function move(d: MailDeps, box: Mailbox, m: MailRow, a: Asked): Promise<Go
     const goes = next.chat && !closed ? chat?.name ?? await chatName(sql, next.chat) : null;
     if (goes || next.folder) await remember(sql, box.person, said(a.about).toLowerCase().slice(0, 200) || m.sender, line("mailReaderThread", { chat: goes ?? line("mailReaderNone"), folder: next.folder ? await nameOf(sql, box, next.folder) : line("mailReaderNone") }), d.clock.now());
     if (!folder) return { text: line(closed ? "mailAskInClosed" : "mailAskInChat", { chat: chat!.name }) };
+    if (box.saves === "first") return { text: line("mailAskUnsaved", { folder: folder.name }) };
     // Its new report lands first; the mail follows it (ML31).
-    if ((await sql`select 1 from mail_posts x join posts p on p.id = x.post where x.mail = ${m.id} and p.delivered_at is null limit 1`).length) return { text: line("mailAskSoon", { folder: folder.name }) };
-    if (place.path !== folder.path && (await moveMail(d, box, imap, Number(m.id), place, folder.path)) === null) return { why: line("mailAskNoMail") };
+    if ((await sql`select 1 from mail_posts x join posts p on p.id = x.post where x.mail = ${m.id} and p.delivered_at is null and p.refused_at is null limit 1`).length) return { text: line("mailAskSoon", { folder: folder.name }) };
+    if (place.path !== folder.path && !(await moveMail(d, box, imap, Number(m.id), place, folder.path))) return { why: line("mailAskNoMail") };
     await sql`update mails set state = 'filed', left_why = null where id = ${m.id} and state = 'reported'`;
     return { text: line("mailAskMoved", { folder: folder.name }) };
   });

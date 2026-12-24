@@ -1,7 +1,7 @@
 import { inflateRawSync, inflateSync, constants } from "node:zlib";
 import { decodeBytes } from "./parse.ts";
 
-// The text of a PDF attached to a mail (ML17), read by the Hub's own code: no program is started on a stranger's file
+// The text of a PDF attached to a mail (ML17), read by the Hub's own code (apart.ts): no other program is started on a stranger's file
 // and nothing in it is run. It reads what a letter or a bill holds: pages with text whose fonts say what their
 // characters are. Anything else, such as a scan or an encrypted file, has no text here.
 

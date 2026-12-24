@@ -1,3 +1,4 @@
+import { marked } from "../mail/content.ts";
 import { mailsFor } from "../mail/hand.ts";
 import { MAIL_POSTS } from "../mail/schema.ts";
 import { engineProgram } from "../engines/installed.ts";
@@ -587,7 +588,11 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
     const o = replied[0];
     // A withdrawn original never reaches the agent, neither its words nor its files (MS32).
     if (o && o.outcome !== "withdrawn") {
-      out.push(line("agentReply", { sender: senderOf(o.sender), time: shownTime(new Date(o.sent_at ?? o.received_at), zone), text: o.text }));
+      // A proposal for the folders names strangers' mails, so it comes marked as they do (ML27 ML41).
+      if ((await sql`select 1 from questions where chat = ${chat.id} and platform_id = ${message.reply_to} and starts_with(kind, 'mail-folders')`).length) {
+        out.push(line("agentMailReply"), marked(o.text));
+        await sql`update chats set holds_mail = true where id = ${chat.id}`;
+      } else out.push(line("agentReply", { sender: senderOf(o.sender), time: shownTime(new Date(o.sent_at ?? o.received_at), zone), text: o.text }));
       for (const f of await sql`select * from files where message = ${o.id} order by id` as FileRow[]) {
         const read = await fileLines(r, f);
         out.push(...read.lines);
@@ -642,6 +647,8 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   const council = message.kind === "council" || message.original_kind === "council"
     ? (await sql`select k.label from councils k join messages m on m.council = k.id where m.id = ${message.carry_of ?? message.id}` as { label: string }[])[0]?.label ?? ""
     : null;
+  // A chat that holds a mail's text may have passed some of it on (ML41).
+  if (agent) await sql`update chats set holds_mail = true where id = ${chat.id} and exists (select 1 from messages m join chats f on f.id = m.from_chat where m.id = ${message.carry_of ?? message.id} and f.holds_mail)`;
   if (agent) out.push(...agentReads(agent, agent.owner, message.text, isAgentMessage(message.kind)));
   else if (council !== null) out.push(line("agentCouncilNews", { label: council }), message.text);
   else {

@@ -18,7 +18,7 @@ async function set(answered = true): Promise<Set> {
   const log = await h.chat(person, "discord", "mail");
   const { f, box } = await h.connect(person, "icloud", (f) => { f.folder("Flat"); f.put("INBOX", mail({ subject: "Old", id: "old" })); });
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
-  if (answered) await h.sql`update mailboxes set read_state = 'answered'`;
+  if (answered) await h.sql`update mailboxes set read_state = 'answered', saves = 'no'`;
   await h.start();
   await h.run(2);
   return { h, f, box, person, general: discord!, log,

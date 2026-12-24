@@ -25,7 +25,7 @@ async function set(): Promise<Set> {
   const log = await h.chat(person, "discord", "mail");
   const { f } = await h.connect(person, "icloud", (f) => { f.folder("Flat"); f.folder("Bank"); });
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
-  await h.sql`update mailboxes set read_state = 'answered'`;
+  await h.sql`update mailboxes set read_state = 'answered', saves = 'no'`;
   await h.start();
   await h.run(1);
   const use: Set["use"] = async (args, c = flat, ctx) => {

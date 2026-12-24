@@ -41,7 +41,7 @@ async function set(): Promise<Set> {
     async arrives(f, subject) { f.put("INBOX", mail({ subject, id: subject }), h.t.clock.now()); h.t.clock.advance(301_000); await h.run(6); },
   };
 }
-const answered = (h: MailHome) => h.sql`update mailboxes set read_state = 'answered'`;
+const answered = (h: MailHome) => h.sql`update mailboxes set read_state = 'answered', saves = 'no'`;
 /** The place of a line in what the reader was handed, as its number. */
 const numberOf = (prompt: string, name: string): number => Number(new RegExp(`\\| (\\d+): ${name}\\b`).exec(prompt)?.[1]);
 const SORT = line("mailSortTaskMap").slice(0, 60);
@@ -87,7 +87,7 @@ test("[ML48] a folder of the model's own is no answer once the person has a map:
   await startFirstRead(h.sql, (await mailbox(h.sql, box.id))!);
   await h.run(8);
   expect(h.t.engines.calls().length).toBe(2);
-  expect((await h.said("discord", log.place)).at(-1)).toBe(line("mailFoldersFine", { mailbox: "me@example.org" }));
+  expect((await h.said("discord", log.place)).at(-1)).toStartWith(line("mailFoldersFine", { mailbox: "me@example.org" }));
 });
 
 test("[ML49] a chat's narrow rule reaches the reader whole, and a mail outside it is reported in the Mail chat", async () => {

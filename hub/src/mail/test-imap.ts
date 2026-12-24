@@ -8,7 +8,8 @@
 import { createServer, type Server as NetServer, type Socket } from "node:net";
 import { folderPath, type Server } from "./imap.ts";
 
-export type HostKind = "icloud" | "gmail" | "yandex";
+//   other   every folder sits under "INBOX.", none has a flag, MOVE is offered but no expunge of one mail alone
+export type HostKind = "icloud" | "gmail" | "yandex" | "other";
 
 interface Mail { raw: Buffer; at: Date; flags: Set<string>; in: Map<string, number>; sent?: true; draft?: true }
 interface Box { flags: string[]; validity: number; next: number }
@@ -26,7 +27,12 @@ const START: Record<HostKind, { delimiter: string; before: string; after: string
     delimiter: "|", before: "IMAP4rev1 CHILDREN UNSELECT LITERAL+ NAMESPACE XLIST UIDPLUS ENABLE ID AUTH=PLAIN IDLE MOVE", after: "IMAP4rev1 CHILDREN UNSELECT LITERAL+ NAMESPACE XLIST UIDPLUS ENABLE ID IDLE MOVE",
     boxes: { "INBOX": [], "Drafts": ["\\Drafts"], "Sent": ["\\Sent"], "Spam": ["\\Junk"], "Trash": ["\\Trash"] },
   },
+  other: {
+    delimiter: ".", before: "IMAP4rev1 AUTH=PLAIN", after: "IMAP4rev1 NAMESPACE MOVE",
+    boxes: { "INBOX": [], "INBOX.Drafts": [], "INBOX.Sent": [], "INBOX.Junk": [], "INBOX.Trash": [] },
+  },
 };
+const under = (kind: HostKind): string => kind === "other" ? "INBOX." : "";
 const ALL = "[Gmail]/All Mail";
 
 /** A mail as its sender's server hands it over: `lines` are more header lines, `body` everything after the header. */
@@ -73,7 +79,9 @@ export class FakeImap {
   password = "app-password";
   name = "me@example.org";
   /** The next command that fits is refused with these words, or the connection breaks before or after it is done. */
-  faults: { when: RegExp; how: "before" | "after" | string }[] = [];
+  faults: { when: RegExp; how: "before" | "after" | string; always?: true }[] = [];
+  /** Whether a folder that is open shows its mails as they were when it was opened, as a host may. */
+  freezes = false;
   private readonly server: NetServer;
   private readonly sockets = new Set<Socket>();
   private validity = 100;
@@ -90,7 +98,7 @@ export class FakeImap {
   get at(): Server { return { host: "127.0.0.1", port: (this.server.address() as { port: number }).port, secure: false }; }
   stop(): void { for (const s of this.sockets) s.destroy(); this.server.close(); }
 
-  folder(name: string): void { this.boxes.set(folderPath(name), { flags: [], validity: this.validity++, next: 1 }); }
+  folder(name: string): void { this.boxes.set(under(this.kind) + folderPath(name), { flags: [], validity: this.validity++, next: 1 }); }
   /** Puts a mail in a folder, as a delivery, a filter or a person's own program does. */
   put(folder: string, raw: string | Buffer, at = new Date("2026-01-05T10:00:00Z"), more: { sent?: true; draft?: true; flags?: string[] } = {}): void {
     const m: Mail = { raw: typeof raw === "string" ? Buffer.from(raw, "utf8") : raw, at, flags: new Set(more.flags ?? []), in: new Map(), ...(more.sent ? { sent: true } : {}), ...(more.draft ? { draft: true } : {}) };
@@ -135,7 +143,7 @@ export class FakeImap {
     const say = (s: string) => socket.write(Buffer.from(s + "\r\n", "latin1"));
     say("* OK ready");
     let inbox = "", waiting = "", held = "";
-    const session = { in: false, open: null as string | null, write: false };
+    const session = { in: false, open: null as string | null, write: false, view: new Set<number>() };
     socket.on("data", (d) => {
       waiting += d.toString("utf8");
       for (let end = waiting.indexOf("\r\n"); end >= 0; end = waiting.indexOf("\r\n")) {
@@ -148,7 +156,8 @@ export class FakeImap {
         const command = inbox.slice(tag.length + 1);
         this.commands.push(command.replace(/^(LOGIN "[^"]*").*/, "$1"));
         const at = this.faults.findIndex((f) => f.when.test(command));
-        const fault = at < 0 ? null : this.faults.splice(at, 1)[0]!;
+        const fault = at < 0 ? null : this.faults[at]!;
+        if (fault && !fault.always) this.faults.splice(at, 1);
         if (fault?.how === "before") return void socket.destroy();
         if (fault && fault.how !== "after") { say(`${tag} ${fault.how}`); continue; }
         const answer = this.kind === "icloud" && command.endsWith(" ") ? "BAD unexpected space at the end of line" : this.answer(command, session, say);
@@ -159,7 +168,7 @@ export class FakeImap {
     });
   }
 
-  private answer(command: string, session: { in: boolean; open: string | null; write: boolean }, say: (s: string) => void): string {
+  private answer(command: string, session: { in: boolean; open: string | null; write: boolean; view: Set<number> }, say: (s: string) => void): string {
     const names = [...command.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]!.replace(/\\(.)/g, "$1"));
     const verb = /^(UID )?\S+/.exec(command)![0].toUpperCase();
     if (verb === "LOGIN") {
@@ -170,11 +179,13 @@ export class FakeImap {
     if (verb === "CAPABILITY") { say(`* CAPABILITY ${START[this.kind][session.in ? "after" : "before"]}`); return "OK done"; }
     if (verb === "LOGOUT") { say("* BYE bye"); return "OK bye"; }
     if (!session.in) return "BAD sign in first";
+    if (verb === "NAMESPACE") { say(`* NAMESPACE (("${under(this.kind)}" "${START[this.kind].delimiter}")) NIL NIL`); return "OK done"; }
     if (verb === "LIST") { for (const [path, b] of this.boxes) say(`* LIST (${b.flags.join(" ")}) "${START[this.kind].delimiter}" ${str(path)}`); return "OK done"; }
     if (verb === "CREATE") {
       const path = names[0]!;
       if (this.boxes.has(path)) return "NO [ALREADYEXISTS] it exists";
       if (this.kind === "icloud" && path.startsWith("INBOX/")) return "NO no folder may sit under INBOX";
+      if (!path.startsWith(under(this.kind))) return "NO every folder sits under INBOX";
       this.boxes.set(path, { flags: [], validity: this.validity++, next: 1 });
       return "OK made";
     }
@@ -183,13 +194,13 @@ export class FakeImap {
       if (!b || b.flags.includes("\\Noselect")) { session.open = null; return "NO [NONEXISTENT] no such folder"; }
       const n = this.list(names[0]!).length;
       if (verb === "STATUS") { say(`* STATUS ${str(names[0])} (MESSAGES ${n} UIDNEXT ${b.next} UIDVALIDITY ${b.validity})`); return "OK done"; }
-      Object.assign(session, { open: names[0]!, write: verb === "SELECT" });
+      Object.assign(session, { open: names[0]!, write: verb === "SELECT", view: new Set(this.list(names[0]!).map(([u]) => u)) });
       say(`* ${n} EXISTS`); say("* FLAGS (\\Seen \\Flagged \\Deleted)"); say(`* OK [UIDVALIDITY ${b.validity}] valid`); say(`* OK [UIDNEXT ${b.next}] next`);
       return `OK [READ-${session.write ? "WRITE" : "ONLY"}] open`;
     }
     const open = session.open;
     if (!open || !this.boxes.has(open)) return "BAD no folder is open";
-    const all = this.list(open);
+    const all = this.list(open).filter(([u]) => !this.freezes || session.view.has(u));
     const last = all[all.length - 1]?.[0] ?? 0;
     const within = (set: string) => { const wanted = set.split(",").map((p) => p.split(":").map((x) => x === "*" ? last : Number(x))); return all.filter(([u]) => wanted.some(([a = 0, b = a]) => u >= Math.min(a, b) && u <= Math.max(a, b))); };
     const search = /^UID SEARCH UID (\S+)$/i.exec(command);
@@ -225,6 +236,7 @@ export class FakeImap {
     }
     // This Gmail account is set to put what is expunged in the trash.
     const expunge = /^UID EXPUNGE (\S+)$/i.exec(command);
+    if (expunge && this.kind === "other") return "BAD unknown command";
     if (expunge) { for (const [, m] of within(expunge[1]!)) if (m.flags.delete("\\Deleted")) { if (this.kind === "gmail") this.enter(m, "[Gmail]/Trash"); else this.leave(m, open); } return "OK done"; }
     return "BAD unknown command";
   }
@@ -240,13 +252,14 @@ export class FakeImap {
         out.push(`INTERNALDATE "${d}-${mon}-${y} ${t} +0000"`);
       } else if (item === "RFC822.SIZE") out.push(`RFC822.SIZE ${m.raw.length}`);
       else if (item === "X-GM-LABELS") out.push(`X-GM-LABELS (${[...(m.sent ? ["\\\\Sent"] : []), ...(m.draft ? ["\\\\Draft"] : []), ...[...m.in.keys()].filter((f) => f !== folder && f !== ALL).map((f) => f === "INBOX" ? "\\\\Inbox" : f)].map((l) => `"${l}"`).join(" ")})`);
+      else if (item === "FLAGS") out.push(`FLAGS (${[...m.flags].join(" ")})`);
       else if (item === "BODYSTRUCTURE") out.push(`BODYSTRUCTURE ${piece(raw).structure}`);
       else if (body) {
         if (!body[1]) m.flags.add("\\Seen");
         const cut = raw.indexOf("\r\n\r\n") + 4;
         let p: Piece | undefined = piece(raw);
-        if (body[2] !== "HEADER" && p.kids.length) for (const n of body[2]!.split(".")) p = p?.kids[Number(n) - 1];
-        const s = (body[2] === "HEADER" ? raw.slice(0, cut) : p?.body ?? "").slice(0, body[3] ? Number(body[3]) : undefined);
+        if (body[2] && body[2] !== "HEADER" && p.kids.length) for (const n of body[2]!.split(".")) p = p?.kids[Number(n) - 1];
+        const s = (body[2] === "HEADER" ? raw.slice(0, cut) : body[2] === "" ? raw : p?.body ?? "").slice(0, body[3] ? Number(body[3]) : undefined);
         out.push(`BODY[${body[2]}]${body[3] ? "<0>" : ""} {${s.length}}\r\n${s}`);
       }
     }

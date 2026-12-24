@@ -6,6 +6,8 @@ import { onDone } from "../test-home.ts";
 import { connectMailbox, enter, FAKE_MAIL, HOSTS, look, mailbox, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { FakeImap, type HostKind } from "./test-imap.ts";
 
+const hostName = (kind: HostKind): string => kind === "other" ? "imap.example.org" : HOSTS[kind];
+
 export interface MailHome extends ChatHome {
   deps: MailDeps;
   /** Starts a host's server, for a mailbox connected later. */
@@ -21,7 +23,7 @@ export async function mailHome(): Promise<MailHome> {
   const h = await chatHome();
   const deps: MailDeps = { sql: h.sql, home: h.t.home, clock: h.t.clock, machine: h.t.machine, log: h.t.log };
   const ports: Record<string, number> = {};
-  const host = async (kind: HostKind, setUp?: (f: FakeImap) => void, name: string = HOSTS[kind]) => {
+  const host = async (kind: HostKind, setUp?: (f: FakeImap) => void, name: string = hostName(kind)) => {
     const f = await FakeImap.start(kind);
     onDone(async () => f.stop());
     setUp?.(f);
@@ -33,7 +35,7 @@ export async function mailHome(): Promise<MailHome> {
     deps, host,
     async connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void) {
       const f = await host(kind, setUp);
-      const made = await connectMailbox(deps, person, { host: HOSTS[kind], signIn: f.name, addresses: ["me@example.org"], password: f.password });
+      const made = await connectMailbox(deps, person, { host: hostName(kind), signIn: f.name, addresses: ["me@example.org"], password: f.password });
       if ("why" in made) throw new Error(made.why);
       return { f, box: (await mailbox(h.sql, made.id))! };
     },

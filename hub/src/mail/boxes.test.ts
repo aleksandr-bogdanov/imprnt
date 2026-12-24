@@ -46,8 +46,8 @@ test("[ML03] the app password is a secret of its person, in one file on this mac
 });
 
 for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) {
-  const spam = { icloud: "Junk", gmail: "[Gmail]/Spam", yandex: "Spam" }[kind];
-  const sent = { icloud: "Sent Messages", gmail: "[Gmail]/Sent Mail", yandex: "Sent" }[kind];
+  const spam = { icloud: "Junk", gmail: "[Gmail]/Spam", yandex: "Spam", other: "INBOX.Junk" }[kind];
+  const sent = { icloud: "Sent Messages", gmail: "[Gmail]/Sent Mail", yandex: "Sent", other: "INBOX.Sent" }[kind];
 
   test(`${kind}: a look finds each new mail once, wherever the host put it, and no old, sent or draft one`, async () => {
     const h = await mailHome();

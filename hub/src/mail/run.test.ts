@@ -21,7 +21,7 @@ async function set(kind: HostKind = "icloud", answered = true): Promise<Set> {
   const log = await h.chat(id, "discord", "mail");
   const { f, box } = await h.connect(id, kind, (f) => { f.folder("Flat"); f.folder("Bank"); });
   await h.sql`insert into mail_people (person, chat) values (${id}, ${log.id})`;
-  if (answered) await h.sql`update mailboxes set read_state = 'answered'`;
+  if (answered) await h.sql`update mailboxes set read_state = 'answered', saves = 'no'`;
   await h.start();
   await h.run(1);
   return { h, f, box, person: id, general: discord!, flat, log, look: async () => { h.t.clock.advance(300_000); await h.run(4); }, said: (c) => h.said("discord", c.place) };
@@ -187,7 +187,7 @@ test("[ML10] mails that come before the folders are agreed are reported and wait
   await look();
   expect([(await said(flat)).length, f.in("INBOX")]).toEqual([1, ["Lease"]]);
   expect((await said(flat))[0]).not.toContain(line("mailGoesTo", { folder: "Flat" }));
-  await h.sql`update mailboxes set read_state = 'answered'`;
+  await h.sql`update mailboxes set read_state = 'answered', saves = 'no'`;
   await h.run(3);
   expect(f.in("Flat")).toEqual(["Lease"]);
 });
