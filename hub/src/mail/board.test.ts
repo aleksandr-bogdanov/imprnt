@@ -78,25 +78,24 @@ test("[ML05] the first mailbox makes the person's Mail chat, or uses the one the
   expect(Number((await h.sql`select chat from mail_people where person = ${ann}` as { chat: string }[])[0]!.chat)).toBe(Number(own.id));
 }, 60_000);
 
-test("[ML07] the Board says how many mails a trial run judges and what that costs, and only its button starts it", async () => {
+test("[ML08] [ML52] File my mail is a switch among the mail settings, off at first, and one for all of a person's mailboxes", async () => {
   const h = await mailHome();
   const { id: person } = await h.person("Kim", { discord: "1" });
   const log = await h.chat(person, "discord", "mail");
-  const { box, f } = await h.connect(person, "icloud", (f) => { f.folder("Flat"); for (const s of ["A", "B"]) f.put("INBOX", mail({ subject: s, id: s })); });
+  await h.connect(person, "icloud");
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
-  reads(h, { A: verdict(), B: verdict() });
-  const b = await testBoard(h.t);
-  const at = `/settings/people/${person}`;
-  expect((await b.get(at)).text).toContain(line("mailReadLater"));
-  await h.start();
-  await h.run(3);
-  const first = (await page<PersonView>(b, at)).mail!.boxes[0]!;
-  expect(first.lines![1]).toBe(line("mailReadCost", { mailbox: "me@example.org", n: 2, cost: line("mailCostTokens", { tokens: 8 }) }));
-  expect((await b.get(at)).text).toContain(first.lines![1]!);
-  expect((await mailboxes(h.sql))[0]!.trial).toBe("none");
-  expect((await b.post("/mail/read", { person: String(person), box: String(box.id) })).text).toContain(line("mailReadStarted", { mailbox: "me@example.org" }));
-  expect((await mailboxes(h.sql))[0]!.trial).toBe("asked");
-  expect((await page<PersonView>(b, at)).mail!.boxes[0]!.controls.some((c) => c.id === "read")).toBe(false);
-  expect((await b.post("/mail/read", { person: String(person), box: String(box.id) })).text).toContain(line("mailReadNot"));
-  expect(f.in("INBOX")).toEqual(["A", "B"]);
+  const b = await testBoard(h.t), at = `/settings/people/${person}`, form = { person: String(person), chat: String(log.id), preset: "" };
+  const shown = async () => { const m = (await page<PersonView>(b, at)).mail!; return [m.choose!.inputs.filter((i) => ["file", "copy"].includes(i.id)).map((i) => [i.label, i.value]), m.boxes[0]!.lines!.at(-1)]; };
+  expect(await shown()).toEqual([[[line("mailFileLabel"), []], [line("mailCopyLabel"), []]], line("mailFilingOff")]);
+  await b.post("/mail/choose", { ...form, file: "on" });
+  expect(await shown()).toEqual([[[line("mailFileLabel"), ["on"]], [line("mailCopyLabel"), []]], line("mailFilingOn")]);
+  // Saved again for something else, it is on since the same time.
+  const since = (await mailboxes(h.sql))[0]!.approved_at;
+  h.t.clock.advance(60_000);
+  await b.post("/mail/choose", { ...form, file: "on", debug: "on" });
+  expect((await mailboxes(h.sql))[0]!.approved_at).toEqual(since);
+  await b.post("/mail/choose", { ...form, file: "on", copy: "on" });
+  expect((await shown())[1]).toBe(line("mailSaveGoing"));
+  await b.post("/mail/choose", form);
+  expect((await mailboxes(h.sql))[0]).toMatchObject({ approved_at: null, saves: "no" });
 }, 60_000);

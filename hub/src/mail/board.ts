@@ -15,10 +15,9 @@ import { line, type Line } from "../text/catalog.ts";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
 import { sizeWords } from "./content.ts";
-import { startTrial, trialCost } from "./trial.ts";
-import { deleteSave, savesOf } from "./save.ts";
+import { deleteSave, savesOf, setFiling } from "./save.ts";
 
-// A person's mailboxes on their page in Settings (ML02 ML05 ML07): connect, pause and remove them, start the trial run,
+// A person's mailboxes on their page in Settings (ML02 ML05 ML08): connect, pause and remove them, switch filing on,
 // and pick the chat that lists the mail and the preset that reads it. The page is drawn from the same data the API gives.
 
 /** What a press on this part of the page did, and what was typed when it did not. The password is never among it. */
@@ -42,7 +41,6 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
   const discord = await onDiscord(sql, person);
   const chats = (await mayList(sql, person)).map((c) => ({ value: String(c.id), label: c.name }));
   const own = presetFor(agents, String(person))?.preset;
-  const reads = (mine?.preset ? findPreset(agents, mine.preset) : undefined) ?? own ?? null;
   const typed = pressed?.typed;
   const text = (name: string, label: Line, help?: Line, kind: Input["kind"] = "text"): Input => ({ id: name, name, label, kind, value: [kind === "secret" ? "" : typed?.[name] ?? ""], ...(help ? { help } : {}) });
   // On Discord the Hub can make the chat; on Telegram a person adds the bot to a group and picks it (ML05).
@@ -56,12 +54,10 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
     title: ln(page, "mailHeading"), about: ln(page, "mailAbout"),
     boxes: await Promise.all(boxes.map(async (b) => {
       const fields = { person, box: b.id };
-      const first = await firstOf(d, b, reads);
       return {
         id: `mailbox:${b.id}`, title: boxName(b), subtitle: ln(page, "mailBoxServer", { host: b.host, name: b.sign_in }), state: b.away_since ? "bad" as const : b.state === "paused" ? "idle" as const : "on" as const,
-        lines: [mailLine(page, statusOf(b)), ...(b.away_why ? [ln(page, "mailAwayNow", { reason: b.away_why })] : []), first.line],
+        lines: [mailLine(page, statusOf(b)), ...(b.away_why ? [ln(page, "mailAwayNow", { reason: b.away_why })] : []), filingOf(d, b)],
         controls: [
-          ...(first.start ? [press("read", ln(page, "buttonReadMailbox"), "/mail/read", fields, "primary")] : []),
           b.state === "paused" ? press("resume", ln(page, "buttonMailResume"), "/mail/resume", fields) : press("pause", ln(page, "buttonMailPause"), "/mail/pause", fields),
           press("remove", ln(page, "settingRemove"), "/mail/remove", fields, "danger", { confirm: await leaves(sql, page, b) }),
         ],
@@ -74,6 +70,8 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { ...chat(kept ? String(mine!.chat) : ""), choices: [...(kept ? [] : [{ value: "", label: line("mailChatNone") }]), ...(discord ? [{ value: NEW, label: line("mailChatNew") }] : []), ...chats] },
           { id: "preset", name: "preset", label: line("mailPresetLabel"), kind: "choice", value: [mine?.preset && findPreset(agents, mine.preset) ? mine.preset : ""], help: line("mailPresetAbout"),
             choices: [{ value: "", label: own ? line("mailPresetOwn", { setup: presetName(own) }) : line("personHouseholdNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
+          { id: "file", name: "file", label: line("mailFileLabel"), kind: "switch", value: boxes.some((b) => b.approved_at !== null) ? ["on"] : [], help: line("mailFileAbout") },
+          ...(boxes.some((b) => b.saves !== "done") ? [{ id: "copy", name: "copy", label: line("mailCopyLabel"), kind: "switch" as const, value: boxes.some((b) => b.saves === "first") ? ["on"] : [], help: line("mailCopyAbout") }] : []),
           { id: "debug", name: "debug", label: line("mailDebugLabel"), kind: "switch", value: mine?.debug ? ["on"] : [], help: line("mailDebugAbout") },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/mail/choose", { person }) } satisfies Form,
@@ -102,23 +100,9 @@ async function leaves(sql: SQL, page: Page, b: Mailbox): Promise<string> {
   return n!.open || n!.untold ? ln(page, "confirmRemoveMailboxOpen", { mailbox: boxName(b), open: n!.open, untold: n!.untold }) : ln(page, "confirmRemoveMailbox", { mailbox: boxName(b) });
 }
 
-/** Where a mailbox's trial run is, with what it would cost before it starts (ML07). */
-async function firstOf(d: Pick<MailDeps, "sql" | "home" | "clock">, b: Mailbox, reads: Parameters<typeof trialCost>[2]): Promise<{ line: Line; start?: true }> {
-  if (b.trial === "asked") {
-    const [n] = await d.sql`select count(*)::int as n from mails where mailbox = ${b.id} and trial is not null` as { n: number }[];
-    return { line: line("mailReadGoing", { n: n!.n, all: (await trialCost(d, b, reads)).mails }) };
-  }
-  if (b.trial === "proposed") {
-    const [q] = await d.sql`select 1 from questions where id = ${b.question} and state = 'open'`;
-    if (!q && b.wait_until && new Date(b.wait_until) > d.clock.now()) return { line: line("mailSaveWaits", { time: when(new Date(b.wait_until), readSettings(d.home.settings).settings.timeZone) }) };
-    return { line: line(q || b.saves !== "first" ? "mailReadProposed" : "mailSaveGoing") };
-  }
-  if (b.trial === "answered") return { line: line("mailReadDone") };
-  if (!b.looked_at) return { line: line("mailReadLater") };
-  const { mails, cost } = await trialCost(d, b, reads);
-  if (!mails) return { line: line("mailReadEmpty"), start: true };
-  return { line: line("mailReadCost", { mailbox: boxName(b), n: mails, cost }), start: true };
-}
+/** Whether a mailbox's mail is filed, or why not yet (ML08 ML52). */
+const filingOf = (d: Pick<MailDeps, "home" | "clock">, b: Mailbox): Line => b.approved_at === null ? line("mailFilingOff") : b.saves !== "first" ? line("mailFilingOn")
+  : b.wait_until && new Date(b.wait_until) > d.clock.now() ? line("mailSaveWaits", { time: when(new Date(b.wait_until), readSettings(d.home.settings).settings.timeZone) }) : line("mailSaveGoing");
 
 /** The same as the page draws it. */
 export function mailHtml(page: Page, v: MailView, pressed?: MailPress): string {
@@ -167,7 +151,7 @@ async function pickChat(d: MailDeps, person: number, chat: string): Promise<bool
 }
 
 /** Whether the Board has this press, by its path. */
-export const MAIL_PRESS = /^\/mail\/(connect|password|pause|resume|remove|read|choose|unsave)$/;
+export const MAIL_PRESS = /^\/mail\/(connect|password|pause|resume|remove|choose|unsave)$/;
 
 /** Carries out a press; null when its person or mailbox is not there. */
 export async function pressMail(d: MailDeps, path: string, text: (name: string) => string): Promise<MailPress | null> {
@@ -194,6 +178,7 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     if (preset && !findPreset(readSettings(d.home.settings).agents, preset)) return { notice: line("presetGone"), refused: true };
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
     await sql`insert into mail_people (person, preset, debug) values (${person}, ${preset || null}, ${text("debug") === "on"}) on conflict (person) do update set preset = excluded.preset, debug = excluded.debug`;
+    await setFiling(d, person, text("file") === "on", text("copy") === "on");
     return done(line("settingsSaved"));
   }
   if (act === "unsave") {
@@ -212,7 +197,6 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     }
     case "pause": await sql`update mailboxes set state = 'paused' where id = ${box.id}`; return done(line("mailPaused", said));
     case "resume": await sql`update mailboxes set state = 'on', tried_at = null, away_since = null, away_why = null where id = ${box.id}`; return done(line("mailResumed", said));
-    case "remove": await removeMailbox(d, box); return done(line("mailRemoved", said));
-    default: return await startTrial(sql, box) ? done(line("mailReadStarted", said)) : { notice: line("mailReadNot"), refused: true };
+    default: await removeMailbox(d, box); return done(line("mailRemoved", said));
   }
 }

@@ -1,6 +1,5 @@
 import type { SQL } from "bun";
 import { HUB_LINES, type Platform } from "../chat/app.ts";
-import type { ChatRow } from "../chat/posts.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import type { MailDeps, MailRow } from "./boxes.ts";
@@ -11,7 +10,7 @@ import { matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
 import { dayWords, post } from "./tell.ts";
 
 // Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
-// only repeats what was decided. And the old mail a person has judged in batches, to see how theirs would be sorted (ML65).
+// only repeats what was decided. And the batches in which a person has their old mail go the way of new mail (ML65).
 
 /** Whether the person's Mail chat shows debug information. */
 export const debugOf = async (sql: SQL, person: number): Promise<boolean> => (await sql`select debug from mail_people where person = ${person}` as { debug: boolean }[])[0]?.debug ?? false;
@@ -51,21 +50,15 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
   ].join("\n");
 }
 
-/** Posts what a batch made of an old mail, each on its own so a reply to it is about that mail. */
-export async function tellOld(d: MailDeps, tx: SQL, chat: ChatRow, person: number, m: MailRow, c: Came): Promise<void> {
-  await tx`update mails set logged = true where id = ${m.id}`;
-  await post(tx, chat, "typeMailLine", "log", [Number(m.id)], detailed(m, c, await mattersOf(tx, person), chat.platform, readSettings(d.home.settings).settings.timeZone, d.clock.now()), d.clock.now());
-}
-
 /** The mail from before the mailbox was connected that no batch took yet, the newest first, but junk, trash and what the person sent (ML65). */
-const LEFT = (sql: SQL, person: number) => sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'old' and m.gone_at is null and m.backlog_at is null
+const LEFT = (sql: SQL, person: number) => sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'old' and m.gone_at is null and not m.bare
   and exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = m.id and (f.role is null or f.role not in ('spam', 'trash', 'sent', 'drafts')))`;
-const WAITING = (sql: SQL, person: number) => sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.backlog_at is not null and not m.logged and m.gone_at is null`;
+const WAITING = (sql: SQL, person: number) => sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.backlog_at is not null and m.state in ('new', 'judged') and m.gone_at is null`;
 const count = async (sql: SQL, from: ReturnType<typeof LEFT>): Promise<number> => (await sql`select count(*)::int as n ${from}` as { n: number }[])[0]!.n;
 
 const BATCH = 50, MOST_BATCH = 200;
 
-/** Queues the next old mails to be judged into the Mail chat, unless a batch still runs. */
+/** Makes the next old mails new ones, unless a batch still runs. */
 export async function nextOld(d: MailDeps, person: number, wanted: unknown): Promise<{ text: Line } | { why: Line }> {
   if (!await mailChat(d.sql, person)) return { why: line("mailPickChat") };
   return await d.sql.begin(async (tx) => {
@@ -73,28 +66,33 @@ export async function nextOld(d: MailDeps, person: number, wanted: unknown): Pro
     const waiting = await count(tx, WAITING(tx, person));
     if (waiting) return { why: line("mailOldRuns", { n: waiting }) };
     const most = Number.isInteger(wanted) && (wanted as number) > 0 ? Math.min(wanted as number, MOST_BATCH) : BATCH;
-    const took = (await tx`update mails set backlog_at = ${d.clock.now()}, logged = false where id in (select m.id ${LEFT(tx, person)} order by m.arrived_at desc, m.id desc limit ${most}) returning id`).length;
+    const now = d.clock.now();
+    const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null where id in (select m.id ${LEFT(tx, person)} order by m.arrived_at desc, m.id desc limit ${most}) returning id`).length;
+    if (took) await tx`update mail_people set batch = ${now} where person = ${person}`;
     return took ? { text: line("mailOldStarted", { n: took }) } : { why: line("mailOldNone") };
   });
 }
 
-/** The next mail of a batch in this mailbox, the oldest first, so one sees what came before it. */
-export const oldOf = async (sql: SQL, box: number): Promise<MailRow | null> =>
-  (await sql`select * from mails where mailbox = ${box} and backlog_at is not null and not logged and gone_at is null order by arrived_at, id limit 1` as MailRow[])[0] ?? null;
-
-/** Once a batch's last mail is judged, says what it came to and how many are left. */
-export async function endBatch(d: MailDeps, tx: SQL, chat: ChatRow, person: number): Promise<void> {
-  if (await count(tx, WAITING(tx, person))) return;
-  const all = await tx`select m.trial, m.arrived_at from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.logged and m.backlog_at = (select max(x.backlog_at) from mails x join mailboxes y on y.id = x.mailbox where y.person = ${person}) order by m.arrived_at` as Pick<MailRow, "trial" | "arrived_at">[];
-  if (!all.length) return;
-  const zone = readSettings(d.home.settings).settings.timeZone, matters = await mattersOf(tx, person);
-  const places = new Map<string, number>();
-  for (const { trial: t } of all) { const at = t?.answer && t.place ? folderOf(matters, t.answer, t.place) : line("mailDebugNotRead"); places.set(at, (places.get(at) ?? 0) + 1); }
-  const now = d.clock.now(), day = (m: { arrived_at: Date }) => shortDay(new Date(m.arrived_at), zone, now), first = day(all[0]!), last = day(all.at(-1)!);
-  const need = all.filter((m) => m.trial?.answer?.asks === "act").length, left = await count(tx, LEFT(tx, person));
-  const facts: [string, string | number][] = [
-    [line("mailOldArrived"), first === last ? first : line("mailOldDays", { from: first, to: last })], ...[...places].sort((a, b) => b[1] - a[1]),
-    ...(need ? [[line("mailOldNeed"), need] as [string, number]] : []), [line("mailOldLeft"), left], ...(left ? [[line("mailOldMore"), line("mailOldSay")] as [string, string]] : []),
-  ];
-  await post(tx, chat, "typeMailLine", "log", [], [line("mailOldDone", { n: all.length }), ...facts.map(([key, value]) => fact(chat.platform, key, value))].join("\n"), now);
+/** Once a batch's last mail is told, says what it came to and how many are left. */
+export async function endBatch(d: MailDeps, person: number): Promise<void> {
+  if (!(await d.sql`select 1 from mail_people where person = ${person} and batch is not null`).length) return;
+  await d.sql.begin(async (tx) => {
+    const [{ batch }] = await tx`select batch from mail_people where person = ${person} for update` as [{ batch: Date | null }], chat = await mailChat(tx, person);
+    if (!batch || !chat || await count(tx, WAITING(tx, person))) return;
+    // It is the last word on the batch, so a mail's own message with buttons goes first.
+    if ((await tx`select 1 from mails m join mail_posts x on x.mail = m.id join questions q on q.id = x.question where m.backlog_at = ${batch} and q.chat = ${chat.id} and q.state = 'open' and q.platform_id is null limit 1`).length) return;
+    await tx`update mail_people set batch = null where person = ${person}`;
+    const all = await tx`select m.answer, m.place, m.live, m.arrived_at, b.approved_at is not null as files from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.backlog_at = ${batch} order by m.arrived_at` as (Pick<MailRow, "answer" | "place" | "live" | "arrived_at"> & { files: boolean })[];
+    if (!all.length) return;
+    const zone = readSettings(d.home.settings).settings.timeZone, matters = await mattersOf(tx, person);
+    const places = new Map<string, number>();
+    for (const m of all) { const at = m.answer && m.place ? folderOf(matters, m.answer, m.place) : line("mailDebugNotRead"); places.set(at, (places.get(at) ?? 0) + 1); }
+    const now = d.clock.now(), day = (m: { arrived_at: Date }) => shortDay(new Date(m.arrived_at), zone, now), first = day(all[0]!), last = day(all.at(-1)!);
+    const need = all.filter((m) => m.live === "act").length, left = await count(tx, LEFT(tx, person));
+    const facts: [string, string | number][] = [
+      [line("mailOldArrived"), first === last ? first : line("mailOldDays", { from: first, to: last })], ...[...places].sort((a, b) => b[1] - a[1]),
+      ...(need ? [[line("mailOldNeed"), need] as [string, number]] : []), [line("mailOldLeft"), left], ...(left ? [[line("mailOldMore"), line("mailOldSay")] as [string, string]] : []),
+    ];
+    await post(tx, chat, "typeMailLine", "log", [], [line(all.some((m) => m.files) ? "mailOldFiled" : "mailOldDone", { n: all.length }), ...facts.map(([key, value]) => fact(chat.platform, key, value))].join("\n"), now);
+  });
 }

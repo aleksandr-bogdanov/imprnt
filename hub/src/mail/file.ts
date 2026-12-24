@@ -8,8 +8,8 @@ import { folderOf } from "./takes.ts";
 // Moving mail (ML31 to ML34): a mail leaves the inbox once nothing holds it there and its line has landed, to the place
 // it rests in. Each move is written down before it is made and never made twice, and nothing here deletes a mail.
 
-/** Whether the Hub may write in a mailbox at all, a flag as much as a move: its person approved that, and its copy is made or not wanted (ML08 ML52). */
-export const mayWrite = (box: Pick<Mailbox, "trial" | "saves">): boolean => box.trial === "answered" && box.saves !== "first";
+/** Whether the Hub may write in a mailbox at all, a flag as much as a move: its person switched filing on, and its copy is made or not wanted (ML08 ML52). */
+export const mayWrite = (box: Pick<Mailbox, "approved_at" | "saves">): boolean => box.approved_at !== null && box.saves !== "first";
 
 /** The move this one takes back, and whether the mail `stays` where it is too. */
 interface Why { undoes?: number; stays?: boolean }
@@ -93,19 +93,22 @@ export async function settleMoves(sql: SQL, box: number, at: Date): Promise<void
 /** Has the next look read a folder again, whatever its host says of it, since a mail was not where the records say. */
 export const lookAgain = async (sql: SQL, box: number, path: string): Promise<void> => { await sql`update mail_folders set messages = -1 where mailbox = ${box} and path = ${path}`; };
 
+/** What the Hub may file and mark: mail found, taken by a batch or ended since filing was switched on. Any other old mail stays where it is (ML08 ML09). */
+const OURS = (sql: SQL, box: Mailbox) => sql`greatest(m.found_at, m.backlog_at, m.ended_at) > ${box.approved_at}`;
+
 /**
  * The mails nothing keeps in the inbox any more, whose every post landed, and those their person gave a place, not tried
- * in vain since `after`: found since the person approved the filing (ML08), unless it is their own word.
+ * in vain since `after`: only what is the Hub's to file (ML08), unless it is their own word.
  */
 const FILEABLE = (sql: SQL, box: Mailbox, after: Date) => sql`
-  select m.* from mails m where m.mailbox = ${box.id} and ${mayWrite(box)} and m.filed_at is null and m.gone_at is null and not m.bare and (m.kept or m.found_at > ${box.approved_at})
+  select m.* from mails m where m.mailbox = ${box.id} and ${mayWrite(box)} and m.filed_at is null and m.gone_at is null and not m.bare and (m.kept or ${OURS(sql, box)})
     and ((m.kept and m.place is not null and m.live is null and m.state <> 'judged') or (m.state = 'told' and m.live is null and m.reported_at is not null))
     and (m.tried_at is null or m.tried_at <= ${after})
     and not exists (select 1 from mail_posts x left join posts p on p.id = x.post left join questions q on q.id = x.question where x.mail = m.id and x.kind <> 'log' and ((p.id is not null and p.delivered_at is null and p.refused_at is null) or (q.id is not null and q.platform_id is null)))
   order by m.arrived_at, m.id`;
 
 /** The mails whose mark a person sees is not what it should be: it is on while one waits for them (ML23), and only the Hub's own is taken off. */
-const MARKS = (sql: SQL, box: Mailbox, after: Date) => sql`select m.* from mails m where m.mailbox = ${box.id} and ${mayWrite(box)} and m.gone_at is null and m.state = 'told' and m.found_at > ${box.approved_at}
+const MARKS = (sql: SQL, box: Mailbox, after: Date) => sql`select m.* from mails m where m.mailbox = ${box.id} and ${mayWrite(box)} and m.gone_at is null and m.state = 'told' and ${OURS(sql, box)}
   and m.flagged <> (m.live is not null and m.live = 'act') and (m.tried_at is null or m.tried_at <= ${after}) order by m.id`;
 
 /** Files what may leave the inbox and sets the marks, until `stop` says so. */

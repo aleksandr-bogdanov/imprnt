@@ -3,14 +3,15 @@ import { doneAll } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
 import type { PersonView } from "../board/api/types-accounts.ts";
 import { testBoard, type TestBoard } from "../board/test-board.ts";
-import { mailSet, reads, verdict } from "./test-mail.ts";
+import { mailSet, PROVEN, reads, verdict } from "./test-mail.ts";
+import { setFiling } from "./save.ts";
 import { mail, type FakeImap } from "./test-imap.ts";
 
 afterEach(doneAll);
 
 const page = async <T>(b: TestBoard, path: string): Promise<T> => ((await (await fetch(`http://127.0.0.1:${b.port}/api/v1${path}`)).json()) as { page: T }).page;
 const old = (n: number, setUp?: (f: FakeImap) => void) => (f: FakeImap) => {
-  for (let i = 1; i <= n; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}` }), new Date(`2026-10-0${i}T10:00:00Z`));
+  for (let i = 1; i <= n; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, lines: [PROVEN] }), new Date(`2026-10-0${i}T10:00:00Z`));
   setUp?.(f);
 };
 
@@ -27,7 +28,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   const b = await testBoard(h.t), form = { person: String(person), chat: String(log.id), preset: "" };
   const shown = async () => (await page<PersonView>(b, `/settings/people/${person}`)).mail!.choose!.inputs.find((i) => i.id === "debug");
   expect(await shown()).toMatchObject({ kind: "switch", value: [], label: line("mailDebugLabel") });
-  await b.post("/mail/choose", { ...form, debug: "on" });
+  await b.post("/mail/choose", { ...form, file: "on", debug: "on" });
   expect(await shown()).toMatchObject({ value: ["on"] });
   comes("Rent"); comes("Shoes"); comes("Fee"); comes("Form"); comes("Odd"); comes("Orders");
   await look();
@@ -49,53 +50,80 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   await look();
   expect(f.in("Lease")).toEqual(["Rent"]);
   // Off again, a mail has its line alone.
-  await b.post("/mail/choose", { ...form, debug: "off" });
+  await b.post("/mail/choose", { ...form, file: "on" });
   reads(h, { Late: verdict({ say: "A late one." }) });
   comes("Late");
   await look();
   expect((await said(log)).at(-1)).toBe("A late one.");
 }, 60_000);
 
-test("[ML65] the next old mails are judged into the Mail chat, the newest batch first, and nothing is moved, told or judged twice", async () => {
-  const s = await mailSet("icloud", { answered: false, setUp: old(5, (f) => { f.put("Junk", mail({ subject: "Win", id: "w" })); }) });
-  const { h, f, flat, general, log, look, comes, said, prompts, use, id } = s;
-  const act = (n: number) => verdict({ asks: "act", by: "2026-12-30", say: `Old thing ${n}.` });
-  reads(h, { "Old 1": act(1), "Old 2": act(2), "Old 3": act(3), "Old 4": act(4), "Old 5": act(5), New: verdict({ say: "A new one." }) });
-  expect(await use({ action: "old", number: 2 })).toEqual({ text: line("mailOldStarted", { n: 2 }), refused: false });
-  await h.run(12);
-  const subjects = () => prompts().flatMap((p) => /Subject: (.*)/.exec(p)?.[1] ?? []);
-  expect(subjects()).toEqual(["Old 4", "Old 5"]);
-  expect(prompts().find((p) => p.includes("Subject: Old 4"))).toContain("Today is 2026-10-04");
-  const entries = async () => await said(log);
-  let all = await entries();
-  expect(all.filter((t) => t.includes("**Belongs in:**")).length).toBe(2);
-  expect(all.at(-1)).toBe(`${line("mailOldDone", { n: 2 })}\n-# **Arrived:** 4 Oct to 5 Oct\n-# **Archive:** 2\n-# **Need you:** 2\n-# **Old mails left:** 3\n-# **For more:** ${line("mailOldSay")}`);
-  // The next batch goes on further back, and sees none of the later mail as open.
-  await use({ action: "old" });
-  await h.run(16);
-  expect(subjects()).toEqual(["Old 4", "Old 5", "Old 1", "Old 2", "Old 3"]);
-  expect(prompts().find((p) => p.includes("Subject: Old 1"))).not.toContain("Old thing");
-  expect(await use({ action: "old" })).toEqual({ text: line("mailOldNone"), refused: true });
-  // A correction is kept with the mail it is about.
-  await use({ action: "remember", mail: await id("Old 1"), says: "This belongs in Receipts." }, log);
-  expect((await use({ action: "words" })).text).toContain("Old thing 1.");
-  expect([await said(flat), await said(general)]).toEqual([[], []]);
-  expect(f.in("INBOX").length).toBe(5);
-  expect(f.commands.some((c) => /^UID (COPY|MOVE|STORE)|^CREATE/.test(c))).toBe(false);
-  comes("New");
-  await look();
-  all = await entries();
-  // New mail shows its line alone while debug information is off.
-  expect(all.at(-1)).toBe("A new one.");
-});
+const NOTHING = verdict({ asks: "nothing" });
+const kinds = {
+  "Old 1": verdict({ asks: "act", by: "now", needs: "reply", say: "Old one waits for an answer." }), "Old 2": verdict({ asks: "nothing", kind: "reading", say: "Old garden news." }), "Old 3": verdict({ kind: "receipt", say: "Old shop receipt." }),
+  "Old 4": verdict({ asks: "nothing", kind: "advert", say: "Old shoes." }), "Old 5": verdict({ matter: 1, say: "Old lease letter." }), "Older": verdict({ say: "Never asked for." }),
+};
 
-test("[ML65] an old mail that cannot be read is named and the batch ends", async () => {
-  const s = await mailSet("icloud", { answered: false, setUp: old(2) });
+test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once in its chat and filed once, what needs its person stays until Got it, and the rest of the old mail does not move", async () => {
+  const s = await mailSet("icloud", { files: false, setUp: old(5, (f) => { f.put("INBOX", mail({ subject: "Older", id: "older" }), new Date("2026-09-01T10:00:00Z")); f.put("Junk", mail({ subject: "Win", id: "w" })); }) });
+  const { h, f, person, flat, general, log, look, days, said, loud, prompts, use, presses } = s;
+  await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
+  reads(h, kinds);
+  await setFiling(h.deps, person, true, false);
+  h.t.clock.advance(1_000);
+  await look();
+  expect([f.in("INBOX").length, prompts().length]).toEqual([6, 0]);
+  expect(await use({ action: "old", number: 5 })).toEqual({ text: line("mailOldStarted", { n: 5 }), refused: false });
+  expect((await use({ action: "old" })).refused).toBe(true);
+  await look(3);
+  expect(f.in("INBOX").sort()).toEqual(["Old 1", "Older"]);
+  expect(["Newsletters", "Receipts", "Rubbish", "Lease"].map((p) => f.in(p))).toEqual([["Old 2"], ["Old 3"], ["Old 4"], ["Old 5"]]);
+  expect(await said(flat)).toEqual(["Old lease letter."]);
+  const all = (await said(log)).join("\n");
+  for (const words of ["Old one waits for an answer.", "Old garden news.", "Old shop receipt."]) expect(all.split(words).length).toBe(2);
+  expect(all).not.toContain("Old lease letter.");
+  expect(all).toContain(line("mailAdverts", { names: "Office" }).slice(0, 20));
+  expect((await said(log)).at(-1)).toBe(`${line("mailOldFiled", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Rubbish", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay")}`);
+  // Its day was over long before anybody asked: no sound, then or later.
+  await days(8);
+  expect([log, flat, general].map((c) => loud(c).filter((t) => !t.startsWith("-# waiting")))).toEqual([[], [], []]);
+  expect(f.in("INBOX").sort()).toEqual(["Old 1", "Older"]);
+  await presses(log, "Old one waits", line("buttonMailGotIt"));
+  await look();
+  expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Older"], ["Old 1"]]);
+  expect(f.commands.filter((c) => /^UID (COPY|MOVE)/.test(c)).length).toBe(5);
+  await use({ action: "old" });
+  await look(2);
+  expect(await use({ action: "old" })).toEqual({ text: line("mailOldNone"), refused: true });
+}, 60_000);
+
+test("[ML65] new mail goes before a batch, a day still to come sounds, a day that is over ends a stay, and with filing off nothing is moved", async () => {
+  const s = await mailSet("icloud", { files: false, setUp: old(3) });
+  const { h, f, log, general, look, days, comes, said, loud, prompts, use } = s;
+  const day = (n: number) => new Date(h.t.clock.now().getTime() + n * 86_400_000).toISOString().slice(0, 10);
+  reads(h, { "Old 1": verdict({ asks: "hold", by: day(-3), say: "Over." }), "Old 2": verdict({ asks: "act", by: day(20), say: "Pay in time." }), "Old 3": NOTHING, New: verdict({ say: "A new one." }) });
+  comes("New");
+  h.t.clock.advance(301_000);
+  await use({ action: "old" });
+  // The clock moves on only once what was begun has ended.
+  await h.run(12);
+  await look(3);
+  expect(prompts().flatMap((p) => /Subject: (.*)/.exec(p)?.[1] ?? [])).toEqual(["New", "Old 1", "Old 2", "Old 3"]);
+  const rows = Object.fromEntries((await h.mails()).map((m) => [m.subject, m.live]));
+  expect(rows).toMatchObject({ "Old 1": null, "Old 2": "act", "Old 3": null });
+  expect((await said(log)).at(-1)).toContain(line("mailOldDone", { n: 3 }));
+  expect(loud(general)).toEqual([]);
+  await days(14);
+  expect(loud(general)).toEqual(["Pay in time."]);
+  expect([f.in("INBOX").length, f.commands.some((c) => /^UID (COPY|MOVE|STORE)|^CREATE/.test(c))]).toEqual([4, false]);
+}, 60_000);
+
+test("[ML65] an old mail that cannot be read is told so like a new one, and the batch ends", async () => {
+  const s = await mailSet("icloud", { files: false, setUp: old(2) });
   reads(s.h, { "Old 1": "no form", "Old 2": verdict() });
   await s.use({ action: "old" });
-  await s.h.run(12);
+  await s.look(4);
   const all = (await s.said(s.log)).join("\n");
-  expect(all).toContain(`**${line("mailDebugUnread")}**\n-# **From:** office@example.com, 1 Oct\n-# **Not read:** ${line("mailDebugOpen")}`);
+  expect(all).toContain("I could not read a mail from office@example.com");
   expect(all).toContain("**Not read:** 1");
   expect(await s.use({ action: "old" })).toEqual({ text: line("mailOldNone"), refused: true });
 });

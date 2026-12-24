@@ -11,12 +11,11 @@ export const MAIL_ASKS = "mail-";
 
 export const MAIL_SCHEMA = [
   // `state` is on or paused. `away_since` is when a mailbox was
-  // last not reached, with why in the host's words, and `refused` that its password was (ML45). `trial` is how far its
-  // trial run got: none, asked, proposed, answered, or withdrawn, and `question` its open proposal (ML06). `prefix` is what
+  // last not reached, with why in the host's words, and `refused` that its password was (ML45). `prefix` is what
   // its host wants before the name of every folder but the inbox. `saves` is first while a copy of the whole mailbox is
   // still to be made before anything moves, then done or no (ML52). `entered_at` is when the Hub first used the password it
   // has now, for notices it caused itself (ML55). `account` is the sign-in name in 1 form, so an account is connected once,
-  // `approved_at` when its person let the Hub write in it (ML08), and `wait_until` when the copy or the trial goes on.
+  // `approved_at` when its person let the Hub file its mail, null while it may not (ML08), and `wait_until` when the copy goes on.
   `create table if not exists mailboxes (
      id bigserial primary key,
      person integer not null references people(id) on delete cascade,
@@ -26,9 +25,8 @@ export const MAIL_SCHEMA = [
      account text not null,
      addresses text[] not null,
      state text not null default 'on',
-     trial text not null default 'none',
      prefix text not null default '',
-     saves text not null default 'first',
+     saves text not null default 'no',
      connected_at timestamptz not null,
      entered_at timestamptz not null,
      tried_at timestamptz,
@@ -36,7 +34,6 @@ export const MAIL_SCHEMA = [
      away_since timestamptz,
      away_why text,
      refused boolean not null default false,
-     question bigint,
      approved_at timestamptz,
      wait_until timestamptz,
      counted_at timestamptz,
@@ -71,8 +68,7 @@ export const MAIL_SCHEMA = [
   // the person reads. `item` is the open mail it joins. `chat` is its matter's, `place` where it rests, a matter's folder
   // being `place_matter`'s. `live` is why it is in the inbox, until `until`, and `ended` how that ended; `pings` the times it
   // may still ping. `reported_at` is when its line landed, kept here since a post may go with its chat. `filed_at` is when
-  // the Hub put it where it rests, `inboxed` that it was seen in the inbox since it was told. `trial` holds what a trial
-  // run made of an old one. `tries` is how often reading it failed. `bare` is one whose host has not
+  // the Hub put it where it rests, `inboxed` that it was seen in the inbox since it was told. `tries` is how often reading it failed. `bare` is one whose host has not
   // given its header, known by where it lies until then. `reached` is that it was ever seen in the inbox, so one outside it
   // was put there by its person or by the Hub, and `flag_ours` that its flag is the Hub's own.
   `create table if not exists mails (
@@ -103,7 +99,6 @@ export const MAIL_SCHEMA = [
      ended_at timestamptz,
      pings timestamptz[] not null default '{}',
      pinged integer not null default 0,
-     trial jsonb,
      listed boolean not null default false,
      reported_at timestamptz,
      waits_told boolean not null default false,
@@ -132,7 +127,7 @@ export const MAIL_SCHEMA = [
   `create index if not exists mail_places_mail on mail_places (mail)`,
   // Where a mail was told: a post, or a question with its buttons at the version that names it. It leaves the inbox only
   // once each has landed (ML31). `went_with` is the message whose turn took it (ML26). `kind`: line, in the Mail chat;
-  // log, as debug information or in a batch, which no move waits for; told, anywhere else.
+  // log, as debug information, which no move waits for; told, anywhere else.
   `create table if not exists mail_posts (
      id bigserial primary key,
      mail bigint not null references mails(id) on delete cascade,
@@ -199,12 +194,19 @@ export const MAIL_SCHEMA = [
      takes text not null default '',
      closed boolean not null default false,
      unique (person, chat))`,
-  // `debug` shows under each line of the Mail chat how its mail was sorted (ML64). `backlog_at` is when an old mail's
-  // batch was asked for (ML65), and `logged` that it was judged.
+  // `debug` shows under each line of the Mail chat how its mail was sorted (ML64). `batch` is when the batch of
+  // old mail that runs was asked for, null when none does, and a mail's `backlog_at` when the one that took it was (ML65).
   `alter table mail_people drop column if exists log`,
   `alter table mail_people add column if not exists debug boolean not null default false`,
   `alter table mails add column if not exists backlog_at timestamptz`,
-  `alter table mails add column if not exists logged boolean not null default false`,
+  `alter table mail_people add column if not exists batch timestamptz`,
+  // Filing is a switch, off until a person turns it on, and no trial run comes before it. An old mail a batch only showed
+  // is left for the next one, which files it.
+  `alter table mailboxes alter column saves set default 'no', drop column if exists trial, drop column if exists question`,
+  `update mailboxes set saves = 'no' where saves = 'first' and approved_at is null`,
+  `delete from questions where kind = 'mail-trial'`,
+  `alter table mails drop column if exists trial, drop column if exists logged`,
+  `update mails set backlog_at = null where state = 'old' and backlog_at is not null`,
   // The senders its person asked to be taken off the list of (ML59).
   `create table if not exists mail_left (
      person integer not null references people(id) on delete cascade,

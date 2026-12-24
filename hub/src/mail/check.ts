@@ -76,8 +76,8 @@ export async function mailWarnings(d: MailDeps, held: (person: number) => Said |
     const chat = (await sql`select 1 from mail_people p join chats c on c.id = p.chat where p.person = ${box.person} and c.gone_at is null
       and (c.state = 'open' or (c.state = 'making' and not exists (select 1 from chat_steps s where s.chat = c.id and s.state in ('failed', 'unknown'))))`).length > 0;
     if (!chat) findings.push({ kind: "mail-chat", subject: subjectOf(box), what: { key: "mailNoChatWhat", slots: { mailbox } }, todo: { key: "mailNoChatTodo" }, facts: [] });
-    const rows = await sql`select m.state, m.found_at, p.quiet from mails m join people p on p.id = ${box.person} where m.mailbox = ${box.id} and m.state in ('new', 'unread', 'judged', 'told') and m.reported_at is null
-                             and m.gone_at is null and m.found_at <= ${new Date(now.getTime() - UNTOLD_MS)}` as { state: string; found_at: Date; quiet: string | null }[];
+    const rows = await sql`select m.state, coalesce(m.backlog_at, m.found_at) as found_at, p.quiet from mails m join people p on p.id = ${box.person} where m.mailbox = ${box.id} and m.state in ('new', 'unread', 'judged', 'told') and m.reported_at is null
+                             and m.gone_at is null and coalesce(m.backlog_at, m.found_at) <= ${new Date(now.getTime() - UNTOLD_MS)}` as { state: string; found_at: Date; quiet: string | null }[];
     const why = new Map<string, { n: number; reason: Said }>();
     for (const m of rows) {
       if (!late(new Date(m.found_at), now, UNTOLD_MS, m.quiet, s.timeZone)) continue;

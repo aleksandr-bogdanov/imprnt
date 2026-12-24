@@ -4,7 +4,7 @@ import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, re
 import { join } from "node:path";
 import { linkFree, personFolder, writeInHome, type Home } from "../home.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { boxName, type MailDeps, type Mailbox } from "./boxes.ts";
+import { boxName, mailboxes, type MailDeps, type Mailbox } from "./boxes.ts";
 import { sizeWords } from "./content.ts";
 import { MailError, type Folder, type Imap, type Numbered } from "./imap.ts";
 
@@ -32,7 +32,7 @@ function holding(all: Folder[]): Folder[] {
 }
 
 /** What a mailbox holds; without the bytes when its host will not say, since that is no reason not to save it. */
-export async function sizeOf(imap: Imap): Promise<{ mails: number; bytes: number | null }> {
+async function sizeOf(imap: Imap): Promise<{ mails: number; bytes: number | null }> {
   const all: { mails: number; bytes: number | null } = { mails: 0, bytes: 0 };
   for (const f of holding(await imap.folders())) {
     all.mails += (await imap.state(f.path)).messages;
@@ -167,11 +167,13 @@ async function some(d: MailDeps, box: Mailbox, imap: Imap): Promise<Line | null>
   }
 }
 
-/** Its person wants no copy: one that was begun goes. */
-export async function noSave(d: MailDeps, box: Mailbox): Promise<void> {
+/** Whether a copy its person asked for has a step to take now. */
+export const saveDue = (box: Mailbox, now: Date): boolean => box.approved_at !== null && box.saves === "first" && (box.wait_until === null || new Date(box.wait_until) <= now);
+
+/** Its person wants no copy any more: one that was begun goes. */
+async function dropSave(d: MailDeps, box: Mailbox): Promise<void> {
   const row = await rowOf(d.sql, box.id);
   if (row) await deleteSave(d, row);
-  await d.sql`update mailboxes set saves = 'no' where id = ${box.id}`;
 }
 
 export const savesOf = async (sql: SQL, person: number): Promise<SaveRow[]> => (await sql`select * from mail_saves where person = ${person} order by id` as SaveRow[]).map((r) => ({ ...r, id: Number(r.id), bytes: Number(r.bytes) }));
@@ -180,4 +182,13 @@ export const savesOf = async (sql: SQL, person: number): Promise<SaveRow[]> => (
 export async function deleteSave(d: { sql: SQL; home: Home }, row: SaveRow): Promise<void> {
   if (linkFree(d.home.root, row.folder) === "ok") rmSync(row.folder, { recursive: true, force: true });
   await d.sql`delete from mail_saves where id = ${row.id}`;
+}
+
+/** Switches filing on or off for all of a person's mailboxes, with or without a copy of each before its first move (ML08 ML52). */
+export async function setFiling(d: MailDeps, person: number, files: boolean, copy: boolean): Promise<void> {
+  for (const box of await mailboxes(d.sql, person)) {
+    const saves = box.saves === "done" ? "done" : files && copy ? "first" : "no";
+    if (box.saves === "first" && saves === "no") await dropSave(d, box);
+    await d.sql`update mailboxes set approved_at = ${files ? box.approved_at ?? d.clock.now() : null}, saves = ${saves}, wait_until = null where id = ${box.id}`;
+  }
 }

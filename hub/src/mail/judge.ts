@@ -88,8 +88,8 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
 
 export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, bank: a.bank, sure: a.sure !== "mail" });
 
-/** What the rules make of an outcome, as the mail's row keeps it. */
-export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look: number) {
+/** What the rules make of an outcome, as the mail's row keeps it. An `old` mail makes no sound today, and stays for no day that is over (ML65). */
+export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look: number, old = false) {
   const arrived = dayIn(arrivedAt, zone);
   const { judged: j, lead } = o;
   const adds = lead && o.answer.effect === "adds" ? lead : null;
@@ -99,17 +99,19 @@ export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look
   // bank account. A second question about the same new device is part of the first.
   const own = !adds || (j.alarm ? adds.live !== "alarm" : j.bank || j.root || nearer(j, arrived, adds));
   const place = placeOf(j, lead && o.answer.effect !== "closes" ? lead : null);
-  const days = stays ? pingsOf(j, arrived, own) : [];
+  const days = (stays ? pingsOf(j, arrived, own) : []).filter((day) => !old || day > dayIn(now, zone));
   // The first one waits one more look, in case the next mail settles it. A question about an account does not.
   const pings = days.map((day) => { const at = pingAt(day, arrived, now, zone); return day <= arrived && !j.alarm ? new Date(at.getTime() + look) : at; });
-  return { live: stays?.live ?? null, until: stays?.until ? endOf(stays.until, zone) : null, pings, place, place_matter: place === "matter" && j.folder ? o.matter : null, item: lead?.id ?? null };
+  const until = stays?.until ? endOf(stays.until, zone) : null;
+  if (old && until && until <= now) return { live: null, until: null, pings: [], place, place_matter: place === "matter" && j.folder ? o.matter : null, item: lead?.id ?? null };
+  return { live: stays?.live ?? null, until, pings, place, place_matter: place === "matter" && j.folder ? o.matter : null, item: lead?.id ?? null };
 }
 
 /** Stores what a mail came to, and what it does to the one it joins. Told later, with all of the same look (ML21). */
 export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, o: Outcome, keys: string[], end: (tx: SQL, mail: number, how: "closed" | "replaced") => Promise<void>): Promise<void> {
   const s = readSettings(d.home.settings).settings;
   const now = d.clock.now();
-  const r = rowOf(o, new Date(m.arrived_at), now, s.timeZone, LOOK_MS);
+  const r = rowOf(o, new Date(m.arrived_at), now, s.timeZone, LOOK_MS, m.backlog_at !== null);
   await d.sql.begin(async (tx) => {
     const [was] = await tx`select state from mails where id = ${m.id} for update` as { state: string }[];
     if (was?.state !== m.state) return;

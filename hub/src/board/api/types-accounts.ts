@@ -115,7 +115,7 @@ export interface PersonView extends ViewBase {
   runsOn: { form: Form; note?: string; only?: string; login: { line: string; link: Link } };
   quiet: { form: Form; hint: string; limits: { title: string; about: string; names: string[] } };
   harvest: Form;
-  /** The person's mailboxes (ML02 ML05 ML07); absent when the store could not be read. */
+  /** The person's mailboxes (ML02 ML05 ML08); absent when the store could not be read. */
   mail?: MailView;
   councils: Form;
   tools: { title: string; about: string; https?: string; logins: ToolLogin[]; entries: { id: string; tool: string; url: string; how: string; line: string; remove: Action }[]; add: Form };
@@ -123,8 +123,8 @@ export interface PersonView extends ViewBase {
 }
 
 /**
- * A person's mailboxes: each with its last count, its state and where its trial run is, with the button for one while it may
- * start; `choose`: the chat that lists the mail and the presets that read it, saved with Save;
+ * A person's mailboxes: each with its last count, its state and whether its mail is filed;
+ * `choose`: the chat that lists the mail, the presets that read it and the switches, saved with Save;
  * `saves`: the copies made before the first move, each with where it lies and Delete (ML52); `connect`: a new one.
  */
 export interface MailView { title: string; about: string; empty?: string; boxes: (Item & { password: Form })[]; choose?: Form; saves?: Item[]; connect: Form }
