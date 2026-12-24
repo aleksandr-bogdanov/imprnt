@@ -6,6 +6,8 @@ export { dayIn } from "../backup/copy.ts";
 // same answers always end the same way. What a mail means is the reader's, never this file's.
 
 export type Asks = "nothing" | "know" | "hold" | "act";
+/** The one step a mail wants of its person. */
+export type Needs = "reply" | "pay" | "send" | "decide" | "check";
 export type Kind = "letter" | "receipt" | "reading" | "advert" | "junk" | "notice";
 export type Place = "junk" | "rubbish" | "newsletters" | "receipts" | "archive" | "matter";
 /** Why a mail stays in the inbox: it waits for its person, for a date, for "was this you?", for a doubt to pass, with the mail it joins, or by its person's own hand. */
@@ -56,13 +58,14 @@ const bites = (j: Judged, arrived: string): string => j.by === "now" ? arrived :
 /** Whether a mail that adds to an open one speaks for itself all the same: it brings a nearer day to act. */
 export const nearer = (j: Judged, arrived: string, lead: Lead): boolean => j.asks === "act" && bites(j, arrived) < bites(lead, lead.arrived);
 
-/** Why a mail stays, and the last day it does; null when it leaves at once. */
+/** Why a mail stays, and the last day it does, null for none; null when it leaves at once. */
 export function staysOf(j: Judged, arrived: string, lead: Lead | null): { live: Live; until: string | null } | null {
   const dated = j.by !== null && j.by !== "now";
   // One device is 1 question: what adds to it waits with it.
   if (j.alarm && lead?.live === "alarm") return { live: "with", until: null };
   if (j.alarm) return { live: "alarm", until: addDays(arrived, 30) };
-  if (j.asks === "act") return { live: "act", until: dated ? addDays(j.by!, 7) : addDays(arrived, 30) };
+  // Only its person, or a later mail, ends what needs them: a day that passed settles nothing.
+  if (j.asks === "act") return { live: "act", until: null };
   // What only informs about an account that opens others stays for a week too, since it makes a sound.
   if (j.asks === "hold" || (j.root && j.asks === "know")) return { live: "hold", until: dated ? j.by! : addDays(arrived, j.key ? 1 : 7) };
   if (lead?.live && (j.kind === "notice" || j.kind === "letter")) return { live: "with", until: null };

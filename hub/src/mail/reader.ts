@@ -15,7 +15,7 @@ import type { MailDeps, MailRow } from "./boxes.ts";
 import { marked, markedMail, type Content } from "./content.ts";
 import type { Facts } from "./facts.ts";
 import { cut, cutLinks, tidy, unlinked } from "./parse.ts";
-import type { Asks, Kind } from "./rules.ts";
+import type { Asks, Kind, Needs } from "./rules.ts";
 import type { Matter } from "./takes.ts";
 
 // The reader (ML13 to ML16): one run of a model that gets one mail, marked as data, with what code knows of it, and
@@ -27,6 +27,8 @@ type KeyKind = "code" | "pin" | "link" | "licence" | "other";
 export interface Answer {
   /** What happens if the person does nothing, and by when. */
   asks: Asks; by: string | null;
+  /** The step it wants, when it asks for one. */
+  needs: Needs | null;
   /** Whose matter it is, by its chat if it has one and by its row if it has that, the open mail it continues and what it does to that one. */
   chat: number | null; matter: number | null; joins: number | null; effect: "adds" | "replaces" | "closes" | null;
   kind: Kind;
@@ -107,6 +109,7 @@ export function answerIn(said: string, x: Pick<Context, "matters" | "open">, key
   if (!v) return { wrong: ["JSON"] };
   const pick = <T>(all: T[], n: unknown): T | null | undefined => n === null ? null : Number.isInteger(n) ? all[(n as number) - 1] : undefined;
   const asks = oneOf(v.asks, ["nothing", "know", "hold", "act"]), kind = oneOf(v.kind, ["letter", "receipt", "reading", "advert", "junk", "notice"]), sure = oneOf(v.sure, ["yes", "matter", "mail"]);
+  const needs = asks === "act" ? oneOf(v.needs, ["reply", "pay", "send", "decide", "check"]) : null;
   const by = v.by === null || v.by === "now" ? v.by as string | null : typeof v.by === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.by) && !isNaN(Date.parse(v.by)) ? v.by : undefined;
   const matter = pick(x.matters, v.matter), joins = pick(x.open, v.joins);
   // What a mail does to an open one means nothing when it names none.
@@ -117,11 +120,11 @@ export function answerIn(said: string, x: Pick<Context, "matters" | "open">, key
   const say = typeof v.say === "string" && keys ? sayable(v.say, keys, keyOut) : "";
   // A key the reader did not name could not be taken out of anything.
   const unnamed = key && key !== "link" && key !== "other" && !keys?.length;
-  if (!asks || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || way === undefined || key === undefined || !keys || unnamed || !say || [v.root, v.orders, v.bank].some((b) => typeof b !== "boolean")) {
-    const bad = { asks: !asks, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed, way: way === undefined, root: typeof v.root !== "boolean", orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
+  if (!asks || needs === undefined || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || way === undefined || key === undefined || !keys || unnamed || !say || [v.root, v.orders, v.bank].some((b) => typeof b !== "boolean")) {
+    const bad = { asks: !asks, needs: needs === undefined, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed, way: way === undefined, root: typeof v.root !== "boolean", orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
     return { wrong: Object.entries(bad).filter(([, b]) => b).map(([field]) => field) };
   }
-  return { keys, answer: { asks, by, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
+  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
 }
 /** What keeps a reading from its answer: its reader may not run now, or this very prompt made its run fail. */
 type Kept = { waits: Said | null } | { failed: string };

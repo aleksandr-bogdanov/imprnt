@@ -1,55 +1,59 @@
 import type { SQL } from "bun";
+import { HUB_LINES, type Platform } from "../chat/app.ts";
 import type { ChatRow } from "../chat/posts.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import type { MailDeps, MailRow } from "./boxes.ts";
 import { tidy, unlinked } from "./parse.ts";
 import { mailChat, type Answer } from "./reader.ts";
-import { toldInChat, type Asks, type Kind, type Live, type Place } from "./rules.ts";
-import { judgedOf } from "./judge.ts";
+import { dayIn, type Needs, type Place } from "./rules.ts";
 import { matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
 import { dayWords, post } from "./tell.ts";
 
-// Debug information under a mail's line (ML64): where it goes, how long it stays, whether it makes a sound, and why. It
+// Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
 // only repeats what was decided. And the old mail a person has judged in batches, to see how theirs would be sorted (ML65).
 
 /** Whether the person's Mail chat shows debug information. */
 export const debugOf = async (sql: SQL, person: number): Promise<boolean> => (await sql`select debug from mail_people where person = ${person}` as { debug: boolean }[])[0]?.debug ?? false;
 
 /** What became of a mail, or would have. */
-export interface Came { answer: Answer | null; line: string; place: Place | null; live: Live | null; until: Date | null; ping: Date | null }
+export interface Came { answer: Answer | null; line: string; place: Place | null }
 
-const ASKS = { nothing: "mailDebugNothing", know: "mailDebugKnow", hold: "mailDebugHold", act: "mailDebugAct" } as const satisfies Record<Asks, LineKey>;
-const KINDS = { letter: "mailDebugLetter", receipt: "mailDebugReceipt", reading: "mailDebugReading", advert: "mailDebugAdvert", junk: "mailDebugJunk", notice: "mailDebugNotice" } as const satisfies Record<Kind, LineKey>;
+const NEEDS = { reply: "mailNeedsReply", pay: "mailNeedsPay", send: "mailNeedsSend", decide: "mailNeedsDecide", check: "mailNeedsCheck" } as const satisfies Record<Needs, LineKey>;
 const folderOf = (matters: Matter[], a: Answer, place: Place): Line | string => placeWords(place, matterOf(matters, a)?.folder ?? null);
+const bold = (platform: Platform, s: string): string => platform === "discord" ? `**${s.replace(/\*/g, "")}**` : s;
+/** One fact on a line of its own, small where the platform has small text. */
+const fact = (platform: Platform, key: string, value: string | number): string => HUB_LINES[platform](String(value), `${key}:`);
+/** A day, with its year only when that is not this one. */
+const shortDay = (at: Date, zone: string, now: Date): string => { const day = dayWords(at, zone), year = ` ${dayIn(now, zone).slice(0, 4)}`; return day.endsWith(year) ? day.slice(0, -year.length) : day; };
 
 /** A mail's line with its debug information. */
-export function detailed(m: MailRow, c: Came, matters: Matter[], moves: boolean, zone: string): string {
-  const a = c.answer, date = dayWords(new Date(m.arrived_at), zone), address = m.sender || line("mailNoSender");
-  if (!a || !c.place) return line("mailDebugUnread", { date, address });
-  // Of a mail that deceives or gives orders only its address is shown: the rest is its sender's words (ML40 ML53).
-  const bad = m.proof === "failed" || a.orders || a.kind === "junk";
-  const head = bad ? line("mailDebugHeadBare", { date, address }) : line("mailDebugHead", { date, sender: unlinked(tidy(m.sender_name).slice(0, 60)) || address, subject: unlinked(tidy(m.subject).slice(0, 150)) });
-  const matter = matterOf(matters, a);
-  const does = [
-    line(moves ? "mailDebugGoes" : "mailDebugWould", { place: folderOf(matters, a, c.place) }),
-    c.live === "with" ? line("mailDebugWith") : c.live && c.until ? line("mailDebugStays", { day: dayWords(new Date(c.until.getTime() - 1), zone) }) : line("mailDebugLeaves"),
-    c.ping ? line("mailDebugSound", { day: dayWords(c.ping, zone) }) : line("mailDebugSilent"),
-    ...(matter?.chat && !matter.closed && toldInChat(judgedOf(a, false)) ? [line("mailDebugChat", { chat: matter.name })] : []),
-  ];
-  const why = [
-    line(ASKS[a.asks]) + (a.by === null ? "" : ` ${a.by === "now" ? line("mailDebugNow") : line("mailDebugBy", { day: dayWords(new Date(a.by), "UTC") })}`),
-    line(KINDS[a.kind]), ...(matter ? [line("mailDebugMatter", { matter: matter.name })] : []), ...(a.joins !== null ? [line("mailDebugJoins")] : []),
-    line(m.proof === "proven" ? "mailDebugProven" : m.proof === "failed" ? "mailDebugFalse" : "mailDebugUnproven"),
-    ...(a.sure === "yes" ? [] : [line(a.sure === "mail" ? "mailDebugDoubt" : "mailDebugDoubtMatter")]),
-  ];
-  return [head, c.line, does.join(" "), line("mailDebugWhy", { why: why.join(", ") })].join("\n");
+export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platform, zone: string, now: Date): string {
+  const a = c.answer, address = m.sender || line("mailNoSender"), came = new Date(m.arrived_at);
+  // Of a mail that deceives, gives orders or was not read only its address is shown: the rest is its sender's words (ML40 ML53).
+  const bare = !a || m.proof === "failed" || a.orders || a.kind === "junk";
+  const who = (!bare && unlinked(tidy(m.sender_name).slice(0, 60)).replace(/[*`~|<>[\]\\]/g, "").trim()) || address;
+  const from = fact(platform, line("mailDebugFrom"), dayIn(came, zone) === dayIn(now, zone) ? who : `${who}, ${shortDay(came, zone, now)}`);
+  if (!a || !c.place) return [bold(platform, line("mailDebugUnread")), from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
+  const needs = a.asks === "act", place = folderOf(matters, a, c.place);
+  // What has a line of its own below is not said twice.
+  const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${line("mailUnproven", { address })}`, "");
+  const key = a.by && a.by !== "now" ? line("mailDebugNeedsBy", { day: shortDay(new Date(a.by), "UTC", now) }) : line("mailDebugNeeds");
+  return [
+    needs ? bold(platform, words) : words,
+    // An answer from before the reader named the step has none.
+    ...(needs ? [`${bold(platform, `${key}:`)} ${line(NEEDS[a.needs ?? "check"])}`] : []),
+    from,
+    fact(platform, line("mailDebugBelongs"), needs ? line("mailDebugOnceDone", { place }) : place),
+    ...(m.proof === "failed" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : m.proof === "unknown" && (a.asks !== "nothing" || a.kind === "junk") ? [fact(platform, line("mailDebugCareful"), line("mailDebugUnproven"))] : []),
+    ...(a.sure === "mail" ? [fact(platform, line("mailDebugNotSure"), line("mailDebugDoubt"))] : []),
+  ].join("\n");
 }
 
 /** Posts what a batch made of an old mail, each on its own so a reply to it is about that mail. */
 export async function tellOld(d: MailDeps, tx: SQL, chat: ChatRow, person: number, m: MailRow, c: Came): Promise<void> {
   await tx`update mails set logged = true where id = ${m.id}`;
-  await post(tx, chat, "typeMailLine", "log", [Number(m.id)], detailed(m, c, await mattersOf(tx, person), false, readSettings(d.home.settings).settings.timeZone), d.clock.now());
+  await post(tx, chat, "typeMailLine", "log", [Number(m.id)], detailed(m, c, await mattersOf(tx, person), chat.platform, readSettings(d.home.settings).settings.timeZone, d.clock.now()), d.clock.now());
 }
 
 /** The mail from before the mailbox was connected that no batch took yet, the newest first, but junk, trash and what the person sent (ML65). */
@@ -85,8 +89,11 @@ export async function endBatch(d: MailDeps, tx: SQL, chat: ChatRow, person: numb
   const zone = readSettings(d.home.settings).settings.timeZone, matters = await mattersOf(tx, person);
   const places = new Map<string, number>();
   for (const { trial: t } of all) { const at = t?.answer && t.place ? folderOf(matters, t.answer, t.place) : line("mailDebugNotRead"); places.set(at, (places.get(at) ?? 0) + 1); }
-  await post(tx, chat, "typeMailLine", "log", [], line("mailOldDone", {
-    n: all.length, from: dayWords(new Date(all[0]!.arrived_at), zone), to: dayWords(new Date(all.at(-1)!.arrived_at), zone),
-    places: [...places].sort((a, b) => b[1] - a[1]).map(([place, n]) => `${place} ${n}`).join(", "), pings: all.filter((m) => m.trial?.pings).length, left: await count(tx, LEFT(tx, person)),
-  }), d.clock.now());
+  const now = d.clock.now(), day = (m: { arrived_at: Date }) => shortDay(new Date(m.arrived_at), zone, now), first = day(all[0]!), last = day(all.at(-1)!);
+  const need = all.filter((m) => m.trial?.answer?.asks === "act").length, left = await count(tx, LEFT(tx, person));
+  const facts: [string, string | number][] = [
+    [line("mailOldArrived"), first === last ? first : line("mailOldDays", { from: first, to: last })], ...[...places].sort((a, b) => b[1] - a[1]),
+    ...(need ? [[line("mailOldNeed"), need] as [string, number]] : []), [line("mailOldLeft"), left], ...(left ? [[line("mailOldMore"), line("mailOldSay")] as [string, string]] : []),
+  ];
+  await post(tx, chat, "typeMailLine", "log", [], [line("mailOldDone", { n: all.length }), ...facts.map(([key, value]) => fact(chat.platform, key, value))].join("\n"), now);
 }

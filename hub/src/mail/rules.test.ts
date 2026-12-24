@@ -19,8 +19,8 @@ test("[ML51] a mail rests where the first test that fits says, and its person's 
 test("[ML31] a mail stays exactly as long as it is open", () => {
   expect(staysOf(j(), DAY, null)).toBeNull();
   expect(staysOf(j({ asks: "know" }), DAY, null)).toBeNull();
-  expect(staysOf(j({ asks: "act", by: "2026-03-20" }), DAY, null)).toEqual({ live: "act", until: "2026-03-27" });
-  expect(staysOf(j({ asks: "act", by: "now" }), DAY, null)).toEqual({ live: "act", until: "2026-04-01" });
+  expect(staysOf(j({ asks: "act", by: "2026-03-20" }), DAY, null)).toEqual({ live: "act", until: null });
+  expect(staysOf(j({ asks: "act", by: "now" }), DAY, null)).toEqual({ live: "act", until: null });
   expect(staysOf(j({ asks: "hold", by: "2026-03-20" }), DAY, null)).toEqual({ live: "hold", until: "2026-03-20" });
   expect(staysOf(j({ asks: "hold" }), DAY, null)).toEqual({ live: "hold", until: "2026-03-09" });
   expect(staysOf(j({ asks: "hold", key: true }), DAY, null)).toEqual({ live: "hold", until: "2026-03-03" });
