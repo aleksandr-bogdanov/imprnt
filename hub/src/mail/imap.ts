@@ -28,7 +28,7 @@ export interface Numbered { path: string; validity: number }
 /** Where one mail lies: its number, which counts only with its folder's validity. */
 export interface Spot extends Numbered { uid: number }
 /** One mail's header; null, with nothing else known, when its host will not serve that mail. */
-export interface Head { uid: number; head: Buffer | null; at: Date | null; labels: string[]; seen: boolean; deleted: boolean }
+export interface Head { uid: number; head: Buffer | null; at: Date | null; labels: string[]; deleted: boolean }
 
 /** How far a move came: whether the command that makes the copy was sent, or answered, and the number its host gave the copy. */
 export interface Made { step: "sent" | "made" | null; made: { validity: number; uid: number } | null }
@@ -339,14 +339,14 @@ export class Imap {
         const flags = list("FLAGS").map((f) => f.toLowerCase());
         out.push({
           uid: Number(words(of.get("UID"))), head: Buffer.isBuffer(head) ? head : Buffer.from(head, "latin1"),
-          at: new Date(words(of.get("INTERNALDATE")).trim().replace(/^(\d+)-(\w+)-(\d+)/, "$1 $2 $3")), labels: list("X-GM-LABELS"), seen: flags.includes("\\seen"), deleted: flags.includes("\\deleted"),
+          at: new Date(words(of.get("INTERNALDATE")).trim().replace(/^(\d+)-(\w+)-(\d+)/, "$1 $2 $3")), labels: list("X-GM-LABELS"), deleted: flags.includes("\\deleted"),
         });
       }
     } catch (e) { if (!(e instanceof MailError) || e.trouble !== "no") throw e; }
     const given = new Set(out.map((h) => h.uid)), left = uids.filter((u) => !given.has(u));
     // One mail its host cannot serve holds up no other, and one it leaves out of an answer is no mail less: each is asked for alone.
     if (uids.length > 1) for (const u of left) out.push(...await this.headsOf([u]));
-    else if (left.length && (await this.found(`UID ${left[0]}`)).includes(left[0]!)) out.push({ uid: left[0]!, head: null, at: null, labels: [], seen: false, deleted: false });
+    else if (left.length && (await this.found(`UID ${left[0]}`)).includes(left[0]!)) out.push({ uid: left[0]!, head: null, at: null, labels: [], deleted: false });
     return out;
   }
 
@@ -374,21 +374,6 @@ export class Imap {
   async part(at: Spot, section: string, most: number): Promise<Buffer> {
     const key = `BODY[${section}]`.toUpperCase(), b = (await this.given(at, `BODY.PEEK[${section}]<0.${most}>`, key))?.get(key);
     return Buffer.isBuffer(b) ? b : Buffer.from(words(b), "latin1");
-  }
-
-  /** What a folder's mails take in all, as their host counts it. */
-  async bytesOf(path: string): Promise<number> {
-    if (!(await this.state(path)).messages) return 0;
-    await this.open(path, false, true);
-    return (await this.run("UID FETCH 1:* (UID RFC822.SIZE)")).reduce((n, r) => n + Number(words(this.fetched(r)?.get("RFC822.SIZE"))), 0);
-  }
-
-  /** One mail as it was sent, byte for byte, with its marks and, on Gmail, its labels; null when it is not there any more. */
-  async whole(at: Spot): Promise<{ raw: Buffer; at: string; flags: string[]; labels: string[] } | null> {
-    const of = await this.given(at, `FLAGS INTERNALDATE${this.gmail ? " X-GM-LABELS" : ""} BODY.PEEK[]`, "BODY[]"), raw = of?.get("BODY[]");
-    if (!of || !raw || Array.isArray(raw)) return null;
-    const list = (name: string) => ((of.get(name) as Value[] | undefined) ?? []).map(words);
-    return { raw: Buffer.isBuffer(raw) ? raw : Buffer.from(raw, "latin1"), at: words(of.get("INTERNALDATE")).trim(), flags: list("FLAGS"), labels: list("X-GM-LABELS").map(folderName) };
   }
 
   /** Makes a folder, and has a person's mail programs show it: many show only those subscribed to. */

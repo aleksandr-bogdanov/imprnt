@@ -684,7 +684,7 @@
             "value": [
               ""
             ],
-            "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port.",
+            "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
             "when": {
               "input": "host",
               "values": [
@@ -725,12 +725,12 @@
           {
             "id": "chat",
             "name": "chat",
-            "label": "Chat that lists every mail",
+            "label": "Chat for mail with no chat of its own",
             "kind": "choice",
             "value": [
               "new"
             ],
-            "help": "It is silent. Mail about a matter another chat handles is told there too.",
+            "help": "Tells every mail that has no chat of its own, silently. Mail about a matter with a chat is told in that chat.",
             "choices": [
               {
                 "value": "new",

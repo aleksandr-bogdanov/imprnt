@@ -78,26 +78,24 @@ test("[ML05] the first mailbox makes the person's Mail chat, or uses the one the
   expect(Number((await h.sql`select chat from mail_people where person = ${ann}` as { chat: string }[])[0]!.chat)).toBe(Number(own.id));
 }, 60_000);
 
-test("[ML08] [ML52] File my mail is a switch among the mail settings, off at first, and one for all of a person's mailboxes", async () => {
+test("[ML08] File my mail is a switch among the mail settings, off at first, and one for all of a person's mailboxes", async () => {
   const h = await mailHome();
   const { id: person } = await h.person("Kim", { discord: "1" });
   const log = await h.chat(person, "discord", "mail");
   await h.connect(person, "icloud");
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
   const b = await testBoard(h.t), at = `/settings/people/${person}`, form = { person: String(person), chat: String(log.id), preset: "" };
-  const shown = async () => { const m = (await page<PersonView>(b, at)).mail!; return [m.choose!.inputs.filter((i) => ["file", "copy"].includes(i.id)).map((i) => [i.label, i.value]), m.boxes[0]!.lines!.at(-1)]; };
-  expect(await shown()).toEqual([[[line("mailFileLabel"), []], [line("mailCopyLabel"), []]], line("mailFilingOff")]);
+  const shown = async () => { const m = (await page<PersonView>(b, at)).mail!; return [m.choose!.inputs.filter((i) => i.id === "file").map((i) => [i.label, i.value]), m.boxes[0]!.lines!.at(-1)]; };
+  expect(await shown()).toEqual([[[line("mailFileLabel"), []]], line("mailFilingOff")]);
   await b.post("/mail/choose", { ...form, file: "on" });
-  expect(await shown()).toEqual([[[line("mailFileLabel"), ["on"]], [line("mailCopyLabel"), []]], line("mailFilingOn")]);
+  expect(await shown()).toEqual([[[line("mailFileLabel"), ["on"]]], line("mailFilingOn")]);
   // Saved again for something else, it is on since the same time.
   const since = (await mailboxes(h.sql))[0]!.approved_at;
   h.t.clock.advance(60_000);
   await b.post("/mail/choose", { ...form, file: "on", debug: "on" });
   expect((await mailboxes(h.sql))[0]!.approved_at).toEqual(since);
-  await b.post("/mail/choose", { ...form, file: "on", copy: "on" });
-  expect((await shown())[1]).toBe(line("mailSaveGoing"));
   await b.post("/mail/choose", form);
-  expect((await mailboxes(h.sql))[0]).toMatchObject({ approved_at: null, saves: "no" });
+  expect((await mailboxes(h.sql))[0]).toMatchObject({ approved_at: null });
   // The Mac app presses what the page offers it by the API, each with the fields it was given.
   const m = (await page<PersonView>(b, at)).mail!;
   const press = async (p: { path: string; fields: Record<string, string[]> }, more: Record<string, string[]> = {}) => {

@@ -20,7 +20,7 @@ import type { Live, Place } from "./rules.ts";
 export interface Mailbox {
   id: number; person: number; host: string; port: number; sign_in: string; addresses: string[]; state: "on" | "paused";
   connected_at: Date; entered_at: Date; tried_at: Date | null; looked_at: Date | null;
-  prefix: string; saves: "first" | "done" | "no"; away_since: Date | null; away_why: string | null; refused: boolean; /** When its person let the Hub write in it. */ approved_at: Date | null; wait_until: Date | null; counted_at: Date | null; received: number; reported: number; waiting: number;
+  prefix: string; away_since: Date | null; away_why: string | null; refused: boolean; /** When its person let the Hub write in it. */ approved_at: Date | null; counted_at: Date | null; received: number; reported: number; waiting: number;
 }
 
 export interface MailDeps { sql: SQL; home: Home; clock: Clock; machine: string; log: Log }
@@ -137,6 +137,11 @@ export async function changePassword(d: MailDeps, box: Mailbox, password: string
   return null;
 }
 
+/** Switches filing on or off for all of a person's mailboxes (ML08). One that is on already stays on since the same time. */
+export async function setFiling(d: MailDeps, person: number, files: boolean): Promise<void> {
+  await d.sql`update mailboxes set approved_at = case when ${files} then coalesce(approved_at, ${d.clock.now()}) end where person = ${person}`;
+}
+
 /** Forgets a mailbox, its records and its password; the mailbox itself stays as it is. */
 export async function removeMailbox(d: MailDeps, box: Mailbox): Promise<void> {
   const name = passwordOf(box);
@@ -243,7 +248,7 @@ async function record(d: MailDeps, box: Mailbox, f: Numbered & Pick<Folder, "rol
       let id = copy ? Number(copy.mail) : was ? Number(was.id) : null;
       const [stood] = h.head ? await tx`select id from mails where mailbox = ${box.id} and print = ${bare}` as { id: number }[] : [];
       if (stood && id !== null) await tx`delete from mails where id = ${stood.id}`;
-      const row = { print, sender_name: cut(e.sender.name, 200), sender: cut(e.sender.address, 320), subject: cut(e.subject, 500), message_id: e.messageId, refs: tx.array(e.refs.slice(-50), "text"), proof: e.proof, leaves: e.leave !== null, seen: h.seen, arrived_at: h.at ?? at };
+      const row = { print, sender_name: cut(e.sender.name, 200), sender: cut(e.sender.address, 320), subject: cut(e.subject, 500), message_id: e.messageId, refs: tx.array(e.refs.slice(-50), "text"), proof: e.proof, leaves: e.leave !== null, arrived_at: h.at ?? at };
       if (id === null && stood) {
         // Told as not read already: it is no new mail a second time.
         await tx`update mails set ${tx(row)}, bare = false, tries = 0, state = case when state in ('new', 'old', 'own') then ${state} else state end where id = ${stood.id}`;
@@ -271,8 +276,8 @@ async function record(d: MailDeps, box: Mailbox, f: Numbered & Pick<Folder, "rol
 
 /** A mail as its records hold it. */
 export interface MailRow {
-  id: number; mailbox: number; print: string; sender_name: string; sender: string; subject: string; message_id: string | null; refs: string[]; proof: Proof; leaves: boolean; seen: boolean;
+  id: number; mailbox: number; print: string; sender_name: string; sender: string; subject: string; message_id: string | null; refs: string[]; proof: Proof; leaves: boolean;
   arrived_at: Date; found_at: Date; state: "old" | "own" | "new" | "unread" | "judged" | "told"; answer: Answer | null; mask: Mask | null; line: string | null;
-  item: number | null; chat: number | null; place: Place | null; place_matter: number | null; live: Live | null; until: Date | null; ended: string | null; ended_at: Date | null; pings: Date[]; pinged: number; /** When the batch that took it was asked for; null for a new mail (ML65). */ backlog_at: Date | null; backlog_rank: number | null;
+  item: number | null; chat: number | null; place: Place | null; place_matter: number | null; /** The folder its person named for it, when that is no matter's. */ place_folder: string | null; live: Live | null; until: Date | null; ended: string | null; ended_at: Date | null; pings: Date[]; pinged: number; /** When the batch that took it was asked for; null for a new mail (ML65). */ backlog_at: Date | null; backlog_rank: number | null;
   listed: boolean; reported_at: Date | null; waits_told: boolean; tries: number; tried_at: Date | null; left_why: string | null; flagged: boolean; flag_ours: boolean; bare: boolean; reached: boolean; kept: boolean; inboxed: boolean; filed_at: Date | null; gone_at: Date | null;
 }

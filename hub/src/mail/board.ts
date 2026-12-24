@@ -9,13 +9,10 @@ import type { Form, Input } from "../board/api/types.ts";
 import type { MailView } from "../board/api/types-accounts.ts";
 import { controlHtml, esc, t, type Page } from "../board/html.ts";
 import { switchControl } from "../board/settings/fields.ts";
-import { when } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, type MailDeps, type Mailbox } from "./boxes.ts";
+import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, setFiling, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
-import { sizeWords } from "./content.ts";
-import { deleteSave, savesOf, setFiling } from "./save.ts";
 
 // A person's mailboxes on their page in Settings (ML02 ML05 ML08): connect, pause and remove them, switch filing on,
 // and pick the chat that lists the mail and the preset that reads it. The page is drawn from the same data the API gives.
@@ -47,8 +44,6 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
   const chat = (value: string): Input => ({ id: "chat", name: "chat", label: line("mailChatLabel"), kind: "choice", value: [value], help: line(discord ? "mailChatAbout" : "mailChatAboutTelegram"),
     choices: [...(discord ? [{ value: NEW, label: line("mailChatNew") }] : [{ value: "", label: line("mailChatNone") }]), ...chats] });
   const boxes = await mailboxes(sql, person);
-  // One still being made is told with its mailbox.
-  const saves = (await savesOf(sql, person)).filter((s) => s.done_at || s.mailbox === null);
   const kept = chats.some((c) => c.value === String(mine?.chat));
   return {
     title: ln(page, "mailHeading"), about: ln(page, "mailAbout"),
@@ -56,7 +51,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
       const fields = { person, box: b.id };
       return {
         id: `mailbox:${b.id}`, title: boxName(b), subtitle: ln(page, "mailBoxServer", { host: b.host, name: b.sign_in }), state: b.away_since ? "bad" as const : b.state === "paused" ? "idle" as const : "on" as const,
-        lines: [mailLine(page, statusOf(b)), ...(b.away_why ? [ln(page, "mailAwayNow", { reason: b.away_why })] : []), filingOf(d, b)],
+        lines: [mailLine(page, statusOf(b)), ...(b.away_why ? [ln(page, "mailAwayNow", { reason: b.away_why })] : []), line(b.approved_at === null ? "mailFilingOff" : "mailFilingOn")],
         controls: [
           b.state === "paused" ? press("resume", ln(page, "buttonMailResume"), "/mail/resume", fields) : press("pause", ln(page, "buttonMailPause"), "/mail/pause", fields),
           press("remove", ln(page, "settingRemove"), "/mail/remove", fields, "danger", { confirm: await leaves(sql, page, b) }),
@@ -71,16 +66,10 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { id: "preset", name: "preset", label: line("mailPresetLabel"), kind: "choice", value: [mine?.preset && findPreset(agents, mine.preset) ? mine.preset : ""], help: line("mailPresetAbout"),
             choices: [{ value: "", label: own ? line("mailPresetOwn", { setup: presetName(own) }) : line("personHouseholdNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
           { id: "file", name: "file", label: line("mailFileLabel"), kind: "switch", value: boxes.some((b) => b.approved_at !== null) ? ["on"] : [], help: line("mailFileAbout") },
-          ...(boxes.some((b) => b.saves !== "done") ? [{ id: "copy", name: "copy", label: line("mailCopyLabel"), kind: "switch" as const, value: boxes.some((b) => b.saves === "first") ? ["on"] : [], help: line("mailCopyAbout") }] : []),
           { id: "debug", name: "debug", label: line("mailDebugLabel"), kind: "switch", value: mine?.debug ? ["on"] : [], help: line("mailDebugAbout") },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/mail/choose", { person }) } satisfies Form,
     } : { empty: ln(page, "mailNoneYet") }),
-    ...(saves.length ? { saves: saves.map((s) => ({
-      id: `mail-save:${s.id}`, title: ln(page, "mailSaveTitle", { mailbox: s.name }), state: s.done_at ? "on" as const : "idle" as const,
-      lines: [s.done_at ? line("mailSaveIs", { n: s.mails, size: sizeWords(s.bytes) }) : line("mailSaveStopped"), line("mailSaveWhere", { folder: s.folder })],
-      controls: [press("unsave", ln(page, "buttonMailUnsave"), "/mail/unsave", { person, save: s.id }, "danger", { confirm: ln(page, "confirmMailUnsave", { mailbox: s.name }) })],
-    })) } : {}),
     connect: { id: `mail-connect:${person}`, title: ln(page, "mailConnectHeading"),
       inputs: [
         { id: "host", name: "host", label: line("mailHostLabel"), kind: "choice", value: [typed?.host ?? "icloud"], choices: [...(Object.keys(HOSTS) as (keyof typeof HOSTS)[]).map((h) => ({ value: h, label: line(HOST_NAMES[h]) })), { value: OTHER, label: line("mailHostOther") }] },
@@ -100,10 +89,6 @@ async function leaves(sql: SQL, page: Page, b: Mailbox): Promise<string> {
   return n!.open || n!.untold ? ln(page, "confirmRemoveMailboxOpen", { mailbox: boxName(b), open: n!.open, untold: n!.untold }) : ln(page, "confirmRemoveMailbox", { mailbox: boxName(b) });
 }
 
-/** Whether a mailbox's mail is filed, or why not yet (ML08 ML52). */
-const filingOf = (d: Pick<MailDeps, "home" | "clock">, b: Mailbox): Line => b.approved_at === null ? line("mailFilingOff") : b.saves !== "first" ? line("mailFilingOn")
-  : b.wait_until && new Date(b.wait_until) > d.clock.now() ? line("mailSaveWaits", { time: when(new Date(b.wait_until), readSettings(d.home.settings).settings.timeZone) }) : line("mailSaveGoing");
-
 /** The same as the page draws it. */
 export function mailHtml(page: Page, v: MailView, pressed?: MailPress): string {
   const input = (form: Form, i: Input): string => {
@@ -120,7 +105,6 @@ export function mailHtml(page: Page, v: MailView, pressed?: MailPress): string {
   const boxes = v.boxes.map((b) => `<li><p><strong>${esc(b.title)}</strong></p><p class="hint">${esc(b.subtitle ?? "")}</p>${b.lines!.map((l) => `<p>${esc(l)}</p>`).join("")}<div class="actions">${b.controls.map(controlHtml).join("")}</div>${fold(b.password, false)}</li>`).join("");
   return (pressed ? `<div class="note${pressed.refused ? " strong" : ""}" role="${pressed.refused ? "alert" : "status"}"><p>${esc(pressed.notice)}</p></div>` : "") +
     `<p class="hint">${t(page, "mailAbout")}</p>${boxes ? `<ul class="cards">${boxes}</ul>` : `<p class="empty">${esc(v.empty!)}</p>`}` +
-    (v.saves ? `<ul class="cards">${v.saves.map((s) => `<li><p><strong>${esc(s.title)}</strong></p>${s.lines!.map((l) => `<p>${esc(l)}</p>`).join("")}<div class="actions">${s.controls!.map(controlHtml).join("")}</div></li>`).join("")}</ul>` : "") +
     (v.choose ? form(v.choose) : "") + fold(v.connect, !v.boxes.length || pressed?.typed !== undefined);
 }
 
@@ -151,7 +135,7 @@ async function pickChat(d: MailDeps, person: number, chat: string): Promise<bool
 }
 
 /** Whether the Board has this press, by its path. */
-export const MAIL_PRESS = /^\/mail\/(connect|password|pause|resume|remove|choose|unsave)$/;
+export const MAIL_PRESS = /^\/mail\/(connect|password|pause|resume|remove|choose)$/;
 
 /** Carries out a press; null when its person or mailbox is not there. */
 export async function pressMail(d: MailDeps, path: string, text: (name: string) => string): Promise<MailPress | null> {
@@ -178,14 +162,8 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     if (preset && !findPreset(readSettings(d.home.settings).agents, preset)) return { notice: line("presetGone"), refused: true };
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
     await sql`insert into mail_people (person, preset, debug) values (${person}, ${preset || null}, ${text("debug") === "on"}) on conflict (person) do update set preset = excluded.preset, debug = excluded.debug`;
-    await setFiling(d, person, text("file") === "on", text("copy") === "on");
+    await setFiling(d, person, text("file") === "on");
     return done(line("settingsSaved"));
-  }
-  if (act === "unsave") {
-    const save = (await savesOf(sql, person)).find((s) => s.id === Number(text("save")) && (s.done_at || s.mailbox === null));
-    if (!save) return null;
-    await deleteSave(d, save);
-    return done(line("mailUnsaved", { mailbox: save.name }));
   }
   const box = await mailbox(sql, Number(text("box")));
   if (!box || box.person !== person) return null;

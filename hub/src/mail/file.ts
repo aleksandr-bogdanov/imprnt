@@ -8,9 +8,6 @@ import { folderOf } from "./takes.ts";
 // Moving mail (ML31 to ML34): a mail leaves the inbox once nothing holds it there and its line has landed, to the place
 // it rests in. Each move is written down before it is made and never made twice, and nothing here deletes a mail.
 
-/** Whether the Hub may write in a mailbox at all, a flag as much as a move: its person switched filing on, and its copy is made or not wanted (ML08 ML52). */
-export const mayWrite = (box: Pick<Mailbox, "approved_at" | "saves">): boolean => box.approved_at !== null && box.saves !== "first";
-
 /** The move this one takes back, and whether the mail `stays` where it is too. */
 interface Why { undoes?: number; stays?: boolean }
 
@@ -101,14 +98,27 @@ const OURS = (sql: SQL, box: Mailbox) => sql`greatest(m.found_at, m.backlog_at, 
  * in vain since `after`: only what is the Hub's to file (ML08), unless it is their own word.
  */
 const FILEABLE = (sql: SQL, box: Mailbox, after: Date) => sql`
-  select m.* from mails m where m.mailbox = ${box.id} and ${mayWrite(box)} and m.filed_at is null and m.gone_at is null and not m.bare and (m.kept or ${OURS(sql, box)})
+  select m.* from mails m where m.mailbox = ${box.id} and ${box.approved_at !== null} and m.filed_at is null and m.gone_at is null and not m.bare and (m.kept or ${OURS(sql, box)})
     and ((m.kept and m.place is not null and m.live is null and m.state <> 'judged') or (m.state = 'told' and m.live is null and m.reported_at is not null))
     and (m.tried_at is null or m.tried_at <= ${after})
     and not exists (select 1 from mail_posts x left join posts p on p.id = x.post left join questions q on q.id = x.question where x.mail = m.id and x.kind <> 'log' and ((p.id is not null and p.delivered_at is null and p.refused_at is null) or (q.id is not null and q.platform_id is null)))
   order by m.arrived_at, m.id`;
 
+/** The move that puts a mail where it rests, or null when it stays where it is: while it is open or its mailbox is not filed, and when it lies nowhere the Hub takes mail from. */
+export async function moveOf(sql: SQL, box: Mailbox, m: MailRow): Promise<{ from: Spot; to: string } | null> {
+  if (box.approved_at === null || m.live !== null || !m.place) return null;
+  const to = await folderOf(sql, box, m.place, m.place_matter === null ? null : Number(m.place_matter), m.place_folder);
+  const places = (await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id}` as (Spot & { role: string | null })[]).map((p) => ({ ...p, uid: Number(p.uid), validity: Number(p.validity) }));
+  // One sorted afresh for its person leaves the folder the Hub itself put it in.
+  const [put] = m.backlog_at === null ? [] : await sql`select to_path as path from mail_moves where mail = ${m.id} and done_at is not null and undone_at is null order by id desc limit 1` as { path: string }[];
+  // One its person took out of the inbox stays where they put it, and so does one the host put aside, but for junk, for
+  // real mail in the junk, and for its person's own word.
+  const from = places.find((p) => p.role === "inbox") ?? (put && places.find((p) => p.path === put.path)) ?? (m.reached || m.answer?.kind === "junk" && m.place !== "junk" ? undefined : places.find((p) => m.place === "junk" ? p.role !== "spam" : p.role === "spam")) ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
+  return to && from && from.path !== to.path ? { from, to: to.path } : null;
+}
+
 /** The mails whose mark a person sees is not what it should be: it is on while one waits for them (ML23), and only the Hub's own is taken off. */
-const MARKS = (sql: SQL, box: Mailbox, after: Date) => sql`select m.* from mails m where m.mailbox = ${box.id} and ${mayWrite(box)} and m.gone_at is null and m.state = 'told' and ${OURS(sql, box)}
+const MARKS = (sql: SQL, box: Mailbox, after: Date) => sql`select m.* from mails m where m.mailbox = ${box.id} and ${box.approved_at !== null} and m.gone_at is null and m.state = 'told' and ${OURS(sql, box)}
   and m.flagged <> (m.live is not null and m.live = 'act') and (m.tried_at is null or m.tried_at <= ${after}) order by m.id`;
 
 /** Files what may leave the inbox and sets the marks, until `stop` says so. */
@@ -135,16 +145,10 @@ export async function fileMails(d: MailDeps, box: Mailbox, imap: Imap, retryAfte
   for (const m of await FILEABLE(sql, box, retryAfter) as MailRow[]) {
     if (stop()) return did;
     await each(m, async () => {
-      const to = await folderOf(sql, box, m.place!, m.place_matter === null ? null : Number(m.place_matter));
-      const places = (await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id}` as (Spot & { role: string | null })[]).map((p) => ({ ...p, uid: Number(p.uid), validity: Number(p.validity) }));
-      // One its person took out of the inbox stays where they put it, and so does one the host put aside, but for junk, for
-      // real mail in the junk, and for its person's own word.
-      // One sorted afresh for its person leaves the folder the Hub itself put it in.
-      const [put] = m.backlog_at === null ? [] : await sql`select to_path as path from mail_moves where mail = ${m.id} and done_at is not null and undone_at is null order by id desc limit 1` as { path: string }[];
-      const at = places.find((p) => p.role === "inbox") ?? (put && places.find((p) => p.path === put.path)) ?? (m.reached || m.answer?.kind === "junk" && m.place !== "junk" ? undefined : places.find((p) => m.place === "junk" ? p.role !== "spam" : p.role === "spam")) ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
-      if (to && at && at.path !== to.path && !(await moveMail(d, box, imap, Number(m.id), at, to.path))) {
+      const go = await moveOf(sql, box, m);
+      if (go && !(await moveMail(d, box, imap, Number(m.id), go.from, go.to))) {
         // Someone moved it meanwhile: the next look says where it is.
-        await lookAgain(sql, box.id, at.path);
+        await lookAgain(sql, box.id, go.from.path);
         await sql`update mails set tried_at = ${d.clock.now()} where id = ${m.id}`;
         return false;
       }

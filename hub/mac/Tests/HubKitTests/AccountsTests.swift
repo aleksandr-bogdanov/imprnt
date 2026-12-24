@@ -97,7 +97,7 @@ import Testing
     let sample = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../mail-sample.json").standardizedFileURL
     let mail = try #require(try JSONDecoder().decode([String: MailView].self, from: Data(contentsOf: sample))["person"])
     #expect(mail.boxes.map(\.item.state) == [.on, .bad] && mail.boxes[0].item.controls.count == 2 && mail.boxes[0].password?.inputs.first?.kind == .secret)
-    #expect(mail.choose?.inputs.last?.kind == .switch && mail.connect == nil && mail.saves.isEmpty)
+    #expect(mail.choose?.inputs.last?.kind == .switch && mail.connect == nil)
   }
 
   @Test func boxesPostAsThePage() throws {

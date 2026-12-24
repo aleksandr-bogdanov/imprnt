@@ -41,7 +41,7 @@ test("[ML19] only the host's own DMARC result, by the host's exact name, proves 
   expect([icloud("dmarc.icloud.com.thief.example; dmarc=pass header.from=example.com"), icloud("mx.thief.example; dmarc=pass header.from=example.com", "dmarc.icloud.com; dmarc=pass header.from=example.com"),
     icloud("spf.icloud.com; spf=none", "x.icloud.com; dmarc=pass header.from=example.com"), gmail('mx.google.com; spf=none smtp.mailfrom="; dmarc=pass header.from=example.com ;"@thief.example; dmarc=none'), gmail("mx.google.com; dkim=pass header.d=example.com; dmarc=none"),
     gmail("mx.google.com; dmarc=pass header.from=thief.example"), gmail("mx.google.com; dmarc=pass header.from=example.com", "Bank <a@example.com>, Thief <b@thief.example>")]).toEqual(Array(7).fill("unknown"));
-  expect([envelope(head(mail({ lines: ["Authentication-Results: mx.yandex.ru; dmarc=pass header.from=example.com"] })), [], HOSTS.yandex).proof, icloud()]).toEqual(["unknown", "unknown"]);
+  expect([envelope(head(mail({ lines: ["Authentication-Results: mx.yandex.ru; dmarc=pass header.from=example.com"] })), [], HOSTS.yandex).proof, icloud()]).toEqual(["none", "unknown"]);
 });
 
 test("[ML56] each link is cut to where it leads, before any model sees it", () => {

@@ -280,12 +280,11 @@ public struct MailView: Decodable, Sendable, Hashable {
   public var empty: String?
   public var boxes: [Box]
   public var choose: BoardForm?
-  public var saves: [Item]
   public var connect: BoardForm?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     title = c.string("title"); about = c.string("about"); empty = c.optional("empty")
-    boxes = c.list("boxes"); choose = c.optional("choose"); saves = c.list("saves"); connect = c.optional("connect")
+    boxes = c.list("boxes"); choose = c.optional("choose"); connect = c.optional("connect")
   }
 }
 

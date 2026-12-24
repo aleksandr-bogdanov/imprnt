@@ -124,10 +124,10 @@ export interface PersonView extends ViewBase {
 
 /**
  * A person's mailboxes: each with its last count, its state and whether its mail is filed;
- * `choose`: the chat that lists the mail, the presets that read it and the switches, saved with Save;
- * `saves`: the copies made before the first move, each with where it lies and Delete (ML52); `connect`: a new one.
+ * `choose`: the chat for mail with no chat of its own, the presets that read it and the switches, saved with Save;
+ * `connect`: a new one.
  */
-export interface MailView { title: string; about: string; empty?: string; boxes: (Item & { password: Form })[]; choose?: Form; saves?: Item[]; connect: Form }
+export interface MailView { title: string; about: string; empty?: string; boxes: (Item & { password: Form })[]; choose?: Form; connect: Form }
 
 /** Add a person (BD49): the chat app, its account and server, a name and a vault; the bot's invite link once Add gives one. */
 export interface PersonAddView extends ViewBase {

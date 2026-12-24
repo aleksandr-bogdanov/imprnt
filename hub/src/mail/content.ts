@@ -98,7 +98,7 @@ export const sizeWords = (bytes: number): Line => bytes >= 1024 ** 3 ? line("mai
 export function markedMail(m: Pick<MailRow, "sender_name" | "sender" | "subject" | "arrived_at" | "proof">, c: Content): string {
   const all = [
     line("mailDataFrom", { sender: m.sender_name, address: m.sender }), line("mailDataSubject", { subject: cutLinks(m.subject) }), line("mailDataDate", { date: new Date(m.arrived_at).toISOString().slice(0, 16).replace("T", " ") }),
-    ...(m.proof === "proven" ? [] : [line("mailDataUnconfirmed")]),
+    ...(m.proof === "proven" || m.proof === "none" ? [] : [line("mailDataUnconfirmed")]),
     ...c.attachments.map((a) => line(a.read ? "mailDataAttachmentRead" : a.runs ? "mailDataAttachmentRuns" : "mailDataAttachment", { name: a.name, size: sizeWords(a.size) })),
     "", c.text || line("mailDataNoText"), ...(c.cut ? [line("mailDataCut")] : []),
     ...c.files.flatMap((p) => ["", line("mailDataFile", { name: p.name }), p.text, ...(p.cut ? [line("mailDataCut")] : [])]),

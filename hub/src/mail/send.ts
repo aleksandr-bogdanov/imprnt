@@ -23,6 +23,8 @@ const SENDS: Record<string, Outgoing & { keeps: boolean }> = {
   [HOSTS.gmail]: { host: "smtp.gmail.com", port: 465, secure: "tls", keeps: true },
   [HOSTS.yandex]: { host: "smtp.yandex.ru", port: 465, secure: "tls", keeps: false },
 };
+/** Whether the Hub can send from a mailbox at this host. */
+export const sendsFrom = (host: string): boolean => host in SENDS;
 /** The tests' own host stands in the file that names their mailbox server, under this name. */
 export const FAKE_SMTP = "smtp";
 function outgoing(home: Home, box: Mailbox): (Outgoing & { keeps: boolean }) | null {

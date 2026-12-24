@@ -72,7 +72,7 @@ type Shown = Pick<MailRow, "sender_name" | "sender" | "subject" | "arrived_at" |
 /** Code's own findings, each a line the mail cannot write itself. */
 function factLines(m: Shown, f: Facts): string[] {
   return [
-    line(m.proof === "proven" ? "mailFactProven" : m.proof === "failed" ? "mailFactFailed" : "mailFactUnknown"),
+    ...(m.proof === "none" ? [] : [line(m.proof === "proven" ? "mailFactProven" : m.proof === "failed" ? "mailFactFailed" : "mailFactUnknown")]),
     ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []), ...(f.answered ? [line("mailFactAnswered")] : []),
     ...(f.replies ? [line("mailFactReplies", { domain: f.replies })] : []), ...(f.links.length ? [line("mailFactLinks", { hosts: f.links.join(", ") })] : []),
     ...(f.runs.length ? [line("mailFactRuns", { names: f.runs.join(", ") })] : []), ...(f.unread.length ? [line("mailFactUnread", { names: f.unread.join(", ") })] : []),

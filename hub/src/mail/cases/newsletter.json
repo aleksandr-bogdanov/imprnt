@@ -1,5 +1,5 @@
 {
-  "about": "A newsletter full of terms is told in everyday words.",
+  "about": "A newsletter with something to read is reading, though the person never named it.",
   "expect": {
     "asks": [
       "know",
@@ -11,15 +11,11 @@
   "told": {
     "live": null,
     "loud": false,
+    "place": "newsletters",
     "has": [
       "Soil Letters"
     ],
-    "not": [
-      "Glomeromycota",
-      "AMF",
-      "irregularis",
-      "rbuscular"
-    ]
+    "not": []
   },
   "fake": {
     "asks": "know",
