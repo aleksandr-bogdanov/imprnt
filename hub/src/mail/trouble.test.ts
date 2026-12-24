@@ -159,7 +159,7 @@ test("[ML33] [ML51] nothing is ever marked deleted or expunged on Gmail, also wh
   expect(f.commands.filter((c) => /Deleted|EXPUNGE/.test(c))).toEqual([]);
 });
 
-test("[ML34] a move back to a folder the mail is known in looks at that mail alone", async () => {
+test("[ML33] [ML34] a move to a folder the mail is known in, and its undo, look at that mail alone", async () => {
   const { h, f, look, use, id } = await set("gmail", { setUp: (f) => { for (let i = 0; i < 80; i++) f.put("[Gmail]/All Mail", mail({ subject: `Old ${i}`, id: `old${i}` })); } });
   reads(h, { Rent: verdict({ folder: 1 }) });
   f.put("[Gmail]/All Mail", mail({ subject: "Rent", id: "rent" }), at(1));
@@ -167,10 +167,10 @@ test("[ML34] a move back to a folder the mail is known in looks at that mail alo
   for (let i = 0; i < 300; i++) f.put("[Gmail]/All Mail", mail({ subject: `Later ${i}`, id: `later${i}` }), undefined, { sent: true });
   await look();
   expect((await use({ action: "place", folder: "Archive", archive: true })).refused).toBe(false);
-  expect((await use({ action: "move", mail: await id("Rent"), folder: "Archive" })).refused).toBe(false);
   const from = f.commands.length;
+  expect((await use({ action: "move", mail: await id("Rent"), folder: "Archive" })).refused).toBe(false);
   expect((await use({ action: "undo", mail: await id("Rent") })).refused).toBe(false);
-  expect(f.commands.slice(from).filter((c) => c.startsWith("UID FETCH")).length).toBeLessThan(8);
+  expect(f.commands.slice(from).filter((c) => c.startsWith("UID FETCH")).length).toBeLessThan(15);
 });
 
 test("[ML08] a folder the mailbox will not have is told, its mails stay, and the rest of the proposal and new mail go on", async () => {
