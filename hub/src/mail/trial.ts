@@ -90,7 +90,7 @@ async function judgeOld(d: ReadDeps, box: Mailbox, imap: Imap, chat: ChatRow, se
   const s = readSettings(d.home.settings).settings;
   const keep = (t: Trial) => sql.begin(async (tx) => {
     await tx`update mails set trial = ${t} where id = ${m.id}`;
-    await also(tx, m, { answer: null, line: "", place: null });
+    await also(tx, m, { answer: null, line: "", place: null, home: null });
   });
   const none: Trial = { answer: null, line: "", place: null, live: false, until: null, pings: 0, item: null };
   const place = await placeOf(sql, m.id);
@@ -113,7 +113,7 @@ async function judgeOld(d: ReadDeps, box: Mailbox, imap: Imap, chat: ChatRow, se
   await sql.begin(async (tx) => {
     const t: Trial = { answer: o.answer, line: o.line, place: r.place, live: r.live !== null, until: r.until?.toISOString() ?? null, pings: r.pings.length, item: r.item };
     await tx`update mails set trial = ${t}, mask = ${got.is.keys.length ? maskOf(c, got.is.keys) : null}, subject = ${keyOut(m.subject, got.is.keys)} where id = ${m.id}`;
-    await also(tx, { ...m, subject: keyOut(m.subject, got.is.keys) }, { answer: o.answer, line: o.line, place: r.place });
+    await also(tx, { ...m, subject: keyOut(m.subject, got.is.keys) }, { answer: o.answer, line: o.line, place: r.place, home: null });
     if (o.lead && o.answer.effect !== "adds") await tx`update mails set trial = trial || '{"live":false}'::jsonb where id = ${o.lead.id}`;
   });
   return true;

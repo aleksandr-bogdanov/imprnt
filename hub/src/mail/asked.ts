@@ -6,10 +6,11 @@ import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, MOST_FI
 import { publicHost } from "./facts.ts";
 import { mayWrite, undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
-import { contextOf, keyOut } from "./judge.ts";
+import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { nextOld } from "./debug.ts";
 import { envelope } from "./parse.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
+import { draftAnswer } from "./send.ts";
 import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
 import { dayWords, endMail, post, tellIn } from "./tell.ts";
 import { addCase, addWish, dropWords, saidWords, wordsOf } from "./words.ts";
@@ -29,7 +30,7 @@ export async function answerAsked(d: ReadDeps, once: (key: string, work: () => P
   for (const r of await d.sql`select id, person, chat, asked from mail_requests where got is null order by id` as { id: number; person: number; chat: number; asked: Asked }[]) {
     once(`mail-asked:${r.id}`, async () => {
       let got: Got;
-      try { got = await done(d, Number(r.person), r.asked); } catch (e) {
+      try { got = await done(d, Number(r.person), Number(r.chat), r.asked); } catch (e) {
         if (!(e instanceof MailError)) { d.log.write("error", "logMailFailed", { reason: String(e) }); got = { why: line("mailAskFailed") }; }
         else got = { why: line("mailAskAway", { reason: e.message }) };
       }
@@ -46,7 +47,7 @@ async function inside<T>(d: MailDeps, box: Mailbox, work: (imap: Imap) => Promis
 
 const said = (v: unknown): string => typeof v === "string" ? v.trim() : "";
 
-async function done(d: ReadDeps, person: number, a: Asked): Promise<Got> {
+async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promise<Got> {
   const { sql } = d;
   const now = d.clock.now();
   const says = said(a.says).replace(/\s+/g, " ").slice(0, 500);
@@ -89,6 +90,11 @@ async function done(d: ReadDeps, person: number, a: Asked): Promise<Got> {
       const [folder] = await sql`select name from mail_folders where mailbox = ${box.id} and path = ${back}` as { name: string }[];
       return { text: line("mailAskBack", { folder: folder?.name ?? back }) };
     }
+    case "draft": {
+      // Whether a mail gives orders is known only once it was read.
+      const read = !unseen(m) ? m : mayRead(m) ? await inside(d, box, (imap) => readFirst(d, box, m, imap)) : null;
+      return read ? await draftAnswer(d, person, chat, box, read, said(a.text)) : { why: line("mailAskNotRead") };
+    }
     case "move": return await move(d, person, box, m, a, says);
     default: return { why: line("mailAskWhat") };
   }
@@ -121,7 +127,7 @@ async function find(d: ReadDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
           const uids = await imap.search({ path: f.path, validity: Number(f.validity) }, words);
           for (const m of await sql`select m.* from mail_places p join mails m on m.id = p.mail where p.mailbox = ${box.id} and p.path = ${f.path} and p.uid = any(${sql.array(uids, "bigint")}) and ${within}` as MailRow[]) if (!found.has(Number(m.id))) hits.set(Number(m.id), m);
         }
-        const unread = [...hits.values()].filter((m) => !m.answer && mayRead(m)).sort((a, b) => Number(new Date(b.arrived_at)) - Number(new Date(a.arrived_at)));
+        const unread = [...hits.values()].filter((m) => !m.answer && mayRead(m) && m.state !== "unread").sort((a, b) => Number(new Date(b.arrived_at)) - Number(new Date(a.arrived_at)));
         more ||= unread.length > MOST_READ;
         for (const m of unread.slice(0, MOST_READ)) hits.set(Number(m.id), await readFirst(d, box, m, imap) ?? m);
         for (const m of hits.values()) if (m.answer && !holdsKey(m)) found.set(Number(m.id), m);
@@ -156,18 +162,30 @@ async function spotCheck(d: MailDeps, person: number): Promise<Got> {
 /** Whether nobody has read a mail yet, so no one knows whether it carries a key. */
 const unseen = (m: MailRow): boolean => !m.answer;
 const holdsKey = (m: MailRow): boolean => m.mask !== null || m.answer!.key !== null;
-/** Whether an agent's request has a mail read: one the loop reads by itself or could not read is not. */
-const mayRead = (m: MailRow): boolean => m.state === "old" || m.state === "own";
+/** Whether an agent's request has a mail read: one the loop reads by itself is not. */
+const mayRead = (m: MailRow): boolean => m.state === "old" || m.state === "own" || m.state === "unread";
 
-/** Has a mail from before its mailbox was connected read, the first time an agent needs it, so its keys are known and taken out (ML56). Null when that gave no answer. */
+/**
+ * Has a mail from before its mailbox was connected read, the first time an agent needs it, so its keys are known and
+ * taken out (ML56). One that was listed as not read is then told like any other (ML16). Null when that gave no answer.
+ */
 async function readFirst(d: ReadDeps, box: Mailbox, m: MailRow, imap: Imap): Promise<MailRow | null> {
   const chat = await mailChat(d.sql, box.person), reader = await readerOf(d, box.person), place = await placeOf(d.sql, m.id);
   const c = chat && reader && place && await contentOf(imap, place, MOST_TEXT, d.sees ?? null);
   if (!c) return null;
-  const x = await contextOf(d, box, m, c, null, []);
+  const now = d.clock.now(), late = m.state === "unread";
+  const head = late ? await imap.part(place, "HEADER", 1024 * 1024) : null, open = late ? await openMails(d.sql, box.person) : [];
+  const x = await contextOf(d, box, m, c, head, openFor(d, open));
+  // Its subject was dropped when nobody could read it.
+  if (head) m = { ...m, subject: envelope(head, box.addresses, box.host).subject };
   const got = await asked(d, chat, reader, promptOf(x, m, c), (a) => answerIn(a, x, keyOut));
   if (!("is" in got)) return null;
   const { answer, keys } = got.is;
+  if (late) {
+    const o = await outcomeOf(d, box, m, c, x, answer, async (id) => open.find((b) => Number(b.id) === id) ?? null);
+    await settle(d, box, m, c, o, keys, (tx, mail, how) => endMail(tx, mail, how, now));
+    return (await d.sql`select * from mails where id = ${m.id}` as MailRow[])[0] ?? null;
+  }
   return (await d.sql`update mails set answer = ${answer}, mask = ${keys.length ? maskOf(c, keys) : null}, subject = ${keyOut(m.subject, keys)} where id = ${m.id} returning *` as MailRow[])[0] ?? null;
 }
 

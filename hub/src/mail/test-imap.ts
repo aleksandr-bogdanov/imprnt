@@ -164,11 +164,20 @@ export class FakeImap {
     socket.on("error", () => {});
     const say = (s: string) => socket.write(Buffer.from(s + "\r\n", "latin1"));
     say("* OK ready");
-    let inbox = "", waiting = "", held = "";
+    let inbox = "", waiting = "", held = "", given: { path: string; left: number; tag: string } | null = null;
     const session: Session = { in: false, open: null, write: false, view: new Set<number>(), was: "" };
     let line = Promise.resolve();
     socket.on("data", (d) => {
       waiting += d.toString("utf8");
+      // The bytes of a mail that is put in a folder (APPEND), then the end of its command.
+      if (given) {
+        if (Buffer.byteLength(waiting) < given.left + 2) return;
+        const all = Buffer.from(waiting);
+        this.put(given.path, all.subarray(0, given.left), this.now(), { sent: true, flags: ["\\Seen"] });
+        waiting = all.subarray(given.left + 2).toString("utf8");
+        say(`${given.tag} OK done`);
+        given = null;
+      }
       for (let end = waiting.indexOf("\r\n"); end >= 0; end = waiting.indexOf("\r\n")) {
         inbox = held + waiting.slice(0, end);
         waiting = waiting.slice(end + 2);
@@ -183,6 +192,8 @@ export class FakeImap {
         if (fault && !fault.always) this.faults.splice(at, 1);
         if (fault?.how === "before") return void socket.destroy();
         if (fault && fault.how !== "after") { say(`${tag} ${fault.how}`); continue; }
+        const append = /^APPEND "([^"]*)" \(\\Seen\) \{(\d+)\}$/.exec(command);
+        if (append) { given = { path: append[1]!, left: Number(append[2]), tag }; say("+ go on"); continue; }
         const slow = / BODY\.PEEK\[\]/.test(command) ? this.unkind.slow : undefined, held_: string[] = [];
         const answer = this.kind === "icloud" && command.endsWith(" ") ? "BAD unexpected space at the end of line" : this.answer(command, session, slow ? (s) => held_.push(s) : say);
         if (fault?.how === "after") return void socket.destroy();

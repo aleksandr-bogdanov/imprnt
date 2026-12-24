@@ -394,6 +394,9 @@ export class Imap {
     await this.run(`SUBSCRIBE ${quoted(path)}`).catch((e) => { if (!(e instanceof MailError) || e.trouble !== "no") throw e; });
   }
 
+  /** Puts a mail its person sent in a folder, read (ML39). */
+  async append(path: string, raw: string): Promise<void> { await this.run(`APPEND ${quoted(path)} (\\Seen) {${Buffer.byteLength(raw)}}`, "no", [raw]); }
+
   /** Sets or takes the flag a person sees on a mail (ML23). False for one that has the flag already, which is its person's own. */
   async flag(at: Spot, on: boolean): Promise<boolean> {
     if (!(await this.holds(at, true))) throw new MailError("no", "the folder was numbered afresh");

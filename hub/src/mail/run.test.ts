@@ -7,7 +7,7 @@ import { mail, type HostKind } from "./test-imap.ts";
 
 afterEach(doneAll);
 
-for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML20] [ML31] ${kind}: a mail of a chat's matter is told there and in the Mail chat with no sound, and rests unread in that chat's folder`, async () => {
+for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML20] [ML31] ${kind}: a mail of a chat's matter is told in that chat alone, with no sound, and rests unread in that chat's folder`, async () => {
   const { h, f, person, flat, log, look, comes, said, loud } = await mailSet(kind);
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
   reads(h, { "New rent": verdict({ matter: 1, say: "The landlord raised the rent to 900 euro." }) });
@@ -16,7 +16,7 @@ for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML
   // Of Yandex nobody knows by what name it writes its check, so no sender is proven there.
   const told = `The landlord raised the rent to 900 euro.${kind === "yandex" ? ` ${line("mailUnproven", { address: "office@example.com" })}` : ""}`;
   expect(await said(flat)).toEqual([told]);
-  expect((await said(log)).slice(-1)).toEqual([told]);
+  expect(await said(log)).toEqual([]);
   expect([loud(flat), loud(log)]).toEqual([[], []]);
   await look();
   expect([f.in("INBOX"), f.in("Lease"), [...f.find("New rent").flags]]).toEqual([[], ["New rent"], []]);
@@ -37,20 +37,23 @@ test("[ML21] every mail has 1 silent line, those of a look come together, and th
 });
 
 test("[ML23] a mail to act on now pings in General after 1 more look, once more after 3 days, and then never again; it stays flagged until Done", async () => {
-  const { h, f, general, look, days, comes, loud, presses } = await mailSet();
+  const { h, f, general, log, look, days, comes, said, loud, presses } = await mailSet();
   reads(h, { Pay: verdict({ asks: "act", by: "now", kind: "receipt", say: "The power firm wants 80 euro, overdue." }) });
   comes("Pay");
   await look();
   expect(loud(general)).toEqual([]);
   await look();
   expect(loud(general)).toEqual(["The power firm wants 80 euro, overdue."]);
+  // The Mail chat is its home, and keeps its own buttons.
+  expect(await said(log)).toEqual(["The power firm wants 80 euro, overdue."]);
   expect([f.in("INBOX"), [...f.find("Pay").flags]]).toEqual([["Pay"], ["\\Flagged"]]);
   await days(3);
   expect(loud(general)).toEqual([line("mailQAgain", { line: "The power firm wants 80 euro, overdue." }), line("mailStill", { line: "The power firm wants 80 euro, overdue." })]);
   await days(6);
   expect(loud(general).length).toBe(2);
-  await presses(general, "Still open", line("buttonMailDone"));
+  await presses(general, "Still open", line("buttonMailGotIt"));
   expect(loud(general).at(-1)).toBe(line("mailQDone", { line: line("mailStill", { line: "The power firm wants 80 euro, overdue." }) }));
+  expect(await said(log)).toEqual([line("mailQDone", { line: "The power firm wants 80 euro, overdue." })]);
   expect([f.in("INBOX"), f.in("Receipts"), [...f.find("Pay").flags]]).toEqual([[], ["Pay"], []]);
 });
 
@@ -71,9 +74,22 @@ test("[ML23] a later day pings a week before and on its eve, in the matter's cha
   expect([f.in("INBOX"), loud(flat).length]).toEqual([["Lease"], 2]);
   await days(35);
   expect([f.in("INBOX"), loud(flat).length]).toEqual([["Lease"], 2]);
-  await presses(flat, "Sign the lease.", line("buttonMailDone"));
+  await presses(flat, "Sign the lease.", line("buttonMailGotIt"));
   await look();
   expect([f.in("INBOX"), f.in("Archive"), loud(general)]).toEqual([[], ["Lease"], []]);
+});
+
+test("[ML21] a mail whose sound comes first in its matter's chat is told there once with what adds to it, and nowhere else", async () => {
+  const { h, person, flat, log, look, comes, said, loud } = await mailSet();
+  await h.sql`update people set quiet = '00:00-23:59' where id = ${person}`;
+  reads(h, { Pay: verdict({ asks: "act", by: "now", matter: 1, say: "Pay now." }), More: verdict({ asks: "know", kind: "notice", matter: 1, joins: 1, effect: "adds", say: "More on it." }) });
+  comes("Pay"); comes("More");
+  await look(4);
+  expect([await said(flat), await said(log)]).toEqual([[], []]);
+  await h.sql`update people set quiet = null where id = ${person}`;
+  await look(3);
+  expect([await said(flat), loud(flat), await said(log)]).toEqual([["Pay now.\nMore on it."], ["Pay now.\nMore on it."], []]);
+  expect((await h.sql`select 1 from mails where reported_at is null`).length).toBe(0);
 });
 
 test("[ML23] pings wait out quiet hours", async () => {
@@ -212,7 +228,7 @@ test("[ML58] 1 pinned message lists what is open, the soonest first, is edited i
   const shown = await board();
   expect(shown.at(-1)![1]).toBe(line("mailBoardNow", { line: "Call the office." }));
   expect(shown.at(-1)![2]).toContain("Renew the pass.");
-  await presses(general, "Call the office.", line("buttonMailDone"));
+  await presses(general, "Call the office.", line("buttonMailGotIt"));
   await look();
   expect((await board()).at(-1)!.length).toBe(2);
   expect((await board()).length).toBe(shown.length);
@@ -240,7 +256,7 @@ test("[ML48] [ML49] a folder needs no chat: its mail is told like mail with none
   expect(prompts()[0]).toContain("| 3: Garden Takes only: the allotment and its club, no seed shops");
   expect([await said(flat), loud(general)]).toEqual([[], ["The club wants its yearly fee."]]);
   expect((await said(log)).join("\n")).toContain("The club's minutes.");
-  await presses(general, "yearly fee", line("buttonMailDone"));
+  await presses(general, "yearly fee", line("buttonMailGotIt"));
   await presses(log, "A key for the shed.", "Garden");
   await look();
   expect([f.in("INBOX"), f.in("Garden").sort()]).toEqual([[], ["Fee", "Minutes", "Where"]]);

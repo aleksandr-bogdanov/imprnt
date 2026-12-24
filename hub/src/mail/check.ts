@@ -41,7 +41,7 @@ export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void
       }
     });
   }
-  await landed(sql);
+  await landed(sql, d.clock.now());
   const known = new Map((await sql`select m.print, m.state, m.reported_at is not null as told from mails m where m.mailbox = ${box.id} and m.print = any(${sql.array([...there.keys()], "text")})` as { print: string; state: string; told: boolean }[]).map((r) => [r.print, r]));
   const never = [...there].filter(([print]) => { const k = known.get(print); return !k || (!k.told && !["new", "unread", "judged", "told"].includes(k.state) && k.state !== "own"); }).map(([, m]) => m);
   const own = [...there.keys()].filter((p) => known.get(p)?.state === "own").length;

@@ -17,7 +17,7 @@ import { dayWords, post } from "./tell.ts";
 export const debugOf = async (sql: SQL, person: number): Promise<boolean> => (await sql`select debug from mail_people where person = ${person}` as { debug: boolean }[])[0]?.debug ?? false;
 
 /** What became of a mail, or would have. */
-export interface Came { answer: Answer | null; line: string; place: Place | null }
+export interface Came { answer: Answer | null; line: string; place: Place | null; /** The chat it is told in, when that is not this one. */ home: string | null }
 
 const NEEDS = { reply: "mailNeedsReply", pay: "mailNeedsPay", send: "mailNeedsSend", decide: "mailNeedsDecide", check: "mailNeedsCheck" } as const satisfies Record<Needs, LineKey>;
 const folderOf = (matters: Matter[], a: Answer, place: Place): Line | string => placeWords(place, matterOf(matters, a)?.folder ?? null);
@@ -45,6 +45,7 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
     ...(needs ? [`${bold(platform, `${key}:`)} ${line(NEEDS[a.needs ?? "check"])}`] : []),
     from,
     fact(platform, line("mailDebugBelongs"), needs ? line("mailDebugOnceDone", { place }) : place),
+    ...(c.home ? [fact(platform, line("mailDebugToldIn"), c.home)] : []),
     ...(m.proof === "failed" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : m.proof === "unknown" && (a.asks !== "nothing" || a.kind === "junk") ? [fact(platform, line("mailDebugCareful"), line("mailDebugUnproven"))] : []),
     ...(a.sure === "mail" ? [fact(platform, line("mailDebugNotSure"), line("mailDebugDoubt"))] : []),
   ].join("\n");
