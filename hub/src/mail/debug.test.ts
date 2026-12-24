@@ -186,4 +186,12 @@ test("[ML31] [ML65] nothing leaves the inbox before Got it: 1 press ends a mail,
   await presses(log, "5 old mails", line("buttonMailAll")); await look();
   expect([f.in("INBOX"), f.in("Newsletters"), f.in("Receipts")]).toEqual([["Old 1"], ["Old 2"], ["Old 3"]]);
   expect((await said(log)).filter((t) => t.startsWith("Done: ")).length).toBe(4);
+  // With each pressed by itself, the 1 press for all goes with the last.
+  await h.sql`update mail_people set debug = true`;
+  await use({ action: "old", number: 2, again: true, order: "oldest" });
+  await look(3);
+  for (const words of ["Old one waits", "Old garden news."]) await presses(log, words, line("buttonMailGotIt"));
+  await look();
+  expect((await said(log)).filter((t) => t.includes("2 old mails")).at(-1)).toStartWith("Got it for all: ");
+  expect((await said(log)).filter((t) => t.includes("Old one waits")).at(-1)).toContain("**Moved to:** Archive");
 }, 60_000);

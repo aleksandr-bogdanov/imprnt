@@ -4,6 +4,7 @@ import { look, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { placeOf } from "./content.ts";
 import { printOf } from "./parse.ts";
 import { folderOf } from "./takes.ts";
+import { line } from "../text/catalog.ts";
 
 // Moving mail (ML31 to ML34): a mail leaves the inbox once nothing holds it there and its line has landed, to the place
 // it rests in. Each move is written down before it is made and never made twice, and nothing here deletes a mail.
@@ -153,16 +154,29 @@ export async function fileMails(d: MailDeps, box: Mailbox, imap: Imap, retryAfte
         return false;
       }
       await sql`update mails set filed_at = ${d.clock.now()}, left_why = null where id = ${m.id}`;
+      if (go) await moved(sql, box, Number(m.id), go.to);
       return true;
     });
   }
   return did;
 }
 
+/** Has a mail's messages say where it was moved, in place of where it would go (ML64). */
+async function moved(sql: SQL, box: Mailbox, mail: number, path: string): Promise<void> {
+  const [f] = await sql`select name from mail_folders where mailbox = ${box.id} and path = ${path}` as { name: string }[], folder = f?.name ?? path;
+  const goes = new RegExp(`(?:${line("mailDebugGoes")}|${line("mailDebugBelongs")}):(\\**) [^\\n]*`);
+  for (const q of await sql`select id, shows from questions where kind in ('mail-open', 'mail-which', 'mail-told') and state <> 'open' and (subject->>'mail')::bigint = ${mail}` as { id: number; shows: string }[]) {
+    const shows = q.shows.replace(goes, (_, bold: string) => `${line("mailDebugMoved")}:${bold} ${folder}`);
+    if (shows !== q.shows) await sql`update questions set shows = ${shows}, version = version + 1 where id = ${q.id}`;
+  }
+}
+
 /** Puts a mail its person ended where it rests, at once and whether or not its mailbox is filed: they pressed for this one (ML62). */
 export async function moveNamed(d: MailDeps, box: Mailbox, imap: Imap, mail: number): Promise<void> {
   const [m] = await d.sql`select * from mails where id = ${mail}` as MailRow[], go = m && await moveOf(d.sql, box, m);
-  if (go && await moveMail(d, box, imap, mail, go.from, go.to)) await d.sql`update mails set filed_at = ${d.clock.now()}, left_why = null where id = ${mail}`;
+  if (!go || !(await moveMail(d, box, imap, mail, go.from, go.to))) return;
+  await d.sql`update mails set filed_at = ${d.clock.now()}, left_why = null where id = ${mail}`;
+  await moved(d.sql, box, mail, go.to);
 }
 
 /** Whether a mailbox has a mail to file or to mark now. */

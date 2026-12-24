@@ -250,6 +250,7 @@ export const MAIL_LINES = {
   mailDebugFrom: board("From"),
   mailDebugBelongs: board("Belongs in"),
   mailDebugGoes: board("After Got it"),
+  mailDebugMoved: board("Moved to"),
   mailDebugToldIn: board("Told in"),
   mailDebugCareful: board("Careful"),
   mailDebugFake: board("The sender is fake"),

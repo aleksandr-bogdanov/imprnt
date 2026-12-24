@@ -105,6 +105,10 @@ export async function endMail(tx: SQL, mail: number, how: How, at: Date): Promis
   if (how === "kept") await tx`update mails m set place = case when t.folder is not null then 'matter' else 'archive' end, place_matter = case when t.folder is not null then t.id end
                                  from mails x left join mail_matters t on t.chat = x.chat or (x.chat is null and t.id = (x.answer->>'matter')::bigint) where m.id = ${mail} and x.id = m.id`;
   await retire(tx, mail, how, at);
+  // The 1 press for a batch goes with the last mail it is for.
+  await tx`update questions q set state = 'approved', decided_at = ${at}, done_at = ${at}, version = version + 1 from mails x join mailboxes b on b.id = x.mailbox
+           where x.id = ${mail} and q.kind = 'mail-all' and q.state = 'open' and q.person = b.person and (q.subject->>'batch')::timestamptz = x.backlog_at
+             and not exists (select 1 from mails m join mailboxes y on y.id = m.mailbox where y.person = b.person and m.backlog_at = x.backlog_at and m.live = 'read')`;
 }
 
 /** Has an open mail that a later one settled or replaced wait with that one, whose Got it is for both (ML22). */
