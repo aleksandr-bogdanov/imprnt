@@ -12,7 +12,7 @@ import { boxName, look, mailbox, type Mailbox, type MailDeps, type MailRow } fro
 import { contentOf, maskOf, MOST_TEXT, placeOf, sizeWords } from "./content.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, outcomeOf, rowOf } from "./judge.ts";
-import { endBatch, logMail, oldOf, type Came } from "./log.ts";
+import { endBatch, oldOf, tellOld, type Came } from "./debug.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type Answer, type Open, type ReadDeps } from "./reader.ts";
 import { unlinked } from "./parse.ts";
 import { dayIn, type Place } from "./rules.ts";
@@ -72,15 +72,15 @@ async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean |
   return await judgeOld(d, box, imap, chat, setup, m);
 }
 
-/** Judges the next mail of a batch the person asked for into the mail log (ML65). */
+/** Judges the next mail of a batch the person asked for into the Mail chat (ML65). */
 export async function batchStep(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean | { waits: Said | null }> {
   const m = await oldOf(d.sql, box.id), chat = await mailChat(d.sql, box.person), setup = await readerOf(d, box.person);
   if (!m || !chat || !setup) return false;
   return await judgeOld(d, box, imap, chat, setup, m, async (tx, row, came) => {
     // Kept with the mail, so an agent opens it later without a second reading.
     if (came.answer) await tx`update mails set answer = ${came.answer}, line = ${came.line} where id = ${m.id}`;
-    await logMail(d, tx, box.person, row, came, false);
-    await endBatch(d, tx, box.person);
+    await tellOld(d, tx, chat, box.person, row, came);
+    await endBatch(d, tx, chat, box.person);
   });
 }
 

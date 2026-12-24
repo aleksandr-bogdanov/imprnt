@@ -14,13 +14,13 @@ const FOLDER_NAME = /^[^\\/|.*%"&<>`~_#[\]\x00-\x1f]{1,40}$/;
 
 export interface Matter { /** Its row, once the person said anything about it. */ id: number | null; chat: number | null; name: string; /** What its chat was made for. */ about: string; takes: string; folder: string | null; closed: boolean }
 
-/** The person's matters: their open chats but General, the Mail chat and the mail log, by the name the household calls them, then their folders with no chat. */
+/** The person's matters: their open chats but General and the Mail chat, by the name the household calls them, then their folders with no chat. */
 export async function mattersOf(sql: SQL, person: number): Promise<Matter[]> {
   const rows = await sql`select c.id, t.id as matter, c.name, c.general, c.platform, p.name as person_name, t.folder, coalesce(t.takes, '') as takes, coalesce(t.closed, false) as closed,
                             coalesce((select m.text from messages m where m.chat = c.id and m.kind = 'brief' order by m.id limit 1), (select m.text from messages m where m.chat = c.id and m.kind = 'person' order by m.id limit 1), '') as about
                           from chats c join people p on p.id = c.person left join mail_matters t on t.chat = c.id and t.person = c.person
                           where c.person = ${person} and c.state = 'open' and c.gone_at is null and not c.general
-                            and c.id not in (select unnest(array_remove(array[chat, log], null)) from mail_people where person = ${person}) order by c.id` as { id: number; matter: number | null; name: string; general: boolean; platform: string; person_name: string; about: string; takes: string; folder: string | null; closed: boolean }[];
+                            and c.id not in (select chat from mail_people where person = ${person} and chat is not null) order by c.id` as { id: number; matter: number | null; name: string; general: boolean; platform: string; person_name: string; about: string; takes: string; folder: string | null; closed: boolean }[];
   const alone = await sql`select id, folder, takes from mail_matters where person = ${person} and chat is null order by id` as { id: number; folder: string; takes: string }[];
   return [
     ...rows.map((c): Matter => ({ id: c.matter === null ? null : Number(c.matter), chat: Number(c.id), name: householdName(c, c.person_name), about: c.about.replace(/\s+/g, " ").slice(0, 1_000), takes: c.takes, folder: c.folder, closed: c.closed })),

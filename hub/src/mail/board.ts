@@ -1,17 +1,20 @@
 import type { SQL } from "bun";
-import { type ChatRow } from "../chat/posts.ts";
+import { STEPS } from "../chat/lifecycle.ts";
+import { freeName, nameKey } from "../chat/names.ts";
+import { entryChat, type ChatRow } from "../chat/posts.ts";
+import { personServer } from "../chat/servers.ts";
 import { findPreset, presetFor, presetId, presetName } from "../engines/presets.ts";
 import { ln, press } from "../board/api/parts.ts";
 import type { Form, Input } from "../board/api/types.ts";
 import type { MailView } from "../board/api/types-accounts.ts";
 import { controlHtml, esc, t, type Page } from "../board/html.ts";
+import { switchControl } from "../board/settings/fields.ts";
 import { when } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
 import { sizeWords } from "./content.ts";
-import { makeChat } from "./log.ts";
 import { startTrial, trialCost } from "./trial.ts";
 import { deleteSave, savesOf } from "./save.ts";
 
@@ -35,7 +38,7 @@ const mayList = async (sql: SQL, person: number): Promise<ChatRow[]> =>
 export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page: Page, person: number, pressed?: MailPress): Promise<MailView> {
   const { sql } = d;
   const agents = readSettings(d.home.settings).agents;
-  const [mine] = await sql`select chat, preset from mail_people where person = ${person}` as { chat: string | null; preset: string | null }[];
+  const [mine] = await sql`select chat, preset, debug from mail_people where person = ${person}` as { chat: string | null; preset: string | null; debug: boolean }[];
   const discord = await onDiscord(sql, person);
   const chats = (await mayList(sql, person)).map((c) => ({ value: String(c.id), label: c.name }));
   const own = presetFor(agents, String(person))?.preset;
@@ -71,6 +74,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { ...chat(kept ? String(mine!.chat) : ""), choices: [...(kept ? [] : [{ value: "", label: line("mailChatNone") }]), ...(discord ? [{ value: NEW, label: line("mailChatNew") }] : []), ...chats] },
           { id: "preset", name: "preset", label: line("mailPresetLabel"), kind: "choice", value: [mine?.preset && findPreset(agents, mine.preset) ? mine.preset : ""], help: line("mailPresetAbout"),
             choices: [{ value: "", label: own ? line("mailPresetOwn", { setup: presetName(own) }) : line("personHouseholdNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
+          { id: "debug", name: "debug", label: line("mailDebugLabel"), kind: "switch", value: mine?.debug ? ["on"] : [], help: line("mailDebugAbout") },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/mail/choose", { person }) } satisfies Form,
     } : { empty: ln(page, "mailNoneYet") }),
@@ -121,6 +125,7 @@ export function mailHtml(page: Page, v: MailView, pressed?: MailPress): string {
   const input = (form: Form, i: Input): string => {
     const id = `${esc(form.id)}-${esc(i.id)}`;
     const control = i.kind === "choice" ? `<select id="${id}" name="${esc(i.name)}">${i.choices!.map((c) => `<option value="${esc(c.value)}"${c.value === i.value[0] ? " selected" : ""}>${esc(c.label)}</option>`).join("")}</select>`
+      : i.kind === "switch" ? switchControl(page, id, esc(i.name), i.value[0] === "on", esc(i.label))
       : `<input id="${id}" name="${esc(i.name)}"${i.kind === "secret" ? ` type="password"` : ""} value="${esc(i.value[0] ?? "")}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
     const drawn = `<div class="f"><label for="${id}">${esc(i.label)}</label>${control}${i.help ? `<p class="hint">${esc(i.help)}</p>` : ""}</div>`;
     return i.when ? `<div class="sub" data-when="${esc(i.when.input)}=${esc(i.when.values[0]!)}">${drawn}</div>` : drawn;
@@ -135,8 +140,21 @@ export function mailHtml(page: Page, v: MailView, pressed?: MailPress): string {
     (v.choose ? form(v.choose) : "") + fold(v.connect, !v.boxes.length || pressed?.typed !== undefined);
 }
 
-/** The Mail chat the Hub makes (ML05). */
-const makeMailChat = (d: MailDeps, person: number): Promise<void> => makeChat(d, person, line("mailChatName"), line("mailChatBrief"), (tx, chat) => listIn(tx, person, chat));
+/** Makes the Mail chat: a chat like any other, through the steps of one, that starts out knowing what it is for (ML05). */
+async function makeMailChat(d: MailDeps, person: number): Promise<void> {
+  const agents = readSettings(d.home.settings).agents;
+  const setup = presetFor(agents, String(person));
+  const general = await entryChat(d.sql, person);
+  const server = await personServer(d.sql, person);
+  const at = d.clock.now();
+  await d.sql.begin(async (tx) => {
+    const name = await freeName(tx, line("mailChatName"));
+    const [chat] = await tx`insert into chats (person, platform, place, server, name, name_key, machine, preset, preset_follows, model, engine, state, added_at)
+                            values (${person}, 'discord', null, ${server}, ${name}, ${nameKey(name)}, ${setup?.machine ?? agents.householdMachine ?? d.machine}, ${setup?.id ?? null}, true, null, ${setup?.preset.engine ?? null}, 'making', ${at}) returning id` as { id: number }[];
+    for (const [i, step] of STEPS.entries()) await tx`insert into chat_steps (chat, step, ordinal, asked_from, result) values (${chat!.id}, ${step}, ${i}, ${general?.id ?? null}, ${step === "brief" ? { brief: line("mailChatBrief") } : null})`;
+    await listIn(tx, person, Number(chat!.id));
+  });
+}
 
 const listIn = (sql: SQL, person: number, chat: number) => sql`insert into mail_people (person, chat) values (${person}, ${chat}) on conflict (person) do update set chat = excluded.chat`;
 
@@ -175,7 +193,7 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     const [mine] = await sql`select chat from mail_people where person = ${person}` as { chat: string | null }[];
     if (preset && !findPreset(readSettings(d.home.settings).agents, preset)) return { notice: line("presetGone"), refused: true };
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
-    await sql`insert into mail_people (person, preset) values (${person}, ${preset || null}) on conflict (person) do update set preset = excluded.preset`;
+    await sql`insert into mail_people (person, preset, debug) values (${person}, ${preset || null}, ${text("debug") === "on"}) on conflict (person) do update set preset = excluded.preset, debug = excluded.debug`;
     return done(line("settingsSaved"));
   }
   if (act === "unsave") {
