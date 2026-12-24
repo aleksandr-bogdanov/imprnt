@@ -82,15 +82,21 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   let lead: Outcome["lead"] = null;
   if (a.joins !== null) {
     const t = await row(a.joins);
-    // Only a sender the host proved may end what is open, and nothing but its person ends a "was this you?". A warning
-    // about an account or a bank account closes nothing: it is a matter of its own.
-    if (t?.live && (a.effect === "adds" || (m.proof === "proven" && t.live !== "alarm" && !(a.effect === "closes" && (a.way || a.bank))))) lead = { ...judgedOf(t.answer!, t.place === "matter"), arrived: dayIn(new Date(t.arrived_at), zoneOf(d)), live: t.live, place: t.place!, id: Number(t.id) };
+    if (t?.live && (a.effect === "adds" || mayEnd(m, a, t))) lead = { ...judgedOf(t.answer!, t.place === "matter"), arrived: dayIn(new Date(t.arrived_at), zoneOf(d)), live: t.live, place: t.place!, id: Number(t.id) };
     else Object.assign(a, { joins: null, effect: null } satisfies Partial<Answer>);
   }
   const own = matterOf(x.matters, a);
   const judged = judgedOf(a, !!own?.folder);
   return { answer: a, judged, matter: own?.id ?? null, lead, line: [...before, ...(false_ ? [] : [a.say]), ...after].join(" ") };
 }
+
+/**
+ * Whether a mail may end the open one it names (ML22). Nothing but its person ends a "was this you?", and a warning about
+ * an account or a bank account closes nothing: it is a matter of its own. Only a proven sender may, or at a host whose
+ * check cannot be read the very same address, which anyone can write, so there no such warning is replaced either.
+ */
+const mayEnd = (m: MailRow, a: Answer, t: MailRow): boolean => t.live !== "alarm" && (m.proof === "proven" ? !(a.effect === "closes" && (a.way || a.bank))
+  : m.proof === "none" && t.proof === "none" && m.sender !== "" && m.sender.toLowerCase() === t.sender.toLowerCase() && ![a, t.answer!].some((x) => x.way || x.bank));
 
 export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, bank: a.bank, sure: a.sure !== "mail" });
 

@@ -4,8 +4,7 @@ import { ADMIN_LOGIN } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { line } from "../text/catalog.ts";
 import { mailView } from "./board.ts";
-import { accountOf, connectMailbox, HOSTS, mailboxes } from "./boxes.ts";
-import { setFiling } from "./save.ts";
+import { accountOf, connectMailbox, HOSTS, setFiling } from "./boxes.ts";
 import { MAIL_SCHEMA } from "./schema.ts";
 import { mail, multipart } from "./test-imap.ts";
 import { mailSet, PROVEN, reads, verdict, type MailHome, type MailSet } from "./test-mail.ts";
@@ -104,14 +103,14 @@ test("[ML08] while filing is off nothing is written in the mailbox; switched on,
   reads(h, { Before: verdict(), Pay: verdict({ asks: "act", by: "now", say: "Pay." }), After: verdict() });
   comes("Before"); comes("Pay"); await look(3); await days(3);
   expect(writes(s)).toEqual([]);
-  await setFiling(h.deps, s.person, true, false);
+  await setFiling(h.deps, s.person, true);
   h.t.clock.advance(1_000);
   comes("After"); await look(3);
   expect([f.in("INBOX"), f.in("Archive"), [...f.find("Pay").flags]]).toEqual([["Before", "Pay"], ["After"], []]);
   // Told before the switch and done with after it.
   await s.presses(s.general, "Pay.", line("buttonMailGotIt")); await look();
   expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Before"], ["After", "Pay"]]);
-  await setFiling(h.deps, s.person, false, false);
+  await setFiling(h.deps, s.person, false);
   const n = writes(s).length;
   comes("After"); await look(3);
   expect(writes(s).length).toBe(n);
@@ -257,16 +256,18 @@ test("[ML56] no search or old mail gives a code away: a mail with one is found b
   void f;
 }, 30_000);
 
-test("[ML08] a store from the time of the trial run has filing off and no copy to make, one whose filing was approved files on, and old mail only shown is left for a batch", async () => {
-  const { h, f, person, use } = await mailSet("icloud", { files: false, setUp: (f) => f.put("INBOX", mail({ subject: "Old", id: "old" }), new Date("2026-10-01T10:00:00Z")) });
-  await h.connect(person, "gmail");
+test("[ML08] a store whose mailboxes had a copy made opens with its filing and its mail as they were", async () => {
+  const { h, f, person, look, comes } = await mailSet("icloud", { files: false });
+  await setFiling(h.deps, person, true);
+  h.t.clock.advance(1_000);
   const admin = connect(h.t.home, ADMIN_LOGIN);
-  await admin.unsafe(`alter table mailboxes add column trial text not null default 'none', add column question bigint; alter table mails add column trial jsonb, add column logged boolean not null default false;
-    update mailboxes set saves = 'first'; update mailboxes set trial = 'answered', saves = 'done', approved_at = now() where host like '%gmail%'; update mails set logged = true, backlog_at = now() where state = 'old'`);
+  await admin.unsafe(`alter table mailboxes add column saves text not null default 'no', add column wait_until timestamptz; alter table mails drop column place_folder, add column seen boolean not null default false;
+    create table mail_saves (id bigserial primary key, mailbox bigint references mailboxes(id) on delete set null); update mailboxes set saves = 'done'; insert into mail_saves (mailbox) select id from mailboxes`);
   // Every install runs the schema, also over one it brought up to date already.
   for (let i = 0; i < 2; i++) for (const s of MAIL_SCHEMA) await admin.unsafe(s);
+  expect((await admin`select to_regclass('mail_saves') as t` as { t: string | null }[])[0]!.t).toBeNull();
   await admin.close();
-  expect((await mailboxes(h.sql)).map((b) => [b.approved_at !== null, b.saves])).toEqual([[false, "no"], [true, "done"]]);
-  expect((await use({ action: "old" })).text).toBe(line("mailOldStarted", { n: 1 }));
-  expect(f.in("INBOX")).toEqual(["Old"]);
+  reads(h, { Rent: verdict() });
+  comes("Rent"); await look(3);
+  expect(f.in("Archive")).toEqual(["Rent"]);
 });

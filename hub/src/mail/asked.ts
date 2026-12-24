@@ -7,7 +7,7 @@ import type { Asked, Got } from "./ask.ts";
 import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, MOST_FILE_BYTES, MOST_TEXT, placeOf, type Content } from "./content.ts";
 import { publicHost } from "./facts.ts";
-import { mayWrite, undoMove } from "./file.ts";
+import { undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
 import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { nextOld } from "./debug.ts";
@@ -83,9 +83,9 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
     case "leave": return await leave(d, person, box, m);
     case "attachment": return await attachment(d, box, m, said(a.name));
     case "remember": await addCase(sql, person, m, says, now); return { text: line("mailAskRemembered") };
-    case "done": case "drop":
+    case "done":
       if (!m.live) return { why: line("mailAskNotOpen") };
-      await sql.begin(async (tx) => { await endMail(tx, id, a.action === "drop" ? "dropped" : a.keep === true ? "kept" : "done", now); if (says) await addCase(tx, person, m, says, now); });
+      await sql.begin(async (tx) => { await endMail(tx, id, a.keep === true ? "kept" : "done", now); if (says) await addCase(tx, person, m, says, now); });
       return { text: line("mailAskDone") };
     case "undo": {
       const back = await inside(d, box, (imap) => undoMove(d, box, imap, id));
@@ -261,9 +261,9 @@ async function move(d: MailDeps, person: number, box: Mailbox, m: MailRow, a: As
   const { sql } = d;
   const matters = await mattersOf(sql, person);
   const chat = said(a.chat) ? matters.find((c) => c.chat !== null && c.name.toLowerCase() === said(a.chat).toLowerCase()) : null;
-  const to = said(a.folder) ? placeNamed(matters, said(a.folder)) : null;
+  const to = said(a.folder) ? await placeNamed(sql, box, matters, said(a.folder)) : null;
   if (chat === undefined) return { why: line("mailAskNoChat", { chats: matters.filter((c) => c.chat !== null).map((c) => c.name).join(", ") }) };
-  if (to === undefined) return { why: line("mailAskNoFolder", { folders: placeNames(matters).join(", ") }) };
+  if (to === undefined) return { why: line("mailAskNoFolder", { folders: (await placeNames(sql, box, matters)).join(", ") }) };
   if (!chat && !to) return { why: line("mailAskWhat") };
   if (chat && !m.answer) return { why: line("mailAskNotRead") };
   const id = Number(m.id), now = d.clock.now();
@@ -272,12 +272,12 @@ async function move(d: MailDeps, person: number, box: Mailbox, m: MailRow, a: As
     if (to) {
       await endMail(tx, id, "done", now);
       // One nobody read yet is still read and told: this says only where it lies.
-      await tx`update mails set place = ${to.place}, place_matter = ${to.matter}, kept = true, filed_at = null, tried_at = null where id = ${id}`;
+      await tx`update mails set place = ${to.place}, place_matter = ${to.matter}, place_folder = ${to.folder}, kept = true, filed_at = null, tried_at = null where id = ${id}`;
     }
     if (says) await addCase(tx, person, m, says, now);
   });
   if (!to) return { text: line("mailAskInChat", { chat: chat!.name }) };
-  return { text: line(mayWrite(box) ? "mailAskMoved" : "mailAskUnsaved", { folder: said(a.folder) }) };
+  return { text: line(box.approved_at !== null ? "mailAskMoved" : "mailAskUnfiled", { folder: said(a.folder) }) };
 }
 
 /** The one request that leaves a list. No redirect is followed and no address inside the household's network is called, since a stranger chose it. */

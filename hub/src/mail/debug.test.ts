@@ -4,7 +4,7 @@ import { line } from "../text/catalog.ts";
 import type { PersonView } from "../board/api/types-accounts.ts";
 import { testBoard, type TestBoard } from "../board/test-board.ts";
 import { mailSet, PROVEN, reads, verdict } from "./test-mail.ts";
-import { setFiling } from "./save.ts";
+import { setFiling } from "./boxes.ts";
 import { mail, type FakeImap } from "./test-imap.ts";
 
 afterEach(doneAll);
@@ -20,7 +20,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   const { h, f, person, flat, general, log, look, comes, said, loud, presses } = s;
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
   const act = (say: string) => verdict({ asks: "act", by: "2027-06-01", needs: "send", say });
-  reads(h, { Early: verdict({ say: "An early one." }), Rent: verdict({ matter: 1, say: "The rent goes up." }), Shoes: verdict({ asks: "nothing", kind: "advert", say: "Shoes are cheap." }), Fee: verdict({ asks: "act", by: "now", needs: "pay", kind: "receipt", say: "Pay the fee." }), Form: act("Send the form."), Odd: verdict({ sure: "mail", say: "Odd." }), Orders: verdict({ orders: true, say: "Secret words." }) });
+  reads(h, { Early: verdict({ say: "An early one." }), Club: verdict({ say: "The club meets." }), Rent: verdict({ matter: 1, say: "The rent goes up." }), Shoes: verdict({ asks: "nothing", kind: "advert", say: "Shoes are cheap." }), Fee: verdict({ asks: "act", by: "now", needs: "pay", kind: "receipt", say: "Pay the fee." }), Form: act("Send the form."), Odd: verdict({ sure: "mail", say: "Odd." }), Orders: verdict({ orders: true, say: "Secret words." }) });
   comes("Early");
   await look();
   expect((await said(log)).join("\n")).not.toContain("Belongs in");
@@ -30,11 +30,14 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   expect(await shown()).toMatchObject({ kind: "switch", value: [], label: line("mailDebugLabel") });
   await b.post("/mail/choose", { ...form, file: "on", debug: "on" });
   expect(await shown()).toMatchObject({ value: ["on"] });
+  // One its person's own rule at the host put in a folder stays there, so nothing says that it was moved.
+  f.folder("Clubs"); f.put("Clubs", mail({ subject: "Club", id: "club", lines: [PROVEN] }), h.t.clock.now());
   comes("Rent"); comes("Shoes"); comes("Fee"); comes("Form"); comes("Odd"); comes("Orders");
   await look();
   const all = await said(log), of = (words: string) => all.filter((t) => t.includes(words));
   // The mail that needs its person has its line in bold and what it needs in full size. All else is small, and only what is off has a warning.
   expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **Moved to:** Lease\n-# **Told in:** flat"]);
+  expect(of("The club meets.")).toEqual(["The club meets.\n-# **Belongs in:** Archive"]);
   expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **Moved to:** Rubbish"]);
   expect(of("Pay the fee.")).toEqual(["**Pay the fee.**\n**Needs you:** Pay\n-# **Belongs in:** Receipts, once you're done"]);
   expect(of("Send the form.").length).toBe(1);
@@ -68,7 +71,7 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
   const { h, f, person, flat, general, log, look, days, said, loud, prompts, use, presses } = s;
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
   reads(h, kinds);
-  await setFiling(h.deps, person, true, false);
+  await setFiling(h.deps, person, true);
   h.t.clock.advance(1_000);
   await look();
   expect([f.in("INBOX").length, prompts().length]).toEqual([6, 0]);
@@ -81,7 +84,7 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
   const all = (await said(log)).join("\n");
   for (const words of ["Old one waits for an answer.", "Old garden news.", "Old shop receipt.", "Old shoes."]) expect(all.split(words).length).toBe(2);
   expect(all).not.toContain("Old lease letter.");
-  expect((await said(log)).at(-1)).toBe(`${line("mailOldFiled", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Rubbish", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay", { n: 5 })}`);
+  expect((await said(log)).at(-1)).toBe(`${line("mailOldFiled", { n: 5, moved: 4 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Rubbish", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay", { n: 5 })}`);
   // Its day was over long before anybody asked: no sound, then or later.
   await days(8);
   expect([log, flat, general].map((c) => loud(c).filter((t) => !t.startsWith("-# waiting")))).toEqual([[], [], []]);
@@ -131,7 +134,7 @@ test("[ML65] a batch takes any old mail in any order: the oldest, by words, days
   const s = await mailSet("icloud", { files: false, setUp: old(5, (f) => { f.folder("Jobs"); f.put("Jobs", mail({ subject: "Offer", id: "offer", lines: [PROVEN] }), new Date("2026-09-01T10:00:00Z")); f.put("Deleted Messages", mail({ subject: "Gone", id: "gone" })); }) });
   const { h, f, person, log, look, said, prompts, use, id } = s;
   reads(h, Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`Old ${n}`, verdict({ kind: "receipt", asks: "nothing", say: `Number ${n}.` })]).concat([["Offer", verdict({ say: "An offer." })]])));
-  await setFiling(h.deps, person, true, false);
+  await setFiling(h.deps, person, true);
   h.t.clock.advance(1_000);
   const taken = async (args: Record<string, unknown>) => {
     const before = prompts().length, got = await use({ action: "old", ...args });

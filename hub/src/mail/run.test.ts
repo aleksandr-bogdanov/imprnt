@@ -13,9 +13,7 @@ for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML
   reads(h, { "New rent": verdict({ matter: 1, say: "The landlord raised the rent to 900 euro." }) });
   comes("New rent");
   await look();
-  // Of Yandex nobody knows by what name it writes its check, so no sender is proven there.
-  const told = `The landlord raised the rent to 900 euro.${kind === "yandex" ? ` ${line("mailUnproven", { address: "office@example.com" })}` : ""}`;
-  expect(await said(flat)).toEqual([told]);
+  expect(await said(flat)).toEqual(["The landlord raised the rent to 900 euro."]);
   expect(await said(log)).toEqual([]);
   expect([loud(flat), loud(log)]).toEqual([[], []]);
   await look();
@@ -237,11 +235,37 @@ test("[ML58] 1 pinned message lists what is open, the soonest first, is edited i
   void said;
 });
 
-test("[ML60] a chat is offered once when a third mail joins a matter with none", async () => {
-  const { h, log, look, comes, said } = await mailSet();
-  reads(h, { A: verdict({ asks: "act", by: null, say: "A claim is open." }), B: verdict({ joins: 1, effect: "adds", say: "More on it." }), C: verdict({ joins: 1, effect: "adds", say: "Still more." }) });
-  for (const s of ["A", "B", "C"]) { comes(s); await look(); }
-  expect((await said(log)).filter((t) => t === line("mailNewChat", { line: "A claim is open." })).length).toBe(1);
+test("[ML48] [ML28] a folder the mailbox has already, also one inside another, is a matter's or takes 1 mail by its whole name", async () => {
+  const { h, f, look, comes, use, id } = await mailSet("other", { setUp: (f) => { f.folder("Home.Bills & co"); f.folder("Home.Car"); } });
+  expect((await use({ action: "matter", folder: "Home.Bills", says: "the power firm" })).text).toBe(line("mailBadFolder"));
+  expect((await use({ action: "matter", folder: "Home.Bills & co", says: "the power firm" })).refused).toBe(false);
+  reads(h, { Power: verdict({ matter: 3, say: "The power bill." }), Tyres: verdict({ say: "New tyres." }) });
+  comes("Power"); comes("Tyres");
+  await look(3);
+  expect(f.in("INBOX.Home.Bills &- co")).toEqual(["Power"]);
+  expect((await use({ action: "move", mail: await id("Tyres"), folder: "Nowhere" })).text).toContain("Home.Car");
+  expect((await use({ action: "move", mail: await id("Tyres"), folder: "home.car" })).refused).toBe(false);
+  await look();
+  expect(f.in("INBOX.Home.Car")).toEqual(["Tyres"]);
+});
+
+test("[ML22] [ML19] [ML66] at a host whose check the Hub cannot read no line doubts a sender, the very same address settles an open mail, but never a warning, and there is no Reply where the Hub cannot send", async () => {
+  const { h, log, look, comes, said, presses, prompts } = await mailSet("other");
+  const closes = (joins: number, say: string) => verdict({ kind: "receipt", joins, effect: "closes", say });
+  reads(h, {
+    Bill: verdict({ asks: "act", by: "2027-06-01", needs: "reply", kind: "receipt", say: "Pay the bill." }), Bank: verdict({ asks: "act", by: "2027-07-01", kind: "receipt", bank: true, say: "New account." }),
+    Stranger: closes(2, "Paid, says a stranger."), Same: closes(2, "Paid."), Settled: closes(1, "The account is fine."),
+  });
+  const open = async () => (await h.mails()).filter((m) => m.live === "act").map((m) => m.subject);
+  comes("Bill"); await look(); comes("Bank"); await look();
+  await expect(presses(log, "Pay the bill.", line("buttonMailReply"))).rejects.toThrow("no button");
+  comes("Stranger", { from: "Other <other@example.com>" }); await look();
+  expect(await open()).toEqual(["Bill", "Bank"]);
+  comes("Same"); await look();
+  expect(await open()).toEqual(["Bank"]);
+  comes("Settled"); await look();
+  expect(await open()).toEqual(["Bank"]);
+  expect((await said(log)).join("\n") + prompts().join("\n")).not.toMatch(/Nobody proved|could not confirm/);
 });
 
 test("[ML48] [ML49] a folder needs no chat: its mail is told like mail with none, bills rest there too, and forgetting it moves nothing", async () => {

@@ -171,7 +171,7 @@
     {
      "id": "chat",
      "name": "chat",
-     "label": "Chat that lists every mail",
+     "label": "Chat for mail with no chat of its own",
      "kind": "choice",
      "value": [
       "7"

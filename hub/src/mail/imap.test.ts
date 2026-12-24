@@ -225,9 +225,9 @@ test("[ML16] only silence ends a wait: a mail that comes slowly comes whole", as
   const patient = await signedIn(f, 400);
   const at = { ...await under(patient, "INBOX"), uid: 1 };
   f.unkind = { slow: { pieces: 6, ms: 150 } };
-  expect((await patient.whole(at))!.raw.length).toBe(f.mails[0]!.raw.length);
+  expect((await patient.part(at, "", 100_000)).length).toBeGreaterThanOrEqual(5_000);
   f.unkind = { slow: { pieces: 2, ms: 900 } };
-  await expect(patient.whole(at)).rejects.toMatchObject({ trouble: "away" });
+  await expect(patient.part(at, "", 100_000)).rejects.toMatchObject({ trouble: "away" });
 }, 20_000);
 
 test("[ML51] a folder the Hub makes is one a mail program shows", async () => {

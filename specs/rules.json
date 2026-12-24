@@ -7890,9 +7890,11 @@
   },
   "ML52": {
     "page": "224-mail.md",
-    "heading": "What happens to the mail that is already there?",
-    "unit": "H17",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "ML53": {
     "page": "224-mail.md",
@@ -7932,9 +7934,11 @@
   },
   "ML60": {
     "page": "224-mail.md",
-    "heading": "Where is it told, and how loudly?",
-    "unit": "H17",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "ML61": {
     "page": "224-mail.md",

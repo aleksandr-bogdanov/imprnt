@@ -115,7 +115,6 @@ struct PersonInspector: View {
         }
       }
       if let choose = mail.choose { SaveSection(model: model, form: choose) }
-      ForEach(mail.saves) { MailItem(item: $0, model: model) { EmptyView() } }
       Section {
         if let empty = mail.empty { QuietLine(text: empty) }
         if let connect = mail.connect { Button { editing = connect } label: { Text(verbatim: connect.title) } }

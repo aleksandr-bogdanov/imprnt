@@ -13,8 +13,7 @@ import { endBatch } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
-import { drawBoard, endMail, endTold, landed, passed, ping, post, taps, tellAll, tellUnread, waits } from "./tell.ts";
-import { saveDue, saveSome } from "./save.ts";
+import { drawBoard, endMail, endTold, landed, passed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
 import { sendDrafts } from "./send.ts";
 
 // The mail loop of the main machine: for each person, one round after another of looking for new mail, reading it one at
@@ -134,34 +133,9 @@ export class MailRuns {
         const told = !readOne && await tellAll(d, person);
         await tellUnread(d, person);
         worked ||= readOne || told;
-        if (!worked) { await endBatch(d, person); worked = await this.save(person, at, every); }
+        if (!worked) await endBatch(d, person);
       }
     } finally { for (const imap of open.values()) await imap.close().catch(() => {}); }
-  }
-
-  /** The next step of a copy made before the first move (ML52); false when there is none now. */
-  private async save(person: number, at: At, every: number): Promise<boolean> {
-    const { d } = this;
-    for (const box of await mailboxes(d.sql, person)) {
-      if (box.state !== "on" || box.away_since !== null || !saveDue(box, d.clock.now())) continue;
-      if (await at(box, async (imap) => {
-        const why = await saveSome(d, box, imap);
-        // Nothing moves without the copy, so filing goes off; switched on again, the copy goes on from what is saved.
-        if (why !== null) await d.sql.begin(async (tx) => {
-          const chat = await mailChat(tx, person);
-          await tx`update mailboxes set approved_at = null, saves = 'no' where id = ${box.id}`;
-          if (chat) await post(tx, chat, "typeMailTold", "told", [], line("mailSaveFailed", { reason: why }), d.clock.now());
-        });
-        return true;
-      }).catch(async (e) => {
-        if (!(e instanceof MailError)) throw e;
-        // Its host refused something the copy needs: tried again after the next look, not at once.
-        d.log.write("error", "logMailFailed", { reason: e.message });
-        await d.sql`update mailboxes set wait_until = ${new Date(d.clock.now().getTime() + every)} where id = ${box.id}`;
-        return false;
-      })) return true;
-    }
-    return false;
   }
 
   /** Reads the person's oldest new mail, and what a batch took only once every other one is told (ML15 ML65); false when there is none, or none can be read now. */

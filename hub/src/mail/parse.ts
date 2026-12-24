@@ -98,21 +98,21 @@ export interface Envelope {
   sender: Address; subject: string; date: Date | null; messageId: string | null;
   /** The mails this one answers, by their ids, the newest last. */
   refs: string[]; replyTo: string | null;
-  /** What the host's own check of the sender found (ML19); unknown when it wrote none. */
+  /** What the host's own check of the sender found (ML19); unknown when it wrote none, none when the Hub can read no check of that host at all. */
   proof: Proof;
   /** Whether its sender takes a one-press unsubscribe (RFC 8058): the address for it, else null. */
   leave: string | null;
   /** False for a draft or a sent mail of the mailbox's own (ML11). */
   received: boolean;
 }
-export type Proof = "proven" | "failed" | "unknown";
+export type Proof = "proven" | "failed" | "unknown" | "none";
 
 /** A mail's ids, each at a length the store and its indexes take: a longer one is known by its hash. */
 const ids = (s: string | undefined): string[] => ((s ?? "").slice(0, MOST_LINE).match(/<[^<>\s]+>/g) ?? []).map((id) => id.length > 250 ? `<${createHash("sha256").update(id).digest("hex")}>` : id);
 
 /**
  * What each host calls itself in the lines it writes about its check of a sender (RFC 8601), above every line the mail
- * brought. The first of each is the one that wrote its DMARC result. Yandex's name is not known, so no sender is proven there.
+ * brought. The first of each is the one that wrote its DMARC result. At any other host no check can be read, so no sender is proven there and none is doubted for that.
  */
 const CHECKERS: Record<string, string[]> = {
   "imap.mail.me.com": ["dmarc.icloud.com", "bimi.icloud.com", "arc.icloud.com", "dkim-verifier.icloud.com", "spf.icloud.com"],
@@ -125,7 +125,8 @@ const CHECKERS: Record<string, string[]> = {
  * DMARC result speaks for the address a person sees, and only for a mail with 1 sender.
  */
 function proofOf(h: Headers, host: string): Proof {
-  const names = CHECKERS[host] ?? [];
+  const names = CHECKERS[host];
+  if (!names) return "none";
   // Quoted words and comments are the sender's to fill.
   const lines = (h.get("authentication-results") ?? []).map((l) => l.slice(0, MOST_LINE).replace(/"(?:[^"\\]|\\.)*"/g, "").replace(/\([^()]*\)/g, "").toLowerCase().split(";").map((p) => p.trim()));
   for (const [name = "", ...results] of lines) {
