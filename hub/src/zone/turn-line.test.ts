@@ -11,7 +11,8 @@ import { sh } from "../sync/test-sync.ts";
 import { doneAll } from "../test-home.ts";
 import { runCore } from "./core.ts";
 import { WAITING } from "./receipts.ts";
-import { checkAndHold, checkBefore, factList, settleWrites, settleLeft, problemWords } from "./turn-line.ts";
+import { changesBox } from "./changes.ts";
+import { checkAndHold, checkBefore, settleWrites, settleLeft, problemWords } from "./turn-line.ts";
 import { openRecord, recordLeft, orphans } from "../chat/cutoff.ts";
 import { startJob, endJob } from "../chat/jobs.ts";
 import { recorder } from "../engines/record.ts";
@@ -46,7 +47,7 @@ async function mara(): Promise<{ h: ChatHome; id: number; vault: string; core: (
 }
 
 const note = (title: string, body: string, extra = "") => `---\ntype: note\nsummary: ${title}, a note.\ntags: [home]\n${extra}---\n\n# ${title}\n\n${body}\n`;
-const lines = async (h: ChatHome) => await h.sql`select id, shows, buttons, state, subject, platform_id from questions where kind = 'zone-undo' order by id` as { id: number; shows: string; buttons: { label: string; role: string }[]; state: string; subject: { commits: string[] }; platform_id: string | null }[];
+const lines = async (h: ChatHome) => await h.sql`select id, shows, buttons, state, subject, platform_id from questions where kind = 'zone-undo' order by id` as { id: number; shows: string; buttons: { label: string; role: string }[]; state: string; subject: { commits: string[]; quoted?: string }; platform_id: string | null }[];
 const posts = async (h: ChatHome) => (await h.sql`select text from posts order by id`).map((r: { text: string }) => r.text);
 const saveFile = async (m: Awaited<ReturnType<typeof mara>>, name: string, text: string, ...args: string[]) => {
   writeFileSync(join(m.h.t.root, name), text);
@@ -72,6 +73,7 @@ for (const finding of ["M2", "L4"]) releaseTest(`[IG39][IG43] Undo uses the mach
     await pressShown(h, q!.id, "Undo", async () => !existsSync(join(vault, "wiki/life/bike-lock.md")));
     expect(readFileSync(join(vault, ".imprnt/index.md"), "utf8")).not.toContain("Bike lock");
   } else {
+    await open(h, q!.id);
     // The test process has no Core, while the machine does. No ambient PATH/HOME workaround.
     for (let i = 0; i < 200 && !(await lines(h))[0]!.platform_id; i++) await h.run(1);
     const shown = (await lines(h))[0]!;
@@ -90,6 +92,8 @@ for (const finding of ["M2", "L4"]) releaseTest(`[IG39][IG43] Undo uses the mach
  * machine's own PATH and HOME, which find its Core; runs until `done`.
  */
 async function pressShown(h: ChatHome, question: number, label: string, done: () => Promise<boolean>) {
+  // A save's Undo stands under its shown changes.
+  if (label === "Undo" && !(await lines(h)).find((q) => q.id === question)!.buttons.some((b) => b.label === label)) await open(h, question);
   let row = (await lines(h)).find((q) => q.id === question)!;
   for (let i = 0; i < 200 && !row.platform_id; i++) { await h.run(1); row = (await lines(h)).find((q) => q.id === question)!; }
   const button = h.discord.buttons(row.platform_id!).find((b) => b.label === label)!;
@@ -99,6 +103,13 @@ async function pressShown(h: ChatHome, question: number, label: string, done: ()
     expect((await h.discord.press(row.platform_id!, "111", button.id)).answered).toBe(true);
     for (let i = 0; i < 400 && !(await done()); i++) { await h.run(1); await Bun.sleep(25); }
   } finally { Object.assign(process.env, saved); }
+}
+
+/** Show changes, pressed on a save's line: the box its message then has. */
+async function open(h: ChatHome, id: number): Promise<string> {
+  const now = async () => (await lines(h)).find((l) => l.id === id)!;
+  await pressShown(h, id, line("buttonShowChanges"), async () => h.discord.buttons((await now()).platform_id!).some((b) => b.label === line("buttonHideChanges")));
+  return (await now()).subject.quoted ?? "";
 }
 
 /** One turn of Mara's General whose engine runs these steps, awaited until its line, if any, is stored. */
@@ -119,48 +130,55 @@ releaseTest("[AP15][SZ17][X32][HV07][BK03] a pressed Undo's line says Undoing, t
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [{ text: note("Bike lock", "For [[household/people/mara-lind]].\n\nCode: 4711"), area: "life", where: "own" }] } } }]);
   const [bike] = await lines(h);
   await pressShown(h, bike!.id, "Undo", async () => !existsSync(join(vault, "wiki/life/bike-lock.md")));
-  for (let i = 0; i < 200 && !shown("Saved: Bike lock").includes("Undone"); i++) await h.run(1);
-  expect(shown("Saved: Bike lock")).toMatch(/^\*\*Undone\*\* by Mara Lind, 2026-\d\d-\d\d \d\d:\d\d\.\nSaved: Bike lock \(new, in your notes\)$/);
+  for (let i = 0; i < 200 && !shown("New note: **Bike lock**").includes("Undone"); i++) await h.run(1);
+  expect(shown("New note: **Bike lock**")).toMatch(/^\*\*Undone\*\* by Mara Lind, 2026-\d\d-\d\d \d\d:\d\d\.\nNew note: \*\*Bike lock\*\*$/);
   // Core cannot run when the next Undo is pressed: nothing is undone, and the line says so with why.
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [{ text: note("Rent", "For [[household/people/mara-lind]].\n\n- Amount: 900 euro"), area: "life", where: "own" }] } } }]);
   const rent = (await lines(h)).at(-1)!;
+  await open(h, rent.id);
   rmSync(join(h.t.bin, "imprnt"));
   writeFileSync(join(h.t.bin, "imprnt"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
   await pressShown(h, rent.id, "Undo", async () => (await lines(h)).at(-1)!.state === "failed");
-  for (let i = 0; i < 200 && !shown("Saved: Rent").includes("Undo failed"); i++) await h.run(1);
+  for (let i = 0; i < 200 && !shown("New note: **Rent**").includes("Undo failed"); i++) await h.run(1);
   expect(existsSync(join(vault, "wiki/life/rent.md"))).toBe(true);
-  expect(shown("Saved: Rent")).toBe(`${line("questionFailed", { reason: `**Undo failed:** ${line("undoWhyFailed")}` })}\nSaved: Rent (new, in your notes)`);
+  expect(shown("New note: **Rent**")).toBe(`${line("questionFailed", { reason: `**Undo failed:** ${line("undoWhyFailed")}` })}\nNew note: **Rent**`);
   expect(h.discord.posts(g.place).join("\n")).not.toMatch(lineLike("questionChanged"));
   const [chat] = await h.sql`select id, harvested_to from chats where place = ${g.place}`;
   const failure = line("questionFailed", { reason: line("undoWhyFailed") });
   const harvested = (await talkOf(h.sql, chat)).find(t => t.source && "question" in t.source && t.source.question === Number(rent.id));
   expect(harvested?.text).toContain(failure);
   expect(harvested?.decision?.state).toBe("failed");
-  const archived = (await historyTranscript(h.sql)).find(t => t.text.includes("Saved: Rent"));
+  const archived = (await historyTranscript(h.sql)).find(t => t.text.includes("New note: **Rent**"));
   expect(archived?.text).toContain(failure);
   await h.stop({ endTurns: true });
 }, SLOW);
 
-releaseTest("[X32] a turn that saved gets one line from code naming each note new or changed; Show changes, pressed under it, lists each fact with the old value next to the new and leaves Undo there, which takes the turn back", async () => {
+releaseTest("[X32] a turn that saved gets one line from code naming each note new or changed; Show changes opens each fact in the same message, the old value struck beside the new, with Hide, which folds it back, and Undo, which takes the turn back", async () => {
   const m = await mara();
   const { h, id, vault } = m;
   await saveHeldFile(m, "med.md", "wiki/things/ramipril.md", `---\ntype: thing\nkind: med\nsummary: A daily medicine.\ntags: [medicine]\nowner: "[[household/people/mara-lind]]"\nstatus: 50 mg daily\n---\n\n# Ramipril\n\nFor [[household/people/mara-lind]].\n\n- Dose: 50 mg daily (said 2026-10-01 by Dr Rossi)\n`, "--where", "own");
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [
-    { id: "things/ramipril", facts: [{ replaces: "Dose: 50 mg daily", line: "Dose: 75 mg daily", said: "2026-11-12 09:30", by: "Dr Rossi", field: "status", value: "75 mg daily" }] },
+    { id: "things/ramipril", facts: [{ replaces: "Dose: 50 mg daily", line: "Dose: 75 mg daily", field: "status", value: "75 mg daily" }] },
     { text: note("Rent", "For [[household/people/mara-lind]].\n\n- Amount: 900 euro"), area: "life", where: "own" },
   ] } } }]);
   const [l] = await lines(h);
   // The model wrote none of it: the line is the Hub's, from what Core says the turn's commits changed.
-  expect(l!.shows).toBe("Saved: Rent (new, in your notes) · Ramipril (changed, in your notes)");
-  expect(l!.buttons.map((b) => b.label)).toEqual([line("buttonUndo"), line("buttonShowChanges"), line("buttonWithdraw")]);
+  expect(l!.shows).toBe("New note: **Rent**\nSaved to **Ramipril**");
+  expect(l!.buttons.map((b) => b.label)).toEqual([line("buttonShowChanges")]);
   const before = (await posts(h)).length;
-  await pressShown(h, l!.id, line("buttonShowChanges"), async () => (await posts(h)).length > before);
-  const shown = (await posts(h)).slice(before).join("\n");
-  expect(shown).toContain("Changes:");
-  expect(shown).toContain("Ramipril: status: was 50 mg daily, now 75 mg daily");
-  expect(shown).toContain("Ramipril: Dose: was 50 mg daily, now 75 mg daily");
-  expect(shown).toContain("Rent: Amount: 900 euro (new)");
-  // Show changes decided nothing: Undo is still there, and takes back every commit of the turn.
+  const shown = await open(h, l!.id);
+  expect(shown).toContain("__**Rent**__");
+  expect(shown).toContain("**Added:** Amount: 900 euro");
+  expect(shown).toContain("**Changed:** Dose: ~~50 mg daily~~ **75 mg daily**");
+  const posted = (await lines(h))[0]!.platform_id!;
+  const message = () => h.discord.messages.find((x) => x.id === posted)!;
+  expect((message() as unknown as { embeds: { description: string }[] }).embeds).toEqual([{ description: shown }]);
+  expect(h.discord.buttons(posted).map((b) => b.label)).toEqual([line("buttonHideChanges"), line("buttonUndo")]);
+  await pressShown(h, l!.id, line("buttonHideChanges"), async () => h.discord.buttons(posted).length === 1);
+  expect((message() as unknown as { embeds: unknown[] }).embeds).toEqual([]);
+  await open(h, l!.id);
+  // Nothing was posted for it, and it decided nothing: Undo takes back every commit of the turn.
+  expect((await posts(h)).length).toBe(before);
   expect((await lines(h))[0]!.state).toBe("open");
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "life", "rent.md")));
   expect(existsSync(join(vault, "wiki", "life", "rent.md"))).toBe(false);
@@ -169,7 +187,7 @@ releaseTest("[X32] a turn that saved gets one line from code naming each note ne
   await h.stop({ endTurns: true });
 }, SLOW);
 
-releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and in its copy of the zone, is committed when the turn ends and named in its one line with the words a change took out and every problem Vault Check found after the turn and not before; Undo takes it too", async () => {
+releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and in its copy of the zone, is committed when the turn ends and named in its one line with every problem Vault Check found after the turn and not before; Undo takes it too", async () => {
   const m = await mara();
   const { h, vault } = m;
   await saveFile(m, "boiler.md", note("Boiler", "For [[household/people/mara-lind]].\n\nServiced every spring by the plumber from the corner shop, who brings the spare valve."), "--area", "life", "--where", "own");
@@ -194,8 +212,10 @@ releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and
   expect(sh(vault, "status", "--porcelain", "--", "wiki").split("\n").filter((l) => l && !l.endsWith("/"))).toEqual([]);
   expect(sh(join(vault, "wiki", "household"), "status", "--porcelain")).toBe("");
   const [l] = await lines(h);
-  expect(l!.shows).toBe(`Saved: Boiler (changed, in your notes, ${line("writeTakenOut", { n: "12" })}) · Passport (new, in your notes) · Plan (new, in your notes) · Shed (new, shared). `
+  expect(l!.shows).toBe("Saved to **Boiler**\nNew note: **Passport**\nNew note: **Plan**\nNew note: **Shed** · 👥 shared\n"
     + `New problems: Boiler ${line("problemClash", { a: "links to nobody-new, which does not exist; Plan" })}`);
+  // What was cut from a note is struck through, not left out.
+  expect(await open(h, l!.id)).toMatch(/~~[^~]*who brings the spare valve\.~~/);
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "household", "life", "shed.md")));
   expect(readFileSync(join(vault, "wiki", "life", "boiler.md"), "utf8")).toContain("who brings the spare valve");
   expect(existsSync(join(vault, "wiki", "household", "life", "shed.md"))).toBe(false);
@@ -214,7 +234,7 @@ releaseTest("[X32] what was written around Core's tools before a turn is no writ
   // A later turn's line does not take it either.
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [{ text: note("Bike", "For [[household/people/mara-lind]]."), area: "life", where: "own" }] } } }]);
   const [l] = await lines(h);
-  expect(l!.shows).toBe("Saved: Bike (new, in your notes)");
+  expect(l!.shows).toBe("New note: **Bike**");
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "life", "bike.md")));
   expect(readFileSync(join(vault, "wiki", "life", "car.md"), "utf8")).toContain("Tyres: winter");
   await h.stop({ endTurns: true });
@@ -224,16 +244,14 @@ releaseTest("[X32] a fact changed to a wrong value is no problem Vault Check fin
   const m = await mara();
   const { h } = m;
   await saveHeldFile(m, "car.md", "wiki/life/car.md", note("Car", "For [[household/people/mara-lind]].\n\n- Tyre pressure: 2.2 bar (said 2026-10-01 by Mara Lind)"), "--area", "life", "--where", "own");
-  await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [{ id: "life/car", facts: [{ replaces: "Tyre pressure: 2.2 bar", line: "Tyre pressure: 22 bar", said: "2026-11-12", by: "Mara Lind" }] }] } } }]);
+  await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [{ id: "life/car", facts: [{ replaces: "Tyre pressure: 2.2 bar", line: "Tyre pressure: 22 bar" }] }] } } }]);
   const [l] = await lines(h);
-  expect(l!.shows).toBe("Saved: Car (changed, in your notes)");
-  const before = (await posts(h)).length;
-  await pressShown(h, l!.id, line("buttonShowChanges"), async () => (await posts(h)).length > before);
-  expect((await posts(h)).slice(before).join("\n")).toContain("Car: Tyre pressure: was 2.2 bar, now 22 bar");
+  expect(l!.shows).toBe("Saved to **Car**");
+  expect(await open(h, l!.id)).toBe("**Changed:** Tyre pressure: ~~2.2 bar~~ **22 bar**");
   await h.stop({ endTurns: true });
 }, SLOW);
 
-releaseTest("[X32] a turn that changed only raw records gets its line and Undo; a line too long for one message goes whole in posts of its own above a short line with the buttons, and Show changes delivers every fact", async () => {
+releaseTest("[X32] a turn that changed only raw records gets its line and Undo; a line too long for one message goes whole in posts of its own above a short line with the buttons, and Show changes counts what its box has no room for", async () => {
   const m = await mara();
   const { h, vault } = m;
   const gate = join(h.t.root, "gate.json");
@@ -247,20 +265,21 @@ releaseTest("[X32] a turn that changed only raw records gets its line and Undo; 
   await wrote;
   const [records] = await lines(h);
   expect(records!.shows).toBe(line("writeSavedProblems", { saved: line("writeNoNote"), problems: line("problemUnusedRecord", { a: "letter" }) }));
-  expect(records!.buttons.map((b) => b.label)).toEqual([line("buttonUndo"), line("buttonShowChanges"), line("buttonWithdraw")]);
+  expect(records!.buttons.map((b) => b.label)).toEqual([line("buttonShowChanges")]);
+  expect(await open(h, records!.id)).toBe(line("changesNone"));
   // Sixty notes, each with a fact: more than one message holds.
   const many = Array.from({ length: 60 }, (_, i) => ({ text: note(`A rather long title of a household note, number ${i}`, `For [[household/people/mara-lind]].\n\n- Reading: ${1000 + i} units`), area: "life", where: "own" }));
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: many } } }]);
   const long = (await lines(h)).at(-1)!;
   expect(long.shows).toBe(line("writeSavedAbove", { notes: "60", problems: "0" }));
   const all = (await posts(h)).join("\n");
-  for (let i = 0; i < 60; i++) expect(all).toContain(`A rather long title of a household note, number ${i} (new, in your notes)`);
+  for (let i = 0; i < 60; i++) expect(all).toContain(`A rather long title of a household note, number ${i}**`);
   for (const p of await posts(h)) expect(p.length).toBeLessThanOrEqual(2000);
-  const before = (await posts(h)).length;
-  await pressShown(h, long.id, line("buttonShowChanges"), async () => (await posts(h)).slice(before).join("\n").includes("number 59: Reading"));
-  const facts = (await posts(h)).slice(before);
-  expect(facts.length).toBeGreaterThan(1);
-  for (let i = 0; i < 60; i++) expect(facts.join("\n")).toContain(`number ${i}: Reading: ${1000 + i} units (new)`);
+  const box = await open(h, long.id);
+  expect(box.length).toBeLessThanOrEqual(4096);
+  expect(box).toContain("number 0**__\n**Added:** For Mara Lind.\n\n**Added:** Reading: 1000 units");
+  // Each note brought two changes: those shown and those counted are all of them.
+  expect(box).toEndWith(line("changesLeft", { n: 120 - (box.split("**Added:**").length - 1) }));
   await h.stop({ endTurns: true });
 }, SLOW);
 
@@ -279,7 +298,7 @@ test("[X32] receipts whose changes Core cannot read now wait for a later try, an
   expect(existsSync(join(h.t.home.root, WAITING, `${g.id}-1-a.jsonl`))).toBe(true);
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   await tell();
-  expect((await lines(h)).map((q) => q.shows)).toEqual(["Saved: Rent (new, in your notes)"]);
+  expect((await lines(h)).map((q) => q.shows)).toEqual(["New note: **Rent**"]);
 }, SLOW);
 
 /** An ended turn with the same record and folder the engine driver writes, left for finalisation. */
@@ -384,7 +403,7 @@ test("[X32] an after-check is captured once with its receipt: failed transfer an
   rmSync(dest);
   expect(await settleWrites(p.d, p)).toBe(true);
   await tellReceipts({ ...p.d, settingsFile: h.t.home.settings });
-  expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: First (new, in your notes)"]);
+  expect((await lines(h)).map((r) => r.shows)).toEqual(["New note: **First**"]);
   expect(await settleWrites(p.d, p)).toBe(true);
   expect(sh(vault, "rev-parse", "HEAD")).toBe(head);
   expect(sh(vault, "status", "--porcelain")).toContain("later.md");
@@ -463,7 +482,7 @@ test("[X32][CH17] recovery retains a worker's ownership after a failed check and
   expect((await h.sql`select stopped_at from jobs where kind = 'zone'`).every((j: { stopped_at: Date | null }) => j.stopped_at !== null)).toBe(true);
   expect((await h.sql`select 1 from jobs where kind = 'zone'`).length).toBeGreaterThan(0);
   await tellReceipts(d);
-  expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: Worker note (new, in your notes)"]);
+  expect((await lines(h)).map((r) => r.shows)).toEqual(["New note: **Worker note**"]);
 }, SLOW);
 
 test("[X32][MS22] the short report with buttons waits for failed report parts to arrive", async () => {
@@ -520,7 +539,7 @@ test("[X32][CH17] a kept turn records its folder without a Core receipt and keep
   await orphans(d);
   await tellReceipts(d);
   expect((await h.sql`select unsettled from turn_records where id = ${rec.id}`)[0].unsettled).toBeNull();
-  expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: Kept note (new, in your notes)"]);
+  expect((await lines(h)).map((r) => r.shows)).toEqual(["New note: **Kept note**"]);
 }, SLOW);
 
 releaseTest.each([false, true])("[X32] a stopped worker finalises with a live signal and retains failed finalisation through cleanup: failed check %s", async (failCheck) => {
@@ -559,7 +578,7 @@ releaseTest.each([false, true])("[X32] a stopped worker finalises with a live si
   }
   expect((await h.sql`select unsettled from turn_records where id = ${worker.record}`)[0].unsettled).toBeNull();
   await tellReceipts({ ...h.t, sql: h.sql, settingsFile: h.t.home.settings });
-  expect((await lines(h)).map((r) => r.shows)).toContain("Saved: Stopped worker (new, in your notes)");
+  expect((await lines(h)).map((r) => r.shows)).toContain("New note: **Stopped worker**");
   await h.stop({ endTurns: true });
 }, SLOW);
 
@@ -578,7 +597,7 @@ releaseTest("[X32][CO07] a council seat's writes use the worker finalisation and
   const [g] = await h.sql`select place from chats where general`;
   h.discord.say(g.place, "111", "ask a council for its view");
   for (let i = 0; i < 600 && !(await lines(h)).length; i++) { await h.run(1, ["turn"]); await Bun.sleep(20); }
-  expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: Council note (new, in your notes)"]);
+  expect((await lines(h)).map((r) => r.shows)).toEqual(["New note: **Council note**"]);
   expect((await h.sql`select r.unsettled from turn_records r join workers w on w.record = r.id where w.council is not null and w.state = 'done'`).every((r: { unsettled: string | null }) => r.unsettled === null)).toBe(true);
   await h.stop({ endTurns: true });
 }, SLOW);
@@ -620,7 +639,7 @@ test("[X32] the after-check's result is in the turn's receipts before the store 
   expect(sh(vault, "rev-parse", "HEAD")).toBe(head);
   expect(sh(vault, "status", "--porcelain")).toContain("later.md");
   await tellReceipts({ ...p.d, settingsFile: h.t.home.settings });
-  expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: First (new, in your notes)"]);
+  expect((await lines(h)).map((r) => r.shows)).toEqual(["New note: **First**"]);
   await endJob(h.sql, p.job, h.t.clock.now());
 }, SLOW);
 
@@ -639,7 +658,7 @@ releaseTest.each(["the running turn", "the turn that checked"])("[X32] what a be
   const c = await pending(m);
   expect(await settleWrites(c.d, c)).toBe(true);
   await tellReceipts({ ...a.d, settingsFile: h.t.home.settings });
-  expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: Between (new, in your notes)"]);
+  expect((await lines(h)).map((r) => r.shows)).toEqual(["New note: **Between**"]);
   for (const x of [a, b, c]) await endJob(h.sql, x.job, h.t.clock.now());
 }, SLOW);
 
@@ -653,7 +672,7 @@ releaseTest("[X32] an added machine tells the receipts its own turns left in its
   await endJob(h.sql, p.job, h.t.clock.now());
   await h.start({ parts: { read: false, turns: true, post: false } });
   for (const until = Date.now() + 60_000; !(await lines(h)).length && Date.now() < until;) await h.run(1);
-  expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: Added (new, in your notes)"]);
+  expect((await lines(h)).map((r) => r.shows)).toEqual(["New note: **Added**"]);
   expect((await h.sql`select chat, machine, stopped_at from jobs where kind = 'zone'`).map((j: { chat: number; machine: string; stopped_at: Date | null }) => [Number(j.chat), j.machine, j.stopped_at !== null])).toEqual([[p.chat, h.t.machine, true]]);
 }, SLOW);
 
@@ -667,14 +686,18 @@ test("[X32][CH17] another chat's receipts are read as that chat's own admitted w
   await endJob(h.sql, p.job, h.t.clock.now());
   // The caller's job is of another chat: Mara's General's receipts are read in a job of General's own.
   await tellReceipts({ ...p.d, settingsFile: h.t.home.settings, chat: p.chat + 1000, signal: new AbortController().signal });
-  expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: Other (new, in your notes)"]);
+  expect((await lines(h)).map((r) => r.shows)).toEqual(["New note: **Other**"]);
   expect((await h.sql`select chat from jobs where kind = 'zone'`).map((j: { chat: number }) => Number(j.chat))).toEqual([p.chat]);
 }, SLOW);
 
-test("[X32] Show changes says a value Save added already replaced is an earlier value, beside the new and the changed", () => {
-  expect(factList([
-    { note: "Aspirin", fact: "Pills", was: null, now: "1", older: true },
-    { note: "Aspirin", fact: null, was: null, now: "Kept dry.", older: true },
-    { note: "Aspirin", fact: "Box", was: null, now: "30" },
-  ])).toBe(`${line("writeFactOlder", { note: "Aspirin", fact: "Pills", now: "1" })}\n${line("writeLineOlder", { note: "Aspirin", now: "Kept dry." })}\nAspirin: Box: 30 (new)`);
+test("[X32] the box of Show changes holds what differs, in the note's own words: a sentence a bullet, kept ones left out, a past value named as one, and no marks on Telegram", () => {
+  const facts = [
+    { note: "Boat", fact: "Repair", was: "Waiting for the next visit. The yard keeps the keys until spring (as of March).", now: "Joiner Kim Vale wrote on 27.02. The hull needs two new planks. Waiting for the next visit. The yard keeps the keys until spring." },
+    { note: "Boat", fact: null, was: "Painted by hand.", now: null },
+    { note: "Boat", fact: "Length", was: null, now: "8 metres", older: true },
+  ];
+  expect(changesBox(facts, "discord", 4096)).toBe("**Repair**\n**Added:**\n• Joiner Kim Vale wrote on 27.02. The hull needs two new planks.\n**Changed:**\n• The yard keeps the keys until spring. ~~(as of March).~~\n\n"
+    + "**Removed:** ~~Painted by hand.~~\n\n**Added to history:** Length: 8 metres");
+  expect(changesBox(facts, "telegram", 4096)).not.toMatch(/[*~]/);
+  expect(changesBox([], "discord", 4096)).toBeNull();
 });

@@ -8001,5 +8001,11 @@
     "heading": "How do I know that nothing is missed?",
     "unit": "H17",
     "test": "auto"
+  },
+  "ML71": {
+    "page": "224-mail.md",
+    "heading": "How does the agent send a mail?",
+    "unit": "H17",
+    "test": "auto"
   }
 }

@@ -136,7 +136,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| A save | Saved: {note} (shared) · {note} (in your notes). Buttons **Show changes** **Undo** ([`X32`](000-everywhere.md)) | `SZ17` |
+| A save, a line for each note | Saved to **{note}** · 👥 shared · New note: **{note}** · Removed: **{note}** (no mark on a person's own note). Button **Show changes**, then **Hide** **Undo** under the changes ([`X32`](000-everywhere.md)) | `SZ17` |
 | A note was shared | {note} is now shared, with {records}. {people} see it. Button **Undo** | `SZ14` |
 | A note moved back | {note} is in {person}'s notes again. Button **Undo** for the person who moved it, none for the others | `SZ16` |
 | A shared note removed, to every other person | {note} is no longer shared. Links to it in your own notes now lead nowhere, and Vault Check lists them. | `SZ38` |

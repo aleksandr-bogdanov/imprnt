@@ -8,7 +8,7 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 - A person or an agent starts it through Core's **Harvest tool**, with `start` and then `finish`. **Code, not the model, decides** whether it worked. `HV20`
 - A harvest is **all or nothing**. It writes **its own git branch** of the vault, and Core **merges** the branch only when **everything saved** and the check found no new problem. Otherwise **nothing is merged** and the next harvest reads the same messages. It **never deletes** a note. `HV19` `HV22` `HV33` `HV34` `HV35`
 - A person can ask to **harvest again from a point** they name, such as "since Monday". **When a message is older than what a note says, the note stays as it is**, and the model checks the Undo tool for what the person undid before it saves a fact again. `HV37` `HV38`
-- **With the Hub**, the Hub harvests **every chat at 3:00**, unless the chat is set to harvest **only before a compact** or **never**, **one chat after another**, and **immediately** when a person asks in any words. A harvest gives its slot to a person's message, and runs again later. The chat shows a line with **Show changes** and **Undo**, and a failure shows on the Board. See the last section. `HV01` `HV02` `HV03` `HV13` `HV39`
+- **With the Hub**, the Hub harvests **every chat at 3:00**, unless the chat is set to harvest **only before a compact** or **never**, **one chat after another**, and **immediately** when a person asks in any words. A harvest gives its slot to a person's message, and runs again later. The chat shows a line with **Show changes**, and a failure shows on the Board. See the last section. `HV01` `HV02` `HV03` `HV13` `HV39`
 
 Words on this page:
 - **Vault**: the person's notes, as files in a git repository. **imprnt Core** (Core) keeps it.
@@ -167,7 +167,7 @@ flowchart TD
   HV15 -- "yes, the harvest is stopped" --> HV16{"`Has the harvester **really stopped**?`"}
   HV16 -- no --> HV16b["`Error on the Board until it stops`"] --> HV16
   HV16 -- yes --> HV22
-  HV19 -- yes --> HV13["`A chat line **names the notes**, with **Show changes** and **Undo**`"]
+  HV19 -- yes --> HV13["`A chat line **names the notes**, with **Show changes**`"]
   HV19 -- no --> HV22["`**Failed. Nothing is merged.** Reason in the chat, error on the Board`"]
   HV22 --> HV36{"`Can trying again **fix the reason**?`"}
   HV36 -- yes --> HV36a["`The next harvest **reads the same messages**`"]
@@ -203,7 +203,7 @@ flowchart TD
 
 - In a Hub chat, the harvest reads the **person's and agents' messages** and the **Hub's own lines**: questions with their result, approved or withdrawn, by whom and when ([`AP15`](212-approve.md)), results such as a message sent, warnings and errors. It skips only **progress cards** and **save lines**, which repeat what was already saved. ✅ `HV07`
 - A person's harvest writes into that person's vault, **the shared zone included**, by the rules of [`SZ09`](221-shared-zone.md). ⚠️ `HV11`
-- **When** it saves notes, one chat line **names them**, with **Show changes** and **Undo** ([`X32`](000-everywhere.md) [`X37`](000-everywhere.md)). ✅ `HV13`
+- **When** it saves notes, one chat message **names them**, as after any save, with **Show changes** and **Undo** under the changes ([`X32`](000-everywhere.md) [`X37`](000-everywhere.md)). ✅ `HV13`
 
 ### How does it share the vault and the slots?
 
@@ -242,7 +242,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A request, never-harvest chat | This chat is set to never harvest. Change it on its Board page: {link} | `HV06` |
 | Skipped, plan | Not harvested tonight: the plan is almost used up. Next try at {time}. Ask me to harvest to do it now. | `HV25` |
 | Compact, harvest failed | {chat} is not compacted: {reason}. Its conversation is as it was. ({reason}: the harvest did not save its talk to the vault · the harvest cannot run here yet, so its talk would be lost) | `HV32` |
-| Saved | Saved. Updated: {titles}. New notes: {titles}. (empty parts left out) Buttons **Show changes** **Undo** ([`X32`](000-everywhere.md)) | `HV13` |
+| Saved | A line for each note, as after any save: New note: **{note}** · Saved to **{note}**. Button **Show changes** ([`X32`](000-everywhere.md)) | `HV13` |
 | A request to harvest again | Harvesting this chat again from {point}, with {model}. | `HV38` |
 | Nothing to save | Nothing worth keeping this time. You can ask me to read it again from any point, with another model. | `HV14` `HV38` |
 | Worked after a failed one, nothing to save | Harvested after all: nothing new to keep. | `HV41` |
@@ -274,6 +274,6 @@ Acceptance tests with the Hub:
 - Write in a chat while its harvest runs: the answer comes as fast as usual.
 - Fill a chat past its compaction setting and write while the harvest before the compact runs: the card says the chat is compacting, and the answer comes after the compact.
 - Say "plumber on Friday" in General in the morning, and confirm "plumber on Thursday" in another chat in the afternoon, which saves it. Let the 3:00 harvest read General: the note says Thursday, and Friday is kept as replaced.
-- Switch the report alert off and let the 3:00 harvest save a note: the line with Show changes and Undo is in the chat, posted without a notification.
+- Switch the report alert off and let the 3:00 harvest save a note: the line with Show changes is in the chat, posted without a notification.
 - Set a machine to 2 slots, hold one with a kept-running chat, and start a harvest. Write in a per-message chat while it runs: the harvest stops, the answer comes, nothing the harvest saved is in the vault, and the harvest runs again later from the same point and names its notes.
-- Ask a chat to save a wrong booking date, press Undo on its line, then let the 3:00 harvest read that chat: the date is not saved.
+- Ask a chat to save a wrong booking date, press Show changes and Undo on its line, then let the 3:00 harvest read that chat: the date is not saved.

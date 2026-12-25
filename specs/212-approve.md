@@ -75,7 +75,7 @@ flowchart TD
 - A **new-chat preview** is long, so once decided its whole text becomes one line that follows the chat ([`CH07`](204-chats.md)). ✅ `AP15`
 - A question waits for a press with **no time limit**. The exception is a **delete** preview, which works for the Delete preview time ([`CH60`](204-chats.md)), 1 hour by default. A move's **handoff** would work for the Handoff time ([`MV39`](220-move-a-chat.md)), but moving a chat is not built. ⚠️ `AP05`
 - **When** a question expires, the Hub **removes its buttons** and edits it to say it expired. A press that reaches the Hub after that, such as a late one from Telegram, does nothing. ✅ `AP18`
-- The **person who asked** can **withdraw** any question nobody answered yet, a delete preview and a setup change included, with the **Withdraw** button. A withdrawn question **approves nothing**. A new request is a new question. ✅ `AP16`
+- The **person who asked** can **withdraw** any question nobody answered yet, a delete preview and a setup change included, with the **Withdraw** button. A withdrawn question **approves nothing**. A new request is a new question. A line that tells what the Hub **already did** asks nothing: it has no Withdraw, and its buttons, such as **Undo** or **Show changes**, are plain. ✅ `AP16`
 - A question keeps **what it would change, as it was** when it was posted: a setting's value, a note's last commit, a chat's setup. **When** someone presses Approve and that has changed since, **nothing runs**: the Hub removes the buttons, edits the message to say what changed, and the agent asks again with what is there now. ✅ `AP19`
 - A newer version of a question replaces the old one. A press on the old version, such as one made while the message was being edited, approves nothing. ⚠️ `AP07`
 - **When** the Hub is offline, a press on **Discord** fails where the person sees it, and the buttons stay, so the person presses again later. A press on **Telegram** reaches the Hub when it is back, if Telegram still keeps it for the bot ([`MS27`](201-message.md)). An older press is lost, and the buttons stay to press again. ✅ `AP17`
@@ -147,6 +147,7 @@ The build turns each of these into an automated test.
 - Only a flow on another page posts a question → any agent, a worker included, asks with the Ask tool, and Hub code still checks a yes, `AP21` (29 Nov)
 - The person who asked, for a question raised while a chat handles another chat's message → that chat's own person, `AP04` [`AM31`](211-agent-messages.md) (29 Nov)
 - A pressed Undo's line said Approved over what it took back → Undone, by whom and when, `AP15` (4 Dec)
+- A line with Undo had Withdraw too, which took nothing back → no Withdraw and plain buttons on a line that tells what was done, `AP16` (25 Dec)
 - A pressed Undo said Approved until it was done, and one that failed said it changed since it was asked → Undoing... until done, then Undone or Undo failed with why, `AP15` (5 Dec)
 
 </details>

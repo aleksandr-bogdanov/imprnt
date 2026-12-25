@@ -17,7 +17,7 @@ import { shownTime } from "./turns.ts";
 // subject from one reading, reads the subject again at the press, and runs on a yes by claiming the approved row
 // itself, once (AP12 AP21). An action never runs on an agent's word.
 
-/** `look` shows more and decides nothing, so the question keeps its buttons, such as Show changes beside Undo (X32). */
+/** `look` shows more and decides nothing, so the question keeps its buttons, such as a save's Show changes (X32). */
 export type Role = "approve" | "withdraw" | "choice" | "look";
 export interface Choice { label: string; role: Role; /** The words of the menu it stands in, on a platform that has menus. */ menu?: string; /** A look that opens a box to write in first. */ box?: true }
 export type QuestionState = "open" | "approved" | "chosen" | "withdrawn" | "expired" | "stale" | "failed";
@@ -58,6 +58,8 @@ export interface Kind {
    * and their chat from the turn the Hub runs, never from an agent's arguments (CH02 CH16).
    */
   ownTool?: true;
+  /** It tells what was done and asks nothing: plain buttons, and no Withdraw, which could take nothing back (AP16). */
+  tells?: true;
   /** What a `look` button shows, such as Show changes (X32): it runs on each press and decides nothing. */
   look?(deps: KindDeps, row: QuestionRow, index: number, said?: string): Promise<void>;
   /**
@@ -133,10 +135,10 @@ export class QuestionRefused extends Error {
   constructor(readonly said: Line) { super(said); this.name = "QuestionRefused"; }
 }
 
-/** A question's buttons: every question has Withdraw, a choice question too, the default one when its flow names none (AP16). */
-function buttonsOf(named: Choice[] | undefined): Choice[] {
+/** A question's buttons: every one that asks has Withdraw, a choice question too, the default one when its flow names none (AP16). */
+function buttonsOf(named: Choice[] | undefined, kind: string): Choice[] {
   const buttons = named ?? YES_OR_WITHDRAW();
-  return buttons.some((b) => b.role === "withdraw") ? buttons : [...buttons, { label: line("buttonWithdraw"), role: "withdraw" }];
+  return KINDS.get(kind)?.tells || buttons.some((b) => b.role === "withdraw") ? buttons : [...buttons, { label: line("buttonWithdraw"), role: "withdraw" }];
 }
 
 /** How a message reads on each platform, as its adapter formats it. */
@@ -179,7 +181,7 @@ export async function ask(deps: KindDeps, q: Asking, at: Date): Promise<number> 
   const built: Omit<Partial<Built>, "subject" | "snapshot"> & { shows: string; subject: Subject | null; snapshot: string | null } = await made(deps, q.kind, q, q.person);
   const b = q.asks === undefined ? built : { ...built, shows: line("workerAsks", { name: q.asks, question: built.shows }) };
   // What the flow built wins over what the asker passed: its buttons and its time limit are the flow's (AP05 AP20).
-  const buttons = buttonsOf(b.buttons ?? q.buttons);
+  const buttons = buttonsOf(b.buttons ?? q.buttons, q.kind);
   const expiresAt = b.expiresAt ?? q.expiresAt ?? null;
   const expiredLine = b.expiredLine ?? q.expiredLine ?? null;
   await mustFit(deps.sql, q.chat, q.person, { shows: b.shows, details: b.details ?? null, subject: b.subject, buttons, expired_line: expiredLine });
@@ -363,7 +365,7 @@ export function questionView(q: QuestionRow & { by_name: string | null }, zone: 
   const settled = q.state === "open" ? null : KINDS.get(q.kind)?.settled?.(q);
   if (settled) return { text: settled, ...box, buttons: [] };
   switch (q.state) {
-    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: waits ? "plain" : b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain", ...(b.menu ? { menu: b.menu } : {}), ...(b.box ? { box: b.box } : {}) })) };
+    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: waits || KINDS.get(q.kind)?.tells ? "plain" : b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain", ...(b.menu ? { menu: b.menu } : {}), ...(b.box ? { box: b.box } : {}) })) };
     case "approved": {
       const leads = KINDS.get(q.kind)?.leads;
       return above(line("questionApproved", { person: by, time: when }), line(!leads ? "leadApproved" : q.done_at ? leads.done : leads.pending));
