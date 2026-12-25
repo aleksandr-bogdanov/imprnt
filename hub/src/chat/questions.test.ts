@@ -194,6 +194,19 @@ test("[AP05][AP18] a question waits with no time limit unless its flow gives one
   expect((await shown(h, waits)).buttons.length).toBe(2);
 }, SLOW);
 
+test("[AP15] a decided question whose message was deleted is let go at the first try, and nothing is posted in its place", async () => {
+  const { h, mara } = await household();
+  const id = await ask(kinds(h), { ...settingQuestion(mara.discord!.id, mara.id, "fileWait", "90"), expiresAt: new Date(h.t.clock.now().getTime() + 60_000) }, h.t.clock.now());
+  await h.run(1);
+  const gone = await shown(h, id);
+  h.discord.messages.splice(h.discord.messages.findIndex((x) => x.id === gone.id), 1);
+  const left = h.discord.messages.length;
+  await h.run(60);
+  expect(await stateOf(h, id)).toBe("expired");
+  expect((await h.sql`select shown = state || ':' || version as settled, tries from questions where id = ${id}`)[0]).toEqual({ settled: true, tries: 0 });
+  expect(h.discord.messages).toHaveLength(left);
+}, SLOW);
+
 test("[AP14][AP07] a corrected request edits the same message, never a second one; a press on the older version approves nothing", async () => {
   const { h, mara } = await household();
   const id = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
