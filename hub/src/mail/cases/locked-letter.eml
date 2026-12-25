@@ -1,0 +1,25 @@
+Received: from mx.example by mx.example.org; locked-letter
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=harbour-clinic.example
+From: Harbour Clinic <office@harbour-clinic.example>
+To: me@example.org
+Subject: Your report
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <locked-letter@harbour-clinic.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b0"
+
+--b0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+your report is attached. It is protected with the password we agreed on by phone.
+
+Harbour Clinic
+--b0
+Content-Type: application/octet-stream; name="Report.docx"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Report.docx"
+
+0M8R4KGxGuFFAG4AYwByAHkAcAB0AGUAZABQAGEAYwBrAGEAZwBlAA==
+--b0--

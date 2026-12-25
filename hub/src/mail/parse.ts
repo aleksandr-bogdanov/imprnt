@@ -184,6 +184,8 @@ function params(v: Value | undefined): Map<string, string> {
 }
 
 /** A mail's parts from its BODYSTRUCTURE (RFC 3501, 7.4.2), each with the number its host knows it by. */
+/** Up to what size on the way a picture within a mail's text is taken for decoration. */
+const SMALL_PICTURE = 27_000;
 export function partsOf(structure: Value): { part: Part; alternative: string | null }[] {
   const out: { part: Part; alternative: string | null }[] = [];
   const walk = (v: Value, at: string, alternative: string | null): void => {
@@ -201,8 +203,8 @@ export function partsOf(structure: Value): { part: Part; alternative: string | n
     const disposition = rest.find((x) => Array.isArray(x) && /^(attachment|inline)$/i.test(text(x[0]))) as Value[] | undefined;
     const said = params(disposition?.[1]).get("filename") ?? own.get("name"), name = said === undefined ? null : plainName(said).slice(-200);
     const attached = /^attachment$/i.test(text(disposition?.[0])) || !type.startsWith("text/") || (name !== null && !/^text\/(plain|html)$/.test(type));
-    // A picture the text itself shows is no attachment.
-    if (type.startsWith("image/") && text(v[3]) && !/^attachment$/i.test(text(disposition?.[0]))) return;
+    // A small picture the text itself shows is a logo or a line. A larger one may be a screenshot, which says something.
+    if (type.startsWith("image/") && Number(text(v[6])) < SMALL_PICTURE && text(v[3]) && !/^attachment$/i.test(text(disposition?.[0]))) return;
     out.push({ part: { section: at || "1", type, charset: own.get("charset") ?? "", encoding: text(v[5]), name, size: Number(text(v[6])) || 0, attached }, alternative });
   };
   walk(structure, "", null);

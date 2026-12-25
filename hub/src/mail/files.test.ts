@@ -30,8 +30,14 @@ test("[ML17] an archive is listed and its text files read, one that unpacks to a
   for (const words of ["notes.txt", "run.exe", "under the mat"]) expect(got).toContain(words);
   for (const never of ["MZ bad", "inner"]) expect(got).not.toContain(never);
   expect(() => text(zip({ "big.txt": Buffer.alloc(80 * 1024 * 1024) }))).toThrow();
-  expect(["a.pdf.exe", "a.scr", "page.html", "b.lnk", "c.dmg ", "x.ps1"].every(canRun)).toBe(true);
-  expect(["a.pdf", "b.docx", "c.jpg", "command.txt"].some(canRun)).toBe(false);
+  expect(["a.pdf.exe", "a.scr", "b.lnk", "c.dmg ", "x.ps1"].every(canRun)).toBe(true);
+  expect(["a.pdf", "page.html", "b.docx", "c.jpg", "command.txt"].some(canRun)).toBe(false);
+});
+
+test("[ML17] a web page's words are read, and a file that opens only with a password says so", () => {
+  expect(text(Buffer.from("<p>Dear Kim</p><script>run()</script>"), "letter.html")).toBe("Dear Kim");
+  const office = Buffer.concat([Buffer.from("d0cf11e0a1b11ae1", "hex"), Buffer.from("EncryptedPackage", "utf16le")]);
+  expect(fileText(office, "a.docx", 100, null)).toEqual({ text: "", cut: false, locked: true });
 });
 
 test("[ML17] a broken file has no text, and a picture's is read by the program for it alone", () => {

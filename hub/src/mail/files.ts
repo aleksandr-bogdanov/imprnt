@@ -1,11 +1,11 @@
 import { inflateRawSync } from "node:zlib";
-import { decodeBytes, plainText } from "./parse.ts";
+import { decodeBytes, htmlText, plainText } from "./parse.ts";
 import { pdfText, scansOf } from "./pdf.ts";
 
 // The text of what is attached to a mail (ML17), read inside the closed process of apart.ts: PDFs, office files,
 // archives and pictures of text. Nothing is run or drawn, a macro is no text, and what cannot be read says so.
 
-export interface Words { text: string; cut: boolean; /** The hosts its links lead to. */ links?: string[] }
+export interface Words { text: string; cut: boolean; /** The hosts its links lead to. */ links?: string[]; /** It, or a file in it, opens only with a password. */ locked?: boolean }
 
 /** The most an archive may unpack to in all, so a small one that unpacks to a huge one stops here. */
 const MOST = 64 * 1024 * 1024;
@@ -77,18 +77,21 @@ export function fileText(b: Buffer, name: string, most: number, seen: Seen | nul
       const got = fileText(f.read(), f.name, most, seen, deep + 1);
       if (got) text += `\n${f.name}:\n${got.text}\n`;
     }
-    return { text: plainText(text).slice(0, most), cut: cut || text.length > most };
+    return { text: plainText(text).slice(0, most), cut: cut || text.length > most, ...(files.some((f) => f.locked) ? { locked: true } : {}) };
   }
+  // An office file with a password is a container that holds it encrypted.
+  if (b.subarray(0, 4).toString("hex") === "d0cf11e0") return b.includes(Buffer.from("EncryptedPackage", "utf16le")) ? { text: "", cut: false, locked: true } : null;
   if (/^(?:\xff\xd8\xff|\x89PNG|II\*\0|MM\0\*|RIFF....WEBP)/s.test(b.subarray(0, 12).toString("latin1"))) {
     const text = seen ? plainText(seen(b)) : "";
     return text ? { text: text.slice(0, most), cut: text.length > most } : null;
   }
+  if (/\.(?:x?html?)$/i.test(name)) { const text = plainText(htmlText(decodeBytes(b, "utf-8"))).trim(); return text ? { text: text.slice(0, most), cut: text.length > most } : null; }
   if (!/\.(?:txt|csv|tsv|ics|vcf|md|log|json|xml|eml)$/i.test(name) || b.subarray(0, 4096).includes(0)) return null;
   const text = plainText(decodeBytes(b.subarray(0, 4 * most), "utf-8"));
   return { text: text.slice(0, most), cut: text.length > most };
 }
 
-/** Whether a file can only be run, by what its name ends in: a program, a script, a web page, a shortcut, a disk image. */
+/** Whether a file can only be run, by what its name ends in: a program, a script, a shortcut, a disk image. */
 export const canRun = (name: string): boolean =>
-  /\.(?:exe|com|scr|pif|msi|msix|appx?|bat|cmd|ps1|psm1|vbs|vbe|js|mjs|jse|wsf|wsh|hta|jar|sh|bash|zsh|command|tool|py|rb|pl|php|apk|ipa|deb|rpm|pkg|dmg|iso|img|vhdx?|lnk|url|webloc|desktop|scf|reg|cpl|dll|html?|xhtml|mht|mhtml|svg|chm|one|workflow|action|terminal|mobileconfig)$/i.test(name.trim());
+  /\.(?:exe|com|scr|pif|msi|msix|appx?|bat|cmd|ps1|psm1|vbs|vbe|js|mjs|jse|wsf|wsh|hta|jar|sh|bash|zsh|command|tool|py|rb|pl|php|apk|ipa|deb|rpm|pkg|dmg|iso|img|vhdx?|lnk|url|webloc|desktop|scf|reg|cpl|dll|mht|mhtml|svg|chm|one|workflow|action|terminal|mobileconfig)$/i.test(name.trim());
 

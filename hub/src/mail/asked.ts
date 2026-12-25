@@ -6,7 +6,7 @@ import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import type { Asked, Got } from "./ask.ts";
 import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
-import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, MOST_FILE_BYTES, MOST_TEXT, placeOf, type Content } from "./content.ts";
+import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, mayShowKey, MOST_FILE_BYTES, MOST_TEXT, placeOf, type Content } from "./content.ts";
 import { publicHost } from "./facts.ts";
 import { moveNamed, undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
@@ -241,11 +241,11 @@ async function attachment(d: ReadDeps, box: Mailbox, was: MailRow, name: string)
     const m = unseen(was) ? await readFirst(d, box, was, imap) : was;
     if (!m) return { why: line("mailAskNotRead") };
     if (m.answer?.orders) return { why: line("mailAskOrders") };
-    // A key may stand in the file itself, where nothing can take it out.
-    if (holdsKey(m)) return { why: line("mailAskKey") };
     const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null);
     const file = c?.attachments.find((x) => x.name.toLowerCase() === name.toLowerCase());
     if (!c || !file) return { why: line("mailAskNoFile") };
+    // A key may stand in the file itself, where nothing can take it out.
+    if (mayShowKey(c, m, file)) return { why: line("mailAskKey") };
     if (file.runs) return { why: line("mailAskRuns") };
     if (file.size > MOST_FILE_BYTES) return { why: line("mailAskBigFile") };
     return { text: "", file: { name: file.name, base64: (await attachmentBytes(imap, place, file)).toString("base64") } };

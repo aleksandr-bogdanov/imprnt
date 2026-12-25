@@ -22,5 +22,20 @@ test("[ML69] after Got it the chat's agent gets the mail whole, with every file 
   expect(readFileSync(files[1]!.path, "utf8")).toBe("month,rent\nMay,900\n");
   const turn = prompts().at(-1)!;
   for (const x of files) expect(turn).toContain(x.path);
+  // Every word stands in the message itself, and it says to ask for what does not open.
+  for (const x of ["| The rent goes up. All of the letter.", "The end.", "| May,900", "ask me for exactly what you need"]) expect(turn).toContain(x);
   expect(turn).not.toContain("New keys come.");
+}, 60_000);
+
+test("[ML69] many long mails come to the agent over several messages, each with all of its words", async () => {
+  const { h, flat, look, comes, presses, prompts } = await mailSet("icloud", { waits: true });
+  const all = ["One", "Two", "Three"];
+  reads(h, Object.fromEntries(all.map((n) => [n, verdict({ matter: 1, say: `Letter ${n}.` })])), "Noted.");
+  for (const n of all) comes(n, multipart("mixed", [`Content-Type: text/plain\r\n\r\n${n} begins. ${"All of the letter. ".repeat(2500)}${n} ends.`]));
+  await look();
+  for (const n of all) await presses(flat, `Letter ${n}.`, line("buttonMailGotIt"));
+  await look(3); await h.run(8);
+  const given = prompts().filter((p) => p.includes("Mails of this chat that I am done with"));
+  expect(given.length).toBe(2);
+  for (const n of all) expect(given.filter((p) => p.includes(`${n} begins.`) && p.includes(`${n} ends.`)).length).toBe(1);
 }, 60_000);

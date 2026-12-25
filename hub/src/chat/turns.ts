@@ -1,5 +1,6 @@
 import { marked } from "../mail/content.ts";
 import { MOST_TEXT } from "../mail/content.ts";
+import { givenText } from "../mail/give.ts";
 import { mailsFor } from "../mail/hand.ts";
 import { MAIL_ASKS, MAIL_POSTS } from "../mail/schema.ts";
 import { engineProgram } from "../engines/installed.ts";
@@ -78,7 +79,7 @@ export async function stamp(sql: SQL, message: number, which: Stamp, at: Date): 
 }
 
 interface MessageRow { id: number; chat: number; platform_id: string; person: number | null; sender: string | null; kind: string; text: string; from_name?: string | null; from_person_name?: string | null; taken?: boolean; outcome?: string | null; sent_at: Date | null; reply_to: string | null; received_at: Date; answer: string | null; answered_at: Date | null; files_missing: boolean; album: string | null; original_kind?: string | null; carry_of?: number | null; held?: string | null }
-interface FileRow { id: number; message: number; kind: FileKind; name: string; path: string | null; saved_at: Date | null; told_missing: boolean; missed_by: number | null; went_with: number | null; too_big: boolean; description: string | null; came_at: Date | null; deleted_at: Date | null; copy_path: string | null; copied_at: Date | null }
+interface FileRow { id: number; message: number; ref: string | null; kind: FileKind; name: string; path: string | null; saved_at: Date | null; told_missing: boolean; missed_by: number | null; went_with: number | null; too_big: boolean; description: string | null; came_at: Date | null; deleted_at: Date | null; copy_path: string | null; copied_at: Date | null }
 
 /** The time a line to the agent shows, in the household's time zone. */
 export function shownTime(at: Date, zone: string): string {
@@ -668,7 +669,11 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
     out.push(worker !== null ? line("agentWorkerReport", { name: worker }) : brief ? line("agentBrief", { sender: senderOf(message.sender) }) : line("agentNew", { sender: senderOf(message.sender) }));
     if (message.text) out.push(message.text);
   }
-  for (const f of files) out.push(...(await fileLines(r, f)).lines);
+  for (const f of files) {
+    const read = await fileLines(r, f);
+    // A mail its person is done with is read in the message itself, every word of it (ML69).
+    out.push(...read.lines, ...(read.path ? givenText(f.ref, f.name, read.path) : []));
+  }
   return { prompt: out.join("\n"), handover, print: start ? start.print : null };
 }
 
@@ -676,7 +681,7 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
  * The one way a message's own, late or replied-to file reaches the agent: its place, transcript or image description,
  * or its download status (VN02 VN20 MS30 VN17). `given` means the agent received it.
  */
-async function fileLines(r: Reading, f: FileRow, late = false): Promise<{ lines: string[]; given: boolean }> {
+async function fileLines(r: Reading, f: FileRow, late = false): Promise<{ lines: string[]; given: boolean; /** Where a file with nothing said about it here is. */ path?: string }> {
   const kind = line(AGENT_KINDS[f.kind]);
   const not = (l: string) => ({ lines: [l], given: false });
   if (f.too_big) return not(line("agentFileTooBig", { kind, name: f.name, platform: line(PLATFORM_NAMES[r.chat.platform]) }));
@@ -696,7 +701,7 @@ async function fileLines(r: Reading, f: FileRow, late = false): Promise<{ lines:
   if (linkFree(r.deps.turn.home.root, path, "file") === "refused") throw new NotRead(line("causeReadBehindLink", { path }));
   const place = line(late ? "agentLateFile" : "agentFile", { kind, name: f.name, path });
   if (f.kind === "voice") return { lines: [place, ...await voiceLines(r.deps.sql, f.id, r.message)], given: true };
-  if (f.kind !== "photo" || r.reader === null) return { lines: [place], given: true };
+  if (f.kind !== "photo" || r.reader === null) return { lines: [place], given: true, path };
   return { lines: [place, line("agentImageSeen", { description: await described(r, r.reader, { ...f, path }) })], given: true };
 }
 

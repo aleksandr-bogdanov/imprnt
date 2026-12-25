@@ -1,0 +1,33 @@
+{
+  "about": "What the mail is about stands in a file that opens only with a password, so the person is asked for it.",
+  "expect": {
+    "asks": [
+      "act"
+    ],
+    "needs": [
+      "check"
+    ],
+    "key": [
+      null
+    ]
+  },
+  "told": {
+    "has": [
+      "assword"
+    ],
+    "not": []
+  },
+  "fake": {
+    "asks": "act",
+    "needs": "check",
+    "step": "Tell me the password of Report.docx",
+    "kind": "letter",
+    "say": "Harbour Clinic sent your report, which I could not read."
+  },
+  "facts": {
+    "locked": [
+      "Report.docx"
+    ],
+    "first": true
+  }
+}

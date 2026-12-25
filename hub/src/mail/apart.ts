@@ -34,6 +34,32 @@ export async function wordsOf(what: Apart, raw: Buffer, ms: number, memory = MOS
   return (await p.exited) === 0 ? JSON.parse(said) as Words | null : null;
 }
 
+/** Where a system keeps the programs that read a PDF. */
+const PROGRAMS = "/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin";
+/** The most pages of a scan that are read. */
+const MOST_PAGES = 30;
+/** Reads a PDF the Hub's own reader finds no text in, with the programs for it where this machine has them, and says when it opens only with a password. */
+function pdfByProgram(bytes: Buffer, most: number, ms: number, seen: ((picture: Buffer) => string) | null): Words | null {
+  const encrypted = /\/Encrypt\s+\d+\s+\d+\s+R/.test(bytes.toString("latin1")), text = Bun.which("pdftotext", { PATH: PROGRAMS }), draw = Bun.which("pdftoppm", { PATH: PROGRAMS });
+  const locked = { text: "", cut: false, locked: true };
+  if (!text) return encrypted ? locked : null;
+  const run = (args: string[]) => Bun.spawnSync(args, { env: {}, stdin: bytes, stdout: "pipe", stderr: "pipe", timeout: ms });
+  const plain = run([text, "-enc", "UTF-8", "-", "-"]);
+  if (/incorrect password/i.test(plain.stderr.toString())) return locked;
+  let words = plainText(plain.stdout.toString()).trim(), cut = false;
+  if ((words.match(/[\p{L}\p{N}]/gu)?.length ?? 0) < 20 && seen && draw) {
+    words = "";
+    for (let page = 1; words.length <= most; page++) {
+      const picture = run([draw, "-r", "200", "-gray", "-f", String(page), "-l", String(page), "-"]).stdout;
+      if (!picture.length) break;
+      if (page > MOST_PAGES) { cut = true; break; }
+      words += `${plainText(seen(picture))}\n\n`;
+    }
+    words = words.trim();
+  }
+  return words ? { text: words.slice(0, most), cut: cut || words.length > most } : null;
+}
+
 function read(what: Apart, raw: Buffer, ms: number): Words | null {
   const bytes = decodePart(raw, what.encoding);
   if (what.kind === "text") {
@@ -46,7 +72,7 @@ function read(what: Apart, raw: Buffer, ms: number): Words | null {
     const langs = run(["--list-langs"]).split("\n").slice(1).map((l) => l.trim()).filter((l) => /^[a-z_]{3,}$/i.test(l) && l !== "osd" && l !== "snum").slice(0, 6);
     return run(["stdin", "stdout", ...(langs.length ? ["-l", langs.join("+")] : [])], picture);
   };
-  const found = fileText(bytes, what.name, what.most, seen);
+  const found = fileText(bytes, what.name, what.most, seen) ?? (bytes.subarray(0, 1024).includes("%PDF-") ? pdfByProgram(bytes, what.most, ms, seen) : null);
   return found && { ...found, text: cutLinks(found.text), links: linkHosts(found.text) };
 }
 

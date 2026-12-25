@@ -77,7 +77,7 @@ function factLines(m: Shown, f: Facts): string[] {
     ...(m.proof === "none" ? [] : [line(m.proof === "proven" ? "mailFactProven" : m.proof === "failed" ? "mailFactFailed" : "mailFactUnknown")]),
     ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []), ...(f.answered ? [line("mailFactAnswered")] : []), ...(f.old ? [line("mailFactOld")] : []),
     ...(f.replies ? [line("mailFactReplies", { domain: f.replies })] : []), ...(f.links.length ? [line("mailFactLinks", { hosts: f.links.join(", ") })] : []),
-    ...(f.runs.length ? [line("mailFactRuns", { names: f.runs.join(", ") })] : []), ...(f.unread.length ? [line("mailFactUnread", { names: f.unread.join(", ") })] : []),
+    ...(f.runs.length ? [line("mailFactRuns", { names: f.runs.join(", ") })] : []), ...(f.locked.length ? [line("mailFactLocked", { names: f.locked.join(", ") })] : []), ...(f.unread.length ? [line("mailFactUnread", { names: f.unread.join(", ") })] : []),
   ].map((l) => marked(tidy(l)));
 }
 const list = (title: string, all: string[]): string[] => all.length ? ["", title, ...all.map(marked)] : [];

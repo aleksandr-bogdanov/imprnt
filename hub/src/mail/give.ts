@@ -1,9 +1,10 @@
 import type { SQL } from "bun";
+import { readFileSync } from "node:fs";
 import type { ChatRow } from "../chat/posts.ts";
 import { line } from "../text/catalog.ts";
 import { saveBytes } from "../voice/media.ts";
 import { enter, mailbox, type MailDeps, type MailRow } from "./boxes.ts";
-import { attachmentBytes, contentOf, markedMail, masked, MOST_FILE_BYTES, MOST_TEXT, placeOf } from "./content.ts";
+import { attachmentBytes, contentOf, marked, markedMail, mayShowKey, masked, MOST_FILE_BYTES, MOST_TEXT, placeOf } from "./content.ts";
 import { MailError, type Imap } from "./imap.ts";
 
 // Once its person is done with a mail told in its matter's chat, that chat's agent gets it whole, as if they had dropped
@@ -13,8 +14,9 @@ import { MailError, type Imap } from "./imap.ts";
 export const GIVE_MS = 60_000;
 /** How long until a mail that could not be fetched is tried again, and until its line has to do. */
 const RETRY_MS = 5 * 60_000, LOST_MS = 86_400_000;
-/** The most mails of 1 message. */
+/** The most mails of 1 message, and the most characters of theirs: its agent gets every word in the message itself, so nothing is left to skim. */
 const MOST = 25;
+export const MOST_GIVEN = 60_000;
 /** The most characters of a mail's own text. */
 const WHOLE = 1_000_000;
 
@@ -38,8 +40,10 @@ export async function giveMails(d: GiveDeps): Promise<void> {
 /** Fetches mails whole. One that cannot be had now is tried again, and after a day its line is all there is. */
 async function wholes(d: GiveDeps, mails: MailRow[]): Promise<Whole[]> {
   const out: Whole[] = [], open = new Map<number, Imap | null>();
+  let size = 0;
   try {
     for (const m of mails) {
+      if (size >= MOST_GIVEN || d.signal?.aborted) break;
       const id = Number(m.id), box = (await mailbox(d.sql, Number(m.mailbox)))!;
       let files: Whole["files"] | null = null;
       try {
@@ -54,6 +58,7 @@ async function wholes(d: GiveDeps, mails: MailRow[]): Promise<Whole[]> {
         await d.sql`update mails set give_at = ${new Date(now.getTime() + RETRY_MS)} where id = ${id} and give_at is not null`;
         continue;
       }
+      size += files?.[0]!.bytes.toString().length ?? 0;
       out.push({ mail: id, files: files ?? [{ name: `mail-${id}.txt`, bytes: Buffer.from(`${m.line}\n\n${line("mailGivenLost")}`) }] });
     }
   } finally { for (const i of open.values()) await i?.close().catch(() => {}); }
@@ -67,9 +72,11 @@ async function whole(d: GiveDeps, imap: Imap, m: MailRow): Promise<Whole["files"
   const c = await contentOf(imap, place, m.mask ? MOST_TEXT : WHOLE, m.mask ? d.sees ?? null : null);
   if (!c) return null;
   const shown = m.mask ? masked(c, m.mask) : c, name = `mail-${m.id}`;
-  const files: Whole["files"] = [{ name: `${name}.txt`, bytes: Buffer.from(shown ? markedMail(m, shown) : `${m.line}\n\n${line("mailAskKey")}`) }];
+  const held = c.attachments.filter((a) => a.runs || a.size > MOST_FILE_BYTES || mayShowKey(c, m, a)).map((a) => a.name);
+  const files: Whole["files"] = [{ name: `${name}.txt`, bytes: Buffer.from([shown ? markedMail(m, shown) : `${m.line}\n\n${line("mailAskKey")}`, ...(held.length ? [marked(line("mailGivenHeld", { names: held.join(", ") }))] : [])].join("\n")) }];
   // A key may stand in a file itself, where nothing can take it out (ML56). What can only be run is given to nobody.
-  if (m.mask === null && !m.answer!.key) for (const a of c.attachments) if (!a.runs && a.size <= MOST_FILE_BYTES) files.push({ name: `${name}-${a.name}`, bytes: await attachmentBytes(imap, place, a) });
+  // Each that is left out is named in the text, so its agent asks for it.
+  for (const a of c.attachments) if (!a.runs && a.size <= MOST_FILE_BYTES && !mayShowKey(c, m, a)) files.push({ name: `${name}-${a.name}`, bytes: await attachmentBytes(imap, place, a) });
   return files;
 }
 
@@ -90,3 +97,10 @@ async function give(d: GiveDeps, tx: SQL, chat: ChatRow, all: Whole[]): Promise<
 }
 /** How the platform id of such a message starts. */
 export const GIVEN = "mail-given-";
+
+/** The text of a mail given whole, for its message; of one longer than a message holds, how it begins and where the rest is. Nothing for any other file. */
+export function givenText(ref: string | null, name: string, path: string): string[] {
+  if (!ref || !/^mail-\d+$/.test(ref) || name !== `${ref}.txt`) return [];
+  const text = readFileSync(path, "utf8"), end = text.length <= 2 * MOST_GIVEN ? text.length : text.lastIndexOf("\n", 2 * MOST_GIVEN);
+  return [text.slice(0, end), ...(end < text.length ? [line("mailGivenMore", { name, from: text.slice(0, end).split("\n").length + 1 })] : [])];
+}

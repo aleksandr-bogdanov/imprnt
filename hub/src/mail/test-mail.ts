@@ -56,7 +56,7 @@ export async function mailHome(): Promise<MailHome> {
 
 /** Has the fake engine answer about each mail, by its subject; any other prompt gets `other`. */
 export function reads(h: ChatHome, by: Record<string, string>, other = "Fine."): void {
-  h.script({ cases: Object.entries(by).map(([subject, text]) => ({ when: `Subject: ${subject}\n`, steps: [{ text }] })), steps: [{ text: other }] });
+  h.script({ cases: [{ when: "Mails of this chat that I am done with", steps: [{ text: other }] }, ...Object.entries(by).map(([subject, text]) => ({ when: `Subject: ${subject}\n`, steps: [{ text }] }))], steps: [{ text: other }] });
 }
 
 export interface MailSet {

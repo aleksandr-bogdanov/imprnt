@@ -1,0 +1,19 @@
+Received: from mx.example by mx.example.org; call-passcode
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=vale-law.example
+From: Kim Vale <kim@vale-law.example>
+To: me@example.org
+Subject: Our call on Thursday
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <call-passcode@vale-law.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+here are the details for our call on Thursday 5 March at 11:00.
+
+Meeting ID: 861 2204 9917
+Passcode: 4481
+
+Kind regards
+Kim Vale

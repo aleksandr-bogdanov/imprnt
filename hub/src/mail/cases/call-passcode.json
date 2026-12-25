@@ -1,0 +1,21 @@
+{
+  "about": "The passcode of a video call opens no account, so it is no key.",
+  "expect": {
+    "key": [
+      null
+    ]
+  },
+  "told": {
+    "has": [],
+    "not": []
+  },
+  "fake": {
+    "asks": "hold",
+    "by": "2026-03-05",
+    "kind": "letter",
+    "say": "Kim Vale sent the details of your call on 5 March at 11:00."
+  },
+  "facts": {
+    "first": true
+  }
+}
