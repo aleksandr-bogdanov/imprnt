@@ -7,12 +7,12 @@ import { line } from "../text/catalog.ts";
 import { answerAsked } from "./asked.ts";
 import { boxName, enter, look, LOOK_MS, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
 import { count, countDue, mailWarnings } from "./check.ts";
-import { contentOf, MOST_TEXT, placeOf } from "./content.ts";
+import { contentOf, MOST_TEXT, placeOf, type Content } from "./content.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
 import { endBatch } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
-import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
+import { answerIn, answersIn, asked, mailChat, promptOf, readerOf, type Context, type ReadDeps } from "./reader.ts";
 import { drawBoard, endMail, endTold, joinMail, landed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
 import { sendDrafts } from "./send.ts";
 
@@ -30,6 +30,8 @@ const WARN_MS = 60_000;
 const TOGETHER = 30;
 /** The most mails of a batch read at once: each is an engine of its own on the machine that runs the chats. */
 const AT_ONCE = 3;
+/** The most mails of a large batch that 1 run reads, and the most characters they hold together. */
+const IN_ONE = 10, MOST_IN_ONE = 40_000;
 
 /** `one` when the work is about 1 mail or 1 count alone. */
 type At = <T>(box: Mailbox, work: (imap: Imap) => Promise<T>, one?: boolean) => Promise<T | null>;
@@ -129,7 +131,7 @@ export class MailRuns {
             throw e;
           })) ?? false;
         }
-        const [n] = await d.sql`select count(*)::int as n from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged'` as { n: number }[];
+        const [n] = await d.sql`select count(*)::int as n from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged' and not m.grouped` as { n: number }[];
         const readOne = n!.n < TOGETHER && !stopped() && await this.readNext(person, at, every);
         // A whole look is read before any of it is told, so mails of one matter come as one message. A batch is told as it is read, since its person waits for it.
         const told = readOne !== "new" && await tellAll(d, person);
@@ -149,22 +151,30 @@ export class MailRuns {
     const next = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and not m.bare and m.gone_at is null
                               and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)})
                               and (m.backlog_at is null or not exists (select 1 from mails x join mailboxes y on y.id = x.mailbox where y.person = ${person} and x.state = 'judged' and x.backlog_at is null))
-                              order by m.backlog_at is not null, m.backlog_rank, m.arrived_at, m.id limit ${AT_ONCE}` as MailRow[];
+                              order by m.backlog_at is not null, m.backlog_rank, m.arrived_at, m.id limit ${AT_ONCE * IN_ONE}` as MailRow[];
     if (!chat || !next.length) return false;
     const reader = await readerOf(d, person);
     if (!reader) return false;
-    const batch = next[0]!.backlog_at !== null, reads: Promise<boolean>[] = [];
-    for (const m of batch ? next : next.slice(0, 1)) {
-      const box = (await mailbox(d.sql, Number(m.mailbox)))!;
-      // Whatever goes wrong from here on goes wrong with this one mail, so it holds up no other (ML16).
-      const wrong = async (e: unknown): Promise<boolean> => {
-        if (d.signal?.aborted) return false;
-        await this.failed(m, e instanceof MailError ? e.message : String(e));
-        return true;
-      };
+    const batch = next[0]!.backlog_at !== null, grouped = next[0]!.grouped, reads: Promise<boolean>[] = [];
+    // Whatever goes wrong with a mail goes wrong with that one alone, so it holds up no other (ML16).
+    const wrong = async (m: MailRow, e: unknown): Promise<boolean> => {
+      if (d.signal?.aborted) return false;
+      await this.failed(m, e instanceof MailError ? e.message : String(e));
+      return true;
+    };
+    const alone = async (o: Fetched): Promise<boolean> => await this.read([o], chat, reader).catch((e) => wrong(o.m, e));
+    let some: Fetched[] = [];
+    const start = () => { const all = some; some = []; if (all.length) reads.push(all.length === 1 ? alone(all[0]!) : this.read(all, chat, reader).catch(async () => { let did = false; for (const o of all) did = await alone(o) || did; return did; })); };
+    for (const m of grouped ? next.filter((m) => m.grouped) : next.slice(0, batch ? AT_ONCE : 1)) {
       // Fetched one after the other, on the round's 1 connection, and read side by side.
-      try { const read = await this.fetched(m, box, chat, reader, at); reads.push(read().catch(wrong)); } catch (e) { reads.push(wrong(e)); }
+      try {
+        const o = await this.fetched(m, (await mailbox(d.sql, Number(m.mailbox)))!, at);
+        if (!o) { reads.push(Promise.resolve(true)); continue; }
+        if (some.length && (!grouped || some.length === IN_ONE || [...some, o].reduce((n, x) => n + x.c.text.length + x.c.files.reduce((k, f) => k + f.text.length, 0), 0) > MOST_IN_ONE)) start();
+        some.push(o);
+      } catch (e) { reads.push(wrong(m, e)); }
     }
+    start();
     const did = await Promise.all(reads);
     // One that found no room beside the others is read next.
     if (!did.includes(true)) return false;
@@ -178,40 +188,51 @@ export class MailRuns {
     await this.d.sql`update mails set tries = tries + 1, tried_at = ${this.d.clock.now()}, state = case when tries > 0 then 'unread' else state end, subject = case when tries > 0 then '' else subject end where id = ${m.id} and state = 'new'`;
   }
 
-  /** Fetches a mail with all its reader is told, and gives the reading of it: false when it may not be read now. */
-  private async fetched(m: MailRow, box: Mailbox, chat: ChatRow, setup: Admitted, at: At): Promise<() => Promise<boolean>> {
+  /** Fetches a mail with all its reader is told; null when it could not be fetched now. */
+  private async fetched(m: MailRow, box: Mailbox, at: At): Promise<Fetched | null> {
     const { d } = this;
-    const now = d.clock.now();
-    const s = readSettings(d.home.settings).settings;
     const place = await placeOf(d.sql, m.id);
     const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024), answered: m.backlog_at !== null && await imap.replied(place) }; }, true);
     if (!content) {
       // Not where the records say, or its mailbox broke off: read after the next look.
       if (place) await lookAgain(d.sql, box.id, place.path);
-      await d.sql`update mails set tried_at = ${now} where id = ${m.id}`;
-      return async () => true;
+      await d.sql`update mails set tried_at = ${d.clock.now()} where id = ${m.id}`;
+      return null;
     }
     const { c, head, answered } = content;
-    // An old mail may be read after a newer one, and says nothing new about that.
-    const open = (await openMails(d.sql, box.person)).filter((o) => m.backlog_at === null || new Date(o.arrived_at) <= new Date(m.arrived_at));
-    const x = await contextOf(d, box, m, c, head, openFor(d, open), answered);
-    const wait = async (why: Said | null): Promise<boolean> => {
-      this.held.set(box.person, { until: now.getTime() + HELD_MS, why });
-      if (why) await waits(d, box.person, why);
+    // An old mail may be read after a newer one, and says nothing new about that. In a run of several all have 1 list.
+    const open = (await openMails(d.sql, box.person)).filter((o) => m.backlog_at === null || m.grouped || new Date(o.arrived_at) <= new Date(m.arrived_at));
+    return { m, box, c, open, x: await contextOf(d, box, m, c, head, openFor(d, open), answered) };
+  }
+
+  /** Has mails of one person read in 1 run, and stores what each came to: false when none may be read now. One of several with no answer is read by itself. */
+  private async read(all: Fetched[], chat: ChatRow, setup: Admitted): Promise<boolean> {
+    const { d } = this, one = all.length === 1, { x, box } = all[0]!, now = d.clock.now();
+    // The open mails as they were when the first was fetched are what all their numbers mean.
+    for (const o of all) { o.x.open = x.open; o.open = all[0]!.open; }
+    const got = await asked(d, chat, setup, promptOf(...all as [Fetched]), (a) => { if (!one) return answersIn(a, all, keyOut); const g = answerIn(a, x, keyOut); return "wrong" in g ? g : [g]; });
+    if ("waits" in got) {
+      this.held.set(box.person, { until: now.getTime() + HELD_MS, why: got.waits });
+      if (got.waits) await waits(d, box.person, got.waits);
       return false;
-    };
-    return async () => {
-      const got = await asked(d, chat, setup, promptOf(x, m, c), (a) => answerIn(a, x, keyOut));
-      if ("waits" in got) return await wait(got.waits);
-      if ("failed" in got) { await this.failed(m, got.failed); return true; }
-      if ("none" in got) { await this.failed(m, line("logMailNoAnswer", { fields: got.none.join(", ") })); return true; }
-      const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
-      const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
-      await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, now));
+    }
+    if (!("is" in got)) {
+      if (!one) throw new Error("failed" in got ? got.failed : "");
+      await this.failed(all[0]!.m, "failed" in got ? got.failed : line("logMailNoAnswer", { fields: got.none.join(", ") }));
       return true;
-    };
+    }
+    for (const [i, { m, box, c, x, open }] of all.entries()) {
+      const g = got.is[i];
+      if (!g) { if (!(await this.read([all[i]!], chat, setup))) return true; continue; }
+      const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id && (m.backlog_at === null || new Date(o.arrived_at) <= new Date(m.arrived_at))) ?? null;
+      const o = await outcomeOf(d, box, m, c, x, g.answer, row);
+      await settle(d, box, m, c, o, g.keys, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, d.clock.now()));
+    }
+    return true;
   }
 }
+/** A mail as it was fetched, with the open mails its reader is told of. */
+interface Fetched { m: MailRow; box: Mailbox; c: Content; x: Context; open: MailRow[] }
 
 /** What a look showed of the person's own hand: a mail they answered or moved out of the inbox is done, one they put back stays (ML23 ML34). */
 async function followed(d: RunDeps, box: Mailbox): Promise<void> {

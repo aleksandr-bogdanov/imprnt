@@ -196,7 +196,7 @@ async function readFirst(d: ReadDeps, box: Mailbox, m: MailRow, imap: Imap): Pro
   const x = await contextOf(d, box, m, c, head, openFor(d, open));
   // Its subject was dropped when nobody could read it.
   if (head) m = { ...m, subject: envelope(head, box.addresses, box.host).subject };
-  const got = await asked(d, chat, reader, promptOf(x, m, c), (a) => answerIn(a, x, keyOut));
+  const got = await asked(d, chat, reader, promptOf({ x, m, c }), (a) => answerIn(a, x, keyOut));
   if (!("is" in got)) return null;
   const { answer, keys } = got.is;
   if (late) {

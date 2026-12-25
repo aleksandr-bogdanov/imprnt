@@ -299,7 +299,7 @@ export class FakeDiscord {
     this.pressedUnder.set(id, message);
     const d = {
       id, token, type: 3, application_id: this.application.id, channel_id: m.channel_id, message: this.shown(m, false),
-      data: { custom_id: customId, component_type: 2 }, ...(opts.dm ? { user } : { guild_id: this.channels.get(m.channel_id)!.guild_id, member: { user, roles: this.servers.get(this.channels.get(m.channel_id)!.guild_id)!.members.get(account) ?? [] } }),
+      data: m.components?.some((r: any) => r.components.some((c: any) => c.type === 3 && c.options.some((o: any) => o.value === customId))) ? { custom_id: "menu", component_type: 3, values: [customId] } : { custom_id: customId, component_type: 2 }, ...(opts.dm ? { user } : { guild_id: this.channels.get(m.channel_id)!.guild_id, member: { user, roles: this.servers.get(this.channels.get(m.channel_id)!.guild_id)!.members.get(account) ?? [] } }),
     };
     const live = this.gateway.filter((g) => g.identified);
     if (!this.sessions.size) return { answered: false };

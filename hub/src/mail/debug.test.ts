@@ -109,7 +109,9 @@ test("[ML65] new mail goes before a batch, a day still to come sounds, and with 
   // The clock moves on only once what was begun has ended.
   await h.run(12);
   await look(3);
-  expect(prompts().flatMap((p) => /Subject: (.*)/.exec(p)?.[1] ?? [])).toEqual(["New", "Question", "Old 3", "Old 2", "Old 1"]);
+  const order = prompts().flatMap((p) => /Subject: (.*)/.exec(p)?.[1] ?? []);
+  // Three at a time, side by side.
+  expect([order[0], order.slice(1, 4).sort(), order[4]]).toEqual(["New", ["Old 2", "Old 3", "Question"], "Old 1"]);
   const rows = Object.fromEntries((await h.mails()).map((m) => [m.subject, m.live]));
   expect(rows).toMatchObject({ "Old 1": null, "Old 2": "act", "Old 3": null, Question: null });
   expect((await said(log)).at(-1)).toContain(line("mailOldDoneOff", { n: 4 }));
@@ -205,3 +207,35 @@ test("[ML22] [ML65] a mail that needs its person has a Got it of its own, also w
   await look();
   expect(f.in("INBOX")).toEqual([]);
 });
+
+test("[ML68] a large batch is read many at a time and told in lists: what needs its person or has a chat comes by itself, what is picked as wrong comes back, and 1 press files the rest", async () => {
+  const from = ["shop@example.com", "club@example.com", "bank@example.com", "news@example.com"];
+  const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 24; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, from: `Someone <${from[i % 4]}>`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
+  const { h, f, flat, log, look, said, use, presses, prompts } = s;
+  // Each run's mails, by their numbers: 1 needs its person, 2 is about the flat, 3 is worth a glance, and the others are adverts.
+  const answers = Array.from({ length: 10 }, (_, i) => ({ mail: i + 1, ...JSON.parse(i === 0 ? verdict({ asks: "act", by: null, needs: "pay", step: "Pay it", say: "A fee is due." }) : i === 1 ? verdict({ matter: 1, say: "The landlord writes." }) : i === 2 ? verdict({ kind: "notice", say: "Your data leaked.", gist: "your data may have leaked" }) : verdict({ asks: "nothing", kind: "advert", say: "Cheap." })) }));
+  h.script({ steps: [{ text: JSON.stringify(answers) }] });
+  await use({ action: "old", number: 24 });
+  await look(3);
+  expect(prompts().filter((p) => p.includes("Subject: Old")).length).toBe(3);
+  expect(await said(flat)).toEqual(Array(3).fill("The landlord writes."));
+  const all = await said(log), list = (words: string) => all.find((t) => t.includes(words))!;
+  expect([all.filter((t) => t.startsWith("A fee is due.")).length, all.length]).toEqual([3, 6]);
+  expect(list("worth a glance")).toStartWith("**Seen: worth a glance (3)**\n- ");
+  expect(list("worth a glance")).toContain("your data may have leaked");
+  expect(list("adverts")).toStartWith("**Seen: adverts (15)**\n");
+  expect(all.at(-1)).toContain("**Told in flat:** 3");
+  expect(f.in("INBOX").length).toBe(24);
+  // A pick in the menu, as the platform gives it: the row it stands for.
+  const m = h.discord.messages.find((x) => x.content.includes("worth a glance"))!, menu = m.components!.flatMap((r: any) => r.components).find((c: any) => c.type === 3);
+  expect([menu.placeholder, menu.options.length]).toEqual([line("menuMailWrong"), 3]);
+  void h.discord.press(m.id, "1", menu.options[0].value); await Bun.sleep(100); await h.run(8);
+  expect(m.content.split("❌").length).toBe(2);
+  await presses(log, "24 old mails", line("buttonMailFile", { n: 18 })); await look();
+  expect([f.in("INBOX").length, f.in("Seen").length]).toEqual([7, 17]);
+  expect((await said(log)).at(-1)).toEndWith(line("mailWrongAsk"));
+  expect(m.components).toEqual([]);
+  // It has its own Got it now, as every mail that needs its person has.
+  await presses(log, line("mailWrongAsk"), line("buttonMailGotIt")); await look();
+  expect(f.in("Seen").length).toBe(18);
+}, 60_000);

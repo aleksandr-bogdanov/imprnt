@@ -13,7 +13,7 @@ import { answerIn, promptOf, type Context, type ReadDeps, type Answer } from "./
 import { cases, verdict, type Case } from "./test-cases.ts";
 import { FakeImap, signedIn } from "./test-imap.ts";
 
-const NO_FACTS: Facts = { first: false, replies: null, links: [], self: false, answered: false, runs: [], unread: [] };
+const NO_FACTS: Facts = { first: false, replies: null, links: [], self: false, answered: false, old: false, runs: [], unread: [] };
 const TODAY = "2026-03-02";
 const MATTERS = [{ id: null, chat: 1, name: "flat", about: "The lease, the landlord and repairs", takes: "", folder: null, closed: false }];
 
@@ -48,7 +48,7 @@ export async function tryCases(ask: (prompt: string, cwd: string) => Promise<str
         open: (c.open ?? []).map((o, i) => ({ id: i + 1, ...o })), facts: { ...NO_FACTS, ...c.facts },
       };
       const m = { sender_name: e.sender.name, sender: e.sender.address, subject: e.subject, arrived_at: e.date!, proof: e.proof } as MailRow;
-      const said = await ask(promptOf(x, m, content), cwd);
+      const said = await ask(promptOf({ x, m, c: content }), cwd);
       const took = answerIn(said, x, keyOut), got = "wrong" in took ? null : took;
       const is = (k: string, v: unknown, wanted: unknown) => [wanted].flat().includes(v) ? [] : [`${k} is ${JSON.stringify(v)}, expected ${JSON.stringify(wanted)}`];
       const off: string[] = got ? Object.entries(c.expect).flatMap(([k, v]) => is(k, got.answer[k as keyof typeof got.answer], v)) : [`no answer in the form: ${(took as { wrong: string[] }).wrong.join(", ")}`];

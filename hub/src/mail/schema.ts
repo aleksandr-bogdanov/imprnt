@@ -195,6 +195,8 @@ export const MAIL_SCHEMA = [
   // `backlog_rank` is its place in the order the person asked for.
   `alter table mails add column if not exists backlog_at timestamptz`,
   `alter table mails add column if not exists backlog_rank int`,
+  // `grouped` is one of a large batch, told in a list with others, and `doubted` that its person said there that its place is wrong (ML68).
+  `alter table mails add column if not exists grouped boolean not null default false, add column if not exists doubted boolean not null default false`,
   `alter table mails add column if not exists place_folder text, drop column if exists seen`,
   `alter table mail_people add column if not exists batch timestamptz`,
   `alter table mailboxes drop column if exists saves, drop column if exists wait_until`,

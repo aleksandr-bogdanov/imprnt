@@ -58,7 +58,7 @@ export interface Incoming {
 export interface Upload { name: string; bytes: Uint8Array; photo: boolean }
 
 /** One button under a message: `id` comes back with a press; `kind` colours it on Discord. */
-export interface Button { id: string; label: string; kind?: "yes" | "no" | "plain" }
+export interface Button { id: string; label: string; kind?: "yes" | "no" | "plain"; /** The words of the menu it is picked from, where the platform has menus. */ menu?: string }
 
 /** How a message the Hub posts or edits looks. */
 export interface Shape {

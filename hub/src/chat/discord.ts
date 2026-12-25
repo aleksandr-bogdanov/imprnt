@@ -272,7 +272,7 @@ export class Discord implements ChatApp {
 
   /** UPDATE_MESSAGE (7) edits the message in the answer itself, so the person sees the press land whatever the Hub is busy with. */
   async takePress(press: Press): Promise<void> {
-    const rows = (press.components ?? []).map((row: any) => ({ ...row, components: (row.components ?? []).map((b: any) => ({ ...b, disabled: true, ...(b.custom_id === press.data ? { label: line("buttonWorking") } : {}) })) }));
+    const rows = (press.components ?? []).map((row: any) => ({ ...row, components: (row.components ?? []).map((b: any) => ({ ...b, disabled: true, ...(b.type === 3 && (b.options ?? []).some((o: any) => o.value === press.data) ? { placeholder: line("buttonWorking") } : b.custom_id === press.data ? { label: line("buttonWorking") } : {}) })) }));
     if (!rows.length) { await this.answerPress(press); return; }
     await this.call("POST", `/interactions/${press.id}/${press.token}/callback`, { type: 7, data: { components: rows } });
     this.acknowledged.add(press);
@@ -346,7 +346,7 @@ export class Discord implements ChatApp {
           const d = m.d;
           // `member` comes with a press in a server, `user` with one in a private chat (Discord's interaction object).
           const account = String(d.member?.user?.id ?? d.user?.id ?? "");
-          void onPress({ id: String(d.id), token: String(d.token), application: String(d.application_id), place: String(d.channel_id ?? d.message?.channel_id ?? ""), message: String(d.message?.id ?? ""), account, data: String(d.data?.custom_id ?? ""), components: d.message?.components ?? [] }).catch(() => {});
+          void onPress({ id: String(d.id), token: String(d.token), application: String(d.application_id), place: String(d.channel_id ?? d.message?.channel_id ?? ""), message: String(d.message?.id ?? ""), account, data: String(d.data?.values?.[0] ?? d.data?.custom_id ?? ""), components: d.message?.components ?? [] }).catch(() => {});
         }
       };
       ws.onclose = (event) => {
@@ -689,12 +689,13 @@ export function discordContent(text: string, opts: Shape): string {
   return opts.folded ? `${main}\n||${opts.folded.replaceAll("||", "| |")}||` : main;
 }
 
-/** Buttons as Discord's components: one action row of up to 5 buttons, green for yes, red for no (Discord's component reference). */
-function components(buttons: Button[]): unknown[] {
-  const rows: unknown[] = [];
+/** Buttons as Discord's components: action rows of up to 5 buttons, green for yes, red for no, and the ones of a menu as a select of up to 25 options (Discord's component reference). */
+function components(all: Button[]): unknown[] {
+  const rows: unknown[] = [], buttons = all.filter((b) => !b.menu), options = all.filter((b) => b.menu);
   for (let i = 0; i < buttons.length; i += 5) {
     rows.push({ type: 1, components: buttons.slice(i, i + 5).map((b) => ({ type: 2, style: b.kind === "yes" ? 3 : b.kind === "no" ? 4 : 2, label: b.label, custom_id: b.id })) });
   }
+  if (options.length) rows.push({ type: 1, components: [{ type: 3, custom_id: `menu:${options[0]!.id}`, placeholder: options[0]!.menu, options: options.slice(0, 25).map((b) => ({ label: b.label, value: b.id })) }] });
   return rows;
 }
 

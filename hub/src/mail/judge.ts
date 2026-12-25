@@ -39,6 +39,7 @@ export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
                              and (message_id = any(${sql.array(m.refs, "text")}) or refs && ${sql.array([...m.refs, ...(m.message_id ? [m.message_id] : [])], "text")}) order by arrived_at desc limit 5` as { line: string; later: boolean }[]).map((r) => r.later ? line("mailReaderLater", { line: r.line }) : r.line);
   const facts: Facts = {
     ...await factsOf(sql, box.person, { id: Number(m.id), sender: m.sender, arrived_at: m.arrived_at, message_id: m.message_id }, head && envelope(head, own, box.host).replyTo, own, c.links),
+    old: m.backlog_at !== null,
     answered: answered || (m.backlog_at !== null && !!m.message_id && (await sql`select 1 from mails o join mailboxes b on b.id = o.mailbox where b.person = ${box.person} and o.state = 'own' and ${m.message_id} = any(o.refs) and o.arrived_at >= ${m.arrived_at} limit 1`).length > 0),
     runs: c.attachments.filter((a) => a.runs).map((a) => a.name.slice(0, 80)), unread: c.attachments.filter((a) => !a.read && !a.runs).map((a) => a.name.slice(0, 80)),
   };

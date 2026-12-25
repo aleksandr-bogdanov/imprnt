@@ -19,7 +19,7 @@ import { shownTime } from "./turns.ts";
 
 /** `look` shows more and decides nothing, so the question keeps its buttons, such as Show changes beside Undo (X32). */
 export type Role = "approve" | "withdraw" | "choice" | "look";
-export interface Choice { label: string; role: Role }
+export interface Choice { label: string; role: Role; /** The words of the menu it stands in, on a platform that has menus. */ menu?: string }
 export type QuestionState = "open" | "approved" | "chosen" | "withdrawn" | "expired" | "stale" | "failed";
 
 /** What a question would change, as its flow names it: `what` in a person's words, the rest the flow's own. */
@@ -362,7 +362,7 @@ export function questionView(q: QuestionRow & { by_name: string | null }, zone: 
   const settled = q.state === "open" ? null : KINDS.get(q.kind)?.settled?.(q);
   if (settled) return { text: settled, ...box, buttons: [] };
   switch (q.state) {
-    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain" })) };
+    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain", ...(b.menu ? { menu: b.menu } : {}) })) };
     case "approved": {
       const leads = KINDS.get(q.kind)?.leads;
       return above(line("questionApproved", { person: by, time: when }), line(!leads ? "leadApproved" : q.done_at ? leads.done : leads.pending));

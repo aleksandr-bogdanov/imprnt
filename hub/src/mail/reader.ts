@@ -39,6 +39,8 @@ export interface Answer {
   /** It speaks to an assistant; its point is that bank details changed. */
   orders: boolean; bank: boolean;
   sure: "yes" | "matter" | "mail";
+  /** What it says in a few words, for a list of many mails; an answer without it is one all the same. */
+  gist?: string | null;
   /** Its host found the sender false and the reader calls it junk. */
   fake?: boolean;
   say: string;
@@ -73,22 +75,26 @@ type Shown = Pick<MailRow, "sender_name" | "sender" | "subject" | "arrived_at" |
 function factLines(m: Shown, f: Facts): string[] {
   return [
     ...(m.proof === "none" ? [] : [line(m.proof === "proven" ? "mailFactProven" : m.proof === "failed" ? "mailFactFailed" : "mailFactUnknown")]),
-    ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []), ...(f.answered ? [line("mailFactAnswered")] : []),
+    ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []), ...(f.answered ? [line("mailFactAnswered")] : []), ...(f.old ? [line("mailFactOld")] : []),
     ...(f.replies ? [line("mailFactReplies", { domain: f.replies })] : []), ...(f.links.length ? [line("mailFactLinks", { hosts: f.links.join(", ") })] : []),
     ...(f.runs.length ? [line("mailFactRuns", { names: f.runs.join(", ") })] : []), ...(f.unread.length ? [line("mailFactUnread", { names: f.unread.join(", ") })] : []),
   ].map((l) => marked(tidy(l)));
 }
 const list = (title: string, all: string[]): string[] => all.length ? ["", title, ...all.map(marked)] : [];
 
-/** What the reader is handed: its task and form, the lists, what is known, and the mail marked as data. */
-export function promptOf(x: Context, m: Shown, c: Content): string {
+/** One mail with all its reader is told beside it. */
+export interface One { x: Context; m: Shown; c: Content }
+/** What the reader is handed: its task and form, the lists, what is known, and the mail marked as data. Several mails of one person, told of the same matters and open mails, may be read in one run (ML68). */
+export function promptOf(...mails: One[]): string {
+  const [{ x }] = mails as [One], many = mails.length > 1;
   const matters = x.matters.map((c, i) => [line(c.about ? "mailReaderMatter" : "mailReaderMatterBare", { number: i + 1, matter: c.name, about: c.about }), ...(c.takes ? [line("mailTakes", { takes: c.takes })] : [])].join(" "));
   return [
-    line("mailReaderTask", { person: x.person, today: x.today, addresses: x.own.join(", ") }), "", line("mailReaderAsks"), "", line("mailReaderKinds"), "", line("mailReaderMarks"), "", line("mailReaderSay"), "", line("mailReaderStep"), "", line("mailReaderForm"),
+    line("mailReaderTask", { person: x.person, today: x.today, addresses: x.own.join(", ") }), "", line("mailReaderAsks"), "", line("mailReaderKinds"), "", line("mailReaderMarks"), "", line("mailReaderSay"), "", line("mailReaderStep"), "", line("mailReaderGist"), "", line(many ? "mailReaderFormMany" : "mailReaderForm", { form: line("mailReaderFields") }),
     "", line("mailReaderMatters"), ...(matters.length ? matters.map(marked) : [line("mailReaderNone")]),
     ...list(line("mailReaderOpen"), x.open.map((o, i) => line("mailReaderOpenOne", { number: i + 1, date: o.arrived, line: o.line, by: o.by ?? line("mailReaderNone"), matter: o.matter ?? line("mailReaderNone") }))),
-    ...list(line("mailReaderThreads"), x.thread), ...list(line("mailReaderWishes"), x.wishes), ...list(line("mailReaderCases"), x.cases),
-    "", line("mailReaderFacts"), ...factLines(m, x.facts), "", line("mailReaderMail"), markedMail(m, c), "", line("mailReaderEnd"),
+    ...list(line("mailReaderWishes"), x.wishes),
+    ...mails.flatMap(({ x, m, c }, i) => [...(many ? ["", line("mailReaderNumber", { number: i + 1 })] : []), ...list(line("mailReaderThreads"), x.thread), ...list(line("mailReaderCases"), x.cases), "", line("mailReaderFacts"), ...factLines(m, x.facts), "", line("mailReaderMail"), markedMail(m, c)]),
+    "", line("mailReaderEnd"),
   ].join("\n");
 }
 
@@ -124,7 +130,19 @@ export function answerIn(said: string, x: Pick<Context, "matters" | "open">, key
     const bad = { asks: !asks, needs: needs === undefined, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed, way: way === undefined, root: typeof v.root !== "boolean", orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
     return { wrong: Object.entries(bad).filter(([, b]) => b).map(([field]) => field) };
   }
-  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, step: needs && typeof v.step === "string" ? sayable(v.step, keys, keyOut).slice(0, 120).replace(/[.\s]+$/, "") || null : null, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
+  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, gist: typeof v.gist === "string" ? sayable(v.gist, keys, keyOut).slice(0, 100).replace(/[.\s]+$/, "") || null : null, step: needs && typeof v.step === "string" ? sayable(v.step, keys, keyOut).slice(0, 120).replace(/[.\s]+$/, "") || null : null, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
+}
+/**
+ * The answers about several mails, each under its number, with null for one that has none in the form. A mail that gives
+ * orders may have spoken about the others too, so then only it has its answer; and no key of one stays in another's words.
+ */
+export function answersIn(said: string, all: One[], keyOut: (s: string, keys: string[]) => string): Took<({ answer: Answer; keys: string[] } | null)[]> {
+  let v: unknown;
+  try { v = JSON.parse(said.slice(said.indexOf("["), said.lastIndexOf("]") + 1)); } catch { return { wrong: ["JSON"] }; }
+  if (!Array.isArray(v)) return { wrong: ["JSON"] };
+  const got = all.map(({ x }, i) => { const o = (v as unknown[]).filter((a) => (a as { mail?: unknown } | null)?.mail === i + 1), a = o.length === 1 ? answerIn(JSON.stringify(o[0]), x, keyOut) : { wrong: ["mail"] }; return "wrong" in a ? null : a; });
+  const orders = got.some((g) => g?.answer.orders), keys = got.flatMap((g) => g?.keys ?? []);
+  return got.map((g) => !g || (orders && !g.answer.orders) ? null : { ...g, answer: { ...g.answer, say: keyOut(g.answer.say, keys), step: g.answer.step && keyOut(g.answer.step, keys), gist: g.answer.gist && keyOut(g.answer.gist, keys) } });
 }
 /** What keeps a reading from its answer: its reader may not run now, or this very prompt made its run fail. */
 type Kept = { waits: Said | null } | { failed: string };
