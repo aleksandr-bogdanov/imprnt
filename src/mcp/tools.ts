@@ -156,7 +156,7 @@ export const TOOLS: Tool[] = [
     description:
       "Save what this conversation learned into the vault. Call it with action start, and from when the person named a start point; " +
       "it answers with the harvest, the steps to follow and the Vault Rules. Save with the save tool, naming the harvest. Then call it " +
-      "with action finish and the harvest, listing in unsaved everything worth keeping that you could not save. Code decides whether " +
+      "with action finish and the harvest, and in unsaved only what a save was refused for and you could not redo: one entry there fails the whole harvest. Code decides whether " +
       "it worked: tell the person what finish answers.",
     inputSchema: obj({
       action: { type: "string", enum: ["start", "finish"] },
@@ -164,7 +164,7 @@ export const TOOLS: Tool[] = [
       conversation: text("Which conversation this is, so its next harvest starts where this one ends."),
       from: text("With start: the start point the person named, such as a date or a message."),
       model: text("With start: the model this harvest runs on."),
-      unsaved: texts("With finish: each piece of information worth keeping that could not be saved."),
+      unsaved: texts("With finish: what a save was refused for and you could not redo. Anything here fails the whole harvest and saves nothing. Leave it out when every save went through; an open question or a remark does not belong here."),
     }, ["action"]),
   },
   {

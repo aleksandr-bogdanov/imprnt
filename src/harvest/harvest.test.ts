@@ -174,7 +174,7 @@ test("[HV08][HV10][RL07] the harvest's steps come with its start: what to read, 
     "Save it with the save tool, naming this harvest",
     "When save refuses, fix every reason it names and send it again. A refusal you do not fix fails the whole harvest.",
     "Never delete a note. Before you save, list the recent changes with the undo tool, and skip a fact a person undid, in any wording, unless they said it again after the Undo.",
-    "call finish on this harvest, listing everything worth keeping that you could not save.",
+    "call finish on this harvest, with nothing in unsaved when every save went through.",
     'When it saved nothing, say: "Nothing worth keeping this time."',
   ]) expect(h.text).toContain(step);
   // The steps come with the harvest, never in the Vault Rules.

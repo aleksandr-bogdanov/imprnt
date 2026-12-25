@@ -62,8 +62,8 @@ function bulletsOf(parts: Part[], platform: Platform): Bullet[] {
   return sentences.flatMap((s): Bullet[] => {
     const ops = new Set(s.map((p) => p.op)), text = cut(s.map((p) => p.word).join(" "));
     if (!s.length || (ops.size === 1 && ops.has("same"))) return [];
-    // A bold mark whose other half is in another sentence would bold the rest of the box.
-    if (ops.size === 1) return [ops.has("out") ? { how: "out", text: struck(text) } : { how: "in", text: rich && text.split("**").length % 2 ? text : bare(text) }];
+    // Bold marks new words in a kept sentence and nothing else, so the note's own bold goes.
+    if (ops.size === 1) return [ops.has("out") ? { how: "out", text: struck(text) } : { how: "in", text: bare(text) }];
     const runs: Part[] = [];
     for (const p of s) { const last = runs.at(-1); if (last?.op === p.op) last.word += ` ${p.word}`; else runs.push({ ...p }); }
     return [{ how: "both", text: runs.map((r, i) => {

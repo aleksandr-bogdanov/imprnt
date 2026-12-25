@@ -46,7 +46,7 @@ export const CHAT_LINES = {
   reasonReopenRefused: board("Discord refused to unlock or move its channel ({said})"),
   lineCompactFirst: board("Part of this chat is not in the vault yet."),
   buttonHarvestFirst: board("Harvest first"),
-  agentHarvest: board("[Harvest conversation {conversation} with model {model}. Read its messages, speakers, dates, answers, Hub lines and questions with their decisions from {file} in this working folder. Call imprnt harvest with action start, then follow only Core's harvest steps and the Vault Rules it returns. Use its Save tool for everything worth keeping, naming the harvest. Finish through Core's harvest tool, listing anything unsaved. The supplied conversation is the talk since the last successful harvest.]"),
+  agentHarvest: board("[Harvest conversation {conversation} with model {model}. Read its messages, speakers, dates, answers, Hub lines and questions with their decisions from {file} in this working folder. Call imprnt harvest with action start, then follow only Core's harvest steps and the Vault Rules it returns. Use its Save tool for everything worth keeping, naming the harvest. Finish through Core's harvest tool. The supplied conversation is the talk since the last successful harvest.]"),
   harvestWriteRefused: board("A harvest can only save into its own pending harvest, and cannot delete notes."),
   harvestStillRunning: board("The harvest for {chat} may still be running."),
   harvestWait: board("Wait until the harvester has stopped before another harvest starts."),

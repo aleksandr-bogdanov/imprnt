@@ -74,7 +74,7 @@ flowchart TD
 
 ## What if it fails?
 
-- **If** the harvester lists anything **unsaved**, or a save returns an error and is not redone, the **whole** harvest fails. A search with no hits is no failure. Core keeps **why it refused** each save that is not redone, in its own words from its last refusal of that save. A note refused only because another note of the same save was refused names that note with its reason. ✅ `HV19`
+- **If** the harvester lists anything **unsaved**, which is only what a save was refused for and could not be redone, never an open question or a remark, or a save returns an error and is not redone, the **whole** harvest fails. A search with no hits is no failure. Core keeps **why it refused** each save that is not redone, in its own words from its last refusal of that save. A note refused only because another note of the same save was refused names that note with its reason. ✅ `HV19`
 - **Code** decides from the vault and Core's result, **never from the model's words**. ✅ `HV20`
 - It also fails **if** it cannot start, or its branch changes after it finished. A file or folder in the vault it cannot read, which the answer names, or a Vault Check that did not finish fails it too. ✅ `HV21`
 - A failed harvest **saves nothing**. The Harvest tool's answer gives **the reason**: something was unsaved, a save failed and was not redone (each save named with why Core refused it, on one line, such as "the new text of life/boiler (The note has no tags, or no title: it has no tags)"), something changed the same lines meanwhile, the branch changed after the finish step, a note could not be read, Vault Check did not finish, the harvest ran past its time limit, or it could not start. ✅ `HV22`
