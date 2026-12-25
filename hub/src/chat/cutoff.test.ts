@@ -144,16 +144,15 @@ async function turnOf(h: ChatHome, chat: number, person: number, text: string, r
 }
 
 
-test("[CT01][SE04] recovery delivers recorded answer links unchanged while removing credentials", async () => {
+test("[CT01][SE04] recovery delivers a recorded answer whole, and a command's credential is not in the record", async () => {
   const { h, mara } = await household({ start: false });
   const chat = await h.chat(mara.id, "discord", "Recipes");
   const t = await turnOf(h, chat.id, mara.id, "Read this", { boot: "boot-A", pid: null, events: [] });
   const answer = 'Read https://example.com/guide for details. Reference 123e4567-e89b-12d3-a456-426614174000. password="invented private phrase" Link: https://example.com/?access_token=invented-private-url End.';
-  await recorder(h.sql, t.record, async () => "boot-A")!.events([{ kind: "model", model: "opus" }, { kind: "text", text: answer }, { kind: "end", ok: true }]);
+  await recorder(h.sql, t.record, async () => "boot-A")!.events([{ kind: "model", model: "opus" }, { kind: "tool", name: "Bash", input: { command: "login --password hunter2pass" } }, { kind: "text", text: answer }, { kind: "end", ok: true }]);
   await orphans(cutDeps(h, "boot-B"));
-  expect((await h.sql`select answer from messages where id = ${t.message}`)[0].answer).toBe('Read https://example.com/guide for details. Reference 123e4567-e89b-12d3-a456-426614174000. password="" Link:  End.');
-  expect(JSON.stringify(await h.sql`select events from turn_records`)).not.toContain("invented private phrase");
-  expect(JSON.stringify(await h.sql`select events from turn_records`)).not.toContain("invented-private-url");
+  expect((await h.sql`select answer from messages where id = ${t.message}`)[0].answer).toBe(answer);
+  expect(JSON.stringify(await h.sql`select events from turn_records`)).not.toContain("hunter2pass");
   expect(h.t.engines.calls()).toHaveLength(0);
 }, SLOW);
 

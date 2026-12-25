@@ -67,15 +67,15 @@ export interface Recorder {
   done(cut: boolean): Promise<void>;
 }
 
-/** Redact a streamed message with the context of its preceding chunks, before any consumer stores it.
- * Message/part identity follows assembly(), including ACP's interleaved late parts. */
-export function eventSanitizer() {
+/** An engine's own report of its events, a streamed message in it redacted with the context of its preceding chunks, for
+ * a page that shows it unasked. Message/part identity follows assembly(), including ACP's interleaved late parts. */
+export function reportCleaner() {
   const parts = new Map<string, number>();
   const streams = new Map<string, { raw: string; safe: string }>();
-  return (events: TurnEvent[], raw?: Record<string, unknown>) => {
+  return (events: TurnEvent[], raw: Record<string, unknown>): Record<string, unknown> => {
     const replacements = new Map<string, string>();
-    const safe = events.map((e) => {
-      if (e.kind !== "text") return e;
+    for (const e of events) {
+      if (e.kind !== "text") continue;
       // Text without a message identity is a complete message, not a continuation.
       const ordinal = e.ordinal ?? (e.message === undefined ? 0 : parts.get(e.message) ?? 0);
       if (e.message !== undefined && e.ordinal === undefined) parts.set(e.message, ordinal + 1);
@@ -86,13 +86,15 @@ export function eventSanitizer() {
       const text = clean.slice(previous?.safe.length ?? 0);
       if (key !== null) streams.set(key, { raw: whole, safe: clean });
       replacements.set(e.text, text);
-      return { ...e, text };
-    });
+    }
     const replace = (v: unknown): unknown => typeof v === "string" ? replacements.get(v) ?? v
       : Array.isArray(v) ? v.map(replace) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, replace(x)])) : v;
-    return { events: safe, raw: raw ? replace(raw) as Record<string, unknown> : undefined };
+    return replace(raw) as Record<string, unknown>;
   };
 }
+
+/** An event as its record keeps it: what the agent wrote whole, since it is the answer the person asked for, and no secret in anything else (SE04). */
+const kept = (e: TurnEvent): unknown => e.kind === "text" ? e : e.kind === "end" && e.text !== undefined ? { ...withoutSecrets(e) as object, text: e.text } : withoutSecrets(e);
 
 /**
  * The writer of one turn's record, or null for a turn that keeps none (a handover). It stores events only:
@@ -100,7 +102,6 @@ export function eventSanitizer() {
  */
 export function recorder(sql: SQL, id: number | undefined, boot: () => Promise<string>): Recorder | null {
   if (id === undefined) return null;
-  const sanitize = eventSanitizer();
   let stored = 0;
   let gap = false;
   let ended = false;
@@ -119,12 +120,11 @@ export function recorder(sql: SQL, id: number | undefined, boot: () => Promise<s
     started: (pid) => store(() => sql`update turn_records set pid = ${pid} where id = ${id}`),
     async events(events) {
       if (!events.length) return;
-      events = sanitize(events).events;
       const n = ++stored;
       ended ||= events.some((e) => e.kind === "end");
       // The session as soon as the engine names it, so carrying on after a hard restart resumes it (CT11 CT18).
       const session = events.find((e): e is Extract<TurnEvent, { kind: "session" }> => e.kind === "session")?.id ?? null;
-      await store(() => sql`update turn_records set stored = ${n}, events = events || ${JSON.stringify(withoutSecrets(events))}::text::jsonb,
+      await store(() => sql`update turn_records set stored = ${n}, events = events || ${JSON.stringify(events.map(kept))}::text::jsonb,
                             session = coalesce(session, ${session}) where id = ${id}`);
     },
     // An engine that ended with no end of its own may have run more than it reported, however its output drained; one

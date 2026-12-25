@@ -9,7 +9,7 @@ import { line, type Line } from "../text/catalog.ts";
 import { bootId } from "../machine.ts";
 import { ranAs } from "../chat/jobs.ts";
 import { modelFor, presetId, type Engine, type Preset } from "./presets.ts";
-import { eventSanitizer, recorder } from "./record.ts";
+import { recorder, reportCleaner } from "./record.ts";
 import { engineVersionOn } from "./efforts.ts";
 import {
   assembly, concluded, coreServerEnv, engineHome, HOUSEHOLD_LOGIN, newResult, reasonFrom, credentialStart, startOf, turnDone,
@@ -619,17 +619,17 @@ async function sessionTurn(deps: TurnDeps, sessions: Sessions, input: TurnInput,
     for (const e of list) take(e);
     if (!done && list.some((e) => e.kind === "end")) { done = true; resolve(); }
   };
-  const sanitize = eventSanitizer();
+  const report = reportCleaner();
   run.turn = {
     record: input.record,
     take: async (m, answered) => {
       if (done) return;
       // Only what the engine says of its own counts as heard: a reply to making the conversation or choosing its setup
       // comes before the message is in, and a turn whose setup never answers still meets its deadline (EN33).
-      const safe = sanitize(await run.speaker.read(m, answered), m);
+      const read = await run.speaker.read(m, answered);
       heard ||= run.speaker.active?.() ?? (answered === null);
-      onReported?.(safe.raw!);
-      await events(run.speaker.filter?.(safe.events) ?? safe.events);
+      onReported?.(report(read, m));
+      await events(run.speaker.filter?.(read) ?? read);
     },
   };
   // A Stop before the message went in only ends the turn; once it went in, it ends the session's process group (PC30).

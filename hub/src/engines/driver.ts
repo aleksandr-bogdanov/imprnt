@@ -16,7 +16,7 @@ import { providerOf, turnCost, turnTokens } from "../logins/cost.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { ENGINE_NAMES, modelFor, presetId, type Engine, type Preset, type Price } from "./presets.ts";
-import { eventSanitizer, recorder } from "./record.ts";
+import { recorder, reportCleaner } from "./record.ts";
 import { engineVersionOn } from "./efforts.ts";
 import { bootId } from "../machine.ts";
 import { ranAs } from "../chat/jobs.ts";
@@ -432,8 +432,8 @@ export function assembly(result: TurnResult) {
       else if (e.kind === "end") end ??= e;
     },
     get end() { return end; },
-    /** An answer the engine ended with: its end's text, else its newest message, parts as paragraphs. */
-    answer(): string | null { return end?.ok ? secretText(end.text ?? parts.join("\n\n")) : null; },
+    /** An answer the engine ended with: its end's text, else its newest message, parts as paragraphs. Nothing is taken out of it: it is what the person asked for (SE04). */
+    answer(): string | null { return end?.ok ? end.text ?? parts.join("\n\n") : null; },
   };
 }
 
@@ -642,7 +642,7 @@ async function drive(deps: TurnDeps, input: TurnInput, driver: Driver, model: st
     else if (e.kind === "window") result.windows.push(e.window.at ? e.window : { ...e.window, at: deps.clock.now() });
     else seen.take(e);
   };
-  const sanitize = eventSanitizer();
+  const report = reportCleaner();
   const decoder = new TextDecoder();
   let buffer = "";
   const reader = child.stdout.getReader();
@@ -660,10 +660,9 @@ async function drive(deps: TurnDeps, input: TurnInput, driver: Driver, model: st
       try { event = JSON.parse(text); } catch { continue; }
       if (!event || typeof event !== "object" || Array.isArray(event)) continue;
       // Every event as the engine reported it, those no step is read from included (PC17), then the steps read from it.
-      const safe = sanitize(driver.read(event as Record<string, unknown>), event as Record<string, unknown>);
-      onReported?.(safe.raw!);
+      const events = driver.read(event as Record<string, unknown>);
+      onReported?.(report(events, event as Record<string, unknown>));
       // Stored before the Hub acts on it, so a turn cut off later is judged by every step it took (CT04 CT09).
-      const events = safe.events;
       await record?.events(events);
       for (const e of events) take(e);
     }

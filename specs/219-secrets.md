@@ -63,7 +63,7 @@ flowchart TD
 | Cloud recognizer key, Yandex Disk account, a watcher's or tool's credential file | household | the machine that uses it | typed or signed in on the Board | [`VN`](203-voice-photos.md) [`DC06`](106-documents.md) [`WA`](216-watchers.md) |
 
 - A secret is held **only where its row says**. A plan login is **listed but never held** by the store: the Hub never reads, copies, exports or moves it ([`LG04`](208-logins-and-usage.md)). ✅ `SE03`
-- The Hub **writes a secret nowhere else**: not in the settings file or its copies ([`IH12`](200-install-hub.md)), the database, an environment a setup step writes, a log ([`X27`](000-everywhere.md)), a chat line other than a value a person asked to see (`SE13`), a progress line ([`PC18`](202-progress.md)), Grafana ([`GF14`](217-grafana.md)) or a vault. So a copy of the settings or the database holds no secret. Streamed engine text is redacted with its preceding chunks before answer filtering; omitted reasoning never removes the context needed to redact a recorded event. The Hub never looks for copies elsewhere on a machine ([`X42`](000-everywhere.md)). ✅ `SE04`
+- The Hub **writes a secret nowhere else**: not in the settings file or its copies ([`IH12`](200-install-hub.md)), the database, an environment a setup step writes, a log ([`X27`](000-everywhere.md)), a line of its own in a chat other than a value a person asked to see (`SE13`), a progress line ([`PC18`](202-progress.md)), Grafana ([`GF14`](217-grafana.md)) or a vault. **An agent's answer is the person's own**: it arrives whole, with any password, code or link the agent wrote, and is kept whole in the chat's history and the turn's record. What the agent's tools were given is recorded with secrets removed. So a copy of the settings holds no secret, and a copy of the database only those an agent's answer or a pressed Show holds. The Hub never looks for copies elsewhere on a machine ([`X42`](000-everywhere.md)). ✅ `SE04`
 
 ## How does a secret get in?
 
@@ -95,7 +95,7 @@ flowchart TD
 
 ## What does a backup hold?
 
-- With **Include keys and logins** off, the default, no archive holds a secret, except a value a person asked to see in a chat, which is part of that chat's history (`SE13`). With it on, the notes archive holds the values the store holds ([`BK24`](214-backup.md)). **Never** in an archive: the backup keys, which live in the recovery file ([`BK39`](214-backup.md)), and plan logins, which are never copied ([`LG04`](208-logins-and-usage.md)). ✅ `SE17`
+- With **Include keys and logins** off, the default, no archive holds a secret, except one in an agent's answer (`SE04`) or a value a person asked to see in a chat (`SE13`), which are part of that chat's history. With it on, the notes archive holds the values the store holds ([`BK24`](214-backup.md)). **Never** in an archive: the backup keys, which live in the recovery file ([`BK39`](214-backup.md)), and plan logins, which are never copied ([`LG04`](208-logins-and-usage.md)). ✅ `SE17`
 - After a whole restore, every secret that did not come back shows as **not set** on the Board. The Hub makes its own again ([`SR33`](215-self-repair.md)). A person signs the rest in again, or types them on the Board. ✅ `SE18`
 
 ## What does the check report?

@@ -258,7 +258,7 @@ for (const engine of ["codex", "opencode"] as const) test(`[EN28] per-message ${
   expect((await h.said("discord", chat.place)).join("\n")).not.toContain("Unidentified answer.");
 }, SLOW);
 
-test("[SE04][X27][CT01] streamed credentials are absent from stored events and recovered answers", async () => {
+test("[SE04][X27][CT01] a password in a streamed answer reaches the person whole, live and recovered, and never the progress card", async () => {
   const { replayed } = await import("../engines/driver.ts");
   const preset = { engine: "opencode", model: "qwen/qwen3-coder:free", provider: "openrouter", effort: "default", pays: "key", key: "openrouter" } as const;
   const { h, mara } = await household({ preset });
@@ -269,12 +269,11 @@ test("[SE04][X27][CT01] streamed credentials are absent from stored events and r
   expect(await until(h, async () => !!(await h.message(message.id))?.answer)).toBe(true);
   const [record] = await h.sql`select events from turn_records where chat = ${chat.id}`;
   const recovered = replayed(record.events, { presetId: "test", engine: "opencode", model: preset.model });
-  expect(recovered.text).toBe('password="" ordinary ending');
+  expect(recovered.text).toBe('password="invented private phrase" ordinary ending');
   expect((await h.message(message.id)).answer).toBe(recovered.text);
-  for (const rows of [await h.sql`select events from turn_records where chat = ${chat.id}`, await h.sql`select events from cards where chat = ${chat.id}`]) {
-    expect(JSON.stringify(rows)).not.toMatch(/invented|private|phrase/);
-    expect(JSON.stringify(rows)).toContain("ordinary ending");
-  }
+  const cards = JSON.stringify(await h.sql`select events from cards where chat = ${chat.id}`);
+  expect(cards).not.toMatch(/invented|private|phrase/);
+  expect(cards).toContain("ordinary ending");
 }, SLOW);
 
 for (const kept of [false, true]) test(`[LG02][EN15][EN22] changing a household key conversation to a personal plan keeps its conversation and selects personal authentication (kept=${kept})`, async () => {

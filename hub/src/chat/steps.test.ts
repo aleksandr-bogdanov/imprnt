@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import type { TurnEvent } from "../engines/driver.ts";
 import { DRIVERS, SESSIONS } from "../engines/engines.ts";
-import { eventSanitizer } from "../engines/record.ts";
 import type { Speaker } from "../engines/session.ts";
 import { cleaned } from "../secrets/redact.ts";
 import { DEFAULTS } from "../settings/settings.ts";
@@ -15,9 +14,9 @@ type Wire = Record<string, unknown>;
 
 /** What the card keeps of a stream's lines: each through its engine's reader and the Hub's redaction, as a turn does it. */
 async function kept(read: (m: Wire) => TurnEvent[] | Promise<TurnEvent[]>, lines: Wire[], filter = (e: TurnEvent[]) => e): Promise<CardEvent[]> {
-  const sanitize = eventSanitizer(), forCard = cardTexts();
+  const forCard = cardTexts();
   const out: CardEvent[] = [];
-  for (const m of lines) for (const e of filter(sanitize(await read(m)).events).map(forCard)) {
+  for (const m of lines) for (const e of filter(await read(m)).map(forCard)) {
     if (e.kind === "tool") out.push(cleaned({ kind: "tool", name: e.name, ...(e.input ? { input: e.input } : {}) }) as CardEvent);
     if (e.kind !== "text") continue;
     const at = e.message === undefined ? -1 : out.findIndex((x) => x.message === e.message);
