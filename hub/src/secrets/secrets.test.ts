@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { redact } from "./redact.ts";
+import { redact, secretText } from "./redact.ts";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { ADMIN_LOGIN, DATABASE_NAME, machineLogin } from "../home.ts";
@@ -591,5 +591,7 @@ test("[SE02][SE04] a main home with the store of a Hub before page 219 is brough
 
 test("[PC18] a word that begins like a token stays, and a token goes", () => {
   expect(redact("My sketchbooks, a ghostwriter and skateboarding")).toBe("My sketchbooks, a ghostwriter and skateboarding");
+  for (const words of ["Each co-author wants a contract", "Author: Kim Vale", "The authority: Harbour Office"]) expect([redact(words), secretText(words)]).toEqual([words, words]);
+  for (const [said, left] of [["run --password hunter2 now", 'run --password "" now'], ["authorization: abc", 'authorization: ""'], ["-auth abc", '-auth ""']]) expect(secretText(said!)).toBe(left!);
   for (const token of ["sk-abcdefghij", "sk_live_abcdefgh", "ghp_abcdefghijkl", "AKIAABCDEFGHIJKL", "skabcdefgh12"]) expect(redact(`x ${token} y`)).toBe("x  y");
 });

@@ -34,7 +34,7 @@ export async function wordsOf(what: Apart, raw: Buffer, ms: number, memory = MOS
   return (await p.exited) === 0 ? JSON.parse(said) as Words | null : null;
 }
 
-/** Where a system keeps the programs that read a PDF. */
+/** Where a system keeps the programs that read files. */
 const PROGRAMS = "/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin";
 /** The most pages of a scan that are read. */
 const MOST_PAGES = 30;
@@ -60,6 +60,15 @@ function pdfByProgram(bytes: Buffer, most: number, ms: number, seen: ((picture: 
   return words ? { text: words.slice(0, most), cut: cut || words.length > most } : null;
 }
 
+/** Reads a Word or Excel file from before 2007 with the programs for it, where this machine has them. */
+function oldOffice(bytes: Buffer, most: number, ms: number): Words | null {
+  if (bytes.subarray(0, 4).toString("hex") !== "d0cf11e0") return null;
+  const has = (name: string) => bytes.includes(Buffer.from(name, "utf16le")), sheet = has("Workbook"), program = sheet || has("WordDocument") ? Bun.which(sheet ? "xls2csv" : "catdoc", { PATH: PROGRAMS }) : null;
+  if (!program) return null;
+  const text = plainText(Bun.spawnSync([program, "-d", "utf-8", "/dev/stdin"], { env: {}, stdin: bytes, stdout: "pipe", stderr: "ignore", timeout: ms }).stdout.toString());
+  return text ? { text: text.slice(0, most), cut: text.length > most } : null;
+}
+
 function read(what: Apart, raw: Buffer, ms: number): Words | null {
   const bytes = decodePart(raw, what.encoding), links = (s: string) => what.full ? s : cutLinks(s);
   if (what.kind === "text") {
@@ -72,7 +81,7 @@ function read(what: Apart, raw: Buffer, ms: number): Words | null {
     const langs = run(["--list-langs"]).split("\n").slice(1).map((l) => l.trim()).filter((l) => /^[a-z_]{3,}$/i.test(l) && l !== "osd" && l !== "snum").slice(0, 6);
     return run(["stdin", "stdout", ...(langs.length ? ["-l", langs.join("+")] : [])], picture);
   };
-  const found = fileText(bytes, what.name, what.most, seen) ?? (bytes.subarray(0, 1024).includes("%PDF-") ? pdfByProgram(bytes, what.most, ms, seen) : null);
+  const found = fileText(bytes, what.name, what.most, seen) ?? (bytes.subarray(0, 1024).includes("%PDF-") ? pdfByProgram(bytes, what.most, ms, seen) : oldOffice(bytes, what.most, ms));
   return found && { ...found, text: links(found.text), links: linkHosts(found.text) };
 }
 
