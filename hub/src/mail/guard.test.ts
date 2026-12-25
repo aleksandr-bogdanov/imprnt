@@ -106,6 +106,6 @@ test("[ML19] no line holds a link, however a sender dresses its address, its nam
   await look(2);
   void f;
   const all = h.discord.messages.filter((m) => m.author.bot).map((m) => m.content).join("\n");
-  expect(all).toContain("Unlock");
+  expect(all).toContain("Hats.");
   for (const never of ["://", "](", "evil.example/"]) expect(all).not.toContain(never);
 });

@@ -196,6 +196,9 @@ export const MAIL_SCHEMA = [
   `alter table mails add column if not exists backlog_at timestamptz`,
   `alter table mails add column if not exists backlog_rank int`,
   // `grouped` is one of a large batch, told in a list with others, and `doubted` that its person said there that its place is wrong (ML68).
+  // When the agent of its chat is to get it whole (ML69).
+  `alter table mails add column if not exists give_at timestamptz`,
+  `create index if not exists mails_give on mails (give_at) where give_at is not null`,
   `alter table mails add column if not exists grouped boolean not null default false, add column if not exists doubted boolean not null default false`,
   `alter table mails add column if not exists place_folder text, drop column if exists seen`,
   `alter table mail_people add column if not exists batch timestamptz`,

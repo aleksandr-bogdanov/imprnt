@@ -7989,5 +7989,17 @@
     "heading": "How do I know that nothing is missed?",
     "unit": "H17",
     "test": "auto"
+  },
+  "ML69": {
+    "page": "224-mail.md",
+    "heading": "Where is it told, and how loudly?",
+    "unit": "H17",
+    "test": "auto"
+  },
+  "ML70": {
+    "page": "224-mail.md",
+    "heading": "How do I know that nothing is missed?",
+    "unit": "H17",
+    "test": "auto"
   }
 }

@@ -5,6 +5,7 @@ import type { Clock } from "../clock.ts";
 import { line } from "../text/catalog.ts";
 import { askMail } from "./ask.ts";
 import { marked } from "./content.ts";
+import { GIVEN } from "./give.ts";
 
 // The posts about mail a chat's agent is given with its person's next message, each marked as another's words, with the
 // mails' own texts (ML26 ML27). Before that message no agent with tools has seen them.
@@ -18,6 +19,8 @@ const WAIT_SECONDS = 30;
 export async function mailsFor(d: { sql: SQL; clock: Clock; most: number; zone: string }, chat: ChatRow, message: { id: number; person: number | null }, replied: number[], signal: AbortSignal): Promise<{ lines: string[]; posts: number[] }> {
   const { sql } = d;
   if (Number(message.person) !== Number(chat.person)) return { lines: [], posts: [] };
+  // One that brings mails whole brings no other: those wait for their person's own next word (ML69).
+  if ((await sql`select 1 from messages where id = ${message.id} and starts_with(platform_id, ${GIVEN})`).length) return { lines: [], posts: [] };
   // Told as a post or as a question with buttons: to an agent both are the same.
   // The store gives a list of numbers as a typed one, which JSON would write as an object.
   const all = (await sql`select coalesce('p' || x.post, 'q' || x.question) as key, coalesce(p.text, q.shows) as text, coalesce(p.delivered_at, q.asked_at) as at, array_agg(x.id)::int[] as rows, array_agg(x.mail order by x.mail)::int[] as mails

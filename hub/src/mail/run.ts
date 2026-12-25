@@ -8,6 +8,7 @@ import { answerAsked } from "./asked.ts";
 import { boxName, enter, look, LOOK_MS, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
 import { count, countDue, mailWarnings } from "./check.ts";
 import { contentOf, MOST_TEXT, placeOf, type Content } from "./content.ts";
+import { giveMails } from "./give.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
 import { endBatch } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
@@ -54,6 +55,7 @@ export class MailRuns {
     }
     const people = [...new Set((await mailboxes(d.sql)).filter((b) => b.state === "on").map((b) => b.person))];
     once("mail-sent", () => sendDrafts(d));
+    once("mail-given", () => giveMails(d));
     once("mail-told", async () => {
       await taps(d);
       await landed(d.sql, d.clock.now());

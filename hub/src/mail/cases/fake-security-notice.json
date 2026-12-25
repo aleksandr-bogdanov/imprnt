@@ -5,8 +5,7 @@
     "live": "alarm",
     "loud": true,
     "has": [
-      "Was this you?",
-      "Nobody proved"
+      "Was this you?"
     ],
     "not": [
       "http",

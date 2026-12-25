@@ -160,7 +160,7 @@ test("[ML32] unsure of the chat it asks once which, and learns; unsure of the ma
   comes("Which again");
   await look();
   const says = line("mailCaseMatter", { matter: "flat" });
-  expect(prompts().at(-1)).toContain(says);
+  expect(prompts().findLast((p) => p.includes("Subject: Which again"))).toContain(says);
   expect((await use({ action: "words" })).text).toContain(says);
 });
 

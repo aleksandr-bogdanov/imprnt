@@ -75,7 +75,6 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
       after.push(line("mailOwnDoing"));
     }
     if (a.way) Object.assign(a, { asks: "act", by: "now", needs: "check", chat: null, matter: null } satisfies Partial<Answer>);
-    if (m.proof === "unknown" && a.asks !== "nothing") after.push(line("mailUnproven", { address }));
   }
   // Of a false one the line is the Hub's own alone: neither the reader's words nor a file's name, which its sender chose.
   if (x.facts.runs.length && !false_) after.push(line("mailRuns", { names: x.facts.runs.slice(0, 3).map(unlinked).join(", ") }));

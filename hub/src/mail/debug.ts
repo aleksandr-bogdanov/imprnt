@@ -9,7 +9,7 @@ import { needsKey, needsLine } from "./judge.ts";
 import { listsOf, tellLists } from "./lists.ts";
 import { dayIn, shortDay, type Needs, type Place } from "./rules.ts";
 import { matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
-import { askAll, post, retire } from "./tell.ts";
+import { askAll, askChat, post, retire } from "./tell.ts";
 
 // Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
 // only repeats what was decided. And the batches in which a person has their old mail go the way of new mail (ML65).
@@ -34,12 +34,12 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
   const bareOf = (s: string, most: number): string => unlinked(tidy(s).slice(0, most)).replace(/[*`~|<>[\]\\]/g, "").trim();
   const who = (!bare && bareOf(m.sender_name, 60)) || address, title = bare ? "" : bareOf(m.subject, 150);
   const today = dayIn(came, zone) === dayIn(now, zone), day = shortDay(came, zone, now);
-  // The line names its sender already, so only one in doubt is named again.
-  const from = bare || m.proof === "unknown" ? [fact(platform, line("mailDebugFrom"), today ? who : `${who}, ${day}`)] : today ? [] : [fact(platform, line("mailDebugArrived"), day)];
+  // The line names its sender already, but for one whose words are not shown.
+  const from = bare ? [fact(platform, line("mailDebugFrom"), today ? who : `${who}, ${day}`)] : today ? [] : [fact(platform, line("mailDebugArrived"), day)];
   if (!a || !c.place) return [bold(platform, line("mailDebugUnread")), ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
   const needs = a.asks === "act", place = folderOf(matters, m, a, c.place);
   // What has a line of its own below is not said twice.
-  const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${line("mailUnproven", { address })}`, "").replace(` ${needsLine(a, now)}`, "");
+  const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${needsLine(a, now)}`, "");
   return [
     words,
     ...(title ? [fact(platform, line("mailDebugTitle"), title)] : []),
@@ -47,7 +47,7 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
     ...from,
     fact(platform, line(c.moves ? "mailDebugGoes" : "mailDebugBelongs"), place),
     ...(c.home ? [fact(platform, line("mailDebugToldIn"), c.home)] : []),
-    ...(m.proof === "failed" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : m.proof === "unknown" && (a.asks !== "nothing" || a.kind === "junk") ? [fact(platform, line("mailDebugCareful"), line("mailDebugUnproven"))] : []),
+    ...(m.proof === "failed" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : []),
     ...(a.sure === "mail" ? [fact(platform, line("mailDebugNotSure"), line("mailDebugDoubt"))] : []),
   ].join("\n");
 }
@@ -86,7 +86,7 @@ export async function nextOld(d: MailDeps, person: number, b: Batch, from: numbe
     // One told before is told afresh: what was said and asked of it then is over.
     for (const m of which) await retire(tx, Number(m.id), "again", now);
     await tx`delete from mail_posts where mail = any(${take})`;
-    const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null, live = null, pings = '{}', pinged = 0, item = null, ended = null, ended_at = null, filed_at = null, reported_at = null, listed = false, doubted = false, grouped = ${which.length > ONE_BY_ONE}, backlog_rank = array_position(${take}, id) - 1 where id = any(${take}) returning id`).length;
+    const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null, live = null, pings = '{}', pinged = 0, item = null, ended = null, ended_at = null, filed_at = null, reported_at = null, listed = false, give_at = null, doubted = false, grouped = ${which.length > ONE_BY_ONE}, backlog_rank = array_position(${take}, id) - 1 where id = any(${take}) returning id`).length;
     if (took) await tx`update mail_people set batch = ${now} where person = ${person}`;
     return took ? { text: line(told.id === from ? "mailOldStartedHere" : "mailOldStarted", { n: took }) } : { why: line(named || b.folder ? "mailOldNoSuch" : "mailOldNone") };
   });
@@ -119,6 +119,7 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
     ];
     const words = [line(all.some((m) => m.files) ? "mailOldDone" : "mailOldDoneOff", { n: all.length }), ...facts.map(([key, value]) => fact(chat.platform, key, value))].join("\n");
     // 1 press for all that only wait to be seen; what needs its person has its own (ML65).
+    if (listed.length) for (const c of matters) if (c.chat !== null) await askChat(d, tx, c.chat, person);
     if (listed.length) await askAll(d, tx, chat, person, batch, words, line(all.some((m) => m.files) ? "buttonMailFile" : "buttonMailSeen", { n: listed.length }), true);
     else if (all.some((m) => m.live === "read")) await askAll(d, tx, chat, person, batch, words, all.some((m) => m.live !== null && m.live !== "read" && m.live !== "with") ? line("buttonMailOthers", { n: all.filter((m) => m.live === "read").length }) : line("buttonMailAll"), false);
     else await post(tx, chat, "typeMailLine", "log", [], words, now);

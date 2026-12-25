@@ -16,7 +16,7 @@ const old = (n: number, setUp?: (f: FakeImap) => void) => (f: FakeImap) => {
   setUp?.(f);
 };
 
-test("[ML64] with debug information on, each mail in the Mail chat says what it needs, who sent it, where it belongs and what is off, and other chats do not", async () => {
+test("[ML64] with debug information on, each mail in the Mail chat says what it needs, who sent it, where it belongs and what is off, in every chat but General", async () => {
   const s = await mailSet();
   const { h, f, person, flat, general, log, look, comes, said, loud, presses } = s;
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
@@ -49,7 +49,8 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   expect(all.join("\n")).not.toContain("Secret words");
   expect(all.join("\n")).not.toContain(": Orders");
   expect(loud(log)).toEqual([]);
-  expect([...await said(flat), ...await said(general)].join("\n")).not.toContain("Belongs in");
+  expect(await said(flat)).toEqual(["The rent goes up.\n-# **Title:** Rent\n-# **After Got it:** Lease"]);
+  expect((await said(general)).join("\n")).not.toContain("Belongs in");
   await presses(log, "Send the form.", line("buttonMailGotIt"));
   await look();
   expect(f.in("Lease")).toEqual(["Rent"]);
@@ -209,7 +210,7 @@ test("[ML22] [ML65] a mail that needs its person has a Got it of its own, also w
   expect(f.in("INBOX")).toEqual([]);
 });
 
-test("[ML68] a large batch is read many at a time and told in lists: what needs its person or has a chat comes by itself, what is picked as wrong comes back, and 1 press files the rest", async () => {
+test("[ML68] [ML70] a large batch is read many at a time and told in lists: what needs its person or has a chat comes by itself, what is picked as wrong comes back, and 1 press files the rest", async () => {
   const from = ["shop@example.com", "club@example.com", "bank@example.com", "news@example.com"];
   const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 24; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, from: `Someone <${from[i % 4]}>`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
   const { h, f, flat, log, look, said, use, presses, prompts } = s;
@@ -219,7 +220,7 @@ test("[ML68] a large batch is read many at a time and told in lists: what needs 
   await use({ action: "old", number: 24 });
   await look(3);
   expect(prompts().filter((p) => p.includes("Subject: Old")).length).toBe(3);
-  expect(await said(flat)).toEqual(Array(3).fill("The landlord writes."));
+  expect(await said(flat)).toEqual([...Array(3).fill("The landlord writes."), line("mailChatWaits", { n: 3 })]);
   const all = await said(log), list = (words: string) => all.find((t) => t.includes(words))!;
   expect([all.filter((t) => t.startsWith("A fee is due.")).length, all.length]).toEqual([3, 6]);
   expect(list("worth a glance")).toStartWith("**Seen: worth a glance (3)**\n- ");
@@ -236,6 +237,12 @@ test("[ML68] a large batch is read many at a time and told in lists: what needs 
   expect([f.in("INBOX").length, f.in("Seen").length]).toEqual([7, 17]);
   expect((await said(log)).at(-1)).toEndWith(line("mailWrongAsk"));
   expect(m.components).toEqual([]);
+  // In the chat of a matter 1 press is for all its old mails but the marked one, which stays with its buttons.
+  await presses(flat, "The landlord writes.", line("buttonMailNot"));
+  await presses(flat, "This button is for all", line("buttonMailAll")); await look();
+  expect((await said(flat)).filter((t) => t.startsWith("Done: ")).length).toBe(2);
+  expect(await said(flat)).toContain(line("mailChatLeft", { n: 2, left: 1 }));
+  await presses(flat, "The landlord writes.", line("buttonMailNotMarked"));
   // It has its own Got it now, as every mail that needs its person has.
   await presses(log, line("mailWrongAsk"), line("buttonMailGotIt")); await look();
   expect(f.in("Seen").length).toBe(18);

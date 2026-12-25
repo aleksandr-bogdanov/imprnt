@@ -128,7 +128,8 @@ test("[ML28] [ML29] a person says where a mail belongs: it is told there, rests 
   await look();
   expect((await use({ action: "move", mail: await id("Rent"), chat: "Bank", folder: "receipts", says: "Rent goes to the bank chat" })).refused).toBe(false);
   await h.run(4); await look();
-  expect(await said(bank)).toEqual([line("mailQDone", { line: "Pay the rent." })]);
+  // It was done with already, so the agent there has it whole and says its own line about it.
+  expect(await said(bank)).toEqual([line("mailQDone", { line: "Pay the rent." }), "Fine."]);
   expect(await said(flat)).toEqual([line("mailQElsewhere", { line: "Pay the rent." })]);
   expect([f.in("INBOX"), f.in("Receipts")]).toEqual([[], ["Rent"]]);
   comes("Rent again");
