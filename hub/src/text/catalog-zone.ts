@@ -6,7 +6,6 @@ import { board, cli } from "./entry.ts";
 export const ZONE_LINES = {
   mcpHarvestNotHere: board("A harvest can only ask to share a private note needed by a shared note."),
   // Page 221's table, word for word.
-  zoneSaved: board("Saved: {notes}"),
   zoneNowShared: board("{note} is now shared, with {records}. {people} see it."),
   zoneBackLine: board("{note} is in {person}'s notes again."),
   zoneRemoved: board("{note} is no longer shared. Links to it in your own notes now lead nowhere, and Vault Check lists them."),

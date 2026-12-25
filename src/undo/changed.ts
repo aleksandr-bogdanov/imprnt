@@ -12,15 +12,14 @@ import { isShared, ZONE_TOP_SKIPPED, zoneOf } from "../zone/zone.ts";
 import { commitOf } from "./undo.ts";
 
 // What a set of commits changed, as the Hub's line after a turn and its Show changes say it (X32): each note new,
-// changed or removed, how many words a change took out of a note that was there, and each fact added or changed with
-// its old value next to the new. Each commit is read against its own parent and only those changes are put together,
+// changed or removed, how many words a change took out of a note that was there, and each fact added, changed or taken
+// out, its old value next to the new. Each commit is read against its own parent and only those changes are put together,
 // so a commit between two of them that is not one of them, such as another chat's, is never counted. It reads, and
 // writes nothing.
 
 export interface NoteChange { id: string; title: string; change: "new" | "changed" | "removed"; shared: boolean; removed: number }
-export interface FactChange { note: string; fact: string | null; was: string | null; now: string }
-/** One step's change of a fact; `now` null where the step took it out. */
-type Delta = Omit<FactChange, "now"> & { now: string | null };
+/** `was` null where the fact is new, `now` null where it was taken out. */
+export interface FactChange { note: string; fact: string | null; was: string | null; now: string | null }
 export interface Changed { notes: NoteChange[]; facts: FactChange[] }
 
 /** Frontmatter fields that say what a note is and where it sits, no fact of what it is about. */
@@ -71,13 +70,13 @@ export function changedBy(folder: string, commits: string[]): Changed {
     const change = first === null ? "new" : last === null ? "removed" : "changed";
     const removed = change === "changed" ? s.reduce((n, x) => n + (x.before !== null && x.after !== null ? removedWords(x.before, x.after) : 0), 0) : 0;
     notes.push({ id, title, change, shared: isShared(zone, id), removed });
-    if (last !== null) facts.push(...composed(s.flatMap((x) => (x.after === null ? [] : factsOf(title, x.before, x.after)))).flatMap((f) => (f.now === null ? [] : [{ ...f, now: f.now }])));
+    if (last !== null) facts.push(...composed(s.flatMap((x) => (x.after === null ? [] : factsOf(title, x.before, x.after)))));
   }
   // A value names a note by a link, which the reader reads as its words: the link's own, else the note's title (X03).
   const titleOf = (target: string) => titles.get(target) ?? parseNote(readText(vault, join("wiki", `${target}.md`)) ?? "").title ?? basename(target).replace(/-/g, " ");
   const words = (v: string | null) => v === null ? null : v.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g, (_, target: string, shown?: string) =>
     shown?.trim() || titleOf(target.split("#")[0]!.trim()));
-  return { notes, facts: facts.map((f) => ({ ...f, was: words(f.was), now: words(f.now)! })) };
+  return { notes, facts: facts.map((f) => ({ ...f, was: words(f.was), now: words(f.now) })) };
 }
 
 /**
@@ -85,8 +84,8 @@ export function changedBy(folder: string, commits: string[]): Changed {
  * the value before the first to the value after the last, so "50 then 75 then 100" is was 50, now 100; one a step added
  * and a later step took out is none.
  */
-function composed(list: Delta[]): Delta[] {
-  const out: Delta[] = [];
+function composed(list: FactChange[]): FactChange[] {
+  const out: FactChange[] = [];
   for (const f of list) {
     // Only a value that was there goes on from an earlier step's: an added line is new, whatever an earlier step took out.
     const earlier = f.was === null ? -1 : out.findIndex((o) => o.note === f.note && o.fact === f.fact && o.now === f.was);
@@ -156,8 +155,8 @@ function readBody(body: string) {
  * line gone and a line new that name the same fact, such as "Dose: 50 mg" and "Dose: 75 mg", are one change, the old
  * value next to the new.
  */
-function factsOf(title: string, before: string | null, after: string): Delta[] {
-  const out: Delta[] = [];
+function factsOf(title: string, before: string | null, after: string): FactChange[] {
+  const out: FactChange[] = [];
   const b = before === null ? null : parseNote(before);
   const a = parseNote(after);
   for (const [key, value] of Object.entries(a.fields)) {

@@ -3,8 +3,9 @@ import type { SQL, TransactionSQL } from "bun";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { ask, claim, follow, lookAt, QuestionRefused, registerKind, type KindDeps, type QuestionRow, type Subject } from "../chat/questions.ts";
+import { ask, claim, follow, lookAt, QuestionRefused, registerKind, type Choice, type KindDeps, type QuestionRow, type Subject } from "../chat/questions.ts";
 import { thisMachine } from "../machines/joined.ts";
+import { LIMITS, type Platform } from "../chat/app.ts";
 import { entryChat, listed, storeLine, storeLong } from "../chat/posts.ts";
 import type { Clock } from "../clock.ts";
 import { homeAt, inHome, vaultPath, writeInHome, type Home } from "../home.ts";
@@ -15,7 +16,8 @@ import { askSync } from "../sync/requests.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { runCore, zoneJob } from "./core.ts";
 import { QUIET_HARVEST, WAITING } from "./receipts.ts";
-import { coreChanges, factList, problemWords, type CoreChanges, type Problem } from "./turn-line.ts";
+import { changesBox } from "./changes.ts";
+import { coreChanges, problemWords, type CoreChanges, type Problem } from "./turn-line.ts";
 import { people } from "./rules.ts";
 
 // Sharing, taking back and Undo in the chat (SZ14 SZ16 SZ17 SZ38 SZ09). A model never moves a note: it proposes, the
@@ -116,22 +118,32 @@ registerKind("zone-share", {
   },
 });
 
+const UNDO = (): Choice => ({ label: line("buttonUndo"), role: "approve" });
+const SHOW = (): Choice => ({ label: line("buttonShowChanges"), role: "look" });
+const HIDE = (): Choice => ({ label: line("buttonHideChanges"), role: "look" });
+
 registerKind("zone-undo", {
+  tells: true,
   // Asked only by the Hub, with the commits of the change it shows: an agent's Ask could otherwise name any commit.
   ownTool: true,
   // A pressed Undo's line says it is being undone, then that it was, or why it could not be (AP15 SZ17).
   leads: { pending: "leadUndoing", done: "leadUndone", failed: "leadUndoFailed" },
   build(_deps, p) {
     const subject: UndoSubject = { machine: typeof p.machine === "string" ? p.machine : thisMachine(homeAt(dirname(_deps.settingsFile))), what: String(p.shows), commits: (p.commits as string[]) ?? [], ...(typeof p.after === "number" ? { after: p.after } : {}), ...(p.silent === true ? { silent: true } : {}) };
-    // A save's line has Show changes beside Undo, which decides nothing, so Undo stays there after it (X32 SZ17); a
-    // share, a move back and a removal have Undo alone (SZ14 SZ16 SZ38).
-    return { shows: String(p.shows), subject, snapshot: "", buttons: [{ label: line("buttonUndo"), role: "approve" }, ...(p.look === true ? [{ label: line("buttonShowChanges"), role: "look" as const }] : [])] };
+    // A save's line has Show changes, which opens the changes with Undo under them (X32 SZ17); a share, a move back
+    // and a removal have Undo alone (SZ14 SZ16 SZ38).
+    return { shows: String(p.shows), subject, snapshot: "", buttons: [p.look === true ? SHOW() : UNDO()] };
   },
   /**
-   * Show changes: each fact the change's commits added or changed, the old value next to the new, as Core's own fact
-   * reading finds them in the vault of the person whose line it is, as a job of the chat (X32 X20).
+   * Show changes: what the change's commits did to each fact, as Core's own fact reading finds it in the vault of the
+   * person whose line it is, as a job of the chat, in a box of the same message with Hide and Undo (X32 X20). Hide
+   * folds it back.
    */
-  async look(deps, row) {
+  async look(deps, row, index) {
+    if (row.buttons[index]?.label === line("buttonHideChanges")) {
+      await deps.sql`update questions set subject = subject || '{"quoted":""}'::jsonb, buttons = ${JSON.stringify([SHOW()])}::text::jsonb, version = version + 1 where id = ${row.id} and state = 'open'`;
+      return;
+    }
     if (!(await onMachine(deps, row))) {
       await deps.sql`update questions set subject = subject || '{"lookRequested":true}'::jsonb where id = ${row.id}`;
       return;
@@ -139,15 +151,15 @@ registerKind("zone-undo", {
     const s = row.subject as UndoSubject;
     const job = await zoneJob({ ...deps, machine: thisMachine(homeAt(dirname(deps.settingsFile))) }, Number(row.chat), line("writeJob"), (signal) => coreChanges(coreDeps(deps), Number(row.person), s.commits, signal));
     if (!job) return;
-    const chat = (await deps.sql`select * from chats where id = ${row.chat}` as Parameters<typeof storeLine>[2][])[0];
+    const [chat] = await deps.sql`select platform from chats where id = ${row.chat}` as { platform: Platform }[];
     if (!chat) return;
-    // Every fact, in as many posts as it takes (X32).
-    const list = job.done ? factList(job.done.facts) : null;
-    await deps.sql.begin(async (tx) => {
-      if (list !== null) await storeLong(tx, chat, "writeFacts", { facts: list }, deps.clock.now());
-      else await storeLine(tx, undefined, chat, job.done ? "writeNoFacts" : "writeFactsFailed", {}, deps.clock.now());
-      await tx`update questions set subject = subject - 'lookRequested' where id = ${row.id}`;
-    });
+    // On Telegram the box shares the message's own room.
+    const { text, box } = LIMITS[chat.platform];
+    const quoted = job.done ? changesBox(job.done.facts, chat.platform, box ?? text - row.shows.length - 10) ?? line("changesNone") : line("changesFailed");
+    // Changes Core could not read now keep Show changes, for another press.
+    const buttons = job.done ? [HIDE(), UNDO()] : [SHOW()];
+    await deps.sql`update questions set subject = (subject - 'lookRequested') || ${JSON.stringify({ quoted })}::text::jsonb, buttons = ${JSON.stringify(buttons)}::text::jsonb, version = version + 1 where id = ${row.id} and state = 'open'`;
+    await deps.sql`update questions set subject = subject - 'lookRequested' where id = ${row.id} and state <> 'open'`;
   },
   /** Core's Undo on both repositories' commits, both or neither; refused with the line that names who changed the note since (SZ17). */
   async run(deps, row) {
@@ -328,9 +340,9 @@ export async function resumeZoneWork(deps: KindDeps): Promise<void> {
 interface Receipt { checked?: number; commits?: string[]; problems?: Problem[]; harvest?: { action?: string; status?: string } }
 
 /**
- * Tells every taken receipts file in its chat, as one line with Undo of all its commits and Show changes (X32 SZ17
- * SZ05): each note they made new, changed or removed, as Core reads their commits, shared or in the person's own notes,
- * the words a change took out of a note, and every problem Vault Check found after the turn that it did not find
+ * Tells every taken receipts file in its chat, as one message with Show changes, and with Undo of all its commits once
+ * they are shown (X32 SZ17 SZ05): each note they made new, changed or removed, as Core reads their commits, with a mark
+ * when it is shared, and every problem Vault Check found after the turn that it did not find
  * before it. A turn that committed nothing and brought problems, as by changing a file Core keeps outside git, gets its
  * line too, with no Undo, which could take nothing back (DC26). A shared note they removed is told to every other
  * person too (SZ38). What Core says the commits changed is read first, outside the line's transaction; while Core
@@ -355,10 +367,9 @@ export async function tellReceipts(d: { sql: SQL; clock: Clock; home: Home; sett
     if (!said) continue;
     // A file whose line cannot be stored now waits for a later tick; the files after it are told meanwhile. Its Undo
     // takes the newest first.
-    // A harvest's saves are told as the harvest's own Saved line, with the same buttons (HV13).
     // A daily harvest of a person whose report alert is off posts its line silently, never leaving it out (X32).
-    const harvest = receipts.some((r) => r.harvest?.action === "finish" && r.harvest.status === "saved") ? (name.includes(`-${QUIET_HARVEST}-`) ? "quiet" : "loud") : null;
-    try { await d.sql.begin(async (tx) => tell(tx, d, identity, Number(person), chat, commits.reverse(), problems, said, harvest)); } catch { continue; }
+    const quiet = name.includes(`-${QUIET_HARVEST}-`) && receipts.some((r) => r.harvest?.action === "finish" && r.harvest.status === "saved");
+    try { await d.sql.begin(async (tx) => tell(tx, d, identity, Number(person), chat, commits.reverse(), problems, said, quiet)); } catch { continue; }
     rmSync(file, { force: true });
   }
 }
@@ -375,24 +386,24 @@ async function changesOf(d: { sql: SQL; clock: Clock; home: Home; programs?: Mac
   return (await zoneJob(d, chat, line("writeJob"), read))?.done ?? null;
 }
 
-const CHANGES: Record<string, LineKey> = { new: "writeNew", changed: "writeChanged", removed: "writeRemoved" };
+const CHANGES: Record<string, "writeNew" | "writeChanged" | "writeRemoved"> = { new: "writeNew", changed: "writeChanged", removed: "writeRemoved" };
 
-async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: string }, identity: string, person: number, chat: number, commits: string[], found: Problem[], said: CoreChanges, harvest: "quiet" | "loud" | null = null): Promise<void> {
+async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: string }, identity: string, person: number, chat: number, commits: string[], found: Problem[], said: CoreChanges, quiet: boolean): Promise<void> {
   const row = (await tx`select * from chats where id = ${chat}` as Parameters<typeof storeLine>[2][])[0];
   // The turn is marked told with its line, even when a retry copied its receipt under another filename.
   if (!row || !(await tx`insert into told (cause, person, at) values (${`write-line|${identity}`}, ${person}, ${d.clock.now()}) on conflict do nothing returning person`).length) return;
   const problems = problemWords(found);
   const listed = problems.length ? line("writeProblemsList", { problems: problems.join("\n") }) : "";
   if (!commits.length) return void await storeLong(tx, row, "writeProblemsList", { problems: problems.join("\n") }, d.clock.now());
-  const notes = said.notes.map((n) => line("writeNote", { note: n.title, how: [line(CHANGES[n.change] ?? "writeChanged"), line(n.shared ? "writeShared" : "writeOwn"),
-    ...(n.removed ? [n.removed === 1 ? line("writeTakenOutOne") : line("writeTakenOut", { n: n.removed })] : [])].join(", ") }));
-  const titles = (change: string) => said.notes.filter((n) => n.change === change).map((n) => n.title).join(", ");
-  const parts = [titles("changed") && line("harvestUpdated", { titles: titles("changed") }), titles("new") && line("harvestNew", { titles: titles("new") })].filter(Boolean).join(" ");
-  const saved = harvest && parts ? line("lineHarvestSaved", { parts }) : notes.length ? line("zoneSaved", { notes: notes.join(" · ") }) : line("writeNoNote");
+  const notes = said.notes.map((n) => {
+    const title = n.title.replace(/\*/g, ""), saved = line(CHANGES[n.change] ?? "writeChanged", { note: row.platform === "discord" ? `**${title}**` : title });
+    return n.shared ? line("writeShared", { saved }) : saved;
+  });
+  const saved = notes.length ? notes.join("\n") : line("writeNoNote");
   const shows = problems.length ? line("writeSavedProblems", { saved, problems: problems.join("; ") }) : saved;
   // Too long for one message: every note and every problem one a line, in posts of their own (X32).
   const whole = { notes: notes.length ? notes.join("\n") : saved, problems: listed };
-  await undoLine({ ...d, sql: tx }, row, person, shows, commits, { whole: "writeSavedList", slots: whole, short: line("writeSavedAbove", { notes: notes.length, problems: problems.length }) }, harvest === "quiet");
+  await undoLine({ ...d, sql: tx }, row, person, shows, commits, { whole: "writeSavedList", slots: whole, short: line("writeSavedAbove", { notes: notes.length, problems: problems.length }) }, quiet);
   // Every other person is told of a shared note the turn removed, without Undo (SZ38 X36).
   for (const n of said.notes) if (n.change === "removed" && n.shared) await toOthers(tx, d.clock, person, "zoneRemoved", { note: n.title });
 }

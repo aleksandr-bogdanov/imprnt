@@ -43,7 +43,7 @@ test("[X32] what a turn's commits changed: each note new, changed or removed, th
   // A link is read as the note it names, never as its ID.
   expect(r.facts).toContainEqual({ note: "Rent", fact: "Paid by", was: null, now: "Mara Lind" });
   // The pharmacy did not change, and nothing about the note's shape is a fact.
-  expect(r.facts.some((f) => f.now.includes("Corner Street") || f.fact === "summary" || f.fact === "tags")).toBe(false);
+  expect(r.facts.some((f) => f.now?.includes("Corner Street") || f.fact === "summary" || f.fact === "tags")).toBe(false);
   expect(changedBy(t.vault, [start]).notes.map((n) => n.title)).not.toContain("Rent");
   // The CLI answers the same, as JSON; a commit not of the vault is refused.
   const out = cli("changes", one, two, "--json");
@@ -81,9 +81,9 @@ test("[X32] a fact in a plain line, with no list mark, and a table's only row ar
   expect(changedBy(t.vault, [prose]).facts).toEqual([{ note: "Ramipril", fact: "Dose", was: "50 mg", now: "75 mg" }]);
   const table = t.saveHeld({ notes: [{ text: note({ type: "note", summary: "x", tags: ["home"] }, "Meters", `Of ${MARA}.\n\n| Meter | Reading |\n|---|---|\n| Water | 120 (said 2026-10-01 by Mara Lind) |`), area: "life" }] }).commit!;
   expect(changedBy(t.vault, [table]).facts).toEqual([{ note: "Meters", fact: null, was: null, now: "Of Mara Lind." }, { note: "Meters", fact: null, was: null, now: "Water | 120" }]);
-  // A row has no fact name to pair its old value with, so its new value reads as added.
+  // A row has no fact name to pair its old value with, so the old one reads as taken out and the new one as added.
   const row = saved(t.saveAs({ notes: [{ id: "life/meters", facts: [{ replaces: "| Water | 120 |", line: "| Water | 135 |" }] }] })).commit!;
-  expect(changedBy(t.vault, [row]).facts).toEqual([{ note: "Meters", fact: null, was: null, now: "Water | 135" }]);
+  expect(changedBy(t.vault, [row]).facts).toEqual([{ note: "Meters", fact: null, was: null, now: "Water | 135" }, { note: "Meters", fact: null, was: "Water | 120", now: null }]);
 });
 
 test("[X32] a row the same as one the note holds already is a fact of its own: a second payment the same day shows as added, and one of two taken out again is no fact of the turn's", () => {

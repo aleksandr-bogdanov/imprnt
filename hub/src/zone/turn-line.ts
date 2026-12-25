@@ -21,7 +21,7 @@ import { finalise, writing } from "../chat/cutoff.ts";
 export interface CoreChanges {
   notes: { id: string; title: string; change: "new" | "changed" | "removed"; shared: boolean; removed: number }[];
   /** `older`: a value added already replaced, as Save writes a fact said before the one the note holds. */
-  facts: { note: string; fact: string | null; was: string | null; now: string; older?: boolean }[];
+  facts: { note: string; fact: string | null; was: string | null; /** Null where the fact was taken out. */ now: string | null; older?: boolean }[];
 }
 
 /** A Vault Check finding as Core answers it: its kind, what tells it from another, and what it is about in a reader's words. */
@@ -252,12 +252,4 @@ export function problemWords(problems: Problem[]): string[] {
   const seen = new Set<string>();
   return problems.filter((p) => !seen.has(p.key) && !!seen.add(p.key))
     .map((p) => line(PROBLEMS[p.kind] ?? "problemOther", { a: p.names[0] ?? "", b: p.names[1] ?? "", reason: String(p.details?.reason ?? ""), missing: Array.isArray(p.details?.missing) ? p.details.missing.join(", ") : "", engine: String(p.details?.engine ?? ""), count: String(p.details?.count ?? "") }));
-}
-
-/** Show changes: each fact added or changed, the old value next to the new, one per line; null for none. */
-export function factList(facts: CoreChanges["facts"]): string | null {
-  if (!facts.length) return null;
-  return facts.map((f) => f.was === null
-    ? line(f.older ? (f.fact ? "writeFactOlder" : "writeLineOlder") : f.fact ? "writeFactNew" : "writeLineNew", { note: f.note, fact: f.fact ?? "", now: f.now })
-    : line(f.fact ? "writeFactChanged" : "writeLineChanged", { note: f.note, fact: f.fact ?? "", was: f.was, now: f.now })).join("\n");
 }

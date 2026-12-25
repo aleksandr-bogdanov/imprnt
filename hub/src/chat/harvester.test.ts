@@ -327,14 +327,14 @@ test("[HV07][AP15][CH49][EN22] harvest input carries Hub lines and later button 
   expect((await h.sql`select state from questions where id = ${later}`)[0].state).toBe("withdrawn");
 }, 180_000);
 
-test("[HV02][HV03][HV26][HV13] asked in a chat in any words, the chat's model starts the Hub's harvest: the Hub says so at once, Core saves, and one line names the notes with Show changes and Undo; Core's own Harvest tool is refused in a chat", async () => {
+test("[HV02][HV03][HV26][HV13] asked in a chat in any words, the chat's model starts the Hub's harvest: the Hub says so at once, Core saves, and one line names the notes with Show changes; Core's own Harvest tool is refused in a chat", async () => {
   const { h, chat, vault } = await home();
   h.script({ cases: [{ when: "Harvest conversation", steps: [start, save, finish] }],
     // Its answer is the last tool's result: Core's own Harvest tool, which a chat may not call.
     steps: [{ call: { server: "hub", tool: "chat_harvest", arguments: {} } }, core("harvest", { action: "start" })] });
   const m = h.discord.say(chat.place, "111", "keep what we said about money in my notes");
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
-  const saved = (l: string) => l === "Saved. New notes: Grocery budget.";
+  const saved = (l: string) => l === "New note: **Grocery budget**";
   expect(await until(h, () => read(h, chat.place).some(saved), 250)).toBe(true);
   const said = read(h, chat.place);
   expect(said.some((l) => l.includes(line("mcpHarvestHubTool")))).toBe(true);
@@ -342,7 +342,7 @@ test("[HV02][HV03][HV26][HV13] asked in a chat in any words, the chat's model st
   expect(said.indexOf(line("lineHarvesting"))).toBeLessThan(said.findIndex(saved));
   expect(readFileSync(join(vault, "wiki", "life", "grocery-budget.md"), "utf8")).toContain("400 a month");
   const [q] = await h.sql`select buttons from questions where kind = 'zone-undo' order by id desc limit 1`;
-  expect(q.buttons.map((b: { label: string }) => b.label)).toEqual(expect.arrayContaining([line("buttonUndo"), line("buttonShowChanges")]));
+  expect(q.buttons.map((b: { label: string }) => b.label)).toEqual([line("buttonShowChanges")]);
   expect((await h.sql`select state from requests where kind = 'harvest'`).map((r: any) => r.state)).toEqual(["done"]);
 }, 180_000);
 
@@ -392,7 +392,7 @@ test("[HV31] a person's report alert off posts the daily harvest's line without 
   setting(h, { people: { [String(mara.id)]: { harvestAlert: "off" } } });
   h.script({ cases: [{ when: "Harvest conversation", steps: [start, save, finish] }] });
   await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
-  const saved = () => h.discord.messages.find((m) => m.channel_id === chat.place && m.content.includes("Saved. New notes: Grocery budget."));
+  const saved = () => h.discord.messages.find((m) => m.channel_id === chat.place && m.content.includes("New note: **Grocery budget**"));
   expect(await until(h, () => !!saved(), 250)).toBe(true);
   expect(saved()!.flags & 4096).toBe(4096);
 }, 180_000);

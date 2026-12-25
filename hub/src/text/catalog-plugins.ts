@@ -51,18 +51,15 @@ export const PLUGIN_LINES = {
 
   // A turn's write line (X32): the notes it wrote, each with how it changed and where it is, the words a change took
   // out of a note that was there, and every problem Vault Check found that it did not find before the turn.
-  writeNote: board("{note} ({how})"),
-  writeNew: board("new"),
-  writeChanged: board("changed"),
-  writeRemoved: board("removed"),
-  writeShared: board("shared"),
-  writeOwn: board("in your notes"),
-  writeTakenOut: board("{n} words taken out"),
-  writeTakenOutOne: board("1 word taken out"),
+  writeChanged: board("Saved to {note}"),
+  writeNew: board("New note: {note}"),
+  writeRemoved: board("Removed: {note}"),
+  // After the line of a note in the shared zone. A person's own note has no mark.
+  writeShared: board("{saved} · 👥 shared"),
   writeNoNote: board("Saved: the vault's raw records or files, and no note"),
-  writeSavedProblems: board("{saved}. New problems: {problems}"),
+  writeSavedProblems: board("{saved}\nNew problems: {problems}"),
   writeSavedAbove: board("Saved: the {notes} notes and {problems} new problems listed above."),
-  writeSavedList: board("Saved:\n{notes}\n{problems}"),
+  writeSavedList: board("{notes}\n{problems}"),
   writeProblemsList: board("New problems:\n{problems}"),
   // Each kind of Vault Check finding in its own words: {a} is the note, file or record it is about, {b} the other one.
   problemBrokenLink: board("{a} links to {b}, which does not exist"),
@@ -93,15 +90,15 @@ export const PLUGIN_LINES = {
   problemUnreadable: board("{a} cannot be read"),
   problemOther: board("Vault Check found a problem with {a}"),
   buttonShowChanges: board("Show changes"),
-  // Show changes: each fact added or changed, the old value next to the new.
-  writeFacts: board("Changes:\n{facts}"),
-  writeFactChanged: board("{note}: {fact}: was {was}, now {now}"),
-  writeFactNew: board("{note}: {fact}: {now} (new)"),
-  writeLineChanged: board("{note}: was {was}, now {now}"),
-  writeLineNew: board("{note}: {now} (new)"),
-  writeFactOlder: board("{note}: {fact}: {now} (added as a past value)"),
-  writeLineOlder: board("{note}: {now} (added as a past value)"),
-  writeNoFacts: board("No fact was added or changed: the change is in the notes' other text."),
-  writeFactsFailed: board("The changes could not be read now. Press Show changes again later."),
+  buttonHideChanges: board("Hide"),
+  // The box Show changes opens under the line: what came, what differs and what went, by fact.
+  changesAdded: board("Added:"),
+  changesOlder: board("Added to history:"),
+  changesChanged: board("Changed:"),
+  changesRemoved: board("Removed:"),
+  changesLeft: board("{n} more changes not shown."),
+  changesLeftOne: board("1 more change not shown."),
+  changesNone: board("No facts changed, only other text in the note."),
+  changesFailed: board("Couldn't load the changes just now. Press Show changes again later."),
   writeJob: board("Reading what a turn changed"),
 };

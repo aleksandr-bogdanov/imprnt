@@ -43,7 +43,7 @@ export const talkText = (r: { kind: string; text: string; council_label: string 
   r.kind === "council" ? line("talkCouncil", { label: r.council_label ?? "", question: r.council_question ?? "" }) : r.text;
 
 /** The harvest's own lines, which say nothing of a person: a harvest that read them would find new talk in its own report (HV07). */
-export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestSaved", "lineHarvestNothing", "lineHarvestAfterAll",
+export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestNothing", "lineHarvestAfterAll",
   "lineHarvestFailedAgain", "lineHarvestFailedCompact", "lineHarvestFailedPerson", "lineHarvestFailedLong"];
 
 /** The Hub's posts a harvest never reads: a harvest has tools and no person beside it, so what a mail says is none of its talk (ML30). */

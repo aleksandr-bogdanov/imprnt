@@ -98,9 +98,12 @@ const card = (x: House, who: string) => `household/people/${readdirSync(join(x.z
 const deps = (x: House) => ({ sql: x.h.sql, settingsFile: x.h.t.home.settings, clock: x.h.t.clock, programs: x.h.t.programs });
 /** A press uses the injected machine even when the Hub process cannot find Core itself. */
 async function press(x: House, id: number, who: string) {
-  const [q] = await x.h.sql`select version from questions where id = ${id}`;
+  const row = async () => (await x.h.sql`select * from questions where id = ${id}`)[0];
   await withMachine(x, async () => {
-    const o = await decide(deps(x), id, Number(q.version), 0, x.ids[who]!, x.h.t.clock.now());
+    // A save's Undo stands under its shown changes.
+    if ((await row()).buttons.every((b: { role: string }) => b.role === "look")) await (await import("../chat/questions.ts")).lookAt(deps(x), await row());
+    const q = await row();
+    const o = await decide(deps(x), id, Number(q.version), q.buttons.findIndex((b: { role: string }) => b.role !== "look"), x.ids[who]!, x.h.t.clock.now());
     if (o.decided) await follow(deps(x), o.row);
   });
 }
@@ -421,7 +424,7 @@ releaseTest("[SZ17][SZ08][SZ13][SZ37][SZ05] a real turn's saves through Core's M
   expect(shared).toContain("by Mara Lind)");
   expect(readFileSync(join(x.vault("Mara Lind"), "wiki/life/teeth.md"), "utf8")).toContain("[[household/health/dentist-plan]]");
   const lines = await questions(x, "zone-undo");
-  expect(lines.map((q) => q.shows)).toEqual(["Saved: Diary (new, in your notes) · Teeth (changed, in your notes) · Dentist plan (new, shared)"]);
+  expect(lines.map((q) => q.shows)).toEqual(["New note: **Diary**\nSaved to **Teeth**\nNew note: **Dentist plan** · 👥 shared"]);
   await press(x, lines[0]!.id, "Mara Lind");
   expect([existsSync(join(x.zone("Mara Lind"), "health/dentist-plan.md")), existsSync(join(x.vault("Mara Lind"), "wiki/life/diary.md"))]).toEqual([false, false]);
   await x.h.stop({ endTurns: true });
@@ -437,7 +440,7 @@ releaseTest("[SZ38][SZ17][X32] a turn that only removed a shared note: the mover
   expect(readFileSync(join(x.zone("Mara Lind"), "life/bills.md"), "utf8")).toContain("The Rent and");
   const words = catalogLine("zoneRemoved", { note: "Rent" });
   const lines = await questions(x, "zone-undo");
-  expect(lines.map((q) => [q.shows, q.buttons.map((b) => b.label).includes("Undo")])).toEqual([["Saved: Bills (changed, shared) · Rent (removed, shared)", true]]);
+  expect(lines.map((q) => [q.shows, q.buttons.map((b) => b.label)])).toEqual([["Saved to **Bills** · 👥 shared\nRemoved: **Rent** · 👥 shared", ["Show changes"]]]);
   expect(await posts(x, "Sam Okafor")).toContain(words);
   expect((await posts(x, "Mara Lind")).filter((p: string) => p === words)).toEqual([]);
   await press(x, lines[0]!.id, "Mara Lind");
@@ -477,7 +480,7 @@ releaseTest("[SZ17] a turn's receipts its end could not take into the home stay 
   rmSync(waiting);
   let lines = await questions(x, "zone-undo");
   for (let i = 0; i < 400 && !lines.length; i++) { await x.h.run(1, ["turn"]); await Bun.sleep(30); lines = await questions(x, "zone-undo"); }
-  expect(lines.map((q) => q.shows)).toEqual(["Saved: Rent (new, shared)"]);
+  expect(lines.map((q) => q.shows)).toEqual(["New note: **Rent** · 👥 shared"]);
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
@@ -494,7 +497,7 @@ releaseTest("[SZ17] a kept-running session closed while its receipts cannot go i
   rmSync(waiting);
   let lines = await questions(x, "zone-undo");
   for (let i = 0; i < 400 && !lines.length; i++) { await x.h.run(1, ["turn"]); await Bun.sleep(30); lines = await questions(x, "zone-undo"); }
-  expect(lines.map((q) => q.shows)).toEqual(["Saved: Rent (new, shared)"]);
+  expect(lines.map((q) => q.shows)).toEqual(["New note: **Rent** · 👥 shared"]);
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
@@ -514,7 +517,7 @@ releaseTest(`[SZ17] a worker's save into ${catalogLine("syncZoneName")} gets its
   let lines = await questions(x, "zone-undo");
   for (let i = 0; i < 600 && !lines.length; i++) { await x.h.run(1, ["turn"]); await Bun.sleep(50); lines = await questions(x, "zone-undo"); }
   expect(existsSync(join(x.zone("Mara Lind"), "life/rent.md"))).toBe(true);
-  expect(lines.map((q) => q.shows)).toEqual(["Saved: Rent (new, shared)"]);
+  expect(lines.map((q) => q.shows)).toEqual(["New note: **Rent** · 👥 shared"]);
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
@@ -543,7 +546,7 @@ test("[SZ17] a turn's receipts wait in the home until their line is stored: a st
   // The same receipts told again, as when a restart came between the stored line and the file's removal.
   await receipts(x, "1-b", lines);
   await tellReceipts(told(x));
-  expect((await questions(x, "zone-undo")).map((q) => q.shows)).toEqual(["Saved: Rent (new, shared)"]);
+  expect((await questions(x, "zone-undo")).map((q) => q.shows)).toEqual(["New note: **Rent** · 👥 shared"]);
   expect(readdirSync(join(x.h.t.home.root, "zone-receipts"))).toEqual([]);
 }, SLOW);
 
@@ -560,7 +563,7 @@ releaseTest("[SZ17] a kept-running turn whose engine died after a shared save st
   x.h.discord.say(g.place, "111", "save it");
   let lines: Awaited<ReturnType<typeof questions>> = [];
   for (let i = 0; i < 400 && !lines.length; i++) { await x.h.run(1, ["turn"]); await Bun.sleep(30); lines = await questions(x, "zone-undo"); }
-  expect(lines.map((q) => q.shows)).toEqual(["Saved: Rent (new, shared)"]);
+  expect(lines.map((q) => q.shows)).toEqual(["New note: **Rent** · 👥 shared"]);
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
@@ -808,7 +811,7 @@ test("[SZ17] a receipts file whose line cannot be stored waits, and the files af
   expect((await save(x, "Mara Lind", ["Rent", "Paid for the flat with the [[household/life/heating]].", "shared"])).code).toBe(0);
   await receipts(x, "2-a", [{ commits: [sh(x.zone("Mara Lind"), "rev-parse", "HEAD").trim()] }]);
   await tellReceipts(told(x));
-  expect((await questions(x, "zone-undo")).map((q) => q.shows)).toEqual(["Saved: Rent (new, shared)"]);
+  expect((await questions(x, "zone-undo")).map((q) => q.shows)).toEqual(["New note: **Rent** · 👥 shared"]);
   expect(readdirSync(join(x.h.t.home.root, "zone-receipts"))).toEqual([`${await general(x, "Mara Lind")}-1-a.jsonl`]);
 }, SLOW);
 
