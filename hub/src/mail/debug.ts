@@ -9,7 +9,7 @@ import { needsKey, needsLine } from "./judge.ts";
 import { listsOf, tellLists } from "./lists.ts";
 import { dayIn, shortDay, type Needs, type Place } from "./rules.ts";
 import { matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
-import { askAll, askChat, post, retire } from "./tell.ts";
+import { askAll, askChat, post, retire, retireBatches } from "./tell.ts";
 
 // Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
 // only repeats what was decided. And the batches in which a person has their old mail go the way of new mail (ML65).
@@ -87,6 +87,7 @@ export async function nextOld(d: MailDeps, person: number, b: Batch, from: numbe
     for (const m of which) await retire(tx, Number(m.id), "again", now);
     await tx`delete from mail_posts where mail = any(${take})`;
     const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null, live = null, pings = '{}', pinged = 0, item = null, ended = null, ended_at = null, filed_at = null, reported_at = null, listed = false, give_at = null, doubted = false, grouped = ${which.length > ONE_BY_ONE}, backlog_rank = array_position(${take}, id) - 1 where id = any(${take}) returning id`).length;
+    if (took) await retireBatches(tx, person, now);
     if (took) await tx`update mail_people set batch = ${now} where person = ${person}`;
     return took ? { text: line(told.id === from ? "mailOldStartedHere" : "mailOldStarted", { n: took }) } : { why: line(named || b.folder ? "mailOldNoSuch" : "mailOldNone") };
   });

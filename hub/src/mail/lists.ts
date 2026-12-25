@@ -55,7 +55,7 @@ function shown(l: List, platform: Platform): { shows: string; buttons: Choice[] 
 }
 
 registerKind("mail-list", {
-  ownTool: true, async run() {}, settled: (q) => q.state === "open" ? null : q.shows as never,
+  ownTool: true, async run() {}, settled: (q) => q.state === "open" ? null : q.state === "expired" ? line("mailQAgain", { line: q.shows }) : q.shows as never,
   /** A row was picked: it is wrong, or, picked again, it is not. */
   async look({ sql }, row, index) {
     await sql.begin(async (tx) => {

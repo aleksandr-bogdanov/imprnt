@@ -40,7 +40,7 @@ const own = { ownTool: true as const, async run() {}, pendingStates: ["chosen", 
 registerKind("mail-open", { ...own, look: pressed, settled: settled({ approved: "mailQDone" }) });
 registerKind("mail-alarm", { ...own, look: pressed, settled: settled({ approved: "mailQNotMe", withdrawn: "mailQMe" }) });
 registerKind("mail-which", { ...own, look: pressed, settled: (q) => q.state === "open" ? null : line("mailQWhich", { line: q.shows, chat: q.answer ?? line("mailWhichNone") }) });
-registerKind("mail-all", { ...own, settled: (q) => (q.subject as MailSubject).above ? q.state === "open" ? null : q.shows as Line : q.state === "approved" ? line(q.buttons[0]!.label === line("buttonMailAll") || (q.subject as MailSubject).grouped ? "mailQAll" : "mailQOthers", { line: q.shows }) : null });
+registerKind("mail-all", { ...own, settled: (q) => (q.subject as MailSubject).ended ? line("mailQAgain", { line: (q.subject as MailSubject).above ? "" : q.shows }) : (q.subject as MailSubject).above ? q.state === "open" ? null : q.shows as Line : q.state === "approved" ? line(q.buttons[0]!.label === line("buttonMailAll") || (q.subject as MailSubject).grouped ? "mailQAll" : "mailQOthers", { line: q.shows }) : null });
 // It asks nothing: a mail told with the one it waits with.
 registerKind("mail-told", { ...own, look: pressed, settled: settled({}) });
 
@@ -108,6 +108,14 @@ async function asks(d: MailDeps, tx: SQL, chat: ChatRow, person: number, kind: "
 export async function retire(tx: SQL, mail: number, how: How, at: Date, chat: number | null = null): Promise<void> {
   await tx`update questions set state = 'expired', decided_at = ${at}, done_at = ${at}, subject = subject || ${JSON.stringify({ ended: how })}::text::jsonb, version = version + 1
            where state = 'open' and kind in ('mail-open', 'mail-alarm', 'mail-which', 'mail-told') and (subject->>'mail')::bigint = ${mail} and (${chat}::bigint is null or chat = ${chat})`;
+}
+
+/** Takes the buttons and menus for many old mails off once none of those mails is left to press for: a later batch took them (ML65). */
+export async function retireBatches(tx: SQL, person: number, at: Date): Promise<void> {
+  await tx`update questions q set state = 'expired', decided_at = ${at}, done_at = ${at}, subject = subject || ${JSON.stringify({ ended: "again" })}::text::jsonb, version = version + 1
+           where q.person = ${person} and q.kind in ('mail-all', 'mail-list') and q.state = 'open' and case when (q.subject->>'above')::boolean
+             then not exists (select 1 from mails m join questions x on x.kind = 'mail-open' and x.state = 'open' and (x.subject->>'mail')::bigint = m.id where x.chat = q.chat and x.id < q.id and m.live = 'read' and m.backlog_at is not null)
+             else not exists (select 1 from mails m join mailboxes b on b.id = m.mailbox where b.person = q.person and m.backlog_at = (q.subject->>'batch')::timestamptz and m.live = 'read') end`;
 }
 
 /** Ends a mail's stay, with that of each mail that stays for it. */

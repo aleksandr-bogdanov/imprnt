@@ -257,3 +257,17 @@ test("[ML68] a long list takes as many messages as its rows need, each with its 
   expect(all.flatMap((m) => m.components![0].components[0].options).length).toBe(120);
   for (const m of all) expect([m.content.length < 2000, m.components![0].components[0].options.length <= 25]).toEqual([true, true]);
 });
+
+test("[ML65] [ML68] [ML70] a large batch sorted again takes the buttons and menus off all that was told before", async () => {
+  const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 24; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
+  const { h, f, flat, log, look, said, use } = s;
+  const answers = Array.from({ length: 10 }, (_, i) => ({ mail: i + 1, ...JSON.parse(i < 2 ? verdict({ matter: 1, say: "The landlord writes." }) : verdict({ asks: "nothing", kind: "advert", say: "Cheap." })) }));
+  h.script({ steps: [{ text: JSON.stringify(answers) }] });
+  const pressable = (place: string) => h.discord.messages.filter((m) => m.channel_id === place && m.components?.length).length;
+  await use({ action: "old", number: 24 }); await look(3);
+  const before = [pressable(flat.place), pressable(log.place), (await said(flat)).length];
+  expect(before).toEqual([7, 2, 7]);
+  await use({ action: "old", number: 24, again: true }); await look(3); await h.run(8);
+  expect([pressable(flat.place), pressable(log.place), (await said(flat)).length]).toEqual([7, 2, 14]);
+  expect(f.in("INBOX").length).toBe(24);
+}, 60_000);
