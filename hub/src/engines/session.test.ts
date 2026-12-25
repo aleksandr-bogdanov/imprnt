@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync 
 import { basename, join } from "node:path";
 import { ADMIN_LOGIN, DATABASE_NAME, machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
-import { SCHEMA } from "../store/store.ts";
+import { schema } from "../store/store.ts";
 import { CLI, doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
 import { engineHome, HOUSEHOLD_LOGIN, runTurn, type TurnDeps, type TurnEvent, type TurnInput, type TurnResult } from "./driver.ts";
 import { DRIVERS, SESSIONS } from "./engines.ts";
@@ -648,7 +648,7 @@ test("[EN33][LG32][X43] a session a turn starts has the turn's folder on its rec
   expect((await d.deps.sql`select folder, ran_in, unsettled from turn_records where id = ${rec}`)[0]).toEqual({ folder: basename(sessionFolder(d.t.work, chat)), ran_in: null, unsettled: null });
   // Every chats and Board start applies the schema again: nothing in it may turn that name into a folder recovery owns.
   const admin = connect(d.t.home, ADMIN_LOGIN, DATABASE_NAME, 1);
-  try { for (const statement of SCHEMA) await admin.unsafe(statement); } finally { await admin.close(); }
+  try { for (const statement of schema()) await admin.unsafe(statement); } finally { await admin.close(); }
   expect((await d.deps.sql`select ran_in from turn_records where id = ${rec}`)[0]).toEqual({ ran_in: null });
   writeFileSync(opened, "");
   expect((await turn).r.ended).toBe("answered");

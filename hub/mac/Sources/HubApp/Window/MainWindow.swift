@@ -50,6 +50,7 @@ extension Place {
     case .backup: "externaldrive"
     case .presets: "cpu"
     case .people: "person.2"
+    case .plugins: "puzzlepiece.extension"
     case .hubSettings: "house"
     case .programs: "desktopcomputer"
     case .appSettings: "gearshape"
@@ -138,6 +139,7 @@ struct Detail: View {
           case .machines: MachinesScreen()
           case .accounts: AccountsScreen()
           case .people: PeopleScreen()
+          case .plugins: PluginsScreen()
           case .presets: PresetsScreen()
           case .hubSettings: HubSettingsScreen()
           case .backup: BackupScreen()
@@ -223,7 +225,7 @@ struct PageContent: View {
     switch model.view {
     case .status(let v)?: StatusPage(model: model, view: v)
     // Drawn by their own screens, which show this only until the first read.
-    case .chats?, .chat?, .workers?, .worker?, .machines?, .settings?, .agents?, .keys?, .provider?, .people?, .person?, .personAdd?, .backup?, .logs?, .search?: EmptyView()
+    case .chats?, .chat?, .workers?, .worker?, .machines?, .settings?, .agents?, .keys?, .provider?, .people?, .person?, .plugins?, .personAdd?, .backup?, .logs?, .search?: EmptyView()
     case .unsupported(let base)?:
       ContentUnavailableView {
         Label(base.title, systemImage: "safari")

@@ -14,7 +14,7 @@ import type { KeysView, PlanLoginRow, ProviderLogin, ProviderView, SecretRow } f
 // same decisions (`secretsData`, `loginOf`), with the same presses and fields.
 
 const GROUP_TITLES = { needs: "keysGroupNeeds", keys: "keysGroupKeys", apps: "keysGroupApps", plans: "keysGroupPlans", tools: "keysGroupTools", internal: "keysGroupInternal" } as const;
-const SECTION = { key: "keys", bot: "apps", "plan-login": "plans", "tool-key": "tools", "tool-login": "tools", mailbox: "tools" } as const;
+const SECTION = { key: "keys", bot: "apps", "plan-login": "plans", "tool-key": "tools", "tool-login": "tools", "plugin-secret": "tools" } as const;
 
 function secretOf(page: Page, d: SecretRowData, people: Map<number, string>): SecretRow {
   const e = d.e;

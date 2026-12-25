@@ -426,9 +426,9 @@ public struct StatusView: Decodable, Sendable, Hashable {
       period = c.optional("period"); spent = c.optional("spent"); atApi = c.optional("atApi")
     }
   }
-  public struct Mail: Decodable, Sendable, Hashable {
-    public var title: String; public var items: [Item]
-    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); title = c.string("title"); items = c.list("items") }
+  public struct Plugin: Decodable, Sendable, Hashable, Identifiable {
+    public var id: String; public var name: String; public var items: [Item]
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); id = c.string("id"); name = c.string("name"); items = c.list("items") }
   }
   public struct History: Decodable, Sendable, Hashable {
     public var unread: String?; public var empty: String?; public var rows: [HistoryRow]; public var older: String?
@@ -453,8 +453,8 @@ public struct StatusView: Decodable, Sendable, Hashable {
   public var costs: Costs?
   public var history: History?
   public var foot: String?
-  /// Each mailbox with its last count; absent with none connected.
-  public var mail: Mail?
+  /// What each plugin switched on has to say; none when none has.
+  public var plugins: [Plugin]
   /// The number of gaps in the history; nil when it could not be read.
   public var gaps: Int?
   public init(from decoder: Decoder) throws {
@@ -465,7 +465,7 @@ public struct StatusView: Decodable, Sendable, Hashable {
     failed = c.optional("failed"); pressedLine = c.optional("pressedLine"); controls = c.list("controls")
     topOnly = c.value("topOnly", false)
     warnings = c.optional("warnings"); asks = c.optional("asks"); cutOff = c.optional("cutOff"); providers = c.optional("providers")
-    machines = c.optional("machines"); costs = c.optional("costs"); history = c.optional("history"); foot = c.optional("foot"); mail = c.optional("mail")
+    machines = c.optional("machines"); costs = c.optional("costs"); history = c.optional("history"); foot = c.optional("foot"); plugins = c.list("plugins")
   }
 
   /// The answer to Check again carries only the top of the page: the rest stays as it was shown (BD65).
@@ -1018,6 +1018,7 @@ public enum Page: Decodable, Sendable, Hashable {
   case provider(ProviderView)
   case people(PeopleView)
   case person(PersonView)
+  case plugins(PluginsView)
   case personAdd(PersonAddView)
   case settings(SettingsTabView)
   case agents(AgentsView)
@@ -1040,6 +1041,7 @@ public enum Page: Decodable, Sendable, Hashable {
     case "provider": self = .provider(try ProviderView(from: decoder))
     case "people": self = .people(try PeopleView(from: decoder))
     case "person": self = .person(try PersonView(from: decoder))
+    case "plugins": self = .plugins(try PluginsView(from: decoder))
     case "person-add": self = .personAdd(try PersonAddView(from: decoder))
     case "settings": self = .settings(try SettingsTabView(from: decoder))
     case "agents": self = .agents(try AgentsView(from: decoder))
@@ -1056,6 +1058,7 @@ public enum Page: Decodable, Sendable, Hashable {
     case .settings(let v): v.groups
     case .machines(let v): v.machines.flatMap { [$0.rename, $0.slots?.form] }
     case .person(let v): [v.rename, v.quiet?.form, v.harvest]
+    case .plugins(let v): v.plugins.map(\.switch)
     case .agents(let v): [v.machine]
     case .backup(let v): [v.settings]
     default: []
@@ -1074,6 +1077,7 @@ public enum Page: Decodable, Sendable, Hashable {
     case .provider(let v): v.base
     case .people(let v): v.base
     case .person(let v): v.base
+    case .plugins(let v): v.base
     case .personAdd(let v): v.base
     case .settings(let v): v.base
     case .agents(let v): v.base

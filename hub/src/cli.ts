@@ -43,6 +43,7 @@ import { retiredAtStart } from "./secrets/handover.ts";
 import { FakeProbe, systemProbe, type MemoryProbe } from "./slots/probe.ts";
 import { startChatRepairs, startSupervisor, storeWhenUp } from "./repair/runtime.ts";
 import { hostPrograms } from "./bun-run.ts";
+import { loadPlugins } from "./plugins/registry.ts";
 import { openRouterModels } from "./engines/openrouter.ts";
 
 // `imprnt-hub`, which Core's `imprnt hub` hands everything after `hub` to (IH24). This entry is the one place that
@@ -174,6 +175,8 @@ async function run(argv: string[]): Promise<number> {
   }
   // An existing home's values move into the secret store once, before any program of the Hub reads them (decision 1).
   if (command !== "install" && existsSync(home.root)) moveOldValues(home);
+  // Before the store is made or anything reads a plugin's part. The gates beside an engine read none.
+  if (command !== "core" && command !== "tool") await loadPlugins(existsSync(home.root) ? home : null);
   const programs: Machine = hostPrograms(process.env);
   // Removal and a preview publish no startup command, so neither needs a surviving Bun link.
   const registers = command !== "uninstall" && !(command === "install" && rest.includes("--dry"));

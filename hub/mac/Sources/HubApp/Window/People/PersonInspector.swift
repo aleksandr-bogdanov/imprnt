@@ -3,16 +3,14 @@ import SwiftUI
 
 // The selected person (MA24), from their own page: Setup (their name, renamed on Return; Runs on, saved together with
 // Save; harvest, applied as it changes; councils, saved with Save; and their tool logins, selected on Accounts), Quiet
-// hours (applied as they change, the late warnings folded), Mail (their mailboxes with their presses, how their mail is
-// read, saved with Save, and a new mailbox in a sheet), and Plugins (each with its switch for all chats and for each
-// chat, Edit, and New Plugin, each in a sheet).
+// hours (applied as they change, the late warnings folded), and Instructions (each with its switch for all chats and
+// for each chat, Edit, and Add Instruction, each in a sheet).
 
 struct PersonInspector: View {
   static let tabs = [
     InspectorTab(id: "setup", title: Lines.macSetup),
     InspectorTab(id: "quiet", title: Lines.macQuietHours),
-    InspectorTab(id: "mail", title: Lines.mailHeading),
-    InspectorTab(id: "plugins", title: Lines.macPlugins),
+    InspectorTab(id: "instructions", title: Lines.macInstructions),
   ]
 
   @Environment(AppModel.self) private var app
@@ -27,8 +25,7 @@ struct PersonInspector: View {
         Form {
           switch tab {
           case "quiet": quiet(view, model)
-          case "mail": mail(view, model)
-          case "plugins": plugins(view, model)
+          case "instructions": instructions(view, model)
           default: setup(view, model)
           }
         }
@@ -105,33 +102,14 @@ struct PersonInspector: View {
     }
   }
 
-  // MARK: - Mail
+  // MARK: - Instructions
 
-  @ViewBuilder private func mail(_ view: PersonView, _ model: PageModel) -> some View {
-    if let mail = view.mail {
-      ForEach(mail.boxes) { box in
-        MailItem(item: box.item, model: model) {
-          if let form = box.password { Button { editing = form } label: { Text(verbatim: form.title) } }
-        }
-      }
-      if let choose = mail.choose { SaveSection(model: model, form: choose) }
-      Section {
-        if let empty = mail.empty { QuietLine(text: empty) }
-        if let connect = mail.connect { Button { editing = connect } label: { Text(verbatim: connect.title) } }
-      } footer: {
-        QuietLine(text: mail.about)
-      }
-    }
-  }
-
-  // MARK: - Plugins
-
-  @ViewBuilder private func plugins(_ view: PersonView, _ model: PageModel) -> some View {
-    if let p = view.plugins {
+  @ViewBuilder private func instructions(_ view: PersonView, _ model: PageModel) -> some View {
+    if let p = view.instructions {
       Section {
         if let over = p.over { NoticeLine(notice: Notice(code: .invalid, said: over, stays: true)) }
         QuietLine(text: p.unread ?? p.empty)
-        if let add = p.add { Button { editing = add } label: { Text(verbatim: Lines.macNewPlugin) } }
+        if let add = p.add { Button { editing = add } label: { Text(verbatim: Lines.macNewInstruction) } }
       } header: {
         Text(verbatim: p.title)
       } footer: {
@@ -162,58 +140,10 @@ struct PersonInspector: View {
     }
   }
 
-  /// A plugin's switch: its choices as segments, each sent once picked.
+  /// An instruction's switch: its choices as segments, each sent once picked.
   private func switchRow(_ model: PageModel, _ form: BoardForm, _ input: Input, label: String) -> some View {
     var shown = input
     shown.label = label
     return ApplyRow(model: model, form: form, input: shown)
-  }
-}
-
-/// A mailbox, or a copy of one: its state with its first line, its other lines, and its presses.
-private struct MailItem<Extra: View>: View {
-  let item: Item
-  let model: PageModel
-  @ViewBuilder var extra: () -> Extra
-
-  var body: some View {
-    Section {
-      StateMark(state: item.state, line: item.lines.first).textSelection(.enabled)
-      ForEach(item.lines.dropFirst(), id: \.self) { QuietLine(text: $0) }
-      ControlsRow(controls: item.controls, owner: item.id, model: model)
-      extra()
-    } header: {
-      Text(verbatim: item.title)
-    } footer: {
-      if let subtitle = item.subtitle { QuietLine(text: subtitle) }
-    }
-  }
-}
-
-/// A group of settings saved together with Save, its lines under it.
-private struct SaveSection: View {
-  let model: PageModel
-  let form: BoardForm
-  var lines: [String] = []
-
-  var body: some View {
-    Section {
-      DraftFields(model: model, form: form)
-      HStack {
-        Spacer()
-        if let submit = model.drafts.submit(form) {
-          PressButton(action: submit, model: model, source: "form:" + form.id, form: "form:" + form.id)
-            .disabled(!model.drafts.editing(form))
-        }
-      }
-      SaidLine(model: model, source: "form:" + form.id)
-    } header: {
-      Text(verbatim: form.title)
-    } footer: {
-      VStack(alignment: .leading, spacing: 4) {
-        if let about = form.about { QuietLine(text: about) }
-        ForEach(lines, id: \.self) { QuietLine(text: $0) }
-      }
-    }
   }
 }

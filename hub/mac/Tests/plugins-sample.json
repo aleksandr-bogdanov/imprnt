@@ -1,0 +1,482 @@
+{
+ "page": {
+  "type": "plugins",
+  "path": "/settings/plugins",
+  "title": "Plugins",
+  "zoneLine": "Times in Europe/Berlin",
+  "complete": true,
+  "about": "Extras that give the Hub something new to do. Each has a switch and its own settings",
+  "noSettings": "Nothing to set",
+  "plugins": [
+   {
+    "id": "mail",
+    "name": "Mail",
+    "about": "Reads mailboxes and tells of the mail that needs an answer",
+    "on": true,
+    "own": false,
+    "state": "on",
+    "line": null,
+    "switch": {
+     "id": "plugin:mail:switch",
+     "title": "Mail",
+     "apply": true,
+     "inputs": [
+      {
+       "id": "on",
+       "name": "on",
+       "label": "On",
+       "kind": "switch",
+       "value": [
+        "on"
+       ]
+      }
+     ],
+     "submit": {
+      "type": "press",
+      "id": "switch",
+      "label": "Switch off",
+      "path": "/plugins/mail/switch",
+      "fields": {},
+      "style": "default"
+     }
+    },
+    "people": [
+     {
+      "personId": 2,
+      "person": "Sam",
+      "settings": {
+       "about": "The Hub reads the mail and tells of what needs an answer.",
+       "items": [
+        {
+         "id": "mailbox:1",
+         "title": "sam@example.org",
+         "subtitle": "On imap.example.org as sam",
+         "state": "on",
+         "lines": [
+          "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
+         ],
+         "controls": [
+          {
+           "type": "press",
+           "id": "pause",
+           "label": "Pause",
+           "path": "/plugins/mail/pause",
+           "fields": {
+            "person": [
+             "2"
+            ],
+            "box": [
+             "1"
+            ]
+           },
+           "style": "default"
+          },
+          {
+           "type": "press",
+           "id": "remove",
+           "label": "Remove",
+           "path": "/plugins/mail/remove",
+           "fields": {
+            "person": [
+             "2"
+            ],
+            "box": [
+             "1"
+            ]
+           },
+           "style": "danger",
+           "confirm": "Remove sam@example.org?"
+          }
+         ],
+         "forms": [
+          {
+           "id": "mail-password:1",
+           "title": "Change the app password",
+           "inputs": [
+            {
+             "id": "password",
+             "name": "password",
+             "label": "App password",
+             "kind": "secret",
+             "value": [
+              ""
+             ],
+             "help": "Made in the account's security settings at the host. It is not the password of the account."
+            }
+           ],
+           "submit": {
+            "type": "press",
+            "id": "password",
+            "label": "Save",
+            "path": "/plugins/mail/password",
+            "fields": {
+             "person": [
+              "2"
+             ],
+             "box": [
+              "1"
+             ]
+            },
+            "style": "default"
+           }
+          }
+         ]
+        },
+        {
+         "id": "mailbox:2",
+         "title": "band@example.com",
+         "subtitle": "On imap.example.com as sam",
+         "state": "bad",
+         "lines": [
+          "band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10.",
+          "Not reached now: the host closed the line"
+         ],
+         "controls": [
+          {
+           "type": "press",
+           "id": "resume",
+           "label": "Resume",
+           "path": "/plugins/mail/resume",
+           "fields": {
+            "person": [
+             "2"
+            ],
+            "box": [
+             "2"
+            ]
+           },
+           "style": "default"
+          },
+          {
+           "type": "press",
+           "id": "remove",
+           "label": "Remove",
+           "path": "/plugins/mail/remove",
+           "fields": {
+            "person": [
+             "2"
+            ],
+            "box": [
+             "2"
+            ]
+           },
+           "style": "danger",
+           "confirm": "Remove band@example.com?"
+          }
+         ],
+         "forms": [
+          {
+           "id": "mail-password:2",
+           "title": "Change the app password",
+           "inputs": [
+            {
+             "id": "password",
+             "name": "password",
+             "label": "App password",
+             "kind": "secret",
+             "value": [
+              ""
+             ],
+             "help": "Made in the account's security settings at the host. It is not the password of the account."
+            }
+           ],
+           "submit": {
+            "type": "press",
+            "id": "password",
+            "label": "Save",
+            "path": "/plugins/mail/password",
+            "fields": {
+             "person": [
+              "2"
+             ],
+             "box": [
+              "2"
+             ]
+            },
+            "style": "default"
+           }
+          }
+         ]
+        }
+       ],
+       "forms": [
+        {
+         "id": "mail-choose:2",
+         "title": "How mail is read",
+         "submit": {
+          "type": "press",
+          "id": "choose",
+          "label": "Save",
+          "path": "/plugins/mail/choose",
+          "fields": {
+           "person": [
+            "2"
+           ],
+           "box": [
+            "1"
+           ]
+          },
+          "style": "default"
+         },
+         "inputs": [
+          {
+           "id": "chat",
+           "name": "chat",
+           "label": "Chat for mail with no chat of its own",
+           "kind": "choice",
+           "value": [
+            "7"
+           ],
+           "choices": [
+            {
+             "value": "7",
+             "label": "mail"
+            }
+           ]
+          },
+          {
+           "id": "preset",
+           "name": "preset",
+           "label": "Read mail with",
+           "kind": "choice",
+           "value": [
+            ""
+           ],
+           "choices": [
+            {
+             "value": "",
+             "label": "Their default: Claude Opus"
+            }
+           ]
+          },
+          {
+           "id": "debug",
+           "name": "debug",
+           "label": "Show debug information",
+           "kind": "switch",
+           "value": [
+            "on"
+           ],
+           "help": "Under each mail in that chat: what it needs from you, who sent it and where it belongs."
+          }
+         ]
+        }
+       ],
+       "add": [
+        {
+         "id": "mail-connect:2",
+         "title": "Connect a mailbox",
+         "inputs": [
+          {
+           "id": "host",
+           "name": "host",
+           "label": "Host",
+           "kind": "choice",
+           "value": [
+            "icloud"
+           ],
+           "choices": [
+            {
+             "value": "icloud",
+             "label": "iCloud"
+            },
+            {
+             "value": "other",
+             "label": "Other"
+            }
+           ]
+          },
+          {
+           "id": "server",
+           "name": "server",
+           "label": "Server",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "when": {
+            "input": "host",
+            "values": [
+             "other"
+            ]
+           }
+          },
+          {
+           "id": "signIn",
+           "name": "signIn",
+           "label": "Signs in as",
+           "kind": "text",
+           "value": [
+            ""
+           ]
+          },
+          {
+           "id": "password",
+           "name": "password",
+           "label": "App password",
+           "kind": "secret",
+           "value": [
+            ""
+           ]
+          }
+         ],
+         "submit": {
+          "type": "press",
+          "id": "connect",
+          "label": "Connect",
+          "path": "/plugins/mail/connect",
+          "fields": {
+           "person": [
+            "2"
+           ]
+          },
+          "style": "primary"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "personId": 1,
+      "person": "Robin",
+      "settings": {
+       "about": "The Hub reads the mail and tells of what needs an answer.",
+       "empty": "No mailboxes yet",
+       "items": [],
+       "forms": [],
+       "add": [
+        {
+         "id": "mail-connect:1",
+         "title": "Connect a mailbox",
+         "inputs": [
+          {
+           "id": "host",
+           "name": "host",
+           "label": "Host",
+           "kind": "choice",
+           "value": [
+            "icloud"
+           ],
+           "choices": [
+            {
+             "value": "icloud",
+             "label": "iCloud"
+            },
+            {
+             "value": "other",
+             "label": "Other"
+            }
+           ]
+          },
+          {
+           "id": "server",
+           "name": "server",
+           "label": "Server",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "when": {
+            "input": "host",
+            "values": [
+             "other"
+            ]
+           }
+          },
+          {
+           "id": "signIn",
+           "name": "signIn",
+           "label": "Signs in as",
+           "kind": "text",
+           "value": [
+            ""
+           ]
+          },
+          {
+           "id": "password",
+           "name": "password",
+           "label": "App password",
+           "kind": "secret",
+           "value": [
+            ""
+           ]
+          }
+         ],
+         "submit": {
+          "type": "press",
+          "id": "connect",
+          "label": "Connect",
+          "path": "/plugins/mail/connect",
+          "fields": {
+           "person": [
+            "1"
+           ]
+          },
+          "style": "primary"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "plants",
+    "name": "Plants",
+    "about": "Says when a plant needs water",
+    "on": false,
+    "own": true,
+    "state": "idle",
+    "line": "Off. Nothing runs, and its data is kept",
+    "source": "From your own folder, not included with imprnt",
+    "switch": {
+     "id": "plugin:plants:switch",
+     "title": "Plants",
+     "apply": true,
+     "inputs": [
+      {
+       "id": "on",
+       "name": "on",
+       "label": "On",
+       "kind": "switch",
+       "value": []
+      }
+     ],
+     "submit": {
+      "type": "press",
+      "id": "switch",
+      "label": "Switch on",
+      "path": "/plugins/plants/switch",
+      "fields": {},
+      "style": "default"
+     }
+    },
+    "people": []
+   }
+  ]
+ },
+ "status": [
+  {
+   "id": "mail",
+   "name": "Mail",
+   "items": [
+    {
+     "id": "mailbox:1",
+     "title": "sam@example.org",
+     "lines": [
+      "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
+     ],
+     "controls": []
+    },
+    {
+     "id": "mailbox:2",
+     "title": "band@example.com",
+     "lines": [
+      "band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10."
+     ],
+     "controls": []
+    }
+   ]
+  }
+ ]
+}

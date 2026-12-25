@@ -17,11 +17,11 @@ import { TABS, type SettingsView, type Tab } from "./view.ts";
 // and its line lands where the press was, as the tab draws it.
 
 const TAB_NAMES: Record<Tab, LineKey> = {
-  agents: "tabAgents", people: "settingsGroupPeople", chats: "tabHousehold", machines: "settingsSectionMachines",
+  agents: "tabAgents", people: "settingsGroupPeople", plugins: "pluginsHeading", chats: "tabHousehold", machines: "settingsSectionMachines",
   keys: "tabKeys", household: "tabHousehold",
 };
 const TAB_BLURBS: Record<Tab, LineKey> = {
-  agents: "tabAgentsAbout", people: "tabPeopleAbout", chats: "tabHouseholdAbout", machines: "tabMachinesAbout",
+  agents: "tabAgentsAbout", people: "tabPeopleAbout", plugins: "pluginsAbout", chats: "tabHouseholdAbout", machines: "tabMachinesAbout",
   keys: "tabKeysAbout", household: "tabHouseholdAbout",
 };
 export const tabName = (page: Page, tab: Tab) => t(page, TAB_NAMES[tab]);
@@ -145,11 +145,12 @@ export function settingsPage(page: Page, v: SettingsView): string {
   let body: string;
   if (tab === "agents") ({ title, body } = agentsPane(page, v, sub, bad));
   else if (tab === "people") ({ title, body } = peoplePane(page, v, sub));
+  else if (tab === "plugins") body = v.panes?.plugins ?? `<p class="note">${t(page, "storeUnreadable")}</p>`;
   else if (tab === "machines") body = machinesPane(page, v);
   else if (tab === "keys") body = keysPane(page, v);
   else ({ title, body } = formPane(page, v, tab, sub, bad));
   // A sub-page draws its own head with Back to its tab; a tab's head goes back to the index.
-  const head = sub ? "" : paneHead(page, title, t(page, TAB_BLURBS[tab]), back, index ? "h2" : "h1");
+  const head = sub && tab !== "plugins" ? "" : paneHead(page, title, t(page, TAB_BLURBS[tab]), back, index ? "h2" : "h1");
   const restored = withPresetDraft(page, head + body, draft, v.current);
   const landed = opened(restored.html, place.at, flowNote);
   const top = landed.placed ? "" : flowNote;

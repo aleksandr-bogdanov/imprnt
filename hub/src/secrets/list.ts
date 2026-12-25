@@ -1,5 +1,6 @@
 import { householdName } from "../chat/names.ts";
 import type { SQL } from "bun";
+import { pluginNamed, pluginsOn } from "../plugins/registry.ts";
 import { ENGINE_NAMES, type Agents, type Engine } from "../engines/presets.ts";
 import { loginOf } from "../chat/setup.ts";
 import { effectiveSetup, keyName, planName } from "../logins/state.ts";
@@ -25,9 +26,9 @@ export interface Entry {
   /** install, join, board, sign-in, or account:<account>. */
   setBy: string | null;
   /** The secret as people read it inside a sentence, on this holder (SE02). */
-  what: Line;
+  what: string;
   /** Its name as it stands alone, a row's title (SE12). */
-  title: Line;
+  title: string;
 }
 
 /** The cluster administrator's password, by its name in the store. */
@@ -49,7 +50,7 @@ export function secretName(name: string): Line {
     case "machine-key": return line("secretMachineKey");
     case "sign-in": return line("secretSignIn", { tool: b });
     case "code": return line("secretCode", { engine: line(ENGINE_NAMES[a as Engine]) });
-    case "mailbox": return line("secretMailbox");
+    case "plugin-secret": return line("secretPlugin", { plugin: pluginNamed(a)?.name ?? a });
     case "backup-key": return line("secretBackupKey", { archive: line(a === "notes" ? "backupNotes" : "backupChats") });
     case "backup-login": return line(a === "rclone" ? "secretBackupLogin" : "secretRecoveryFile");
     default: return line("secretUnknown");
@@ -70,7 +71,7 @@ export function secretTitle(name: string, a: Agents): Line {
     case "machine-key": return line("secretMachineKeyName");
     case "sign-in": return line("secretSignInName", { tool: y });
     case "code": return line("secretCodeName", { plan: planName(a, x) });
-    case "mailbox": return line("secretMailboxName");
+    case "plugin-secret": return line("secretPluginName", { plugin: pluginNamed(x)?.name ?? x });
     case "backup-key": return line(x === "notes" ? "secretBackupKeyNotesName" : "secretBackupKeyChatsName");
     case "backup-login": return line(x === "rclone" ? "secretBackupLoginName" : "secretRecoveryFileName");
     default: return line("secretUnknown");
@@ -80,7 +81,8 @@ export function secretTitle(name: string, a: Agents): Line {
 /** Whose a secret is: a person, by name, or the household (SE02); a plan login set up for everyone is everyone's (LG02). */
 export function ownerName(name: string, people: Map<number, string>): Line | string {
   const k = kindOf(name);
-  if (k === "tool-key" || k === "tool-login" || k === "sign-in" || k === "mailbox") return people.get(Number(name.split("/")[1])) ?? line("secretOwnerHousehold");
+  if (k === "tool-key" || k === "tool-login" || k === "sign-in") return people.get(Number(name.split("/")[1])) ?? line("secretOwnerHousehold");
+  if (k === "plugin-secret") return people.get(Number(name.split("/")[2])) ?? line("secretOwnerHousehold");
   if (k === "plan-login" || k === "code") {
     const login = name.split("/")[2] ?? "";
     const person = login.match(/^person-(\d+)$/);
@@ -135,7 +137,7 @@ export function usersOf(name: string, read: Read, users: Consumer[], machines: M
     case "password": return name === GRAFANA_PASSWORD ? [line("partGrafana", { machine: machines.get(holder) ?? holder })] : [line("partHubPrograms", { machine: machines.get(loginOwner(name, machines) ?? holder) ?? holder })];
     case "grafana-admin": return [line("partGrafana", { machine: machines.get(holder) ?? holder })];
     case "machine-key": return [line("partHubPrograms", { machine: machines.get(holder) ?? holder })];
-    case "mailbox": return [line("partMail")];
+    case "plugin-secret": return [pluginNamed(a)?.name ?? a];
     case "backup-key": case "backup-login": return [line("partBackup", { machine: machines.get(holder) ?? holder })];
     default: return [];
   }
@@ -181,9 +183,10 @@ export async function entries(sql: SQL, home: Home, read: Read, main: string): P
     const of = kindOf(name) === "password" ? loginOwner(name, machines) : null;
     return of && of !== holder ? line("secretPasswordOf", { machine: machines.get(of)! }) : null;
   };
-  const mail = new Map((await sql`select id, person, addresses from mailboxes` as { id: number; person: number; addresses: string[] }[]).map((b) => [`mailboxes/${b.person}/${b.id}`, line("secretMailboxOf", { mailbox: b.addresses[0]! })]));
+  const own = new Map<string, string>();
+  for (const p of pluginsOn(home.settings)) for (const [name, what] of await p.secrets?.(sql) ?? []) own.set(`plugins/${p.id}/${name}`, what);
   const put = (e: Omit<Entry, "holderName" | "what" | "title">) => {
-    if (machines.has(e.holder)) out.set(`${e.name}\n${e.holder}`, { ...e, holderName: machines.get(e.holder)!, what: theirs(e.name, e.holder) ?? mail.get(e.name) ?? secretName(e.name), title: theirs(e.name, e.holder) ?? mail.get(e.name) ?? secretTitle(e.name, read.agents) });
+    if (machines.has(e.holder)) out.set(`${e.name}\n${e.holder}`, { ...e, holderName: machines.get(e.holder)!, what: theirs(e.name, e.holder) ?? own.get(e.name) ?? secretName(e.name), title: theirs(e.name, e.holder) ?? own.get(e.name) ?? secretTitle(e.name, read.agents) });
   };
   for (const r of await secretRows(sql)) put({ name: r.name, holder: r.holder, setAt: r.set_at ? new Date(r.set_at) : null, setBy: r.set_by });
   const plans = await sql`select provider, login, machine, account, coalesce(since, checked_at) as at from logins where worked and provider in ('claude-code', 'codex')

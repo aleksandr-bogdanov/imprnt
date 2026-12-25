@@ -97,8 +97,8 @@ export interface ToolLogin {
   key?: Form;
 }
 
-/** A Hub plugin of a person (PL06 PL22): where it is on, its switch for all their chats and for each chat, and Edit. */
-export interface PluginItem {
+/** An instruction of a person (PL06 PL22): where it is on, its switch for all their chats and for each chat, and Edit. */
+export interface InstructionItem {
   id: string; name: string; kind: string; kindLine: string; where: string;
   all: Form;
   chats: { id: number; chat: string; form: Form }[];
@@ -107,7 +107,7 @@ export interface PluginItem {
 
 /**
  * A person's own page (BD60 EN07 EN32 X26 HV31 CO07 LG38 PL06): their name, Runs on saved together, quiet hours with the
- * late limits folded, harvest, councils, tools and plugins. Each group's form title is its heading.
+ * late limits folded, harvest, councils, tools and instructions. Each group's form title is its heading.
  */
 export interface PersonView extends ViewBase {
   type: "person"; personId: number; name: string; about: string; needs?: string;
@@ -115,19 +115,24 @@ export interface PersonView extends ViewBase {
   runsOn: { form: Form; note?: string; only?: string; login: { line: string; link: Link } };
   quiet: { form: Form; hint: string; limits: { title: string; about: string; names: string[] } };
   harvest: Form;
-  /** The person's mailboxes (ML02 ML05 ML08); absent when the store could not be read. */
-  mail?: MailView;
   councils: Form;
   tools: { title: string; about: string; https?: string; logins: ToolLogin[]; entries: { id: string; tool: string; url: string; how: string; line: string; remove: Action }[]; add: Form };
-  plugins: { title: string; about: string; over?: string; old?: string; empty?: string; unread?: string; items: PluginItem[]; add?: Form };
+  instructions: { title: string; about: string; over?: string; old?: string; empty?: string; unread?: string; items: InstructionItem[]; add?: Form };
 }
 
+/** A plugin's settings for one person, as it declares them (PG06): things with a state and their forms, forms shown open, and forms for something new behind a button. */
+export interface PluginSettingsView { about?: string; empty?: string; items: (Item & { forms?: Form[] })[]; forms: Form[]; add: Form[] }
+
 /**
- * A person's mailboxes: each with its last count, its state and whether its mail is filed;
- * `choose`: the chat for mail with no chat of its own, the presets that read it and the switches, saved with Save;
- * `connect`: a new one.
+ * One plugin (PG02 PG03 PG06): its switch, sent as it changes; `line` what it says while it is off or broken; `source`
+ * where a private one comes from; its settings for each person, none while it is off. A broken one has no switch.
  */
-export interface MailView { title: string; about: string; empty?: string; boxes: (Item & { password: Form })[]; choose?: Form; connect: Form }
+export interface PluginRowView {
+  id: string; name: string; about: string; on: boolean; own: boolean; state: State; line: string | null; source?: string;
+  switch?: Form;
+  people: { personId: number; person: string; settings: PluginSettingsView }[];
+}
+export interface PluginsView extends ViewBase { type: "plugins"; about: string; unread?: string; empty?: string; noSettings: string; plugins: PluginRowView[] }
 
 /** Add a person (BD49): the chat app, its account and server, a name and a vault; the bot's invite link once Add gives one. */
 export interface PersonAddView extends ViewBase {

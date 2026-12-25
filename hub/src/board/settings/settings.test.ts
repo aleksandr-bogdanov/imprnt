@@ -24,7 +24,7 @@ test("[BD06][BD08] Settings is five tabs, each at its own address with the index
     expect(page.html).toContain(`href="/settings/${tab}" aria-current="page"`);
   }
   expect((await b.get("/settings/nowhere")).status).toBe(404);
-  for (const [from, to] of [["/secrets", "/settings/keys"], ["/plugins", "/settings/people"], ["/zone", "/settings/household/shared-notes"], ["/tools", "/settings/people"], ["/settings/advanced", "/settings/household"]]) {
+  for (const [from, to] of [["/secrets", "/settings/keys"], ["/plugins", "/settings/plugins"], ["/zone", "/settings/household/shared-notes"], ["/tools", "/settings/people"], ["/settings/advanced", "/settings/household"]]) {
     const r = await fetch(`http://127.0.0.1:${b.port}${from}`, { redirect: "manual", headers: { "sec-fetch-site": "none" } });
     expect([from, r.status, r.headers.get("location")]).toEqual([from, 303, to]);
   }
@@ -222,7 +222,7 @@ test("[EN25][EN26][LG22][EN27] a preset on OpenRouter picks its model from the w
   expect(Number((await h.sql`select count(*)::int as n from requests where kind = 'change' and args->>'preset' = ${home.household}`)[0].n)).toBe(count);
 }, SLOW);
 
-test("[EN07][LG38][PL06][BD60] People says what each person's new chats run on, and a person's page holds Runs on, their tools, their Hub plugins and Rename", async () => {
+test("[EN07][LG38][PL06][BD60] People says what each person's new chats run on, and a person's page holds Runs on, their tools, their instructions and Rename", async () => {
   const { h, mara } = await household({ start: false });
   const b = await testBoard(h.t);
   const list = await b.get("/settings/people");
@@ -231,7 +231,7 @@ test("[EN07][LG38][PL06][BD60] People says what each person's new chats run on, 
   expect(list.text).toContain(line("personFollows"));
   expect(list.html).toContain(`href="/settings/people/${mara.id}"`);
   const page = await b.get(`/settings/people/${mara.id}`);
-  for (const part of ["Machine", line("personQuietName"), "Tools", "Plugins", "Rename"]) expect(page.text).toContain(part);
+  for (const part of ["Machine", line("personQuietName"), "Tools", "Instructions", "Rename"]) expect(page.text).toContain(part);
   expect((await b.get("/settings/people/99999")).status).toBe(404);
   // A setup set for the person shows as set for them, and Use household default takes it back from the list.
   const r = readSettings(h.t.home.settings);

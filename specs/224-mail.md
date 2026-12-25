@@ -40,12 +40,11 @@ flowchart TD
 > [!warning] Not true yet
 > - `ML38` is not built: a press after a **newer mail in the thread** still sends the answer shown.
 > - An answer has no copies and no attachments, and the agent drafts no **new mail**, only answers.
-> - The **Mac app** has no screen for mailboxes. They are connected on the Board's web page.
 
 ## Where does it live, and how do I start it?
 
-- **The Hub** owns mail. Its main machine fetches, moves and counts. **Core has no part.**
-- **The Board**, on the person's page in Settings: a person connects, pauses and removes their mailboxes.
+- **Mail is a plugin** that comes with the Hub ([`PG`](225-plugins.md)), with a switch of its own. The Hub's main machine fetches, moves and counts. **Core has no part.**
+- **The Plugins page**, on the Board and in the Mac app: a person connects, pauses and removes their mailboxes.
 - **MCP:** the Hub's **mail tool**. A chat's agent finds and opens a mail and its attachments, closes or moves one, drafts an answer, and keeps what the person says about their mail.
 - **In words**, in any of the person's chats: "find the letter about the deposit", "that one is done", "never tell me about sales".
 - **The model** judges what a mail means. **Code** decides what can be known exactly, and everything that follows from the answers. No code rule sorts a mail by its sender or its words, and every mail is read. 📐 `ML01`
@@ -225,17 +224,17 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Mailbox ✅ | The host, sign-in name, addresses and app password (`ML02`), with **Pause** and **Remove**. Both change nothing in the mailbox. | none | each person, Board |
-| Mail chat ✅ | Which chat tells mail that has no chat of its own (`ML21`). | a new chat called Mail | each person, Board |
-| File my mail ✅ | Puts each mail away where it belongs (`ML08`). | off | each person, Board |
-| Show debug information ✅ | Shows under each mail how it was sorted (`ML64`). | off | each person, Board |
+| Mailbox ✅ | The host, sign-in name, addresses and app password (`ML02`), with **Pause** and **Remove**. Both change nothing in the mailbox. | none | each person, Plugins page |
+| Mail chat ✅ | Which chat tells mail that has no chat of its own (`ML21`). | a new chat called Mail | each person, Plugins page |
+| File my mail ✅ | Puts each mail away where it belongs (`ML08`). | off | each person, Plugins page |
+| Show debug information ✅ | Shows under each mail how it was sorted (`ML64`). | off | each person, Plugins page |
 | Matters ✅ | Each with what it takes, its chat, its folder, and whether its chat is closed to mail (`ML48`). | each open chat | each person, in words |
 | Wishes and cases ✅ | What the person said about their mail (`ML29`). | none | each person, in words |
-| Read mail with ✅ | The preset that reads new mail. The mails' text goes to its provider. | the person's default preset | each person, Board |
+| Read mail with ✅ | The preset that reads new mail. The mails' text goes to its provider. | the person's default preset | each person, Plugins page |
 
 ## Acceptance tests
 
-The build turns each of these into an automated test. By hand, use a test mailbox at each host. The made-up mails with their expected answers in `hub/src/mail/cases` can also be put to a real model, with `hub/scripts/mail-cases.ts`.
+The build turns each of these into an automated test. By hand, use a test mailbox at each host. The made-up mails with their expected answers in `hub/plugins/mail/cases` can also be put to a real model, with `hub/scripts/mail-cases.ts`.
 
 - Connect a mailbox: no row, log or backup of the Hub's holds the password, and the Board never shows it.
 - Switch on **File my mail**: old mail stays where it is, and the next new mail is put away once you press **Got it**. Switch it off: the next one stays in the inbox.

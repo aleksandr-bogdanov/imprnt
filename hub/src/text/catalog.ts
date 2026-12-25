@@ -4,7 +4,6 @@
 // Hub has no button for yet; showing one on the Board adds one to the Board's gap count (X03).
 
 import { board, cli, cliGap, gap, type Entry } from "./entry.ts";
-import { MAIL_LINES } from "./catalog-mail.ts";
 import { MAC_LINES } from "./catalog-mac.ts";
 import { CHAT_LINES } from "./catalog-chats.ts";
 import { CUTOFF_LINES } from "./catalog-cutoff.ts";
@@ -20,6 +19,7 @@ import { BACKUP_LINES } from "./catalog-backup.ts";
 import { WORKER_LINES } from "./catalog-workers.ts";
 import { MESSAGE_LINES } from "./catalog-messages.ts";
 import { PLUGIN_LINES } from "./catalog-plugins.ts";
+import { INSTRUCTION_LINES } from "./catalog-instructions.ts";
 import { COUNCIL_LINES } from "./catalog-councils.ts";
 import { REPAIR_LINES } from "./catalog-repair.ts";
 import { GRAFANA_LINES } from "./catalog-grafana.ts";
@@ -36,7 +36,6 @@ const LINES = {
   ...STEP_LINES,
   ...VOICE_LINES,
   ...MAC_LINES,
-  ...MAIL_LINES,
   // The CLI (IH24).
   usage: cli([
     "imprnt Hub: the household's chats, on top of imprnt Core.",
@@ -692,7 +691,8 @@ const LINES = {
   // Page 209's workers, in a file of their own for the same reason.
   ...WORKER_LINES,
   ...MESSAGE_LINES,
-  // Page 222's Hub plugins and X32's write line, likewise.
+  // Page 222's instructions and X32's write line, likewise.
+  ...INSTRUCTION_LINES,
   ...PLUGIN_LINES,
   ...COUNCIL_LINES,
   ...REPAIR_LINES,
@@ -707,12 +707,32 @@ const LINES = {
   ...BOARD_API_LINES,
 } as const satisfies Record<string, Entry>;
 
-export type LineKey = keyof typeof LINES;
+/** The lines of plugins (PG01): each adds its own here by declaring this module, so its keys are known only where its code is. */
+export interface PluginLines {}
+
+export type LineKey = keyof typeof LINES | keyof PluginLines;
 
 /** Every language the catalog holds, each with every line; English is the CLI's (X22). */
 export const CATALOG: Record<"en", Record<LineKey, string>> = {
   en: Object.fromEntries(Object.entries(LINES).map(([k, v]) => [k, v.en])) as Record<LineKey, string>,
 };
+
+/** Each plugin's own lines, by its name. */
+const added = new Map<string, Record<string, Entry>>();
+const entryOf = (key: string): Entry | undefined => (LINES as Record<string, Entry>)[key] ?? [...added.values()].find((l) => key in l)?.[key];
+/** Takes a plugin's lines in; a key the catalog has already is refused, so no plugin changes another's words. */
+export function addLines(plugin: string, lines: Record<string, Entry>): void {
+  const taken = Object.keys(lines).find((k) => entryOf(k));
+  if (taken) throw new Error(`the catalog has a line ${taken} already`);
+  added.set(plugin, lines);
+  for (const [k, e] of Object.entries(lines)) (CATALOG.en as Record<string, string>)[k] = e.en;
+}
+export function dropLines(plugin: string): void {
+  for (const k of Object.keys(added.get(plugin) ?? {})) delete (CATALOG.en as Record<string, string>)[k];
+  added.delete(plugin);
+}
+/** The plugin a line is of, or null for the Hub's own. */
+export const lineOwner = (key: string): string | null => [...added].find(([, l]) => key in l)?.[0] ?? null;
 
 export type Lang = keyof typeof CATALOG;
 
@@ -727,12 +747,12 @@ export function line(key: LineKey, slots: Record<string, string | number> = {}, 
 
 /** Whether a line says a step the Hub has no button for yet (X03). */
 export function isGap(key: LineKey): boolean {
-  return (LINES[key] as Entry).gap === true;
+  return entryOf(key)?.gap === true;
 }
 
 /** Whether a line is shown only at the CLI. */
 export function isCli(key: LineKey): boolean {
-  return (LINES[key] as Entry).cli === true;
+  return entryOf(key)?.cli === true;
 }
 
 export const LINE_KEYS = Object.keys(LINES) as LineKey[];
@@ -764,7 +784,7 @@ const NOT_SHOWN: [RegExp, string][] = [
 ];
 
 /** What breaks the catalog's rules: a banned word, a number without its label, a Board line that shows what X03 bans. */
-export function catalogProblems(catalog: Record<string, Record<string, string>> = CATALOG, cliKeys: (k: string) => boolean = (k) => k in LINES && isCli(k as LineKey)): string[] {
+export function catalogProblems(catalog: Record<string, Record<string, string>> = CATALOG, cliKeys: (k: string) => boolean = (k) => isCli(k as LineKey)): string[] {
   const out: string[] = [];
   const keys = Object.keys(catalog.en ?? {});
   for (const [lang, lines] of Object.entries(catalog)) {

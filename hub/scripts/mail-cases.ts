@@ -1,10 +1,10 @@
-// Puts the made-up mails of src/mail/cases to a real model and compares its answers with the expected ones.
+// Puts the made-up mails of plugins/mail/cases to a real model and compares its answers with the expected ones.
 //
 //   bun scripts/mail-cases.ts [--only <case>] --reader <command>
 //
 // The command gets each prompt on its input and answers on its output, in an empty folder. For Claude Code, with no tool:
 //   bun scripts/mail-cases.ts --reader claude -p --model <model> --setting-sources "" --strict-mcp-config --tools ""
-import { tryCases } from "../src/mail/try-cases.ts";
+import { tryCases } from "../plugins/mail/try-cases.ts";
 
 const cut = process.argv.indexOf("--reader");
 const command = cut < 0 ? [] : process.argv.slice(cut + 1);

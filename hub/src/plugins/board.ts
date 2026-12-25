@@ -1,191 +1,117 @@
 import type { SQL } from "bun";
-import { esc, field, refused, t, toast, type Page } from "../board/html.ts";
-import type { Home } from "../home.ts";
-import { agentsFromFile, type Agents, type PersonSetup } from "../engines/presets.ts";
-import { listed } from "../chat/posts.ts";
-import { readSettings, saveAgents, underSettingsLock } from "../settings/settings.ts";
-import { line, type Line } from "../text/catalog.ts";
-import { PLUGIN_CHARACTERS, pluginOverflow, isOn, KIND_WORDS, PLUGIN_KINDS, pluginsOf, startText, type Plugin, type PluginKind } from "./plugins.ts";
+import type { Form, Input, Item } from "../board/api/types.ts";
+import type { PluginRowView, PluginSettingsView, PluginsView } from "../board/api/types-accounts.ts";
+import { ln, press } from "../board/api/parts.ts";
+import { controlHtml, esc, t, type Page } from "../board/html.ts";
+import { switchControl } from "../board/settings/fields.ts";
+import { switchPlugin, underSettingsLock } from "../settings/settings.ts";
+import { line } from "../text/catalog.ts";
+import type { PluginDeps, Pressed, SettingsPart } from "./plugin.ts";
+import { brokenPlugins, pluginNamed, pluginOn, plugins, pluginsOn, type Loaded } from "./registry.ts";
+import { saveFields, settingsOf } from "./store.ts";
 
-// The plugin list on the Board (PL01 PL06 PL07 PL22): each person's Hub plugins with where each is on, a form to make
-// or change one, and its switches for all their chats and for each chat. A change goes into the settings file through
-// its one writer, so the main machine keeps it and every machine gets it (PL07). The list names the chats that still
-// run with the old instructions: a chat's conversation keeps the start text it began with until its next fresh session.
+// The Plugins page (PG03 PG06): every plugin with its switch and, for each person, its settings. What a plugin declares
+// is drawn here the same way for all of them, so neither the Board nor the Mac app knows any.
 
-export interface PersonChats { id: number; name: string; chats: { id: number; name: string; session: string | null; start_print: string | null }[] }
+type Deps = Omit<PluginDeps, "id">;
+/** What a press did, and whose form it was, so a refused one shows what was typed. */
+export interface PluginPressed extends Pressed { plugin: string; person: number | null }
 
-/** The household's people with their open chats, as the store lists them. */
-export async function pluginPeople(sql: SQL): Promise<PersonChats[]> {
-  const people = await sql`select id, name from people order by id` as { id: number; name: string }[];
-  const chats = await sql`select id, person, name, session, start_print from chats where state in ('open', 'making') order by id` as { id: number; person: number; name: string; session: string | null; start_print: string | null }[];
-  return people.map((p) => ({ id: Number(p.id), name: p.name, chats: chats.filter((c) => Number(c.person) === Number(p.id)).map((c) => ({ ...c, id: Number(c.id) })) }));
+export const PLUGIN_PRESS = /^\/plugins\/([a-z][a-z0-9]{1,30})\/([a-z][a-zA-Z0-9-]*)$/;
+const SWITCH = "switch", SAVE = "save", DO = "do-";
+
+/** The page as data. */
+export async function pluginsData(d: Deps, page: Page, pressed?: PluginPressed): Promise<PluginRowView[]> {
+  const people = (await d.sql`select id, name from people order by id` as { id: number; name: string }[]).map((p) => ({ id: Number(p.id), name: p.name }));
+  const rows: PluginRowView[] = [];
+  for (const p of plugins()) {
+    const on = pluginOn(d.home.settings, p.id);
+    const settings: PluginRowView["people"] = [];
+    if (on && p.settings) for (const who of people) settings.push({ personId: who.id, person: who.name, settings: await settingsView(d, p, p.settings, page, who.id, pressed?.plugin === p.id && pressed.person === who.id ? pressed : undefined) });
+    rows.push({
+      id: p.id, name: p.name, about: p.about, on, own: p.own, state: on ? "on" : "idle",
+      line: on ? null : ln(page, "pluginStateOff"), ...(p.own ? { source: ln(page, "pluginOwn") } : {}),
+      switch: { id: `plugin:${p.id}:switch`, title: p.name, apply: true, inputs: [{ id: "on", name: "on", label: ln(page, "pluginSwitch"), kind: "switch", value: on ? ["on"] : [] }], submit: press(SWITCH, ln(page, on ? "pluginSwitchOff" : "pluginSwitchOn"), `/plugins/${p.id}/${SWITCH}`) },
+      people: settings,
+    });
+  }
+  for (const b of brokenPlugins()) rows.push({ id: b.id, name: b.id, about: "", on: false, own: true, state: "bad", line: ln(page, "pluginBroken", { reason: b.why }), people: [] });
+  return rows;
 }
 
-/**
- * The chats of a person whose conversation started with other plugins or skills than the chat would start with now: a
- * chat with no conversation starts with the current ones, so it is never named (PL22).
- */
-export function oldChats(home: Home, a: Agents, p: PersonChats): string[] {
-  return p.chats.filter((c) => c.session !== null && (c.start_print ?? "") !== startText(home, p.id, c.id, a).print).map((c) => c.name);
-}
-
-/** Where a plugin is on, as the list says it (PL06). */
-function where(p: Plugin, chats: PersonChats["chats"], person: string): Line {
-  // On for all their chats only with the person's own switch on, which a chat made later follows; each chat's own
-  // switch counts where it has one.
-  const on = chats.filter((c) => isOn(p, c.id));
-  if (p.on && on.length === chats.length) return line("pluginOnAll", { name: p.name, person });
-  return on.length ? line("pluginOnIn", { name: p.name, chats: listed(on.map((c) => c.name)) }) : line("pluginOff", { name: p.name });
-}
-
-/**
- * A person's plugins as their list decides them (PL06 PL22): each plugin as it applies now (none while the list is over
- * its length), where it is on, its switch for all chats and each chat's own, and the chats on old instructions.
- */
-export interface PluginsData {
-  version: string; over: number; old: string[];
-  plugins: { plugin: Plugin; where: Line; all: "on" | "off"; chats: { id: number; name: string; now: "on" | "off" | "default" }[]; apart: number }[];
-}
-
-export function pluginsData(home: Home, person: PersonChats): PluginsData {
-  const r = readSettings(home.settings);
-  const list = pluginsOf(r.agents, person.id);
-  const over = pluginOverflow(list);
+async function settingsView(d: Deps, p: Loaded, s: SettingsPart, page: Page, person: number, pressed?: Pressed): Promise<PluginSettingsView> {
+  const deps = { ...d, id: p.id };
+  if ("view" in s) { const v = await s.view(deps, page, person, pressed); return { items: [], forms: [], add: [], ...v }; }
+  const now = await settingsOf(deps, person);
+  const inputs = s.fields.map((f): Input => {
+    const value = f.kind === "secret" ? "" : pressed?.typed?.[f.name] ?? now[f.name] ?? (f.kind === "choice" ? f.choices[0]?.value ?? "" : "");
+    return { id: f.name, name: f.name, label: f.label, kind: f.kind, value: f.kind === "switch" ? value ? ["on"] : [] : [value], ...(f.help ? { help: f.help } : {}), ...(f.kind === "choice" ? { choices: f.choices } : {}) };
+  });
+  const does = (s.buttons ?? []).map((b) => press(b.name, b.label, `/plugins/${p.id}/${DO}${b.name}`, { person }, "default", b.confirm ? { confirm: b.confirm } : {}));
   return {
-    version: r.version, over, old: oldChats(home, r.agents, person),
-    plugins: list.map((saved) => {
-      const p = over ? { ...saved, on: false, chats: {} } : saved;
-      return {
-        plugin: p, where: where(p, person.chats, person.name), all: p.on ? "on" : "off",
-        chats: person.chats.map((c) => { const own = p.chats?.[String(c.id)]; return { id: c.id, name: c.name, now: own === undefined ? "default" : own ? "on" : "off" }; }),
-        apart: person.chats.filter((c) => p.chats?.[String(c.id)] !== undefined).length,
-      };
-    }),
+    items: does.length ? [{ id: `plugin:${p.id}:${person}:do`, title: p.name, controls: does }] : [], add: [],
+    forms: inputs.length ? [{ id: `plugin:${p.id}:${person}`, title: p.name, inputs, submit: press(SAVE, ln(page, "settingsSave"), `/plugins/${p.id}/${SAVE}`, { person }) }] : [],
   };
 }
 
-/** Whether a plugin press's line stays on screen: a refusal, a plugin gone, a name taken (PL06). */
-export const pluginStays = (home: Home, person: number, notice: string): boolean =>
-  refused(notice) || notice === line("pluginMissing") || pluginsOf(readSettings(home.settings).agents, person).some((x) => notice === line("pluginNameTaken", { name: x.name }));
-
-/** What a new plugin's form held when its save was refused, so it shows again as typed. */
-export interface PluginDraft { person: string; name: string; kind: string; text: string }
-
-/** One person's Hub plugins, on their page in Settings; a press's line shows at the foot of the screen. */
-export function personPlugins(page: Page, home: Home, person: PersonChats, notice?: Line, draft?: PluginDraft): string {
-  const d = pluginsData(home, person);
-  const version = `<input type="hidden" name="version" value="${esc(d.version)}">`;
-  if (notice) toast(page, esc(notice), pluginStays(home, person.id, notice));
-  const kinds = (now?: PluginKind) => PLUGIN_KINDS.map((k) => `<option value="${k}"${k === now ? " selected" : ""}>${t(page, KIND_WORDS[k])}</option>`).join("");
-  // Each plugin's form has fields of its own ids, so each label names its own field.
-  let forms = 0;
-  // A new plugin's form says it is new, so a name already taken is refused rather than written over that plugin.
-  const form = (person: number, p?: Plugin | PluginDraft) => {
-    const id = `pl-${person}-${++forms}`;
-    const was = p && !("person" in p) ? p : undefined;
-    // A new plugin's refused save returns the page at its open form.
-    return `<form method="post" action="/plugins/save#${was ? "plugins" : `plugin-new-${person}`}">${version}<input type="hidden" name="person" value="${person}">` +
-      (was ? `<input type="hidden" name="was" value="${esc(was.name)}">` : `<input type="hidden" name="fresh" value="yes">`) +
-      `<div class="fields c2">${field(`${id}-name`, t(page, "pluginName"), `<input id="${id}-name" name="name" value="${esc(p?.name ?? "")}" autocomplete="off">`)}` +
-      field(`${id}-kind`, t(page, "pluginKind"), `<select id="${id}-kind" name="kind">${kinds(p?.kind as PluginKind | undefined)}</select>`) + `</div>` +
-      field(`${id}-text`, t(page, "pluginText"), `<textarea id="${id}-text" name="text" rows="8">${esc(p?.text ?? "")}</textarea>`) +
-      `<div class="actions"><button type="submit">${t(page, "pluginSave")}</button></div></form>`;
-  };
-  /**
-   * A switch as one row of buttons, the chosen one pressed and not pressable again: one press sets it, with the same
-   * fields and values /plugins/switch always took (PL06). For all chats it is on or off; a chat may also follow them.
-   */
-  const switches = (person: number, p: Plugin, chat: number | null, now: string, label: string, card: string) => {
-    const like = t(page, "pluginChatDefault", { state: line(p.on ? "pluginStateOn" : "pluginStateOff") });
-    const options: [string, string][] = [["on", t(page, "pluginOn")], ["off", t(page, "pluginOffButton")], ...(chat === null ? [] : [["default", like] as [string, string]])];
-    // The page a press returns opens at the plugin's own card.
-    return `<form method="post" action="/plugins/switch#${card}">${version}<input type="hidden" name="person" value="${person}"><input type="hidden" name="name" value="${esc(p.name)}">` +
-      `<input type="hidden" name="chat" value="${chat ?? ""}"><div class="seg pl-seg" role="group" aria-label="${label}">` +
-      options.map(([to, words]) => `<button type="submit" name="to" value="${to}" aria-pressed="${to === now}"${to === now ? " disabled" : ""}>${words}</button>`).join("") + `</div></form>`;
-  };
-  const body = [person].map((person) => {
-    const { over, old } = d;
-    const list = d.plugins;
-    const items = list.map(({ plugin: p, where: at, all: now, chats, apart }, i) => {
-      const card = `plugin-${person.id}-${i + 1}`;
-      const forAll = t(page, "pluginForAll");
-      const all = `<div class="pl-row"><span class="pl-k">${forAll}</span>${switches(person.id, p, null, now, forAll, card)}</div>`;
-      const each = chats.map((c) => {
-        const label = t(page, "pluginForChat", { chat: c.name });
-        return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, c.now, label, card)}</li>`;
-      }).join("");
-      // The chats' own switches stay open while any chat has a choice of its own, so a press there does not hide it.
-      return `<li class="pl-card" id="${card}"><p class="pl-where"><strong>${esc(at)}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
-        (each ? `<details class="more"${apart ? " open" : ""}><summary>${apart ? t(page, "pluginPerChat", { n: apart }) : t(page, "pluginEachChat")}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
-        `<details class="more"><summary>${t(page, "pluginEdit")}</summary>${form(person.id, p)}</details></li>`;
-    }).join("");
-    return `<div class="pl-person">` + (over ? `<p class="note strong">${t(page, "pluginsOverWarning", { person: person.name, over, limit: PLUGIN_CHARACTERS })}</p>` : "") +
-      (old.length ? `<p class="note">${t(page, old.length === 1 ? "pluginsOldOne" : "pluginsOld", { chats: listed(old) })}</p>` : "") +
-      (list.length ? `<ul class="cards wide pl-list">${items}</ul>` : `<p class="empty">${t(page, "pluginsNone")}</p>`) +
-      (() => { const mine = draft && draft.person === String(person.id) ? draft : undefined;
-        return `<details class="section" id="plugin-new-${person.id}"${mine ? " open" : ""}><summary><h3>${t(page, "pluginNew")}</h3></summary><div class="in">${form(person.id, mine)}</div></details></div>`; })();
-  }).join("");
-  return `<p class="hint pl-about">${t(page, "pluginsAbout", { person: person.name })}</p>` + body;
+/** Carries out a press; null when its plugin, person or thing is not there. */
+export async function pressPlugin(d: Deps, path: string, text: (name: string) => string): Promise<PluginPressed | null> {
+  const [, id, name] = PLUGIN_PRESS.exec(path)! as unknown as [string, string, string];
+  const p = pluginNamed(id);
+  if (!p) return null;
+  if (name === SWITCH) {
+    const on = text("on") === "on";
+    const saved = await underSettingsLock(d.sql, () => switchPlugin(d.home.settings, id, on));
+    return { plugin: id, person: null, ...(saved.ok ? { notice: line(on ? "pluginSwitchedOn" : "pluginSwitchedOff", { plugin: p.name }) } : { notice: saved.line, refused: true }) };
+  }
+  const person = Number(text("person")), s = p.settings;
+  if (!s || !pluginOn(d.home.settings, id) || !Number.isInteger(person) || !(await d.sql`select 1 from people where id = ${person}`).length) return null;
+  const deps = { ...d, id };
+  const about = { plugin: id, person };
+  if ("press" in s) { const did = await s.press(deps, name, person, text); return did && { ...did, ...about }; }
+  if (name === SAVE) { await saveFields(deps, person, s.fields, text); return { ...about, notice: line("settingsSaved") }; }
+  const b = s.buttons?.find((x) => DO + x.name === name);
+  if (!b) return null;
+  try { return { ...about, notice: await b.press(deps, person) }; } catch (e) { return { ...about, notice: line("pluginNotDone", { reason: String((e as Error)?.message ?? e) }), refused: true }; }
 }
 
-type Form = (name: string) => string;
-
-/** A person's plugins changed, checked as the settings file is read, so a change the file would refuse is never saved. */
-function withPlugins(a: Agents, person: string, plugins: Plugin[]): Agents | { refused: Line } {
-  const over = pluginOverflow(plugins);
-  if (over) return { refused: line("pluginsOver", { over, limit: PLUGIN_CHARACTERS }) };
-  const own: PersonSetup = { ...(a.people[person] ?? {}) };
-  if (plugins.length) own.plugins = plugins; else delete own.plugins;
-  const read = agentsFromFile({ ...a, people: { ...a.people, [person]: own } });
-  return "reason" in read ? { refused: line("defaultNotSaved", { reason: read.reason }) } : read.agents;
+/** What each plugin switched on says on Status (PG04). One that breaks there says nothing. */
+export async function pluginStatus(sql: SQL, settingsFile: string, page: Page): Promise<{ id: string; name: string; items: Item[] }[]> {
+  const out: { id: string; name: string; items: Item[] }[] = [];
+  for (const p of pluginsOn(settingsFile)) {
+    const items = await sql.begin(async (tx) => await p.status?.(tx, page) ?? []).catch((): Item[] => []) as Item[];
+    if (items.length) out.push({ id: p.id, name: p.name, items });
+  }
+  return out;
 }
 
-/**
- * A press on the plugin list: Save makes a plugin or changes one, by the name it had (`was`); a switch sets it on or
- * off for all the person's chats, or for one chat, or gives that chat back to the person's switch (PL06). Under the
- * settings' one lock and its version, as every save of the settings (BD46 BD47). The line after a switch names the
- * chats that still run with the old instructions (PL22).
- */
-export async function pressPlugins(sql: SQL, home: Home, path: string, text: Form): Promise<Line | null> {
-  const person = text("person");
-  if (!(await sql`select 1 from people where id = ${/^\d+$/.test(person) ? Number(person) : -1}`).length) return null;
-  let named = "";
-  let state: "on" | "off" | null = null;
-  const saved = await underSettingsLock(sql, () => saveAgents(home.settings, text("version"), (a) => {
-    const list = [...pluginsOf(a, person)];
-    if (path === "/plugins/save") {
-      const kind = text("kind") as PluginKind;
-      const at = list.findIndex((p) => p.name === (text("was") || text("name")));
-      if (at >= 0 && !text("was") && text("fresh") === "yes") return { refused: line("pluginNameTaken", { name: text("name") }) };
-      const was = at >= 0 ? list[at]! : undefined;
-      const p: Plugin = { name: text("name"), kind, text: text("text"), ...(was?.on !== undefined ? { on: was.on } : {}), ...(was?.chats ? { chats: was.chats } : {}) };
-      if (at >= 0) list[at] = p; else list.push(p);
-      named = p.name;
-      const next = withPlugins(a, person, list);
-      return "refused" in next ? next : { agents: next, said: line("pluginSaved", { name: p.name }) };
-    }
-    const at = list.findIndex((p) => p.name === text("name"));
-    if (at < 0) return { refused: line("pluginMissing") };
-    const p = { ...list[at]! };
-    const to = text("to");
-    const chat = text("chat");
-    if (chat && !/^\d+$/.test(chat)) return { refused: line("pluginMissing") };
-    if (!chat) p.on = to === "on";
-    else {
-      const chats = { ...(p.chats ?? {}) };
-      if (to === "default") delete chats[chat]; else chats[chat] = to === "on";
-      if (Object.keys(chats).length) p.chats = chats; else delete p.chats;
-    }
-    list[at] = p;
-    named = p.name;
-    state = (chat ? p.chats?.[chat] ?? p.on ?? false : p.on) ? "on" : "off";
-    const next = withPlugins(a, person, list);
-    return "refused" in next ? next : { agents: next, said: line("settingsSaved") };
-  }));
-  if (!saved.ok) return saved.line;
-  if (state === null) return saved.said;
-  const one = (await pluginPeople(sql)).find((p) => p.id === Number(person))!;
-  const old = oldChats(home, readSettings(home.settings).agents, one);
-  const shown = line(state === "on" ? "pluginStateOn" : "pluginStateOff");
-  return old.length ? line(old.length === 1 ? "pluginChangedOne" : "pluginChanged", { name: named, state: shown, chats: listed(old) }) : line("pluginChangedNone", { name: named, state: shown });
+// ---- The same as the Board draws it ----
+
+/** `one`: the plugin the page is opened at. */
+export function pluginsHtml(page: Page, view: Pick<PluginsView, "plugins">, one?: string, pressed?: PluginPressed): string {
+  if (!view.plugins.length) return `<p class="empty">${t(page, "pluginsNone")}</p>`;
+  const list = one ? view.plugins.filter((p) => p.id === one) : view.plugins;
+  return `<ul class="cards wide">${list.map((p) => {
+    const said = pressed?.plugin === p.id ? `<div class="note${pressed.refused ? " strong" : ""}" role="${pressed.refused ? "alert" : "status"}"><p>${esc(pressed.notice)}</p></div>` : "";
+    const button = p.switch ? `<form method="post" action="${esc(p.switch.submit.path)}#${esc(p.id)}"><input type="hidden" name="on" value="${p.on ? "" : "on"}"><div class="actions"><button type="submit"${p.on ? "" : ` class="pri"`}>${esc(p.switch.submit.label)}</button></div></form>` : "";
+    const people = p.people.map((w) => (p.people.length > 1 ? `<h3>${esc(w.person)}</h3>` : "") + settingsHtml(page, p.id, w.settings, pressed?.person === w.personId && pressed.typed !== undefined)).join("");
+    return `<li id="${esc(p.id)}"><p><strong>${esc(p.name)}</strong></p>${said}<p class="hint">${esc(p.about)}</p>${p.source ? `<p class="hint">${esc(p.source)}</p>` : ""}${p.line ? `<p>${esc(p.line)}</p>` : ""}${button}${people}</li>`;
+  }).join("")}</ul>`;
+}
+
+function settingsHtml(page: Page, id: string, v: PluginSettingsView, typed: boolean): string {
+  const input = (form: Form, i: Input): string => {
+    const at = `${esc(form.id)}-${esc(i.id)}`, value = esc(i.value[0] ?? "");
+    const control = i.kind === "choice" ? `<select id="${at}" name="${esc(i.name)}">${i.choices!.map((c) => `<option value="${esc(c.value)}"${c.value === i.value[0] ? " selected" : ""}>${esc(c.label)}</option>`).join("")}</select>`
+      : i.kind === "switch" ? switchControl(page, at, esc(i.name), i.value[0] === "on", esc(i.label))
+      : i.kind === "textarea" ? `<textarea id="${at}" name="${esc(i.name)}" rows="5">${value}</textarea>`
+      : `<input id="${at}" name="${esc(i.name)}"${i.kind === "secret" ? ` type="password"` : i.kind === "number" || i.kind === "time" ? ` type="${i.kind}"` : ""} value="${value}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+    const drawn = `<div class="f"><label for="${at}">${esc(i.label)}</label>${control}${i.help ? `<p class="hint">${esc(i.help)}</p>` : ""}</div>`;
+    return i.when ? `<div class="sub" data-when="${esc(i.when.input)}=${esc(i.when.values[0]!)}">${drawn}</div>` : drawn;
+  };
+  const form = (f: Form) => `<form method="post" action="${esc(f.submit.path)}" class="form">${Object.entries(f.submit.fields).flatMap(([k, all]) => all.map((x) => `<input type="hidden" name="${esc(k)}" value="${esc(x)}">`)).join("")}` +
+    `${f.inputs.map((i) => input(f, i)).join("")}<div class="actions"><button type="submit"${f.submit.style === "primary" ? ` class="pri"` : ""} formaction="${esc(f.submit.path)}#${esc(id)}">${esc(f.submit.label)}</button></div></form>`;
+  const fold = (f: Form, open: boolean) => `<details class="more"${open ? " open" : ""}><summary>${esc(f.title)}</summary><div class="more-body">${form(f)}</div></details>`;
+  const items = v.items.map((b) => `<li><p><strong>${esc(b.title)}</strong></p>${b.subtitle ? `<p class="hint">${esc(b.subtitle)}</p>` : ""}${(b.lines ?? []).map((l) => `<p>${esc(l)}</p>`).join("")}<div class="actions">${b.controls.map(controlHtml).join("")}</div>${(b.forms ?? []).map((f) => fold(f, false)).join("")}</li>`).join("");
+  return (v.about ? `<p class="hint">${esc(v.about)}</p>` : "") + (items ? `<ul class="cards">${items}</ul>` : v.empty ? `<p class="empty">${esc(v.empty)}</p>` : "") + v.forms.map(form).join("") + v.add.map((f) => fold(f, !v.items.length || typed)).join("");
 }

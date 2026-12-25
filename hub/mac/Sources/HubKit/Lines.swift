@@ -215,13 +215,14 @@ public enum Lines {
   public static let macColOpenChats = "Open chats"
   public static let macSetup = "Setup"
   public static let macQuietHours = "Quiet hours"
-  public static let macPlugins = "Plugins"
+  public static let macInstructions = "Instructions"
   public static let macToolLoginsCountOne = "1 tool account"
   public static func macToolLoginsCount(n: String) -> String { "\(n) tool accounts" }
-  public static let macNewPlugin = "Add Plugin"
+  public static let macNewInstruction = "Add Instruction"
   public static let macAddPerson = "Add Person"
   public static let macAllChats = "All chats"
   public static let macEachChat = "Chosen per chat"
+  public static let macPlugins = "Plugins"
   public static let macScopeMessages = "Messages"
   public static let macSearchChatsPrompt = "Search chats"
   public static let macSearchMessagesPrompt = "Search messages in all chats"
@@ -315,5 +316,7 @@ public enum Lines {
   public static func statusQuotaWho(person: String) -> String { "\(person)'s account" }
   public static let secretBackupKeyNotesName = "Notes backup key"
   public static let secretBackupKeyChatsName = "Chats backup key"
-  public static let mailHeading = "Mail"
+  public static let switchOn = "On"
+  public static let switchOff = "Off"
+  public static let pluginBrokenValue = "could not start"
 }

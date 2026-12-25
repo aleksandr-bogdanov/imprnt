@@ -21,17 +21,17 @@ import { line, type LineKey } from "../text/catalog.ts";
 //                                      registration gave, on the main machine, gone when the sign-in ends
 //   codes/<engine>/<login>/<id>        the code a plan sign-in's approval page showed, pasted on the Board: on the main
 //                                      machine until that sign-in's machine takes it, or the sign-in ends
-//   mailboxes/<person>/<mailbox>      a mailbox's app password, held by the main machine and shown to nobody (ML03)
+//   plugins/<plugin>/<person>/<name>  a plugin's own, such as a mailbox's app password, held by the main machine and shown to nobody (PG09)
 //   backup-keys/<archive>              an archive's backup key, made at backup setup, on every machine that copies
 //   backup/rclone, backup/recovery     the backup destinations' logins in rclone's config, and the recovery file that
 //                                      holds them with both keys (BK19 BK39); never in an archive (SE17)
 //   grafana/admin                      Grafana's administrator password, made by its install on the main machine (GF01)
 
-export type SecretKind = "bot" | "key" | "tool-key" | "tool-login" | "password" | "machine-key" | "plan-login" | "sign-in" | "code" | "backup-key" | "backup-login" | "grafana-admin" | "mailbox";
+export type SecretKind = "bot" | "key" | "tool-key" | "tool-login" | "password" | "machine-key" | "plan-login" | "sign-in" | "code" | "backup-key" | "backup-login" | "grafana-admin" | "plugin-secret";
 
-const NAME = /^(bots\/(discord|telegram)|keys\/[A-Za-z0-9_-]{1,64}|tool-keys\/\d{1,15}\/[A-Za-z0-9_-]{1,64}|tool-logins\/\d{1,15}\/[A-Za-z0-9_-]{1,64}|passwords\/[a-z0-9_]{1,60}|key|plan\/(claude-code|codex)\/[A-Za-z0-9_-]{1,64}|signins\/\d{1,15}\/[A-Za-z0-9_-]{1,64}\/\d{1,15}|codes\/(claude-code|codex)\/[A-Za-z0-9_-]{1,64}\/\d{1,15}|mailboxes\/\d{1,15}\/\d{1,15}|backup-keys\/(notes|chats)|backup\/(rclone|recovery)|grafana\/admin)$/;
+const NAME = /^(bots\/(discord|telegram)|keys\/[A-Za-z0-9_-]{1,64}|tool-keys\/\d{1,15}\/[A-Za-z0-9_-]{1,64}|tool-logins\/\d{1,15}\/[A-Za-z0-9_-]{1,64}|passwords\/[a-z0-9_]{1,60}|key|plan\/(claude-code|codex)\/[A-Za-z0-9_-]{1,64}|signins\/\d{1,15}\/[A-Za-z0-9_-]{1,64}\/\d{1,15}|codes\/(claude-code|codex)\/[A-Za-z0-9_-]{1,64}\/\d{1,15}|plugins\/[a-z][a-z0-9]{1,30}\/\d{1,15}\/[A-Za-z0-9_-]{1,64}|backup-keys\/(notes|chats)|backup\/(rclone|recovery)|grafana\/admin)$/;
 
-const KINDS: Record<string, SecretKind> = { bots: "bot", keys: "key", "tool-keys": "tool-key", "tool-logins": "tool-login", passwords: "password", key: "machine-key", plan: "plan-login", signins: "sign-in", codes: "code", "backup-keys": "backup-key", backup: "backup-login", grafana: "grafana-admin", mailboxes: "mailbox" };
+const KINDS: Record<string, SecretKind> = { bots: "bot", keys: "key", "tool-keys": "tool-key", "tool-logins": "tool-login", passwords: "password", key: "machine-key", plan: "plan-login", signins: "sign-in", codes: "code", "backup-keys": "backup-key", backup: "backup-login", grafana: "grafana-admin", plugins: "plugin-secret" };
 
 /** What a secret is, from its name; null for a name that is none of the store's. */
 export function kindOf(name: string): SecretKind | null {

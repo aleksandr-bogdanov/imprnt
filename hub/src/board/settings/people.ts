@@ -10,7 +10,7 @@ import { LIMITS, type PersonRow, type SettingsView } from "./view.ts";
 
 // The People tab (EN07 EN08 X26 BD49 BD60 PL06 LG38): one row per person with what their new chats run on and whether
 // that is the household default or set for them, and each person's own page: their name, Runs on, quiet hours with the
-// late warnings, councils, tools and Hub plugins. Add a person is a page of its own.
+// late warnings, councils, tools and instructions. Add a person is a page of its own.
 
 /** The kinds of message that still arrive in quiet hours under "Also urgent problems": the ones the Hub sends to a General. */
 export const URGENT = LINE_TYPES.map(([k]) => k as string).filter((k) => GENERAL_LINES.has(k as LineKey));
@@ -241,10 +241,9 @@ function personPage(page: Page, v: SettingsView, p: PersonRow): string {
     group("runs-on", t(page, "personRunsOn"), runsOn(page, v, p) + planLogin(page, v, p)) +
     group("quiet", t(page, "personQuietName"), quiet(page, p)) +
     group("harvest", t(page, "chatHarvestHeading"), harvest(page, v, p)) +
-    group("mail", t(page, "mailHeading"), v.panes?.mail ?? `<p class="note">${t(page, "storeUnreadable")}</p>`) +
     group("councils", t(page, "councilsHeading"), `<p class="hint">${t(page, "councilsAbout")}</p>` + councilsForm(page, v.agents, id, hiddenOf(v), (v.machines ?? []).map((m) => m.name))) +
     group("tools", t(page, "toolSettingsHeading"), tools) +
-    group("plugins", t(page, "pluginsHeading"), v.panes?.plugins ?? `<p class="note">${t(page, "storeUnreadable")}</p>`) +
+    group("instructions", t(page, "instructionsHeading"), v.panes?.instructions ?? `<p class="note">${t(page, "storeUnreadable")}</p>`) +
     group("name", t(page, "personRename"), rename);
 }
 

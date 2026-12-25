@@ -240,7 +240,8 @@ public struct ToolLogin: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-public struct PluginItem: Decodable, Sendable, Hashable, Identifiable {
+/// An instruction of a person: where it is on, its switch for all their chats and for each chat, and Edit.
+public struct InstructionItem: Decodable, Sendable, Hashable, Identifiable {
   public struct Chat: Decodable, Sendable, Hashable, Identifiable {
     public var id: Int; public var chat: String; public var form: BoardForm?
     public init(from decoder: Decoder) throws {
@@ -263,32 +264,7 @@ public struct PluginItem: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// A person's mailboxes: each as an item with its password form, how their mail is read, the copies kept of a mailbox,
-/// and a new one's form.
-public struct MailView: Decodable, Sendable, Hashable {
-  public struct Box: Decodable, Sendable, Hashable, Identifiable {
-    public var item: Item
-    public var password: BoardForm?
-    public var id: String { item.id }
-    public init(from decoder: Decoder) throws {
-      item = try Item(from: decoder)
-      password = try decoder.container(keyedBy: AnyKey.self).optional("password")
-    }
-  }
-  public var title: String
-  public var about: String
-  public var empty: String?
-  public var boxes: [Box]
-  public var choose: BoardForm?
-  public var connect: BoardForm?
-  public init(from decoder: Decoder) throws {
-    let c = try decoder.container(keyedBy: AnyKey.self)
-    title = c.string("title"); about = c.string("about"); empty = c.optional("empty")
-    boxes = c.list("boxes"); choose = c.optional("choose"); connect = c.optional("connect")
-  }
-}
-
-/// A person's own page: their name, Runs on, quiet hours, harvest, mailboxes, councils, tools and plugins.
+/// A person's own page: their name, Runs on, quiet hours, harvest, councils, tools and instructions.
 public struct PersonView: Decodable, Sendable, Hashable {
   public struct RunsOn: Decodable, Sendable, Hashable {
     public struct Login: Decodable, Sendable, Hashable {
@@ -327,9 +303,9 @@ public struct PersonView: Decodable, Sendable, Hashable {
       title = c.string("title"); about = c.string("about"); https = c.optional("https"); logins = c.list("logins"); entries = c.list("entries"); add = c.optional("add")
     }
   }
-  public struct Plugins: Decodable, Sendable, Hashable {
+  public struct Instructions: Decodable, Sendable, Hashable {
     public var title: String; public var about: String; public var over: String?; public var old: String?; public var empty: String?; public var unread: String?
-    public var items: [PluginItem]; public var add: BoardForm?
+    public var items: [InstructionItem]; public var add: BoardForm?
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
       title = c.string("title"); about = c.string("about"); over = c.optional("over"); old = c.optional("old"); empty = c.optional("empty")
@@ -345,17 +321,79 @@ public struct PersonView: Decodable, Sendable, Hashable {
   public var runsOn: RunsOn?
   public var quiet: Quiet?
   public var harvest: BoardForm?
-  /// Absent when the Board could not read the store.
-  public var mail: MailView?
   public var councils: BoardForm?
   public var tools: Tools?
-  public var plugins: Plugins?
+  public var instructions: Instructions?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     base = try Base(from: decoder)
     personId = c.value("personId", 0); name = c.string("name"); about = c.string("about"); needs = c.optional("needs")
-    rename = c.optional("rename"); runsOn = c.optional("runsOn"); quiet = c.optional("quiet"); harvest = c.optional("harvest"); mail = c.optional("mail")
-    councils = c.optional("councils"); tools = c.optional("tools"); plugins = c.optional("plugins")
+    rename = c.optional("rename"); runsOn = c.optional("runsOn"); quiet = c.optional("quiet"); harvest = c.optional("harvest")
+    councils = c.optional("councils"); tools = c.optional("tools"); instructions = c.optional("instructions")
+  }
+}
+
+/// A plugin's settings for one person, as it declares them: things with a state and their forms, forms shown open, and
+/// forms for something new.
+public struct PluginSettings: Decodable, Sendable, Hashable {
+  public struct Entry: Decodable, Sendable, Hashable, Identifiable {
+    public var item: Item
+    public var forms: [BoardForm]
+    public var id: String { item.id }
+    public init(from decoder: Decoder) throws {
+      item = try Item(from: decoder)
+      forms = try decoder.container(keyedBy: AnyKey.self).list("forms")
+    }
+  }
+  public var about: String?
+  public var empty: String?
+  public var items: [Entry]
+  public var forms: [BoardForm]
+  public var add: [BoardForm]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    about = c.optional("about"); empty = c.optional("empty"); items = c.list("items"); forms = c.list("forms"); add = c.list("add")
+  }
+}
+
+/// A plugin: its switch, absent when it is broken; what it says while it is off or broken; where a private one comes
+/// from; and its settings for each person, none while it is off.
+public struct PluginRow: Decodable, Sendable, Hashable, Identifiable {
+  public struct Person: Decodable, Sendable, Hashable, Identifiable {
+    public var personId: Int; public var person: String; public var settings: PluginSettings
+    public var id: Int { personId }
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      personId = c.value("personId", 0); person = c.string("person"); settings = try c.decode(PluginSettings.self, forKey: AnyKey("settings"))
+    }
+  }
+  public var id: String
+  public var name: String
+  public var about: String
+  public var on: Bool
+  public var state: BoardState?
+  public var line: String?
+  public var source: String?
+  public var `switch`: BoardForm?
+  public var people: [Person]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    id = c.string("id"); name = c.string("name"); about = c.string("about"); on = c.value("on", false); state = c.optional("state")
+    line = c.optional("line"); source = c.optional("source"); `switch` = c.optional("switch"); people = c.list("people")
+  }
+}
+
+public struct PluginsView: Decodable, Sendable, Hashable {
+  public var base: Base
+  public var about: String
+  public var unread: String?
+  public var empty: String?
+  public var noSettings: String
+  public var plugins: [PluginRow]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    base = try Base(from: decoder)
+    about = c.string("about"); unread = c.optional("unread"); empty = c.optional("empty"); noSettings = c.string("noSettings"); plugins = c.list("plugins")
   }
 }
 

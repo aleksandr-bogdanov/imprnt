@@ -56,6 +56,12 @@
       "native": true
     },
     {
+      "id": "plugins",
+      "path": "/settings/plugins",
+      "label": "Plugins",
+      "native": true
+    },
+    {
       "id": "chats",
       "path": "/settings/chats",
       "label": "Household settings",

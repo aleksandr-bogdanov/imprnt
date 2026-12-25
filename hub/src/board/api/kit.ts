@@ -17,7 +17,7 @@ export const apiCall = new AsyncLocalStorage<ApiCall>();
 
 /** The refusals no page-specific list names: a value or a change that was not taken. */
 const REFUSALS: LineKey[] = [...CHAT_REFUSALS, "settingsBad", "lineSetupChangeRefused", "presetNotAdded", "defaultNotSaved", "personNotRenamed",
-  "personNotAdded", "secretEmpty", "secretCannotShow", "pluginNameTaken", "pluginMissing", "pluginsOver", "loginNotOpen", "toolSignInFailed", "toolNotOpen"];
+  "personNotAdded", "secretEmpty", "secretCannotShow", "instructionNameTaken", "instructionMissing", "instructionsOver", "loginNotOpen", "toolSignInFailed", "toolNotOpen"];
 
 /**
  * A press's line as a program reads it: `stale` for a save over a newer change (BD46), `invalid` for a value or change

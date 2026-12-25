@@ -22,9 +22,10 @@ import SwiftUI
     var chat: Int?
     var work: String? = nil
     var machine: String? = nil
-    /// What a link selected on Accounts, and the person selected on People.
+    /// What a link selected on Accounts, and the person selected on People, and the plugin on Plugins.
     var account: String? = nil
     var person: Int? = nil
+    var plugin: String? = nil
     var tab: String?
     var view: AnyView?
     /// A page taller than the window, drawn whole.
@@ -170,15 +171,13 @@ import SwiftUI
       }
       // People: a person on each tab, and Add a person after a refused Add.
       for tab in PersonInspector.tabs.map(\.id) { shots.append(Shot(name: "people-" + tab, place: .people, person: 2, tab: tab)) }
-      // Their mailboxes, one read and one out of reach, and a new one in its sheet.
-      if let mailed = try withMail(data("person-2"), "person"), case .person(let person) = mailed {
-        shots.append(Shot(name: "people-mail-boxes", place: .people, person: 2, tab: "mail", height: 1130, page: mailed))
-        let model = app.page(person.base.path)
-        if let form = person.mail?.connect {
-          shots.append(Shot(name: "sheet-mail-connect", view: AnyView(FormSheet(model: model, form: form).environment(app)), sheet: true))
-        }
-        if let form = person.mail?.boxes.first?.password {
-          shots.append(Shot(name: "sheet-mail-password", view: AnyView(FormSheet(model: model, form: form).environment(app)), sheet: true))
+      // Plugins, one with settings for two people and one switched off; a form for something new, and one of an item.
+      if let sampled = try withPlugins(), case .plugins(let view) = sampled {
+        shots.append(Shot(name: "plugins", place: .plugins, plugin: "mail", height: 1500, page: sampled))
+        shots.append(Shot(name: "plugins-off", place: .plugins, plugin: "plants", page: sampled))
+        let model = app.page(view.base.path), settings = view.plugins.first?.people.first?.settings
+        for (name, form) in [("add", settings?.add.first), ("item", settings?.items.first?.forms.first)] {
+          if let form { shots.append(Shot(name: "sheet-plugin-" + name, view: AnyView(FormSheet(model: model, form: form).environment(app)), sheet: true)) }
         }
       }
       if case .personAdd(let refused) = try page("press-person-add-invalid") {
@@ -217,7 +216,7 @@ import SwiftUI
       // Status taller, busy as the fixture is, and calm: nothing waiting, nothing to read about, the menu's count too.
       if case .status(let busy) = try page("status"), var quiet = app.summary {
         shots.append(Shot(name: "status-tall", place: .status, height: 1130, page: .status(busy)))
-        if let mailed = try withMail(data("status"), "status") { shots.append(Shot(name: "status-mail", place: .status, height: 2600, page: mailed)) }
+        if let sampled = try withPlugins(status: data("status")) { shots.append(Shot(name: "status-plugins", place: .status, height: 2600, page: sampled)) }
         var calm = busy
         calm.warnings?.act = []; calm.warnings?.info = []; calm.asks = []; calm.cutOff?.items = []
         quiet.warnings = []; quiet.asks = []; quiet.cutOff = []; quiet.waiting = 0
@@ -245,25 +244,22 @@ import SwiftUI
     }
   }
 
-  /// Mailboxes as the Board gives them, made up: the demo Board has none.
-  private static func mailSample() throws -> [String: Any] {
-    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Tests/mail-sample.json").standardizedFileURL
-    return try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any] ?? [:]
-  }
-
-  /// A page's answer with its mailboxes in it.
-  private static func withMail(_ data: Data, _ name: String) throws -> Page? {
-    guard var answer = try JSONSerialization.jsonObject(with: data) as? [String: Any], var page = answer["page"] as? [String: Any] else { return nil }
-    page["mail"] = (page["mail"] as? [String: Any] ?? [:]).filter { $0.key != "empty" }.merging(try mailSample()[name] as? [String: Any] ?? [:]) { $1 }
-    answer["page"] = page
-    guard case .page(let mailed) = try JSONDecoder().decode(Answer.self, from: JSONSerialization.data(withJSONObject: answer)) else { return nil }
-    return mailed
+  /// The Plugins page as the Board gives it, made up; with Status's answer, that page with what the plugins say on it.
+  private static func withPlugins(status: Data? = nil) throws -> Page? {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Tests/plugins-sample.json").standardizedFileURL
+    guard let sample = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any], var page = sample["page"] as? [String: Any] else { return nil }
+    if let status {
+      guard let answer = try JSONSerialization.jsonObject(with: status) as? [String: Any], let shown = answer["page"] as? [String: Any] else { return nil }
+      page = shown
+      page["plugins"] = sample["status"]
+    }
+    return try JSONDecoder().decode(Page.self, from: JSONSerialization.data(withJSONObject: page))
   }
 
   /// Draws one picture: the window with its title bar and toolbar, laid out and given a moment to settle.
   static func draw(_ shot: Shot, appearance: NSAppearance.Name, to file: URL) async {
     let app = AppModel.shared
-    if let place = shot.place { app.place = place; app.chat = shot.chat; app.work = shot.work; app.machine = shot.machine; app.account = shot.account; app.person = shot.person }
+    if let place = shot.place { app.place = place; app.chat = shot.chat; app.work = shot.work; app.machine = shot.machine; app.account = shot.account; app.person = shot.person; app.plugin = shot.plugin }
     if let tab = shot.tab, let place = shot.place { UserDefaults.standard.set(tab, forKey: "inspector.\(place == .chats ? "chats" : place.rawValue).tab") }
     UserDefaults.standard.set(shot.inspector, forKey: "inspector.chats")
     app.chatsQuery = shot.search ?? ""

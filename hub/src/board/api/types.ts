@@ -4,7 +4,7 @@
 // sorts, groups and formats itself (BD69). A program decodes an unknown `type` of view, input or control as unsupported and opens the same Board
 // path in the browser instead.
 
-import type { KeysView, PeopleView, PersonAddView, PersonView, ProviderView } from "./types-accounts.ts";
+import type { KeysView, PeopleView, PersonAddView, PersonView, PluginsView, ProviderView } from "./types-accounts.ts";
 import type { Measure } from "../settings/amounts.ts";
 import type { BackupView, LogsView } from "./types-backup.ts";
 
@@ -169,8 +169,8 @@ export interface StatusView extends ViewBase {
    * is older than Status's limit).
    */
   machines?: { unread?: string; empty?: string; items: (Item & { touch?: "online" | "offline" | "late" })[] };
-  /** Each mailbox, id "mailbox:<id>", with the numbers of its last count and its last look; absent when none is connected (ML43). */
-  mail?: { title: string; items: Item[] };
+  /** What each plugin switched on has to say, under its name; absent when none has (PG04). */
+  plugins?: { id: string; name: string; items: Item[] }[];
   /** Items: id "cost:<chat id>". `spent` and `atApi` are the period's totals in US dollars; each chat's own is on its Chats row. */
   costs?: { title: string; total?: string; about?: string; unread?: string; empty?: string; priced: Item[]; none?: { title: string; items: Item[] };
     period?: string; spent?: number; atApi?: number };
@@ -407,4 +407,4 @@ export interface ChatsSearchView extends ViewBase {
 }
 
 export type View = StatusView | ChatsView | ChatView | WorkersView | WorkerView | MachinesView | SettingsTabView | AgentsView
-  | KeysView | ProviderView | PeopleView | PersonView | PersonAddView | BackupView | LogsView | ChatsSearchView;
+  | KeysView | ProviderView | PeopleView | PersonView | PersonAddView | PluginsView | BackupView | LogsView | ChatsSearchView;

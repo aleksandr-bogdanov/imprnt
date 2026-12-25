@@ -2,6 +2,7 @@ import type { SQL } from "bun";
 import type { Clock } from "../clock.ts";
 import type { Log } from "../log.ts";
 import { readSettings, type HarvestMode, type Settings } from "../settings/settings.ts";
+import { isGeneralLine, pluginOfKind } from "../plugins/registry.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { HUB_LINES, LIMITS, type ChatApp, type Platform, type Posted } from "./app.ts";
 import { splitAnswer, type Part } from "./split.ts";
@@ -27,6 +28,8 @@ export interface ChatRow {
   fallback: string | null; fallback_said: string | null;
   /** Whether it follows its default preset rather than one a person picked for it (EN37). */
   preset_follows?: boolean | null;
+  /** The Hub posts there without a sound. */
+  silent?: boolean;
   /** Its own Kept running switch, or null for the household default (SL01 SL03). */
   kept?: boolean | null;
   /** When it is harvested; its own harvest time limit in minutes; its last harvest's failure while no later one worked (HV05 HV15 HV22). */
@@ -52,7 +55,7 @@ const LOGIN_TYPES: [LineKey, LineKey][] = [
 const TOOL_TYPES: [LineKey, LineKey][] = [["lineToolBroken", "typeToolBroken"], ["lineToolMissing", "typeToolMissing"], ["lineToolBack", "typeToolBack"]];
 
 /** The lines General gets: only what needs the person and cannot wait (X40). Every other warning stays on the Board. */
-export const GENERAL_LINES: ReadonlySet<LineKey> = new Set(["lineStranger", "lineOutage", "lineNotDelivered", "lineMaybeLanded", "lineSlotsKeptFull", "lineSyncFailing", "lineMessageHeldGone", "councilGeneral", "lineBackupNoGood", "lineBackupWorks", "lineSecretsGone", "mailNotMe", "mailRefusedLine", ...LOGIN_TYPES.map(([k]) => k), ...TOOL_TYPES.map(([k]) => k)]);
+export const GENERAL_LINES: ReadonlySet<LineKey> = new Set(["lineStranger", "lineOutage", "lineNotDelivered", "lineMaybeLanded", "lineSlotsKeptFull", "lineSyncFailing", "lineMessageHeldGone", "councilGeneral", "lineBackupNoGood", "lineBackupWorks", "lineSecretsGone", ...LOGIN_TYPES.map(([k]) => k), ...TOOL_TYPES.map(([k]) => k)]);
 
 /** Every kind of line the Hub posts in a chat, with the words a person marks it important by on the Board (X26). */
 export const LINE_TYPES: [LineKey, LineKey][] = [
@@ -61,7 +64,6 @@ export const LINE_TYPES: [LineKey, LineKey][] = [
   ["lineSlotsKeptFull", "typeSlotsKeptFull"], ...LOGIN_TYPES, ...TOOL_TYPES,
   ["lineSyncFailing", "typeSyncFailing"], ["lineSharedStale", "typeSharedStale"], ["lineSecretsGone", "typeSecretsGone"],
   ["lineBackupNoGood", "typeBackupNoGood"], ["lineBackupWorks", "typeBackupWorks"],
-  ["typeMailLine", "typeMailLine"], ["typeMailTold", "typeMailTold"], ["mailNotMe", "typeMailNotMe"], ["mailRefusedLine", "typeMailRefused"],
 ];
 
 /** A line that matters gets a bold lead (MS23). */
@@ -73,7 +75,7 @@ type Tx = SQL;
 export async function storeAnswer(tx: Tx, chat: ChatRow, message: number | null, text: string, limit: number, at: Date, kind: "answer" | LineKey = "answer", own = false): Promise<number | null> {
   let last: number | null = null;
   for (const part of splitAnswer(text, limit)) {
-    const [row] = await tx`insert into posts (chat, message, kind, text, file, stored_at, next_try_at, own_answer) values (${chat.id}, ${message}, ${kind}, ${part.text}, ${part.file ?? null}, ${at}, ${at}, ${own}) returning id`;
+    const [row] = await tx`insert into posts (chat, message, kind, plugin, text, file, stored_at, next_try_at, own_answer) values (${chat.id}, ${message}, ${kind}, ${pluginOfKind(kind)}, ${part.text}, ${part.file ?? null}, ${at}, ${at}, ${own}) returning id`;
     last = Number(row.id);
   }
   return last;
@@ -113,7 +115,7 @@ export async function storeLine(sql: Tx, app: ChatApp | undefined, chat: ChatRow
   const lead = LEADS[key];
   const format = app ? (t: string, l?: string) => app.hubLine(t, l) : HUB_LINES[chat.platform];
   for (const part of lineParts(line(key, slots), LIMITS[chat.platform].text, format, lead ? line(lead) : undefined)) {
-    await sql`insert into posts (chat, message, kind, text, file, stored_at, next_try_at) values (${chat.id}, ${message}, ${key}, ${part.text}, ${part.file ?? null}, ${at}, ${at})`;
+    await sql`insert into posts (chat, message, kind, plugin, text, file, stored_at, next_try_at) values (${chat.id}, ${message}, ${key}, ${pluginOfKind(key)}, ${part.text}, ${part.file ?? null}, ${at}, ${at})`;
   }
 }
 
@@ -138,7 +140,7 @@ export async function entryChat(sql: Tx, person: number): Promise<ChatRow | null
 
 /** A line to a person's General. Only a line that cannot wait goes there (X40). */
 export async function toGeneral(sql: Tx, apps: Partial<Record<Platform, ChatApp>>, person: number, key: LineKey, slots: Record<string, string | number>, at: Date): Promise<void> {
-  if (!GENERAL_LINES.has(key)) throw new Error(`${key} can wait, so it stays on the Board`);
+  if (!GENERAL_LINES.has(key) && !isGeneralLine(key)) throw new Error(`${key} can wait, so it stays on the Board`);
   const chat = await entryChat(sql, person);
   if (chat) await storeLine(sql, apps[chat.platform], chat, key, slots, at);
 }
@@ -218,7 +220,7 @@ export async function chatsToPost(sql: SQL): Promise<number[]> {
 export async function postChat(deps: PostDeps, id: number): Promise<void> {
   const { sql, clock } = deps;
   const s = readSettings(deps.settingsFile).settings;
-  const chat = (await sql`select c.*, p.quiet, p.important, exists (select 1 from mail_people m where m.chat = c.id) as silent from chats c join people p on p.id = c.person where c.id = ${id}` as (ChatRow & { quiet: string | null; important: string[]; silent: boolean })[])[0];
+  const chat = (await sql`select c.*, p.quiet, p.important from chats c join people p on p.id = c.person where c.id = ${id}` as (ChatRow & { quiet: string | null; important: string[] })[])[0];
   const app = chat && deps.apps[chat.platform];
   // A chat not made yet, or whose channel is gone, has nowhere to post: its posts wait (CH34 CH37).
   if (!chat || !app || !chat.place || chat.gone_at || (await blocked(sql, chat.platform, chat.place))) return;

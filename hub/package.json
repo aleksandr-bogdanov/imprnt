@@ -7,6 +7,9 @@
   "bin": {
     "imprnt-hub": "src/cli.ts"
   },
+  "exports": {
+    "./plugin": "./src/plugin.ts"
+  },
   "scripts": {
     "test": "bun scripts/tests.ts",
     "typecheck": "tsc --noEmit"

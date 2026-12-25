@@ -9,6 +9,8 @@ import { discordContent } from "./discord.ts";
 import { blocked, send, type SendDeps } from "./posts.ts";
 import { shaped } from "./telegram.ts";
 import { shownTime } from "./turns.ts";
+import type { PluginDeps } from "../plugins/plugin.ts";
+import { pluginOfKind } from "../plugins/registry.ts";
 
 // A question (page 212): one message with its buttons, one store row with its state. Only the person who asked can
 // answer it (AP04), the first press decides it in one transaction and removes the buttons (AP15), a press on an older
@@ -25,7 +27,7 @@ export type QuestionState = "open" | "approved" | "chosen" | "withdrawn" | "expi
 /** What a question would change, as its flow names it: `what` in a person's words, the rest the flow's own. */
 export type Subject = { what: string } & Record<string, unknown>;
 
-export interface KindDeps { sql: SQL; settingsFile: string; clock: Clock; programs?: Machine }
+export interface KindDeps { sql: SQL; settingsFile: string; clock: Clock; programs?: Machine; /** What a plugin's own button works with, on the main machine where presses arrive. */ main?: Omit<PluginDeps, "id"> }
 
 /** A flow's question, as its kind builds it from one reading of its subject: the preview and the snapshot agree (AP12 AP19). */
 export interface Built {
@@ -185,8 +187,8 @@ export async function ask(deps: KindDeps, q: Asking, at: Date): Promise<number> 
   const expiresAt = b.expiresAt ?? q.expiresAt ?? null;
   const expiredLine = b.expiredLine ?? q.expiredLine ?? null;
   await mustFit(deps.sql, q.chat, q.person, { shows: b.shows, details: b.details ?? null, subject: b.subject, buttons, expired_line: expiredLine });
-  const rows = await deps.sql`insert into questions (chat, person, kind, shows, details, subject, snapshot, buttons, asked_at, expires_at, expired_line)
-                              values (${q.chat}, ${q.person}, ${q.kind}, ${b.shows}, ${b.details ?? null}, ${b.subject}, ${b.snapshot}, ${JSON.stringify(buttons)}::text::jsonb,
+  const rows = await deps.sql`insert into questions (chat, person, kind, plugin, shows, details, subject, snapshot, buttons, asked_at, expires_at, expired_line)
+                              values (${q.chat}, ${q.person}, ${q.kind}, ${pluginOfKind(q.kind)}, ${b.shows}, ${b.details ?? null}, ${b.subject}, ${b.snapshot}, ${JSON.stringify(buttons)}::text::jsonb,
                                       ${at}, ${expiresAt}, ${expiredLine}) returning id` as { id: number }[];
   return Number(rows[0]!.id);
 }

@@ -1,7 +1,8 @@
 import { FIX_KINDS } from "../repair/fix.ts";
 import { atLeast } from "../log.ts";
 import { AFTER_ANSWER, DETAILS, SETTINGS, type Level, type Settings } from "../settings/settings.ts";
-import { mailLine, type MailStatus } from "../mail/check.ts";
+import { pluginNamed, pluginWarning } from "../plugins/registry.ts";
+import type { Item } from "./api/types.ts";
 import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Said, type Warning } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
@@ -48,8 +49,8 @@ export interface StatusData {
   askItems?: ItemView[];
   /** Only the top of Status: nothing has been read yet that the rest could show, and a press reads nothing (BD17). */
   topOnly?: boolean;
-  /** Each mailbox with the numbers of its last count and its last look (ML43). */
-  mail?: MailStatus[];
+  /** What each plugin switched on has to say on Status (PG04). */
+  plugins?: { id: string; name: string; items: Item[] }[];
   /** The chats with a cut-off turn's question waiting for its person (CT20). */
   cutOff?: { id: number; name: string }[];
   /** Each machine's Send again after, in seconds (CT02). */
@@ -111,7 +112,7 @@ export function historyRowOf(page: Page, w: Said): { event?: "raised" | "seen" |
  * stored, else its whole line, `whole` as a history row shows it.
  */
 function named(page: Page, what: Said, whole: Said = what): { title: string; value?: string } {
-  const names = (WARNING_NAMES as Partial<Record<string, readonly [LineKey, LineKey]>>)[what.key];
+  const names = (WARNING_NAMES as Partial<Record<string, readonly [LineKey, LineKey]>>)[what.key] ?? pluginWarning(what.key) as readonly [LineKey, LineKey] | undefined;
   const slots = what.slots ? { slots: what.slots } : {};
   if (names && fits({ key: names[0], ...slots }) && fits({ key: names[1], ...slots })) {
     return { title: sentence({ key: names[0], ...slots }, page.gaps), value: sd(page, { key: names[1], ...slots }) };
@@ -187,7 +188,8 @@ export function warningOf(page: Page, d: WarningContext, w: Warning): WarningVie
     : w.kind === "engine-missing" ? `/settings/agents#engine-${subject.split("/").at(-1) ?? ""}` : "";
   if (there) controls.push(link("open", ln(page, "buttonOpen"), there, true));
   if (w.kind === "harvest-behind" || w.kind === "harvest-failed") controls.push(link("open", ln(page, "buttonOpen"), `/chats/${subject}#harvest`, false));
-  if (w.kind.startsWith("mail-")) controls.push(link("open", ln(page, "buttonOpen"), `/settings/people/${subject.split("/")[0]}#mail`, false));
+  const plugin = w.kind === "plugin-failed" || w.kind === "plugin-broken" ? subject.split("/")[0]! : pluginNamed(w.kind.split("-")[0]!)?.id;
+  if (plugin) controls.push(link("open", ln(page, "buttonOpen"), `/settings/plugins/${plugin}`, false));
   if (SEEN_KINDS.has(w.kind)) controls.push(press("seen", ln(page, "seen"), "/seen", { key: w.key }, "quiet"));
   const todo = warningTodo(w, logIn, !!r);
   const todoLine = sd(page, todo);
@@ -352,7 +354,7 @@ export function statusPage(page: Page, d: StatusData): string {
     lab(t(page, "statusCutOffHeading")) + cut +
     lab(t(page, "providersHeading")) + (d.providers ?? unread) +
     lab(t(page, "machinesHeading")) + machines +
-    (d.mail?.length ? lab(t(page, "mailHeading")) + `<ul class="lines">${d.mail.map((m) => `<li>${esc(mailLine(page, m))}</li>`).join("")}</ul>` : "") +
+    (d.plugins ?? []).map((p) => lab(esc(p.name)) + `<ul class="lines">${p.items.map((i) => `<li>${esc((i.lines ?? [i.title]).join(" "))}</li>`).join("")}</ul>`).join("") +
     costs +
     lab(t(page, "historyHeading")) + historyList(page, d, unread) +
     charts;

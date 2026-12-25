@@ -40,7 +40,7 @@
       "form": {
         "id": "runs-on:1",
         "title": "Machine",
-        "version": "aaa3d6e480995959",
+        "version": "5934756861f6bd82",
         "inputs": [
           {
             "id": "preset",
@@ -123,7 +123,7 @@
           "path": "/presets/person",
           "fields": {
             "version": [
-              "aaa3d6e480995959"
+              "5934756861f6bd82"
             ],
             "person-label-1": [
               "Sam"
@@ -338,22 +338,6 @@
               {
                 "value": "lineBackupWorks",
                 "label": "A backup that works again"
-              },
-              {
-                "value": "typeMailLine",
-                "label": "A line for each new mail"
-              },
-              {
-                "value": "typeMailTold",
-                "label": "Mail told in the chat of its matter"
-              },
-              {
-                "value": "mailNotMe",
-                "label": "What to do when a sign-in was not you"
-              },
-              {
-                "value": "mailRefusedLine",
-                "label": "A mailbox whose password was refused"
               }
             ]
           },
@@ -575,7 +559,7 @@
     "harvest": {
       "id": "harvest:1",
       "title": "Harvest",
-      "version": "aaa3d6e480995959",
+      "version": "5934756861f6bd82",
       "apply": true,
       "inputs": [
         {
@@ -616,7 +600,7 @@
         "path": "/presets/harvest",
         "fields": {
           "version": [
-            "aaa3d6e480995959"
+            "5934756861f6bd82"
           ],
           "person-label-1": [
             "Sam"
@@ -640,140 +624,11 @@
         "style": "default"
       }
     },
-    "mail": {
-      "title": "Mail",
-      "about": "The Hub reads each new mail, tells it in 1 line, keeps it in the inbox while it is open and then puts it away. Connecting, pausing and removing change nothing in the mailbox.",
-      "boxes": [],
-      "empty": "No mailbox is connected.",
-      "connect": {
-        "id": "mail-connect:1",
-        "title": "Connect a mailbox",
-        "inputs": [
-          {
-            "id": "host",
-            "name": "host",
-            "label": "Host",
-            "kind": "choice",
-            "value": [
-              "icloud"
-            ],
-            "choices": [
-              {
-                "value": "icloud",
-                "label": "iCloud"
-              },
-              {
-                "value": "gmail",
-                "label": "Gmail"
-              },
-              {
-                "value": "yandex",
-                "label": "Yandex"
-              },
-              {
-                "value": "other",
-                "label": "Another host"
-              }
-            ]
-          },
-          {
-            "id": "server",
-            "name": "server",
-            "label": "Mail server",
-            "kind": "text",
-            "value": [
-              ""
-            ],
-            "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
-            "when": {
-              "input": "host",
-              "values": [
-                "other"
-              ]
-            }
-          },
-          {
-            "id": "signIn",
-            "name": "signIn",
-            "label": "Sign-in name",
-            "kind": "text",
-            "value": [
-              ""
-            ],
-            "help": "On iCloud the address that ends in @icloud.com, also when the mailbox has a domain of its own."
-          },
-          {
-            "id": "addresses",
-            "name": "addresses",
-            "label": "Addresses of the mailbox",
-            "kind": "text",
-            "value": [
-              ""
-            ],
-            "help": "Every address its mail comes to, with a comma between them. The first one names the mailbox."
-          },
-          {
-            "id": "password",
-            "name": "password",
-            "label": "App password",
-            "kind": "secret",
-            "value": [
-              ""
-            ],
-            "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine."
-          },
-          {
-            "id": "chat",
-            "name": "chat",
-            "label": "Chat for mail with no chat of its own",
-            "kind": "choice",
-            "value": [
-              "new"
-            ],
-            "help": "Tells every mail that has no chat of its own, silently. Mail about a matter with a chat is told in that chat.",
-            "choices": [
-              {
-                "value": "new",
-                "label": "A new chat called Mail"
-              },
-              {
-                "value": "6",
-                "label": "Garden plans"
-              },
-              {
-                "value": "8",
-                "label": "Lisbon trip"
-              },
-              {
-                "value": "5",
-                "label": "Recipes"
-              },
-              {
-                "value": "7",
-                "label": "Tax return 2026"
-              }
-            ]
-          }
-        ],
-        "submit": {
-          "id": "connect",
-          "type": "press",
-          "label": "Connect",
-          "path": "/mail/connect",
-          "fields": {
-            "person": [
-              "1"
-            ]
-          },
-          "style": "primary"
-        }
-      }
-    },
     "councils": {
       "id": "councils:1",
       "title": "Councils",
       "about": "Multiple presets answer a question together from different angles",
-      "version": "aaa3d6e480995959",
+      "version": "5934756861f6bd82",
       "lines": [
         "Available presets: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Available machines: pi, mac."
       ],
@@ -821,7 +676,7 @@
         "path": "/presets/councils",
         "fields": {
           "version": [
-            "aaa3d6e480995959"
+            "5934756861f6bd82"
           ],
           "person-label-1": [
             "Sam"
@@ -890,7 +745,7 @@
             "path": "/presets/tool",
             "fields": {
               "version": [
-                "aaa3d6e480995959"
+                "5934756861f6bd82"
               ],
               "person-label-1": [
                 "Sam"
@@ -993,7 +848,7 @@
           "path": "/presets/tool",
           "fields": {
             "version": [
-              "aaa3d6e480995959"
+              "5934756861f6bd82"
             ],
             "person-label-1": [
               "Sam"
@@ -1018,18 +873,18 @@
         }
       }
     },
-    "plugins": {
-      "title": "Plugins",
+    "instructions": {
+      "title": "Instructions",
       "about": "Customise how Sam's chats behave. Changes apply when a chat next starts fresh, and vault rules always take precedence",
       "items": [
         {
-          "id": "plugin:1:1",
+          "id": "instruction:1:1",
           "name": "Plain answers",
           "kind": "persona",
           "kindLine": "persona",
           "where": "Plain answers: on in all of Sam's chats",
           "all": {
-            "id": "plugin:1:1:all",
+            "id": "instruction:1:1:all",
             "title": "All chats",
             "pick": true,
             "inputs": [
@@ -1057,10 +912,10 @@
               "id": "switch",
               "type": "press",
               "label": "All chats",
-              "path": "/plugins/switch",
+              "path": "/instructions/switch",
               "fields": {
                 "version": [
-                  "aaa3d6e480995959"
+                  "5934756861f6bd82"
                 ],
                 "person": [
                   "1"
@@ -1080,7 +935,7 @@
               "id": 1,
               "chat": "General",
               "form": {
-                "id": "plugin:1:1:1",
+                "id": "instruction:1:1:1",
                 "title": "In General",
                 "pick": true,
                 "inputs": [
@@ -1112,10 +967,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In General",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1135,7 +990,7 @@
               "id": 2,
               "chat": "General Sam",
               "form": {
-                "id": "plugin:1:1:2",
+                "id": "instruction:1:1:2",
                 "title": "In General Sam",
                 "pick": true,
                 "inputs": [
@@ -1167,10 +1022,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In General Sam",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1190,7 +1045,7 @@
               "id": 5,
               "chat": "Recipes",
               "form": {
-                "id": "plugin:1:1:5",
+                "id": "instruction:1:1:5",
                 "title": "In Recipes",
                 "pick": true,
                 "inputs": [
@@ -1222,10 +1077,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Recipes",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1245,7 +1100,7 @@
               "id": 6,
               "chat": "Garden plans",
               "form": {
-                "id": "plugin:1:1:6",
+                "id": "instruction:1:1:6",
                 "title": "In Garden plans",
                 "pick": true,
                 "inputs": [
@@ -1277,10 +1132,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Garden plans",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1300,7 +1155,7 @@
               "id": 7,
               "chat": "Tax return 2026",
               "form": {
-                "id": "plugin:1:1:7",
+                "id": "instruction:1:1:7",
                 "title": "In Tax return 2026",
                 "pick": true,
                 "inputs": [
@@ -1332,10 +1187,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Tax return 2026",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1355,7 +1210,7 @@
               "id": 8,
               "chat": "Lisbon trip",
               "form": {
-                "id": "plugin:1:1:8",
+                "id": "instruction:1:1:8",
                 "title": "In Lisbon trip",
                 "pick": true,
                 "inputs": [
@@ -1387,10 +1242,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Lisbon trip",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1408,7 +1263,7 @@
             }
           ],
           "edit": {
-            "id": "plugin:1:1:edit",
+            "id": "instruction:1:1:edit",
             "title": "Edit",
             "inputs": [
               {
@@ -1457,10 +1312,10 @@
               "id": "save",
               "type": "press",
               "label": "Save",
-              "path": "/plugins/save",
+              "path": "/instructions/save",
               "fields": {
                 "version": [
-                  "aaa3d6e480995959"
+                  "5934756861f6bd82"
                 ],
                 "person": [
                   "1"
@@ -1474,13 +1329,13 @@
           }
         },
         {
-          "id": "plugin:1:2",
+          "id": "instruction:1:2",
           "name": "Metric units",
           "kind": "instructions",
           "kindLine": "standing instructions",
           "where": "Metric units: on in all of Sam's chats",
           "all": {
-            "id": "plugin:1:2:all",
+            "id": "instruction:1:2:all",
             "title": "All chats",
             "pick": true,
             "inputs": [
@@ -1508,10 +1363,10 @@
               "id": "switch",
               "type": "press",
               "label": "All chats",
-              "path": "/plugins/switch",
+              "path": "/instructions/switch",
               "fields": {
                 "version": [
-                  "aaa3d6e480995959"
+                  "5934756861f6bd82"
                 ],
                 "person": [
                   "1"
@@ -1531,7 +1386,7 @@
               "id": 1,
               "chat": "General",
               "form": {
-                "id": "plugin:1:2:1",
+                "id": "instruction:1:2:1",
                 "title": "In General",
                 "pick": true,
                 "inputs": [
@@ -1563,10 +1418,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In General",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1586,7 +1441,7 @@
               "id": 2,
               "chat": "General Sam",
               "form": {
-                "id": "plugin:1:2:2",
+                "id": "instruction:1:2:2",
                 "title": "In General Sam",
                 "pick": true,
                 "inputs": [
@@ -1618,10 +1473,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In General Sam",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1641,7 +1496,7 @@
               "id": 5,
               "chat": "Recipes",
               "form": {
-                "id": "plugin:1:2:5",
+                "id": "instruction:1:2:5",
                 "title": "In Recipes",
                 "pick": true,
                 "inputs": [
@@ -1673,10 +1528,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Recipes",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1696,7 +1551,7 @@
               "id": 6,
               "chat": "Garden plans",
               "form": {
-                "id": "plugin:1:2:6",
+                "id": "instruction:1:2:6",
                 "title": "In Garden plans",
                 "pick": true,
                 "inputs": [
@@ -1728,10 +1583,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Garden plans",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1751,7 +1606,7 @@
               "id": 7,
               "chat": "Tax return 2026",
               "form": {
-                "id": "plugin:1:2:7",
+                "id": "instruction:1:2:7",
                 "title": "In Tax return 2026",
                 "pick": true,
                 "inputs": [
@@ -1783,10 +1638,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Tax return 2026",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1806,7 +1661,7 @@
               "id": 8,
               "chat": "Lisbon trip",
               "form": {
-                "id": "plugin:1:2:8",
+                "id": "instruction:1:2:8",
                 "title": "In Lisbon trip",
                 "pick": true,
                 "inputs": [
@@ -1838,10 +1693,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Lisbon trip",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -1859,7 +1714,7 @@
             }
           ],
           "edit": {
-            "id": "plugin:1:2:edit",
+            "id": "instruction:1:2:edit",
             "title": "Edit",
             "inputs": [
               {
@@ -1908,10 +1763,10 @@
               "id": "save",
               "type": "press",
               "label": "Save",
-              "path": "/plugins/save",
+              "path": "/instructions/save",
               "fields": {
                 "version": [
-                  "aaa3d6e480995959"
+                  "5934756861f6bd82"
                 ],
                 "person": [
                   "1"
@@ -1925,13 +1780,13 @@
           }
         },
         {
-          "id": "plugin:1:3",
+          "id": "instruction:1:3",
           "name": "Read aloud",
           "kind": "voice",
           "kindLine": "voice delivery",
           "where": "Read aloud: off",
           "all": {
-            "id": "plugin:1:3:all",
+            "id": "instruction:1:3:all",
             "title": "All chats",
             "pick": true,
             "inputs": [
@@ -1959,10 +1814,10 @@
               "id": "switch",
               "type": "press",
               "label": "All chats",
-              "path": "/plugins/switch",
+              "path": "/instructions/switch",
               "fields": {
                 "version": [
-                  "aaa3d6e480995959"
+                  "5934756861f6bd82"
                 ],
                 "person": [
                   "1"
@@ -1982,7 +1837,7 @@
               "id": 1,
               "chat": "General",
               "form": {
-                "id": "plugin:1:3:1",
+                "id": "instruction:1:3:1",
                 "title": "In General",
                 "pick": true,
                 "inputs": [
@@ -2014,10 +1869,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In General",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -2037,7 +1892,7 @@
               "id": 2,
               "chat": "General Sam",
               "form": {
-                "id": "plugin:1:3:2",
+                "id": "instruction:1:3:2",
                 "title": "In General Sam",
                 "pick": true,
                 "inputs": [
@@ -2069,10 +1924,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In General Sam",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -2092,7 +1947,7 @@
               "id": 5,
               "chat": "Recipes",
               "form": {
-                "id": "plugin:1:3:5",
+                "id": "instruction:1:3:5",
                 "title": "In Recipes",
                 "pick": true,
                 "inputs": [
@@ -2124,10 +1979,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Recipes",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -2147,7 +2002,7 @@
               "id": 6,
               "chat": "Garden plans",
               "form": {
-                "id": "plugin:1:3:6",
+                "id": "instruction:1:3:6",
                 "title": "In Garden plans",
                 "pick": true,
                 "inputs": [
@@ -2179,10 +2034,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Garden plans",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -2202,7 +2057,7 @@
               "id": 7,
               "chat": "Tax return 2026",
               "form": {
-                "id": "plugin:1:3:7",
+                "id": "instruction:1:3:7",
                 "title": "In Tax return 2026",
                 "pick": true,
                 "inputs": [
@@ -2234,10 +2089,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Tax return 2026",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -2257,7 +2112,7 @@
               "id": 8,
               "chat": "Lisbon trip",
               "form": {
-                "id": "plugin:1:3:8",
+                "id": "instruction:1:3:8",
                 "title": "In Lisbon trip",
                 "pick": true,
                 "inputs": [
@@ -2289,10 +2144,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Lisbon trip",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "1"
@@ -2310,7 +2165,7 @@
             }
           ],
           "edit": {
-            "id": "plugin:1:3:edit",
+            "id": "instruction:1:3:edit",
             "title": "Edit",
             "inputs": [
               {
@@ -2359,10 +2214,10 @@
               "id": "save",
               "type": "press",
               "label": "Save",
-              "path": "/plugins/save",
+              "path": "/instructions/save",
               "fields": {
                 "version": [
-                  "aaa3d6e480995959"
+                  "5934756861f6bd82"
                 ],
                 "person": [
                   "1"
@@ -2377,8 +2232,8 @@
         }
       ],
       "add": {
-        "id": "plugin:1:new",
-        "title": "Add plugin",
+        "id": "instruction:1:new",
+        "title": "Add instruction",
         "inputs": [
           {
             "id": "name",
@@ -2426,10 +2281,10 @@
           "id": "save",
           "type": "press",
           "label": "Save",
-          "path": "/plugins/save",
+          "path": "/instructions/save",
           "fields": {
             "version": [
-              "aaa3d6e480995959"
+              "5934756861f6bd82"
             ],
             "person": [
               "1"

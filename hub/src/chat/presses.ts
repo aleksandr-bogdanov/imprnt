@@ -6,6 +6,7 @@ import { decide, follow, lookAt, type KindDeps } from "./questions.ts";
 // The shared zone's Share and Undo questions, whose presses run here (SZ14 SZ17).
 import "../zone/share.ts";
 import { waitOwner } from "../messages/messages.ts";
+import { pluginNamed, pluginOn } from "../plugins/registry.ts";
 import { pressShow } from "../secrets/chat.ts";
 
 // A button pressed under one of the Hub's messages, on Discord (over the gateway) or Telegram (a callback query): Stop
@@ -17,8 +18,8 @@ import { pressShow } from "../secrets/chat.ts";
 export interface PressDeps extends KindDeps { apps: Partial<Record<Platform, ChatApp>> }
 
 /** Whose the thing pressed on is, with that person's name: a question's asker, a message's sender; null for a card's Stop, or none. */
-async function ownerOf(sql: SQL, kind: string, id: number): Promise<{ person: number; name: string } | null> {
-  if (kind === "q") return (await sql`select q.person, p.name from questions q join people p on p.id = q.person where q.id = ${id}` as { person: number; name: string }[])[0] ?? null;
+async function ownerOf(sql: SQL, kind: string, id: number): Promise<{ person: number; name: string; plugin?: string | null } | null> {
+  if (kind === "q") return (await sql`select q.person, q.plugin, p.name from questions q join people p on p.id = q.person where q.id = ${id}` as { person: number; name: string; plugin: string | null }[])[0] ?? null;
   // Another chat's message is withdrawn by the person who asked for it, on its waiting line in the sending chat (AM30).
   if (kind === "withdraw") return (await sql`select m.person, p.name from messages m join people p on p.id = m.person where m.id = ${id}` as { person: number; name: string }[])[0] ?? await waitOwner(sql, id);
   return null;
@@ -53,6 +54,11 @@ async function pressed(deps: PressDeps, platform: Platform, app: ChatApp, press:
   // Stop and a secret's Show are any household person's (PC30 SE13); Withdraw and a question's buttons only their
   // owner's, and a message with no person has none.
   const theirs = kind === "stop" || kind === "secret" ? person !== null : owner !== null && Number(owner.person) === person;
+  // A button of a plugin switched off, or gone, does nothing, and says so (PG03).
+  if (theirs && owner?.plugin && !pluginOn(deps.settingsFile, owner.plugin)) {
+    await app.answerPress(press, line("pluginIsOff", { plugin: pluginNamed(owner.plugin)?.name ?? owner.plugin }));
+    return false;
+  }
   if (platform !== "discord" || (!theirs && owner)) await app.answerPress(press, theirs ? undefined : owner ? line("questionNotYours", { person: owner.name }) : undefined);
   if (!theirs) return false;
   if (kind === "secret") await pressShow(sql, ids[0]!, person!, press);
@@ -70,7 +76,7 @@ async function pressed(deps: PressDeps, platform: Platform, app: ChatApp, press:
       if (gone.length) await tx`update message_waits set state = 'withdrawn' where message = ${ids[0]!} and state = 'waiting'`;
     });
   } else {
-    const kinds = { sql, settingsFile: deps.settingsFile, clock, programs: deps.programs };
+    const kinds = { sql, settingsFile: deps.settingsFile, clock, programs: deps.programs, ...(deps.main ? { main: deps.main } : {}) };
     const out = await decide(kinds, ids[0]!, ids[1]!, ids[2]!, person, clock.now());
     if (out.decided && out.approve) await follow(kinds, out.row);
     else if (!out.decided && out.look) await lookAt(kinds, out.look, out.index, press.said);

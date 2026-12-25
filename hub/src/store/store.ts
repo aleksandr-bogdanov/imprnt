@@ -10,15 +10,16 @@ import { BACKUP_SCHEMA, BACKUP_TABLES } from "../backup/schema.ts";
 import { MESSAGE_SCHEMA, MESSAGE_TABLES } from "../messages/schema.ts";
 import { COUNCIL_SCHEMA, COUNCIL_TABLES } from "../councils/schema.ts";
 import { REPAIR_SCHEMA, REPAIR_TABLES } from "../repair/schema.ts";
-import { VIEW_SCHEMA } from "../grafana/views.ts";
+import { VIEW_SCHEMA, wordsStatement } from "../grafana/views.ts";
 import { SECRET_SCHEMA, SECRET_TABLES } from "../secrets/schema.ts";
-import { MAIL_PASSING, MAIL_SCHEMA, MAIL_TABLES, MAILBOX_TABLES } from "../mail/schema.ts";
+import { PLUGIN_SCHEMA, PLUGIN_TABLES } from "../plugins/schema.ts";
+import { pluginSchema, pluginTables } from "../plugins/registry.ts";
 
 // The Hub's tables and the few things H1 reads and writes in them. A warning is a row keyed by its cause; only the check
 // that raised it removes it, when it sees the cause gone, and writes that to the history list (X06 BD25).
 
-/** The tables, made by the install (IH05); every statement can run again and changes nothing the second time (IH19). */
-export const SCHEMA = [
+/** The Hub's own tables, made by the install (IH05); every statement can run again and changes nothing the second time (IH19). */
+const SCHEMA = [
   `create table if not exists warnings (
      key text primary key,
      machine text not null,
@@ -599,7 +600,7 @@ export const SCHEMA = [
   // Whether a chat follows its default preset, its person's else the household's, or runs one a person picked (EN37);
   // null only for a chat an older Hub made, which the next start decides from its settings.
   `alter table chats add column if not exists preset_follows boolean`,
-  // The fingerprint of the plugins and skills a chat's conversation started with, and of the ones a fresh turn handed
+  // The fingerprint of the instructions and skills a chat's conversation started with, and of the ones a fresh turn handed
   // its engine, which the chat takes on once that conversation is its own: the Board compares it with what the chat
   // would start with now (PL22).
   `alter table chats add column if not exists start_print text`,
@@ -679,14 +680,18 @@ export const SCHEMA = [
   ...COUNCIL_SCHEMA,
   ...SECRET_SCHEMA,
   ...REPAIR_SCHEMA,
-  ...MAIL_SCHEMA,
+  ...PLUGIN_SCHEMA,
   ...VIEW_SCHEMA,
   ...HISTORY_SCHEMA,
 ];
 
-export const TABLES = ["warnings", "history", "checks", "machine_reports", "gaps", "turns", "chart_history_moves", "engine_versions",
+/** Those with every plugin's, whose lines the views know too (PG07). */
+export const schema = (): string[] => [...SCHEMA, ...pluginSchema(), wordsStatement()];
+
+export const tables = (): string[] => [...TABLES, ...pluginTables("tables"), ...pluginTables("chatTables"), ...pluginTables("never")];
+const TABLES = ["warnings", "history", "checks", "machine_reports", "gaps", "turns", "chart_history_moves", "engine_versions",
   "people", "accounts", "bots", "discord_servers", "chats", "messages", "files", "posts", "strangers", "model_efforts", "models_seen", "cards", "questions", "in_touch",
-  "chat_steps", "jobs", "requests", "tombstones", "turn_records", "engine_processes", "logins", "windows", "told", "plan_logins", "voices", "uploads", "tool_logins", "tool_signins", "tool_asks", ...MACHINE_TABLES, ...WORKER_TABLES, ...SLOT_TABLES, ...SYNC_TABLES, ...MESSAGE_TABLES, ...COUNCIL_TABLES, "zone_rules_pending", "skill_folders", "daily_runs", ...BACKUP_TABLES, ...SECRET_TABLES, ...REPAIR_TABLES, ...MAILBOX_TABLES, ...MAIL_TABLES, ...MAIL_PASSING, "hub_zone", "health_samples", "hub_words"];
+  "chat_steps", "jobs", "requests", "tombstones", "turn_records", "engine_processes", "logins", "windows", "told", "plan_logins", "voices", "uploads", "tool_logins", "tool_signins", "tool_asks", ...MACHINE_TABLES, ...WORKER_TABLES, ...SLOT_TABLES, ...SYNC_TABLES, ...MESSAGE_TABLES, ...COUNCIL_TABLES, "zone_rules_pending", "skill_folders", "daily_runs", ...BACKUP_TABLES, ...SECRET_TABLES, ...REPAIR_TABLES, ...PLUGIN_TABLES, "hub_zone", "health_samples", "hub_words"];
 
 /** A catalog line, kept as its key and slots so the Board shows it in the household's language. */
 /** A slot may hold another line, as a history entry holds the warning it is about. */

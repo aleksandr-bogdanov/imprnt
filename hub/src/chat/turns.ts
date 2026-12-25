@@ -1,10 +1,7 @@
-import { marked } from "../mail/content.ts";
-import { MOST_TEXT } from "../mail/content.ts";
-import { givenText } from "../mail/give.ts";
-import { mailsFor } from "../mail/hand.ts";
-import { MAIL_ASKS, MAIL_POSTS } from "../mail/schema.ts";
+import { broughtTo, holdsOutside, marked, wholeText } from "../plugins/talk.ts";
 import { engineProgram } from "../engines/installed.ts";
 import type { SQL } from "bun";
+import type { RepliedTo } from "../plugins/plugin.ts";
 import { QUIET } from "./questions.ts";
 import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -42,7 +39,7 @@ import { afterTurnSync, headsOf, zoneStale } from "../sync/requests.ts";
 import { checkBefore, endWrites, settleLeft } from "../zone/turn-line.ts";
 import { sharedFolder } from "../sync/copies.ts";
 import { askLinks, storeAskLinks } from "../tools/logins.ts";
-import { startText } from "../plugins/plugins.ts";
+import { startText } from "../instructions/instructions.ts";
 import { agentReads, agentText, heldLine, isAgentMessage, shown, speakerOf } from "../messages/messages.ts";
 
 // One message per turn, a person's before background work, oldest first; fresh sessions read recent history.
@@ -79,7 +76,7 @@ export async function stamp(sql: SQL, message: number, which: Stamp, at: Date): 
 }
 
 interface MessageRow { id: number; chat: number; platform_id: string; person: number | null; sender: string | null; kind: string; text: string; from_name?: string | null; from_person_name?: string | null; taken?: boolean; outcome?: string | null; sent_at: Date | null; reply_to: string | null; received_at: Date; answer: string | null; answered_at: Date | null; files_missing: boolean; album: string | null; original_kind?: string | null; carry_of?: number | null; held?: string | null }
-interface FileRow { id: number; message: number; ref: string | null; kind: FileKind; name: string; path: string | null; saved_at: Date | null; told_missing: boolean; missed_by: number | null; went_with: number | null; too_big: boolean; description: string | null; came_at: Date | null; deleted_at: Date | null; copy_path: string | null; copied_at: Date | null }
+interface FileRow { id: number; message: number; ref: string | null; kind: FileKind; name: string; path: string | null; saved_at: Date | null; told_missing: boolean; missed_by: number | null; went_with: number | null; /** Its text goes in the message itself. */ whole: boolean; too_big: boolean; description: string | null; came_at: Date | null; deleted_at: Date | null; copy_path: string | null; copied_at: Date | null }
 
 /** The time a line to the agent shows, in the household's time zone. */
 export function shownTime(at: Date, zone: string): string {
@@ -552,13 +549,21 @@ async function newVersion(tx: SQL, preset: Preset, presetId: string, model: stri
 /** Who wrote a message, as the agent reads it: background work has no person. */
 const senderOf = (sender: string | null): string => sender ?? line("agentYou");
 
-/** What a turn hands the agent only once its engine takes the prompt: late files, a replied-to file, late words, posts about mail (VN34 MS30 MS31 ML26). */
-interface Handover { files: number[]; words: number[]; mails: number[] }
+/** What a turn hands the agent only once its engine takes the prompt: late files, a replied-to file, late words, what a plugin brought (VN34 MS30 MS31 PG10). */
+interface Handover { files: number[]; words: number[]; brought: ((sql: SQL) => Promise<void>)[] }
+
+/** The Hub's question or post a message replies to, and the plugin it is of. */
+async function repliedPost(sql: SQL, chat: number, platformId: string): Promise<(RepliedTo & { plugin: string | null }) | null> {
+  const [q] = await sql`select id, plugin from questions where chat = ${chat} and platform_id = ${platformId}` as { id: number; plugin: string | null }[];
+  if (q) return { question: Number(q.id), post: null, plugin: q.plugin };
+  const [p] = await sql`select id, plugin from posts where chat = ${chat} and platform_id = ${platformId}` as { id: number; plugin: string | null }[];
+  return p ? { question: null, post: Number(p.id), plugin: p.plugin } : null;
+}
 
 /** Written as the engine takes the prompt; a turn that ends before leaves them for the person's next message. */
 async function handOver(sql: SQL, message: number, h: Handover): Promise<void> {
   if (h.files.length) await sql`update files set went_with = ${message} where id in ${sql(h.files)} and went_with is null`;
-  if (h.mails.length) await sql`update mail_posts set went_with = ${message} where id in ${sql(h.mails)} and went_with is null`;
+  for (const taken of h.brought) await taken(sql);
   if (h.words.length) await sql`update voices set went_with = ${message} where file in ${sql(h.words)} and went_with is null`;
 }
 
@@ -580,33 +585,29 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   const { sql } = deps;
   const zone = s.timeZone;
   const { message, files } = next;
-  const handover: Handover = { files: [], words: [], mails: [] };
+  const handover: Handover = { files: [], words: [], brought: [] };
   // A photo for a model that cannot see images is read by the image reader (VN20).
   const r: Reading = { deps, chat, message: message.id, reader: seesImages(preset) ? null : await photoReader(deps.turn, chat, s, message.original_kind ?? message.kind), signal, job, kind: message.original_kind ?? message.kind };
-  // A fresh session holds nothing yet; the one before it may have held a mail (ML41).
-  if (fresh) await sql`update chats set holds_mail = false where id = ${chat.id}`;
+  // A fresh session holds nothing yet; the one before it may have held words from outside (ML41).
+  if (fresh) await sql`update chats set holds_outside = false where id = ${chat.id}`;
   const out: string[] = [line("agentSetup", { engine: line(ENGINE_NAMES[preset.engine]), model, effort: preset.effort })];
   // The Hub's own files are not the chat's to investigate (CH62).
   if (fresh) out.push(line("agentHubNotYours"));
-  // The person's plugins on here and skills, after the Vault Brief (PL09 PL25).
+  // The person's instructions on here and skills, after the Vault Brief (PL09 PL25).
   const start = fresh ? startText(deps.turn.home, chat.person, chat.id) : null;
   if (start) out.push(...start.lines);
   if (fresh) out.push(...await freshStart(deps, chat, message.id, zone, s, roomOf(preset)));
-  const mails: number[] = [];
+  const to = message.reply_to ? await repliedPost(sql, chat.id, message.reply_to) : null;
+  const brought = message.kind === "person" ? await broughtTo({ sql, clock: deps.clock, zone, settingsFile: deps.turn.home.settings }, chat, message, to, signal) : null;
+  if (brought) handover.brought.push(...brought.taken);
   if (message.reply_to) {
     const replied = await sql`select m.*, p.name as sender from messages m left join people p on p.id = m.person
                               where m.chat = ${chat.id} and m.platform_id = ${message.reply_to}` as MessageRow[];
     const o = replied[0];
     // A withdrawn original never reaches the agent, neither its words nor its files (MS32).
     if (o && o.outcome !== "withdrawn") {
-      // A question about mail holds its sender's words, or a model's about them, so it comes marked (ML27 ML41).
-      const asked = await sql`select id, kind from questions where chat = ${chat.id} and platform_id = ${message.reply_to} and starts_with(kind, ${MAIL_ASKS})` as { id: number; kind: string }[];
-      if (asked[0]) {
-        const about = await sql`select mail from mail_posts where question = ${asked[0].id}` as { mail: number }[];
-        if (about.length) mails.push(...about.map((x) => Number(x.mail)));
-        else out.push(line("agentMailReply"), marked(o.text));
-        await sql`update chats set holds_mail = true where id = ${chat.id}`;
-      } else out.push(line("agentReply", { sender: senderOf(o.sender), time: shownTime(new Date(o.sent_at ?? o.received_at), zone), text: o.text }));
+      if (to?.plugin) { if (!brought?.answers) { out.push(line("agentPluginReply"), marked(o.text)); await holdsOutside(sql, Number(chat.id)); } }
+      else out.push(line("agentReply", { sender: senderOf(o.sender), time: shownTime(new Date(o.sent_at ?? o.received_at), zone), text: o.text }));
       for (const f of await sql`select * from files where message = ${o.id} order by id` as FileRow[]) {
         const read = await fileLines(r, f);
         out.push(...read.lines);
@@ -614,11 +615,9 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
         if (o.kind === "replied" && read.given) handover.files.push(Number(f.id));
       }
     } else if (!o) {
-      // What was said with a button under a mail came with no copy of that message (ML66 ML71).
-      mails.push(...(await sql`select x.mail from mail_posts x join questions q on q.id = x.question where q.chat = ${chat.id} and q.platform_id = ${message.reply_to}` as { mail: number }[]).map((x) => Number(x.mail)));
-      const posted = await sql`select * from posts where chat = ${chat.id} and platform_id = ${message.reply_to} and kind != 'secretShown'` as { id: number; kind: string; text: string; delivered_at: Date }[];
-      // A post about a mail holds its sender's words, so it comes marked, with the mail itself (ML26 ML27).
-      if (posted[0] && (MAIL_POSTS as string[]).includes(posted[0].kind)) mails.push(...(await sql`select mail from mail_posts where post = ${posted[0].id}` as { mail: number }[]).map((x) => Number(x.mail)));
+      // What was said with a button under one of its messages came with no copy of that message.
+      const posted = await sql`select * from posts where chat = ${chat.id} and platform_id = ${message.reply_to} and kind != 'secretShown'` as { text: string; delivered_at: Date }[];
+      if (posted[0] && to?.plugin) { if (!brought?.answers) { out.push(line("agentPluginReply"), marked(posted[0].text)); await holdsOutside(sql, Number(chat.id)); } }
       else if (posted[0]) out.push(line("agentReply", { sender: line("agentYou"), time: shownTime(new Date(posted[0].delivered_at), zone), text: posted[0].text }));
     }
   }
@@ -643,11 +642,7 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
     out.push(...words.lines);
     handover.words.push(...words.files);
   }
-  if (message.kind === "person") {
-    const read = await mailsFor({ sql, clock: deps.clock, most: MOST_TEXT, zone }, chat, message, mails, signal);
-    out.push(...read.lines);
-    handover.mails.push(...read.posts);
-  }
+  if (brought) out.push(...brought.lines);
   // The starting brief is labelled as such: what the chat is for, and no request of the person's (CH07 CH38).
   const brief = message.kind === "brief" || message.original_kind === "brief";
   // A worker's report is labelled as its worker's, never the person's words (WK09 WK10 WK13).
@@ -663,8 +658,8 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   const council = message.kind === "council" || message.original_kind === "council"
     ? (await sql`select k.label from councils k join messages m on m.council = k.id where m.id = ${message.carry_of ?? message.id}` as { label: string }[])[0]?.label ?? ""
     : null;
-  // A chat that holds a mail's text may have passed some of it on (ML41).
-  if (agent) await sql`update chats set holds_mail = true where id = ${chat.id} and exists (select 1 from messages m join chats f on f.id = m.from_chat where m.id = ${message.carry_of ?? message.id} and f.holds_mail)`;
+  // A chat that holds words from outside may have passed some of it on (ML41).
+  if (agent) await sql`update chats set holds_outside = true where id = ${chat.id} and exists (select 1 from messages m join chats f on f.id = m.from_chat where m.id = ${message.carry_of ?? message.id} and f.holds_outside)`;
   if (agent) out.push(...agentReads(agent, agent.owner, message.text, isAgentMessage(message.kind)));
   else if (council !== null) out.push(line("agentCouncilNews", { label: council }), message.text);
   else {
@@ -673,8 +668,7 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   }
   for (const f of files) {
     const read = await fileLines(r, f);
-    // A mail its person is done with is read in the message itself, every word of it (ML69).
-    out.push(...read.lines, ...(read.path ? givenText(f.ref, f.name, read.path) : []));
+    out.push(...read.lines, ...(f.whole && read.path ? wholeText(f.name, read.path) : []));
   }
   return { prompt: out.join("\n"), handover, print: start ? start.print : null };
 }

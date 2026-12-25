@@ -13,7 +13,7 @@ import type { Tailscale } from "../tailscale.ts";
 import { joinedTo } from "./joined.ts";
 import { hubVersion } from "./machines.ts";
 import { fetchSettings, publishSettings } from "./settings-copy.ts";
-import { fetchSkills, publishSkills } from "../plugins/skills-copy.ts";
+import { fetchSkills, publishSkills } from "../instructions/skills-copy.ts";
 import type { TurnDeps } from "../engines/driver.ts";
 import type { Machine } from "../prerequisites.ts";
 import type { Runner } from "../runner.ts";

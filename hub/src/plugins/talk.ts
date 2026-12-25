@@ -1,0 +1,102 @@
+import type { SQL } from "bun";
+import { readFileSync } from "node:fs";
+import { lineParts, type ChatRow } from "../chat/posts.ts";
+import { LIMITS } from "../chat/app.ts";
+import { ask, registerKind, type Choice, type QuestionRow } from "../chat/questions.ts";
+import type { Clock } from "../clock.ts";
+import type { Home } from "../home.ts";
+import { line } from "../text/catalog.ts";
+import { saveBytes } from "../voice/media.ts";
+import type { PluginDeps, RepliedTo } from "./plugin.ts";
+import { pluginsOn } from "./registry.ts";
+
+// How a plugin and a chat talk (PG05 PG10): it posts, it asks with buttons, it speaks to the chat's agent as the person,
+// and it adds what the agent needs to a person's own message.
+
+/** Text from outside, a mail's or a website's, as an agent is given it: each line carries the mark of another's text, so none of it can pass for the Hub's or the person's. */
+export const marked = (text: string): string => text.split(/\r\n|[\n\r\u0085\u2028\u2029]/).map((l) => `${line("agentTextMark")} ${l}`).join("\n");
+
+/** Posts a plugin's words in a chat, in parts that each fit. `loud` makes a sound. Gives the posts' numbers. */
+export async function say(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, text: string, loud = false): Promise<number[]> {
+  const now = d.clock.now(), ids: number[] = [];
+  for (const p of lineParts(text, LIMITS[chat.platform].text, (t) => t)) {
+    const [row] = await d.sql`insert into posts (chat, kind, plugin, text, file, stored_at, next_try_at, silent) values (${chat.id}, 'pluginPost', ${d.id}, ${p.text}, ${p.file ?? null}, ${now}, ${now}, ${!loud}) returning id` as { id: number }[];
+    ids.push(Number(row!.id));
+  }
+  return ids;
+}
+
+export interface AskButton { label: string; /** A box to write in opens first, and what was written comes to `pressed`. */ box?: true; pressed(d: PluginDeps, q: QuestionRow, said?: string): Promise<string | null> }
+/**
+ * Declares a message with buttons, `<plugin>-<name>`, once, as the plugin's file is read; the function it gives posts one.
+ * A press runs its button's work: the words it gives replace the message and take the buttons away, null leaves it as it is.
+ */
+export function buttons(plugin: string, name: string, all: AskButton[]): (d: PluginDeps, chat: ChatRow, text: string, about?: Record<string, unknown>) => Promise<number> {
+  const kind = `${plugin}-${name}`;
+  registerKind(kind, {
+    ownTool: true, tells: true, settled: (q) => (q.subject?.became as ReturnType<typeof line> | undefined) ?? null,
+    async look(deps, q, index, said) {
+      const b = all[index];
+      if (!deps.main || !b) return;
+      const d = { ...deps.main, id: plugin };
+      // Held while its work runs, so two quick presses do it once.
+      if (!(await deps.sql`update questions set subject = subject || '{"busy": true}' where id = ${q.id} and state = 'open' and not (subject ? 'busy') returning id`).length) return;
+      let became: string | null = null;
+      try { became = await b.pressed(d, q, said); } catch (e) {
+        const [chat] = await deps.sql`select * from chats where id = ${q.chat}` as ChatRow[];
+        await say(d, chat!, line("pluginPressFailed", { button: b.label, reason: String((e as Error)?.message ?? e) }));
+      }
+      if (became === null) await deps.sql`update questions set subject = subject - 'busy' where id = ${q.id}`;
+      else await deps.sql`update questions set state = 'chosen', answer = ${b.label}, by_person = person, decided_at = ${d.clock.now()}, done_at = ${d.clock.now()}, version = version + 1,
+                            subject = subject || ${JSON.stringify({ became })}::text::jsonb where id = ${q.id} and state = 'open'`;
+    },
+  });
+  const drawn: Choice[] = all.map((b) => ({ label: b.label, role: "look", ...(b.box ? { box: true as const } : {}) }));
+  return async (d, chat, text, about = {}) => {
+    const id = await ask({ sql: d.sql, settingsFile: d.home.settings, clock: d.clock }, { chat: chat.id, person: Number(chat.person), kind, shows: text, buttons: drawn }, d.clock.now());
+    await d.sql`update questions set subject = ${{ what: name, ...about }} where id = ${id}`;
+    return id;
+  };
+}
+
+/**
+ * Puts a message in a chat as its person's own, so its agent answers it, with files. A file that is `whole` is text the
+ * agent gets in the message itself, so nothing of it is left to skim. `key` starts the message's name, for the plugin
+ * to know it again.
+ */
+export async function tellAgent(d: { home: Home; clock: Clock }, tx: SQL, chat: ChatRow, m: { key: string; text: string; files?: { ref: string; name: string; bytes: Uint8Array; whole?: boolean }[]; replyTo?: string | null; person?: number }): Promise<number> {
+  const now = d.clock.now();
+  const [msg] = await tx`insert into messages (chat, platform_id, person, kind, text, sent_at, reply_to, received_at) values (${chat.id}, ${m.key + crypto.randomUUID()}, ${m.person ?? chat.person}, 'person', ${m.text}, ${now}, ${m.replyTo ?? null}, ${now}) returning id` as { id: number }[];
+  for (const f of m.files ?? []) {
+    const path = saveBytes(d.home, { kind: "file", name: f.name, chat: Number(chat.id), person: Number(chat.person), received_at: now }, f.bytes);
+    await tx`insert into files (message, ref, kind, name, size, path, saved_at, came_at, whole) values (${msg!.id}, ${f.ref}, 'file', ${f.name}, ${f.bytes.length}, ${path}, ${now}, ${now}, ${f.whole ?? false})`;
+  }
+  await tx`update chats set last_message_at = ${now} where id = ${chat.id}`;
+  return Number(msg!.id);
+}
+
+/** The most characters of a whole file that a message holds. */
+const MOST_WHOLE = 120_000;
+/** The text of a whole file, for its message; of one longer than a message holds, how it begins and where the rest is. */
+export function wholeText(name: string, path: string): string[] {
+  const text = readFileSync(path, "utf8"), end = text.length <= MOST_WHOLE ? text.length : text.lastIndexOf("\n", MOST_WHOLE);
+  return [text.slice(0, end), ...(end < text.length ? [line("agentFileMore", { name, from: text.slice(0, end).split("\n").length + 1 })] : [])];
+}
+
+/** The most characters a plugin adds to a message. */
+const MOST_BROUGHT = 20_000;
+/** What the plugins switched on add to a person's message in a chat (PG10). One that breaks adds nothing. */
+export async function broughtTo(d: { sql: SQL; clock: Clock; zone: string; settingsFile: string }, chat: ChatRow, message: { id: number; person: number | null }, replied: RepliedTo | null, signal: AbortSignal) {
+  const all = { lines: [] as string[], taken: [] as ((sql: SQL) => Promise<void>)[], answers: false };
+  for (const p of pluginsOn(d.settingsFile)) {
+    const got = await p.bring?.({ sql: d.sql, clock: d.clock, zone: d.zone, most: MOST_BROUGHT }, chat, message, replied, signal);
+    if (!got) continue;
+    all.lines.push(...got.lines);
+    if (got.taken) all.taken.push(got.taken);
+    all.answers ||= got.answers === true;
+  }
+  return all;
+}
+
+/** Notes that a chat's session holds words from outside, so what it asks for may be their idea and no yes of its person's counts for it (ML41). */
+export const holdsOutside = async (sql: SQL, chat: number): Promise<void> => { await sql`update chats set holds_outside = true where id = ${chat}`; };

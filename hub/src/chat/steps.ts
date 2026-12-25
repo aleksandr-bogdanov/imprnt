@@ -1,5 +1,6 @@
 import type { TurnEvent } from "../engines/driver.ts";
 import { redact } from "../secrets/redact.ts";
+import { pluginStep } from "../plugins/registry.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { DOING } from "../text/catalog-steps.ts";
 
@@ -39,10 +40,6 @@ const OWN: Record<string, [LineKey, string?]> = {
   "hub/chat_rename": ["stepChatRename", "name"], "hub/chat_compact": ["stepChatCompact", "chat"], "hub/chat_harvest": ["stepChatHarvest"],
   "hub/chat_reconnect": ["stepChatReconnect", "chat"], "hub/chat_delete": ["stepChatDelete", "chat"], "hub/chat_retry": ["stepChatRetry", "chat"],
   "hub/chat_change": ["stepChatChange", "chat"],
-  "hub/mail:find": ["stepMailFind", "words"], "hub/mail:open": ["stepMailOpen"], "hub/mail:attachment": ["stepMailFile", "name"], "hub/mail:done": ["stepMailDone"], "hub/mail:drop": ["stepMailDrop"],
-  "hub/mail:move": ["stepMailMove", "folder"], "hub/mail:undo": ["stepMailUndo"], "hub/mail:words": ["stepMailWords"],
-  "hub/mail:remember": ["stepMailRemember"], "hub/mail:forget": ["stepMailForget"], "hub/mail:matters": ["stepMailMatters"], "hub/mail:matter": ["stepMailMatter"], "hub/mail:unmatter": ["stepMailUnmatter"],
-  "hub/mail:old": ["stepMailOld"], "hub/mail:draft": ["stepMailDraft"],
 };
 
 /** What a tool was given that a person recognizes, the most telling first. */
@@ -132,7 +129,7 @@ function stepOf(e: CardEvent): Step | null {
     return as(note ? line("stepVaultNote", { note }) : line("stepVaultNoteAny"), null, "vault-note");
   }
   if (server === "imprnt" && tool === "undo" && e.input?.commit) return as(line("stepVaultUndo"));
-  const own = OWN[`${server}/${tool}:${String(e.input?.action)}`] ?? OWN[`${server}/${tool}`];
+  const own = OWN[`${server}/${tool}`] ?? (server === "hub" ? pluginStep(`${tool}:${String(e.input?.action)}`) ?? pluginStep(tool) : undefined);
   if (own) return as(line(own[0]), own[1] ? given(e.input, [own[1]]) : null);
   if (!wordsOf(tool).length) return as(line("stepTool"));
   if (server === null) return as(cut(doing(tool, ""), 100), given(e.input, TELLING));

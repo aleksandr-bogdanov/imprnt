@@ -7223,13 +7223,13 @@
     "test": "auto"
   },
   "PL01": {
-    "page": "222-hub-plugins.md",
-    "heading": "What is a Hub plugin?",
+    "page": "222-instructions.md",
+    "heading": "What is an instruction?",
     "unit": "H14",
     "test": "auto"
   },
   "PL02": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7237,7 +7237,7 @@
     "retired": true
   },
   "PL03": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7245,7 +7245,7 @@
     "retired": true
   },
   "PL04": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7253,7 +7253,7 @@
     "retired": true
   },
   "PL05": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7261,31 +7261,31 @@
     "retired": true
   },
   "PL06": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "How does a person switch one on or off?",
     "unit": "H14",
     "test": "auto"
   },
   "PL07": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "How does a person switch one on or off?",
     "unit": "H14",
     "test": "auto"
   },
   "PL08": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "How does a person switch one on or off?",
     "unit": "H14",
     "test": "auto"
   },
   "PL09": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "What does a chat get at its start?",
     "unit": "H14",
     "test": "auto"
   },
   "PL10": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7293,7 +7293,7 @@
     "retired": true
   },
   "PL11": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7301,7 +7301,7 @@
     "retired": true
   },
   "PL12": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7309,7 +7309,7 @@
     "retired": true
   },
   "PL13": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7317,13 +7317,13 @@
     "retired": true
   },
   "PL14": {
-    "page": "222-hub-plugins.md",
-    "heading": "What may a Hub plugin not do?",
+    "page": "222-instructions.md",
+    "heading": "What may an instruction not do?",
     "unit": "H14",
     "test": "auto"
   },
   "PL15": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7331,7 +7331,7 @@
     "retired": true
   },
   "PL16": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7339,7 +7339,7 @@
     "retired": true
   },
   "PL17": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7347,7 +7347,7 @@
     "retired": true
   },
   "PL18": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7355,7 +7355,7 @@
     "retired": true
   },
   "PL19": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7363,13 +7363,13 @@
     "retired": true
   },
   "PL20": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "How does a person switch one on or off?",
     "unit": "H14",
     "test": "auto"
   },
   "PL21": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7377,13 +7377,13 @@
     "retired": true
   },
   "PL22": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "How does a person switch one on or off?",
     "unit": "H14",
     "test": "auto"
   },
   "PL23": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Retired rules",
     "unit": "later",
     "test": "manual",
@@ -7391,26 +7391,26 @@
     "retired": true
   },
   "PL24": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "What does a chat get at its start?",
     "unit": "H14",
     "test": "auto"
   },
   "PL25": {
-    "page": "222-hub-plugins.md",
-    "heading": "What is a Hub plugin?",
+    "page": "222-instructions.md",
+    "heading": "What is an instruction?",
     "unit": "H14",
     "test": "auto"
   },
   "PL26": {
-    "page": "222-hub-plugins.md",
+    "page": "222-instructions.md",
     "heading": "Where does it live?",
     "unit": "H14",
     "test": "auto"
   },
   "PL27": {
-    "page": "222-hub-plugins.md",
-    "heading": "What is a Hub plugin?",
+    "page": "222-instructions.md",
+    "heading": "What is an instruction?",
     "unit": "H14",
     "test": "auto"
   },
@@ -8006,6 +8006,72 @@
     "page": "224-mail.md",
     "heading": "How does the agent send a mail?",
     "unit": "H17",
+    "test": "auto"
+  },
+  "PG01": {
+    "page": "225-plugins.md",
+    "heading": "What is a plugin?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG02": {
+    "page": "225-plugins.md",
+    "heading": "What is a plugin?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG03": {
+    "page": "225-plugins.md",
+    "heading": "What is a plugin?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG04": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG05": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG06": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG07": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG08": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG09": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG10": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG11": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
     "test": "auto"
   }
 }

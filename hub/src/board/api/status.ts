@@ -1,4 +1,3 @@
-import { mailLine } from "../../mail/check.ts";
 import type { SQL } from "bun";
 import type { Agents } from "../../engines/presets.ts";
 import { atLeast } from "../../log.ts";
@@ -138,7 +137,7 @@ export function statusView(page: Page, d: StatusData, agents: Agents, asks: Item
       }) }
       : { empty: ln(page, "noProviders"), items: [] },
     machines: d.reports === undefined ? { unread, items: [] } : d.reports.length ? { items: d.reports.map((r) => machineItem(page, d, r)) } : { empty: ln(page, "notRecorded"), items: [] },
-    ...(d.mail?.length ? { mail: { title: ln(page, "mailHeading"), items: d.mail.map((m) => ({ id: `mailbox:${m.id}`, title: m.mailbox, lines: [mailLine(page, m)], controls: [] })) } } : {}),
+    ...(d.plugins?.length ? { plugins: d.plugins } : {}),
     costs: costsOf(page, d, unread),
     history: historyOf(page, d, unread),
   };

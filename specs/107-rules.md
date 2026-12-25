@@ -136,9 +136,9 @@ The build turns each of these into an automated test.
 
 ## With the Hub
 
-- A Hub chat starts with the **start text**: the Hub's own lines, the **Vault Brief** and the person's own instructions, with the Hub plugins they switched on ([`PL`](222-hub-plugins.md)). **Never the Vault Rules.** ⚠️ `RL02`
+- A Hub chat starts with the **start text**: the Hub's own lines, the **Vault Brief** and the person's own instructions, those they switched on for it ([`PL`](222-instructions.md)). **Never the Vault Rules.** ⚠️ `RL02`
 - The start text has a **limit** in words ([`X25`](000-everywhere.md)). **When** it is over the limit, the chat **still reads all of it**, Vault Check reports it, and the Board shows a warning to that person. Nothing is cut in silence. 🔲 `RL04`
-- **Instructions a Hub plugin adds never contradict Core's**: when they clash, Core's rules win. A rule that fits only some chats is a Hub plugin, never a Vault Rule. 🔲 `RL30`
+- **A person's instructions never contradict Core's**: when they clash, Core's rules win. A rule that fits only some chats is an instruction, never a Vault Rule. 🔲 `RL30`
 - The sync carries an updated Vault Rules file to the person's vault copies on the other machines. **If** Core on one of them is older than the rules there, it changes nothing and asks for its own update, and the Board shows the warning. 🔲 `RL11`
 - The Hub's self-repair starts Core's repair of its part by itself ([`SR10`](215-self-repair.md)), and the line of that repair has an **Undo** button ([`X32`](000-everywhere.md)). ✅ `RL12`
 - The line of Core's update of its part has an **Undo** button too. 🔲 `RL11`

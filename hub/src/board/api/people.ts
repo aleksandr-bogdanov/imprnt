@@ -2,8 +2,8 @@ import { LATE_OFFERS, suggested } from "../settings/amounts.ts";
 import { unitOf } from "../units.ts";
 import { LINE_TYPES, listed } from "../../chat/posts.ts";
 import { councilsFields } from "../../councils/board.ts";
-import { KIND_WORDS, PLUGIN_CHARACTERS, PLUGIN_KINDS } from "../../plugins/plugins.ts";
-import type { PersonChats, PluginsData } from "../../plugins/board.ts";
+import { KIND_WORDS, INSTRUCTION_CHARACTERS, INSTRUCTION_KINDS } from "../../instructions/instructions.ts";
+import type { PersonChats, InstructionsData } from "../../instructions/board.ts";
 import { line } from "../../text/catalog.ts";
 import { TOOL_PRESSES, type ToolRow } from "../../tools/board.ts";
 import { DEFAULT_SEATS } from "../../councils/councils.ts";
@@ -12,10 +12,10 @@ import { appLine, backToHousehold, labelFields, planLoginWords, quietData, runsO
 import { LIMITS, type PersonRow, type SettingsView } from "../settings/view.ts";
 import { link, ln, plain, press } from "./kit.ts";
 import type { Form, Input } from "./types.ts";
-import type { MailView, PeopleView, PersonAddView, PersonView, PluginItem, ToolLogin } from "./types-accounts.ts";
+import type { PeopleView, PersonAddView, PersonView, PluginRowView, PluginsView, InstructionItem, ToolLogin } from "./types-accounts.ts";
 
 // The People tab, a person's page and Add a person as data (EN07 EN08 EN32 BD49 BD60 X26 HV31 CO07 LG30 LG33 LG38 PL06):
-// the same decisions as the pages (`runsOnLine`, `runsOnData`, `quietData`, `toolRowOf`, `pluginsData`), with the same
+// the same decisions as the pages (`runsOnLine`, `runsOnData`, `quietData`, `toolRowOf`, `instructionsData`), with the same
 // presses and fields. Each form carries what the page's form posts hidden: the version and the people's and setups' names.
 
 const base = (page: Page, path: string, title: string) => ({ path, title, zoneLine: ln(page, "timesAre", { zone: page.zone }) });
@@ -161,47 +161,47 @@ function toolsOf(page: Page, v: SettingsView, p: PersonRow, rows: ToolRow[], htt
   };
 }
 
-/** A plugin's switch: one press per choice, the one in force pressed and not pressable again (PL06). */
+/** An instruction's switch: one press per choice, the one in force pressed and not pressable again (PL06). */
 const switchOf = (page: Page, id: string, title: string, version: string, person: number, name: string, chat: number | null, now: string, on: boolean): Form => ({
   id, title, pick: true,
   inputs: [{ id: "to", name: "to", label: title, kind: "segmented", value: [now],
-    choices: [{ value: "on", label: ln(page, "pluginOn") }, { value: "off", label: ln(page, "pluginOffButton") },
-      ...(chat === null ? [] : [{ value: "default", label: ln(page, "pluginChatDefault", { state: line(on ? "pluginStateOn" : "pluginStateOff") }) }])] }],
-  submit: press("switch", title, "/plugins/switch", { version, person, name, chat: chat ?? "" }),
+    choices: [{ value: "on", label: ln(page, "instructionOn") }, { value: "off", label: ln(page, "instructionOffButton") },
+      ...(chat === null ? [] : [{ value: "default", label: ln(page, "instructionChatDefault", { state: line(on ? "instructionStateOn" : "instructionStateOff") }) }])] }],
+  submit: press("switch", title, "/instructions/switch", { version, person, name, chat: chat ?? "" }),
 });
 
-/** A plugin's form: Edit by the name it has, or a new one, which a name already taken refuses (PL06). */
-const pluginForm = (page: Page, id: string, title: string, version: string, person: number, p?: { name: string; kind: string; text: string }): Form => ({
+/** An instruction's form: Edit by the name it has, or a new one, which a name already taken refuses (PL06). */
+const instructionForm = (page: Page, id: string, title: string, version: string, person: number, p?: { name: string; kind: string; text: string }): Form => ({
   id, title,
   inputs: [
-    text("name", ln(page, "pluginName"), p?.name ?? ""),
-    { id: "kind", name: "kind", label: ln(page, "pluginKind"), kind: "choice", value: [p?.kind ?? PLUGIN_KINDS[0]], choices: PLUGIN_KINDS.map((k) => ({ value: k, label: ln(page, KIND_WORDS[k]) })) },
-    { id: "text", name: "text", label: ln(page, "pluginText"), kind: "textarea", value: [p?.text ?? ""] },
+    text("name", ln(page, "instructionName"), p?.name ?? ""),
+    { id: "kind", name: "kind", label: ln(page, "instructionKind"), kind: "choice", value: [p?.kind ?? INSTRUCTION_KINDS[0]], choices: INSTRUCTION_KINDS.map((k) => ({ value: k, label: ln(page, KIND_WORDS[k]) })) },
+    { id: "text", name: "text", label: ln(page, "instructionText"), kind: "textarea", value: [p?.text ?? ""] },
   ],
-  submit: press("save", ln(page, "pluginSave"), "/plugins/save", { version, person, ...(p ? { was: p.name } : { fresh: "yes" }) }, "primary"),
+  submit: press("save", ln(page, "instructionSave"), "/instructions/save", { version, person, ...(p ? { was: p.name } : { fresh: "yes" }) }, "primary"),
 });
 
-function pluginsOf(page: Page, p: PersonRow, chats: PersonChats | undefined, d: PluginsData | undefined): PersonView["plugins"] {
-  const head = { title: ln(page, "pluginsHeading"), about: ln(page, "pluginsAbout", { person: p.name }) };
+function instructionsOf(page: Page, p: PersonRow, chats: PersonChats | undefined, d: InstructionsData | undefined): PersonView["instructions"] {
+  const head = { title: ln(page, "instructionsHeading"), about: ln(page, "instructionsAbout", { person: p.name }) };
   if (!chats || !d) return { ...head, unread: ln(page, "storeUnreadable"), items: [] };
-  const items = d.plugins.map(({ plugin, where, all, chats: each }, i): PluginItem => {
-    const card = `plugin:${p.id}:${i + 1}`;
+  const items = d.instructions.map(({ instruction, where, all, chats: each }, i): InstructionItem => {
+    const card = `instruction:${p.id}:${i + 1}`;
     return {
-      id: card, name: plugin.name, kind: plugin.kind, kindLine: ln(page, KIND_WORDS[plugin.kind]), where,
-      all: switchOf(page, `${card}:all`, ln(page, "pluginForAll"), d.version, p.id, plugin.name, null, all, all === "on"),
-      chats: each.map((c) => ({ id: c.id, chat: c.name, form: switchOf(page, `${card}:${c.id}`, ln(page, "pluginForChat", { chat: c.name }), d.version, p.id, plugin.name, c.id, c.now, all === "on") })),
-      edit: pluginForm(page, `${card}:edit`, ln(page, "pluginEdit"), d.version, p.id, plugin),
+      id: card, name: instruction.name, kind: instruction.kind, kindLine: ln(page, KIND_WORDS[instruction.kind]), where,
+      all: switchOf(page, `${card}:all`, ln(page, "instructionForAll"), d.version, p.id, instruction.name, null, all, all === "on"),
+      chats: each.map((c) => ({ id: c.id, chat: c.name, form: switchOf(page, `${card}:${c.id}`, ln(page, "instructionForChat", { chat: c.name }), d.version, p.id, instruction.name, c.id, c.now, all === "on") })),
+      edit: instructionForm(page, `${card}:edit`, ln(page, "instructionEdit"), d.version, p.id, instruction),
     };
   });
   return {
     ...head, items,
-    ...(d.over ? { over: ln(page, "pluginsOverWarning", { person: p.name, over: d.over, limit: PLUGIN_CHARACTERS }) } : {}),
-    ...(d.old.length ? { old: ln(page, d.old.length === 1 ? "pluginsOldOne" : "pluginsOld", { chats: listed(d.old) }) } : {}),
-    ...(items.length ? {} : { empty: ln(page, "pluginsNone") }),
-    add: pluginForm(page, `plugin:${p.id}:new`, ln(page, "pluginNew"), d.version, p.id),
+    ...(d.over ? { over: ln(page, "instructionsOverWarning", { person: p.name, over: d.over, limit: INSTRUCTION_CHARACTERS }) } : {}),
+    ...(d.old.length ? { old: ln(page, d.old.length === 1 ? "instructionsOldOne" : "instructionsOld", { chats: listed(d.old) }) } : {}),
+    ...(items.length ? {} : { empty: ln(page, "instructionsNone") }),
+    add: instructionForm(page, `instruction:${p.id}:new`, ln(page, "instructionNew"), d.version, p.id),
   };
 }
-export interface PersonData { rows: ToolRow[]; mail: MailView; https: string | null; chats?: PersonChats; plugins?: PluginsData }
+export interface PersonData { rows: ToolRow[]; https: string | null; chats?: PersonChats; instructions?: InstructionsData }
 
 /** A person's page as data (BD60 EN07 X26 HV31 CO07 LG38 PL06). */
 export function personView(page: Page, v: SettingsView, p: PersonRow, d: PersonData): PersonView {
@@ -209,8 +209,8 @@ export function personView(page: Page, v: SettingsView, p: PersonRow, d: PersonD
     type: "person", ...base(page, `/settings/people/${p.id}`, p.name), complete: true, personId: Number(p.id), name: p.name,
     about: ln(page, "personBlurb", { app: plain(appLine(page, p)) || line("personAppUnknown"), person: p.name }), ...(p.zone_join ? { needs: p.zone_join } : {}),
     rename: { id: `name:${p.id}`, title: ln(page, "personRename"), inputs: [text("name", ln(page, "personNameLabel"), p.name)], submit: press("rename", ln(page, "personRename"), "/people/name", { person: p.id }) },
-    runsOn: runsOnOf(page, v, p), quiet: quietOf(page, p), harvest: harvestOf(page, v, p), mail: d.mail, councils: councilsOf(page, v, p),
-    tools: toolsOf(page, v, p, d.rows, d.https), plugins: pluginsOf(page, p, d.chats, d.plugins),
+    runsOn: runsOnOf(page, v, p), quiet: quietOf(page, p), harvest: harvestOf(page, v, p), councils: councilsOf(page, v, p),
+    tools: toolsOf(page, v, p, d.rows, d.https), instructions: instructionsOf(page, p, d.chats, d.instructions),
   };
 }
 
@@ -237,4 +237,10 @@ export function personAddView(page: Page, v: SettingsView, invite?: string): Per
     },
     ...(invite ? { invite: { label: ln(page, "discordInviteLink"), url: invite } } : {}),
   };
+}
+
+/** Every plugin with its switch and settings, as data (PG03 PG06); undefined rows: the store did not answer. */
+export function pluginsView(page: Page, rows: PluginRowView[] | undefined): PluginsView {
+  return { type: "plugins", ...base(page, "/settings/plugins", ln(page, "pluginsHeading")), complete: rows !== undefined, about: ln(page, "pluginsAbout"), noSettings: ln(page, "pluginNoSettings"),
+    ...(rows === undefined ? { unread: ln(page, "storeUnreadable") } : rows.length ? {} : { empty: ln(page, "pluginsNone") }), plugins: rows ?? [] };
 }

@@ -13,6 +13,10 @@ const quote = (s: string) => `'${s.replace(/'/g, "''")}'`;
 /** A turn's measure, zero for a turn whose engine never started: nothing ran, so nothing was used. */
 const ZERO = (measure: string) => `case when t.ended = 'not-started' then coalesce(${measure}, 0) else ${measure} end`;
 
+/** Fills the views' words from the catalog as it is now. */
+export const wordsStatement = (): string => `insert into hub_words (key, line) values ${Object.entries(CATALOG.en).map(([k, v]) => `(${quote(k)}, ${quote(v)})`).join(", ")}
+   on conflict (key) do update set line = excluded.line`;
+
 export const VIEW_SCHEMA = [
   // GF18: one immutable boundary per chat and successful history copy. The first boundary after a turn with no
   // message of its own starts its chart retention. Recording it must not rewrite a chat's entire numeric ledger.
@@ -44,10 +48,8 @@ export const VIEW_SCHEMA = [
   `create or replace trigger health_agents before insert on health_samples
    for each row execute function sample_health_agents()`,
   // The catalog's lines, so a view can show a stored line (a warning, a history entry) in words, its slots filled as
-  // `said` fills them, and its own log lines come from the catalog too (X18 GF07). Made again at each install.
+  // `said` fills them, and its own log lines come from the catalog too (X18 GF07). Filled at each install, once every plugin's lines are known.
   `create table if not exists hub_words (key text primary key, line text not null)`,
-  `insert into hub_words (key, line) values ${Object.entries(CATALOG.en).map(([k, v]) => `(${quote(k)}, ${quote(v)})`).join(", ")}
-   on conflict (key) do update set line = excluded.line`,
   `create or replace function hub_said(s jsonb) returns text language plpgsql stable as $$
    declare said text; slot record;
    begin

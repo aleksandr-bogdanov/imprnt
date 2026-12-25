@@ -40,7 +40,7 @@
       "form": {
         "id": "runs-on:2",
         "title": "Machine",
-        "version": "aaa3d6e480995959",
+        "version": "5934756861f6bd82",
         "inputs": [
           {
             "id": "preset",
@@ -123,7 +123,7 @@
           "path": "/presets/person",
           "fields": {
             "version": [
-              "aaa3d6e480995959"
+              "5934756861f6bd82"
             ],
             "person-label-1": [
               "Sam"
@@ -338,22 +338,6 @@
               {
                 "value": "lineBackupWorks",
                 "label": "A backup that works again"
-              },
-              {
-                "value": "typeMailLine",
-                "label": "A line for each new mail"
-              },
-              {
-                "value": "typeMailTold",
-                "label": "Mail told in the chat of its matter"
-              },
-              {
-                "value": "mailNotMe",
-                "label": "What to do when a sign-in was not you"
-              },
-              {
-                "value": "mailRefusedLine",
-                "label": "A mailbox whose password was refused"
               }
             ]
           },
@@ -575,7 +559,7 @@
     "harvest": {
       "id": "harvest:2",
       "title": "Harvest",
-      "version": "aaa3d6e480995959",
+      "version": "5934756861f6bd82",
       "apply": true,
       "inputs": [
         {
@@ -616,7 +600,7 @@
         "path": "/presets/harvest",
         "fields": {
           "version": [
-            "aaa3d6e480995959"
+            "5934756861f6bd82"
           ],
           "person-label-1": [
             "Sam"
@@ -640,132 +624,11 @@
         "style": "default"
       }
     },
-    "mail": {
-      "title": "Mail",
-      "about": "The Hub reads each new mail, tells it in 1 line, keeps it in the inbox while it is open and then puts it away. Connecting, pausing and removing change nothing in the mailbox.",
-      "boxes": [],
-      "empty": "No mailbox is connected.",
-      "connect": {
-        "id": "mail-connect:2",
-        "title": "Connect a mailbox",
-        "inputs": [
-          {
-            "id": "host",
-            "name": "host",
-            "label": "Host",
-            "kind": "choice",
-            "value": [
-              "icloud"
-            ],
-            "choices": [
-              {
-                "value": "icloud",
-                "label": "iCloud"
-              },
-              {
-                "value": "gmail",
-                "label": "Gmail"
-              },
-              {
-                "value": "yandex",
-                "label": "Yandex"
-              },
-              {
-                "value": "other",
-                "label": "Another host"
-              }
-            ]
-          },
-          {
-            "id": "server",
-            "name": "server",
-            "label": "Mail server",
-            "kind": "text",
-            "value": [
-              ""
-            ],
-            "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
-            "when": {
-              "input": "host",
-              "values": [
-                "other"
-              ]
-            }
-          },
-          {
-            "id": "signIn",
-            "name": "signIn",
-            "label": "Sign-in name",
-            "kind": "text",
-            "value": [
-              ""
-            ],
-            "help": "On iCloud the address that ends in @icloud.com, also when the mailbox has a domain of its own."
-          },
-          {
-            "id": "addresses",
-            "name": "addresses",
-            "label": "Addresses of the mailbox",
-            "kind": "text",
-            "value": [
-              ""
-            ],
-            "help": "Every address its mail comes to, with a comma between them. The first one names the mailbox."
-          },
-          {
-            "id": "password",
-            "name": "password",
-            "label": "App password",
-            "kind": "secret",
-            "value": [
-              ""
-            ],
-            "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine."
-          },
-          {
-            "id": "chat",
-            "name": "chat",
-            "label": "Chat for mail with no chat of its own",
-            "kind": "choice",
-            "value": [
-              "new"
-            ],
-            "help": "Tells every mail that has no chat of its own, silently. Mail about a matter with a chat is told in that chat.",
-            "choices": [
-              {
-                "value": "new",
-                "label": "A new chat called Mail"
-              },
-              {
-                "value": "13",
-                "label": "Birthday ideas"
-              },
-              {
-                "value": "12",
-                "label": "reading-list"
-              }
-            ]
-          }
-        ],
-        "submit": {
-          "id": "connect",
-          "type": "press",
-          "label": "Connect",
-          "path": "/mail/connect",
-          "fields": {
-            "person": [
-              "2"
-            ]
-          },
-          "style": "primary"
-        }
-      }
-    },
     "councils": {
       "id": "councils:2",
       "title": "Councils",
       "about": "Multiple presets answer a question together from different angles",
-      "version": "aaa3d6e480995959",
+      "version": "5934756861f6bd82",
       "lines": [
         "Available presets: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Available machines: pi, mac."
       ],
@@ -813,7 +676,7 @@
         "path": "/presets/councils",
         "fields": {
           "version": [
-            "aaa3d6e480995959"
+            "5934756861f6bd82"
           ],
           "person-label-1": [
             "Sam"
@@ -894,7 +757,7 @@
             "path": "/presets/tool",
             "fields": {
               "version": [
-                "aaa3d6e480995959"
+                "5934756861f6bd82"
               ],
               "person-label-1": [
                 "Sam"
@@ -997,7 +860,7 @@
           "path": "/presets/tool",
           "fields": {
             "version": [
-              "aaa3d6e480995959"
+              "5934756861f6bd82"
             ],
             "person-label-1": [
               "Sam"
@@ -1022,18 +885,18 @@
         }
       }
     },
-    "plugins": {
-      "title": "Plugins",
+    "instructions": {
+      "title": "Instructions",
       "about": "Customise how Robin's chats behave. Changes apply when a chat next starts fresh, and vault rules always take precedence",
       "items": [
         {
-          "id": "plugin:2:1",
+          "id": "instruction:2:1",
           "name": "Practice coach",
           "kind": "instructions",
           "kindLine": "standing instructions",
           "where": "Practice coach: on in all of Robin's chats",
           "all": {
-            "id": "plugin:2:1:all",
+            "id": "instruction:2:1:all",
             "title": "All chats",
             "pick": true,
             "inputs": [
@@ -1061,10 +924,10 @@
               "id": "switch",
               "type": "press",
               "label": "All chats",
-              "path": "/plugins/switch",
+              "path": "/instructions/switch",
               "fields": {
                 "version": [
-                  "aaa3d6e480995959"
+                  "5934756861f6bd82"
                 ],
                 "person": [
                   "2"
@@ -1084,7 +947,7 @@
               "id": 3,
               "chat": "General",
               "form": {
-                "id": "plugin:2:1:3",
+                "id": "instruction:2:1:3",
                 "title": "In General",
                 "pick": true,
                 "inputs": [
@@ -1116,10 +979,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In General",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "2"
@@ -1139,7 +1002,7 @@
               "id": 4,
               "chat": "General Robin",
               "form": {
-                "id": "plugin:2:1:4",
+                "id": "instruction:2:1:4",
                 "title": "In General Robin",
                 "pick": true,
                 "inputs": [
@@ -1171,10 +1034,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In General Robin",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "2"
@@ -1194,7 +1057,7 @@
               "id": 10,
               "chat": "Piano practice",
               "form": {
-                "id": "plugin:2:1:10",
+                "id": "instruction:2:1:10",
                 "title": "In Piano practice",
                 "pick": true,
                 "inputs": [
@@ -1226,10 +1089,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Piano practice",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "2"
@@ -1249,7 +1112,7 @@
               "id": 12,
               "chat": "reading-list",
               "form": {
-                "id": "plugin:2:1:12",
+                "id": "instruction:2:1:12",
                 "title": "In reading-list",
                 "pick": true,
                 "inputs": [
@@ -1281,10 +1144,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In reading-list",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "2"
@@ -1304,7 +1167,7 @@
               "id": 13,
               "chat": "Birthday ideas",
               "form": {
-                "id": "plugin:2:1:13",
+                "id": "instruction:2:1:13",
                 "title": "In Birthday ideas",
                 "pick": true,
                 "inputs": [
@@ -1336,10 +1199,10 @@
                   "id": "switch",
                   "type": "press",
                   "label": "In Birthday ideas",
-                  "path": "/plugins/switch",
+                  "path": "/instructions/switch",
                   "fields": {
                     "version": [
-                      "aaa3d6e480995959"
+                      "5934756861f6bd82"
                     ],
                     "person": [
                       "2"
@@ -1357,7 +1220,7 @@
             }
           ],
           "edit": {
-            "id": "plugin:2:1:edit",
+            "id": "instruction:2:1:edit",
             "title": "Edit",
             "inputs": [
               {
@@ -1406,10 +1269,10 @@
               "id": "save",
               "type": "press",
               "label": "Save",
-              "path": "/plugins/save",
+              "path": "/instructions/save",
               "fields": {
                 "version": [
-                  "aaa3d6e480995959"
+                  "5934756861f6bd82"
                 ],
                 "person": [
                   "2"
@@ -1424,8 +1287,8 @@
         }
       ],
       "add": {
-        "id": "plugin:2:new",
-        "title": "Add plugin",
+        "id": "instruction:2:new",
+        "title": "Add instruction",
         "inputs": [
           {
             "id": "name",
@@ -1473,10 +1336,10 @@
           "id": "save",
           "type": "press",
           "label": "Save",
-          "path": "/plugins/save",
+          "path": "/instructions/save",
           "fields": {
             "version": [
-              "aaa3d6e480995959"
+              "5934756861f6bd82"
             ],
             "person": [
               "2"

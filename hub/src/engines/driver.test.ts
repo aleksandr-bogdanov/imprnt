@@ -417,7 +417,7 @@ test("[EN19] files and shell on every engine, web search on Claude Code, web pag
     expect([existsSync(join(r.turn!, "notes.txt")), existsSync(join(r.turn!, "out.txt"))]).toEqual([true, true]);
   }
   expect(offered).toEqual({
-    "claude-code": ["Bash", "Read", "Write", line("pluginEdit"), "Glob", "Grep", "NotebookEdit", "WebSearch", "WebFetch"],
+    "claude-code": ["Bash", "Read", "Write", line("instructionEdit"), "Glob", "Grep", "NotebookEdit", "WebSearch", "WebFetch"],
     codex: ["shell", "edit"],
     opencode: ["bash", "read", "edit", "glob", "grep", "list", "webfetch"],
   });

@@ -1,5 +1,5 @@
 import { TOOL_HTTPS_PORT } from "../tailscale.ts";
-import { PLUGIN_CHARACTERS, pluginOverflow } from "../plugins/plugins.ts";
+import { INSTRUCTION_CHARACTERS, instructionOverflow } from "../instructions/instructions.ts";
 import type { SQL } from "bun";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -537,6 +537,8 @@ export interface Read {
   text: string;
   /** Each machine's own slot settings, by the machine's name, only what a person changed (SL10 SL11 SL26 SL28). */
   machines: Record<string, Partial<MachineSlots>>;
+  /** The plugins switched on (PG03). */
+  plugins: string[];
 }
 
 /** One machine's slot settings (page 205): Max working chats, Spare slots, Fewest slots, Margin and Own memory limit in MB, none for no limit. */
@@ -595,12 +597,12 @@ const AGENT_KEYS = ["presets", "household", "householdMachine", "people", "login
 export function readSettings(file: string): Read {
   // The file is the Hub home's own: one behind a link, a dangling one included, is neither read nor written over.
   const at = linkFree(dirname(file), file, "file");
-  if (at === "refused") return { settings: unreadableSettings(), agents: DEFAULT_AGENTS(), version: fingerprint(null), copy: false, problem: line("settingsFileLink"), machines: {}, text: "{}" };
+  if (at === "refused") return { settings: unreadableSettings(), agents: DEFAULT_AGENTS(), version: fingerprint(null), copy: false, problem: line("settingsFileLink"), machines: {}, plugins: [], text: "{}" };
   const bytes = at === "ok" ? readFileSync(file) : null;
-  return { machines: {}, ...parsed(bytes), text: bytes?.toString("utf8") ?? "{}" };
+  return { machines: {}, plugins: [], ...parsed(bytes), text: bytes?.toString("utf8") ?? "{}" };
 }
 
-function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines"> & { machines?: Read["machines"] } {
+function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines" | "plugins"> & Partial<Pick<Read, "machines" | "plugins">> {
   const settings = DEFAULTS();
   const agents = DEFAULT_AGENTS();
   const version = fingerprint(bytes);
@@ -629,11 +631,14 @@ function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines"> & { machi
   delete changed.whileWorking;
   changed.detail = detailNow(whileWorking, detail);
   changed.afterAnswer = afterNow(whileWorking, detail, afterAnswer);
-  const bad = (reason: Line): Omit<Read, "text" | "machines"> => ({ settings: unreadableSettings(), agents: DEFAULT_AGENTS(), version, copy, problem: line("badSettingsFile", { reason }) });
+  const bad = (reason: Line): Omit<Read, "text" | "machines" | "plugins"> => ({ settings: unreadableSettings(), agents: DEFAULT_AGENTS(), version, copy, problem: line("badSettingsFile", { reason }) });
   // Each machine's own settings, in a section of their own (SL10).
   const machines = machinesFromFile(changed.machines);
   delete changed.machines;
   if ("reason" in machines) return bad(line("settingProblem", { setting: line("settingMachines"), reason: machines.reason }));
+  const plugins = changed.plugins ?? [];
+  delete changed.plugins;
+  if (!Array.isArray(plugins) || !plugins.every((p) => typeof p === "string")) return bad(line("settingProblem", { setting: line("pluginsHeading"), reason: line("badSettingKind") }));
   const section: Record<string, unknown> = {};
   for (const key of AGENT_KEYS) if (Object.hasOwn(changed, key)) { section[key] = changed[key]; delete changed[key]; }
   const read = agentsFromFile(section);
@@ -647,7 +652,7 @@ function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines"> & { machi
     if ("reason" in parsed) return bad(line("settingProblem", { setting: line(def.label), reason: parsed.reason }));
     (settings as unknown as Record<string, unknown>)[name] = parsed.value;
   }
-  return { settings, agents: read.agents, version, copy, machines: machines.machines };
+  return { settings, agents: read.agents, version, copy, machines: machines.machines, plugins };
 }
 
 /**
@@ -706,7 +711,7 @@ function refusal(now: Read, version: string): Extract<Saved, { ok: false }> | nu
  * Writes the file read as `was`: the household zone is explicit because machine defaults differ (IH12), and what stays
  * after the reply because a file without it is an older Hub's. Returns the new version.
  */
-function writeOut(file: string, was: Read, settings: Settings, agents: Agents, machines: Read["machines"]): string {
+function writeOut(file: string, was: Read, settings: Settings, agents: Agents, machines: Read["machines"], plugins = was.plugins): string {
   const defaults = DEFAULTS();
   const out: Record<string, unknown> = {};
   for (const key of SETTING_KEYS) {
@@ -724,6 +729,7 @@ function writeOut(file: string, was: Read, settings: Settings, agents: Agents, m
   if (JSON.stringify(agents.prices) !== JSON.stringify(start.prices)) out.prices = agents.prices;
   const set = Object.entries(machines).filter(([, m]) => Object.keys(m).length);
   if (set.length) out.machines = Object.fromEntries(set);
+  if (plugins.length) out.plugins = plugins;
   mkdirSync(dirname(file), { recursive: true });
   const bytes = Buffer.from(JSON.stringify(out, null, 2) + "\n");
   // Never through a link; a file that was not there when it was read is made new, so one put there since is not written over.
@@ -755,8 +761,8 @@ export function saveAgents(file: string, version: string, change: (now: Agents) 
   const next = change(now.agents);
   if ("refused" in next) return { ok: false, why: "bad", line: next.refused };
   for (const [id, person] of Object.entries(next.agents.people)) {
-    const over = pluginOverflow(person.plugins ?? []);
-    if (over && JSON.stringify(person.plugins) !== JSON.stringify(now.agents.people[id]?.plugins)) return { ok: false, why: "bad", line: line("pluginsOver", { over, limit: PLUGIN_CHARACTERS }) };
+    const over = instructionOverflow(person.instructions ?? []);
+    if (over && JSON.stringify(person.instructions) !== JSON.stringify(now.agents.people[id]?.instructions)) return { ok: false, why: "bad", line: line("instructionsOver", { over, limit: INSTRUCTION_CHARACTERS }) };
   }
   return { ok: true, said: next.said, version: writeOut(file, now, now.settings, next.agents, now.machines) };
 }
@@ -784,6 +790,15 @@ export function saveMachineSlots(file: string, version: string, machine: string,
   }
   if (!changed) return { ok: true, changed: [], version: now.version };
   return { ok: true, changed: [], version: writeOut(file, now, now.settings, now.agents, { ...now.machines, [machine]: own }) };
+}
+
+/** The same writer for a plugin's switch, a press that names its one value (PG03). */
+export function switchPlugin(file: string, id: string, on: boolean): Saved {
+  const now = readSettings(file);
+  const refused = refusal(now, now.version);
+  if (refused) return refused;
+  if (now.plugins.includes(id) === on) return { ok: true, changed: [], version: now.version };
+  return { ok: true, changed: [], version: writeOut(file, now, now.settings, now.agents, now.machines, on ? [...now.plugins, id].sort() : now.plugins.filter((p) => p !== id)) };
 }
 
 /** What a machine setting does, as the Board says it; a name that says it all has none. */

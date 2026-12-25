@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
-import { pluginsProblem, type Plugin } from "../plugins/plugins.ts";
+import { instructionsProblem, type Instruction } from "../instructions/instructions.ts";
 
 // Agent setups (presets): the whole agent of a chat, which engine runs it, on which model, provider and effort, who pays,
 // and when its chats compact (EN03). A chat picks one and nothing else of its agent. They live
@@ -239,8 +239,8 @@ export interface PersonSetup {
   mcp?: Record<string, McpServer>;
   /** The preset, by ID, this person's chats run on while their plan is used up; none is off (EN32). */
   fallback?: string;
-  /** Their Hub plugins, kept and switched on the Board (PL01 PL06). */
-  plugins?: Plugin[];
+  /** Their instructions, kept and switched on the Board (PL01 PL06). */
+  instructions?: Instruction[];
   /** The seats a council of theirs gets when the chat names none (CO07). */
   council?: SeatSetting[];
   /** Saved seat lists they ask for by name (CO09). */
@@ -353,7 +353,7 @@ export function agentsProblem(a: Agents): Line | null {
     }
     if (s.machine !== undefined && (typeof s.machine !== "string" || !WORD.test(s.machine))) return line("badMachineName", { person });
     if (s.fallback !== undefined && !ids.has(s.fallback)) return line("presetMissing", { what: line("usesFallback", { person }) });
-    if (s.plugins !== undefined) { const why = pluginsProblem(s.plugins); if (why) return why; }
+    if (s.instructions !== undefined) { const why = instructionsProblem(s.instructions); if (why) return why; }
     const why = councilsProblem(a, person, s);
     if (why) return why;
     for (const [name, server] of Object.entries(s.mcp ?? {})) {
@@ -405,7 +405,9 @@ export function agentsFromFile(raw: Record<string, unknown>): { agents: Agents }
   if (raw.people !== undefined) {
     if (typeof raw.people !== "object" || raw.people === null || Array.isArray(raw.people)) return { reason: line("badPeople") };
     for (const [person, s] of Object.entries(raw.people as Record<string, unknown>)) {
-      if (typeof s !== "object" || s === null || Array.isArray(s) || Object.keys(s).some((k) => !["preset", "model", "machine", "mcp", "fallback", "plugins", "council", "councils", "seats", "harvestModel", "harvestAlert"].includes(k))) return { reason: line("badPeople") };
+      // A file from before instructions had this name.
+      if (typeof s === "object" && s !== null && "plugins" in s) { const o = s as Record<string, unknown>; o.instructions ??= o.plugins; delete o.plugins; }
+      if (typeof s !== "object" || s === null || Array.isArray(s) || Object.keys(s).some((k) => !["preset", "model", "machine", "mcp", "fallback", "instructions", "council", "councils", "seats", "harvestModel", "harvestAlert"].includes(k))) return { reason: line("badPeople") };
       const one = s as Record<string, unknown>;
       if ((one.harvestModel !== undefined && typeof one.harvestModel !== "string") || (one.harvestAlert !== undefined && one.harvestAlert !== "on" && one.harvestAlert !== "off")) return { reason: line("badPeople") };
       if ((one.preset !== undefined && typeof one.preset !== "string") || (one.model !== undefined && typeof one.model !== "string")) return { reason: line("badPeople") };

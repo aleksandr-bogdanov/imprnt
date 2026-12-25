@@ -5,7 +5,7 @@ import { join, relative, resolve } from "node:path";
 import { ADMIN_LOGIN, DATABASE_NAME, machineLogin } from "../home.ts";
 import { grantLogin } from "../install.ts";
 import { mainMachine } from "../machines/machines.ts";
-import { SCHEMA } from "../store/store.ts";
+import { schema } from "../store/store.ts";
 import { readSettings, saveSettings } from "../settings/settings.ts";
 import { SECRET_SCHEMA } from "./schema.ts";
 import { connect } from "../store/postgres.ts";
@@ -538,7 +538,7 @@ async function earlierStore(h: ChatHome): Promise<Record<string, string>> {
     await admin.unsafe("drop schema public cascade");
     await admin.unsafe("create schema public");
     await admin.unsafe("grant usage on schema public to public");
-    for (const statement of SCHEMA.filter((x) => !SECRET_SCHEMA.includes(x))) await admin.unsafe(statement);
+    for (const statement of schema().filter((x) => !SECRET_SCHEMA.includes(x))) await admin.unsafe(statement);
     await admin.unsafe("alter table plan_logins add column pasted text");
     await grantLogin(admin, machineLogin(h.t.machine));
     await mainMachine(admin, h.t.machine, h.t.clock.now());

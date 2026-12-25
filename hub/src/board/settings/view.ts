@@ -19,7 +19,7 @@ export interface PresetDraft { action: string; fields: Record<string, string> }
  * Settings' parts, in the rail's order; each has its own address under /settings. Household settings is one page of two
  * parts, `chats` and `household`, which a program reads and saves apart (BD69).
  */
-export const TABS = ["agents", "people", "chats", "machines", "keys", "household"] as const;
+export const TABS = ["agents", "people", "plugins", "chats", "machines", "keys", "household"] as const;
 export type Tab = (typeof TABS)[number];
 
 /** Parts the server reads apart from the settings, because each needs the store or the secret store. */
@@ -29,8 +29,8 @@ export interface Panes {
   /** How many secrets are not set, for the rail (SE12). */ keysUnset?: number;
   /** Which of the household's keys hold a value, by the key's name, for a setup's readiness and the add form's key list. */ keysSet?: Record<string, Date | null>;
   /** A person's tools with their sign-in state (LG38 LG41). */ tools?: string;
-  /** A person's Hub plugins and their switches (PL06). */ plugins?: string;
-  /** A person's mailboxes (ML02). */ mail?: string;
+  /** A person's instructions and their switches (PL06). */ instructions?: string;
+  /** The plugins with their switches and settings (PG03 PG06). */ plugins?: string;
   /** The rules for shared notes, on their own sub-page (SZ07). */ rules?: string;
   /** The machines' cards, join requests and update note (BD50 BD51). */ machines?: string;
   /** Whether a machine waits to join, an update waits, or a machine is not seen: the Machines tab's needs-you marker. */ machinesNeed?: boolean;

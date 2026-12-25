@@ -14,8 +14,8 @@ import type { ChatApp, Platform } from "./app.ts";
 // council seats and moves register the same way. An archive or a delete asks every job of the chat to stop; each
 // machine's chats stop their own and record when each one stopped.
 
-/** The jobs that run an engine for a chat: its turns, its harvests, its handovers, its workers, the sync's merges of a note and the reading of its person's mail. */
-export const ENGINE_JOBS = ["turn", "harvest", "handover", "worker", "merge", "fix", "image", "mail"];
+/** The jobs that run an engine for a chat: its turns, its harvests, its handovers, its workers, the sync's merges of a note and what its person's plugins ask a model. */
+export const ENGINE_JOBS = ["turn", "harvest", "handover", "worker", "merge", "fix", "image", "plugin"];
 
 /** How each running job of this process stops: a turn through its driver, a harvest through its signal. */
 const STOPPERS = new Map<number, () => void | Promise<void>>();

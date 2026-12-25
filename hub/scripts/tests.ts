@@ -40,7 +40,7 @@ function testFiles(at: string): string[] {
   if (statSync(at).isFile()) return at.endsWith(".test.ts") ? [at] : [];
   return readdirSync(at, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" ? [] : e.isDirectory() ? testFiles(join(at, e.name)) : e.name.endsWith(".test.ts") ? [join(at, e.name)] : []);
 }
-const files = [...new Set((paths.length ? paths : [join(HUB, "src")]).flatMap(testFiles))].map((f) => relative(HUB, f));
+const files = [...new Set((paths.length ? paths : [join(HUB, "src"), join(HUB, "plugins")]).flatMap(testFiles))].map((f) => relative(HUB, f));
 const before: Record<string, number> = existsSync(TIMES) ? JSON.parse(readFileSync(TIMES, "utf8")) : {};
 // Unknown files first, as they may be slow, then the slowest known ones.
 files.sort((a, b) => (before[b] ?? Infinity) - (before[a] ?? Infinity) || a.localeCompare(b));

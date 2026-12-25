@@ -9,7 +9,7 @@ import { syncRun } from "../sync/run.ts";
 import { annexFolder, REFERENCE } from "../sync/files.ts";
 import { commit, sh, ZONE } from "../sync/test-sync.ts";
 import { copyNow } from "./copy.ts";
-import { CHAT_TABLES } from "./contents.ts";
+import { chatTables } from "./contents.ts";
 import { pipeline } from "./programs.ts";
 import { personFolder } from "../home.ts";
 import { randomBytes } from "node:crypto";
@@ -279,7 +279,7 @@ releaseTest("[BK24] a login file under a folder whose name holds pattern charact
 test("no table of the notes part points at one of the chats part, so the notes part replays first on its own", async () => {
   const r = await backupRig({ setUp: false });
   const points = await r.h.sql`select c.relname as table, f.relname as points_at from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_class f on f.oid = k.confrelid where k.contype = 'f'` as { table: string; points_at: string }[];
-  expect(points.filter((p) => !CHAT_TABLES.includes(p.table) && CHAT_TABLES.includes(p.points_at))).toEqual([]);
+  expect(points.filter((p) => !chatTables().includes(p.table) && chatTables().includes(p.points_at))).toEqual([]);
 }, SLOW);
 
 /**

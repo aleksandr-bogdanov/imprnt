@@ -717,14 +717,14 @@ test("[BD61][BD62][SE12][LG10][LG20][LG38][BD49][PL06] Keys and logins, People, 
     // A key's page has nothing to press; a plan's has each machine's Sign in.
     sameBothWays(html.html, (api.json as { page: unknown }).page, !path.startsWith("/providers/key-"));
   }
-  // The values behind the words: each secret on each holder, the plan logins, each person's tools and plugins.
+  // The values behind the words: each secret on each holder, the plan logins, each person's tools and instructions.
   const keys = (await d.get("/settings/keys")).json.page as KeysView;
   expect(keys.secrets.find((x) => x.secret === "keys/openrouter")).toMatchObject({ kind: "key", section: "keys", holder: "pi", setBy: "board" });
   expect(keys.secrets.find((x) => x.secret === "keys/openrouter")!.controls.map((c) => c.id)).toEqual(["show", "remove"]);
   expect(keys.planLogins.items.map((l) => [l.engine, l.personId ?? null, l.machines])).toEqual([["claude-code", null, []], ["codex", people[1]!, ["mac"]]]);
   const robin = (await d.get(`/settings/people/${people[1]}`)).json.page as PersonView;
   expect(robin.tools.logins.map((t) => [t.tool, t.login, t.state])).toEqual([["recipes", "key", "bad"]]);
-  expect(robin.plugins.items.map((p) => p.all.inputs[0]!.value)).toEqual([["on"]]);
+  expect(robin.instructions.items.map((p) => p.all.inputs[0]!.value)).toEqual([["on"]]);
   const list = (await d.get("/settings/people")).json.page as PeopleView;
   expect(list.people.map((p) => p.personId)).toEqual(people);
   expect(list.people.every((p) => p.openChats > 0)).toBe(true);
@@ -782,12 +782,12 @@ test("[SE13][SE14][SE15][MA15][LG02][LG03][LG06][LG33][BD60][PL06][X26] Accounts
   const keyed = page(await d.post(recipes.key!.submit.path, fields(recipes.key!, { key: ["rk-demo-key"] }))) as PersonView;
   expect(keyed.notice).toMatchObject({ code: "done", said: line("toolKeySaved") });
   expect(keyed.tools.logins.find((x) => x.tool === "recipes")!.state).toBe("ok");
-  // Rename, a plugin's switch, quiet hours applied whole, each answered with the person's page (BD60 PL06 X26).
+  // Rename, an instruction's switch, quiet hours applied whole, each answered with the person's page (BD60 PL06 X26).
   const renamed = page(await d.post("/people/name", fields(robin.rename, { name: ["Robyn"] }))) as PersonView;
   expect([renamed.type, renamed.name]).toEqual(["person", "Robyn"]);
-  const plugin = robin.plugins.items[0]!;
-  const off = page(await d.post(plugin.all.submit.path, { ...plugin.all.submit.fields, to: ["off"] })) as PersonView;
-  expect(off.plugins.items[0]!.all.inputs[0]!.value).toEqual(["off"]);
+  const instruction = robin.instructions.items[0]!;
+  const off = page(await d.post(instruction.all.submit.path, { ...instruction.all.submit.fields, to: ["off"] })) as PersonView;
+  expect(off.instructions.items[0]!.all.inputs[0]!.value).toEqual(["off"]);
   const quiet = page(await d.post("/people/quiet", fields(robin.quiet.form, { "quiet-from": ["22:00"], "quiet-to": ["07:00"] }))) as PersonView;
   expect(quiet.notice).toMatchObject({ code: "done" });
   expect(quiet.quiet.form.inputs.find((i) => i.name === "quiet-from")!.value).toEqual(["22:00"]);

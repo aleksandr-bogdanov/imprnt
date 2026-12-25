@@ -1,4 +1,4 @@
-import { MAIL_PRESS } from "../../mail/board.ts";
+import { PLUGIN_PRESS } from "../../plugins/board.ts";
 import type { Server } from "bun";
 import { boundedBody } from "../body.ts";
 import { apiCall, answerOf, errorAnswer } from "./kit.ts";
@@ -21,7 +21,7 @@ export { askItems, metaOf, summaryOf, type SummaryBoard } from "./summary.ts";
 export type * from "./types.ts";
 export type * from "./types-accounts.ts";
 export { keysView, providerView } from "./accounts.ts";
-export { peopleView, personView, personAddView } from "./people.ts";
+export { peopleView, personView, personAddView, pluginsView } from "./people.ts";
 export { searchView } from "./search.ts";
 export { backupView } from "./backup.ts";
 export { logsView } from "./logs.ts";
@@ -30,15 +30,15 @@ export type * from "./types-backup.ts";
 export const PREFIX = "/api/v1";
 
 /** The pages the API has (MA24): Status, Chats, Search messages, a chat's page and its attachments (BD73), Workers, a worker's page, Settings' Machines, Agents, Chats,
- * and Household tabs, Accounts and People: Keys and logins, a provider's page, People, a person's page and
+ * and Household tabs, Accounts, Plugins and People: Keys and logins, a provider's page, People, a person's page and
  * Add a person; Backup and Logs. */
 const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/search$/, /^\/chats\/\d+$/, /^\/chats\/\d+\/files\/(in|out)-\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/,
   /^\/settings\/(agents|chats|household)$/,
-  /^\/settings\/keys$/, /^\/providers\/[a-z0-9._-]+$/i, /^\/settings\/people$/, /^\/settings\/people\/(\d+|new)$/, /^\/backup$/, /^\/logs$/];
+  /^\/settings\/keys$/, /^\/providers\/[a-z0-9._-]+$/i, /^\/settings\/people$/, /^\/settings\/plugins(\/[a-z0-9]+)?$/, /^\/settings\/people\/(\d+|new)$/, /^\/backup$/, /^\/logs$/];
 /** The presses those pages offer, with the same fields as the Board's forms (MA24). */
 const POSTS = [
   /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/, /^\/backup\/(setup|yandex|yandex-done|now|recovery|retry|ticks|settings|restore)$/,
-  /^\/secrets\/(set|show|remove)$/, /^\/presets\/(login|person|harvest|councils|tool)$/, /^\/people\/(add|name|quiet)$/, /^\/plugins\/(save|switch)$/, /^\/tools\/(login|change|cancel|key)$/,
+  /^\/secrets\/(set|show|remove)$/, /^\/presets\/(login|person|harvest|councils|tool)$/, /^\/people\/(add|name|quiet)$/, /^\/instructions\/(save|switch)$/, /^\/tools\/(login|change|cancel|key)$/,
   /^\/councils\/\d+\/(stop|finish)$/, /^\/workers\/\d+\/stop$/, /^\/providers\/[a-z0-9._-]+\/(login|cancel|code)$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|rename|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
   /^\/settings$/, /^\/presets\/(edit|remove|household|machine|add)$/, /^\/engine-install$/,
 ];
@@ -89,7 +89,7 @@ async function answered<T>(request: Request, server: Server<T>, board: ApiBoard<
     if (!GETS.some((r) => r.test(path))) return errorAnswer("missing");
     inner = new Request(new URL(path + url.search, url).href, { headers: { host }, signal: request.signal });
   } else if (request.method === "POST") {
-    if (![...POSTS, MAIL_PRESS].some((r) => r.test(path)) || request.headers.get("content-type")?.split(";")[0]!.trim().toLowerCase() !== "application/json") return errorAnswer("missing");
+    if (![...POSTS, PLUGIN_PRESS].some((r) => r.test(path)) || request.headers.get("content-type")?.split(";")[0]!.trim().toLowerCase() !== "application/json") return errorAnswer("missing");
     const bytes = await boundedBody(request);
     if (bytes === null) return errorAnswer("too-large");
     const form = formOf(bytes);

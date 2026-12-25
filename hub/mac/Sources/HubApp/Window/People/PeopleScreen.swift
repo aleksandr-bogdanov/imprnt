@@ -4,7 +4,7 @@ import SwiftUI
 
 // People (MA24): the household's people as one table, with their chat app, what their new chats run on, its machine
 // and their open chats, and Use household default in a row's menu where they have their own. The selected person's
-// page is read for the inspector: Setup, Quiet hours and Plugins. + adds a person in a sheet.
+// page is read for the inspector: Setup, Quiet hours and Instructions. + adds a person in a sheet.
 
 struct PeopleScreen: View {
   @Environment(AppModel.self) private var app

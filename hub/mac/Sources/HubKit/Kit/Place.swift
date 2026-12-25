@@ -6,7 +6,7 @@ import Foundation
 
 public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   case status, chats, activity
-  case hubSettings, presets, people, machines, accounts, backup
+  case hubSettings, presets, people, plugins, machines, accounts, backup
   case programs, appSettings
 
   public enum Group: CaseIterable, Sendable { case daily, household, thisMac }
@@ -16,7 +16,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   public var group: Group {
     switch self {
     case .status, .chats, .activity: .daily
-    case .hubSettings, .presets, .people, .machines, .accounts, .backup: .household
+    case .hubSettings, .presets, .people, .plugins, .machines, .accounts, .backup: .household
     case .programs, .appSettings: .thisMac
     }
   }
@@ -31,6 +31,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
     case .backup: Lines.navBackup
     case .presets: Lines.tabAgents
     case .people: Lines.settingsGroupPeople
+    case .plugins: Lines.macPlugins
     case .hubSettings: Lines.tabHousehold
     case .programs: Lines.macPrograms
     case .appSettings: Lines.macAppSettings
@@ -48,6 +49,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
     case .backup: "/backup"
     case .presets: "/settings/agents"
     case .people: "/settings/people"
+    case .plugins: "/settings/plugins"
     case .hubSettings: "/settings/chats"
     case .programs, .appSettings: nil
     }
@@ -56,7 +58,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   /// Whether the app draws the page itself; the others show their name and Open in Browser until they are built.
   public var native: Bool {
     switch self {
-    case .status, .chats, .activity, .machines, .accounts, .backup, .presets, .people, .hubSettings, .programs, .appSettings: true
+    case .status, .chats, .activity, .machines, .accounts, .backup, .presets, .people, .plugins, .hubSettings, .programs, .appSettings: true
     }
   }
 
@@ -81,7 +83,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   public static let settingsTabs = ["/settings/chats", "/settings/household"]
 
   /// The page that shows a Board path: the page itself, for a chat's page Chats, for a worker's Activity, for a
-  /// provider's Accounts, for a person's People.
+  /// provider's Accounts, for a person's People, for a plugin's Plugins.
   public init?(board path: String) {
     let bare = String(path.split(maxSplits: 1, whereSeparator: { $0 == "?" || $0 == "#" }).first ?? "")
     if let p = Place.allCases.first(where: { $0.paths.contains(bare) }) { self = p; return }
@@ -89,6 +91,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
     if bare.hasPrefix("/workers/") { self = .activity; return }
     if bare.hasPrefix("/providers/") { self = .accounts; return }
     if bare.hasPrefix("/settings/people/") { self = .people; return }
+    if bare.hasPrefix("/settings/plugins/") { self = .plugins; return }
     return nil
   }
 }

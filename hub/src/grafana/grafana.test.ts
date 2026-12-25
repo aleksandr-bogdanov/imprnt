@@ -7,7 +7,7 @@ import { testBoard } from "../board/test-board.ts";
 import { chatHome, type ChatHome } from "../chat/test-chats.ts";
 import { readSettings, saveSettings } from "../settings/settings.ts";
 import { connect } from "../store/postgres.ts";
-import { recordCheck, TABLES, warnings, type MachineHealth } from "../store/store.ts";
+import { recordCheck, tables, warnings, type MachineHealth } from "../store/store.ts";
 import { household, until } from "../chat/test-lifecycle.ts";
 import { said } from "../text/said.ts";
 import { doneAll, freePort, onDone, testHome, testPlatform } from "../test-home.ts";
@@ -519,7 +519,7 @@ test("[GF20] Grafana reads the household's data only through fixed views, which 
     for (const q of rawQueries(f.json)) {
       const read = [...q.matchAll(/\b(?:from|join)\s+([a-z_0-9]+)/gi)].map((m) => m[1]!);
       for (const t of read) expect(VIEWS.includes(t)).toBe(true);
-      expect(TABLES.filter((t) => read.includes(t))).toEqual([]);
+      expect(tables().filter((t) => read.includes(t))).toEqual([]);
     }
   }
 }, SLOW);

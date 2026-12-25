@@ -53,6 +53,8 @@ struct Waiting: Identifiable {
   var account: String?
   /// The person selected on People, by their number.
   var person: Int?
+  /// The plugin selected on Plugins, by its id.
+  var plugin: String?
   /// The Hub setting picked in Open Quickly, by its key: Household settings shows it, scrolled into view.
   var setting: String?
   /// The Chats filter's words, and whether it looks through the chats or every chat's messages (MA24).
@@ -332,10 +334,9 @@ struct Waiting: Identifiable {
         place = .accounts; account = AccountEntry.toolSelector(person: n, tool: tool)
       } else {
         person = n
-        // Their mailboxes are a tab of the inspector, which keeps its tab under this name.
-        if path.hasSuffix("#mail") { UserDefaults.standard.set("mail", forKey: "inspector.people.tab") }
       }
     }
+    if bare.hasPrefix("/settings/plugins/") { plugin = String(bare.dropFirst("/settings/plugins/".count)) }
     self.place = place
     if let n = Self.chatNumber(bare) { chat = n }
     if bare.hasPrefix("/workers/") { work = "worker:" + bare.dropFirst("/workers/".count) }

@@ -1,4 +1,3 @@
-import { MAIL_ASKS, MAIL_POSTS } from "../mail/schema.ts";
 import type { SQL } from "bun";
 import type { Refusal, Window } from "../engines/driver.ts";
 import { isAgentMessage, speakerOf } from "../messages/messages.ts";
@@ -46,9 +45,9 @@ export const talkText = (r: { kind: string; text: string; council_label: string 
 export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestNothing", "lineHarvestAfterAll",
   "lineHarvestFailedAgain", "lineHarvestFailedCompact", "lineHarvestFailedPerson", "lineHarvestFailedLong"];
 
-/** The Hub's posts a harvest never reads: a harvest has tools and no person beside it, so what a mail says is none of its talk (ML30). */
+/** The Hub's posts a harvest never reads, beside every plugin's: a harvest has tools and no person beside it, so words from outside, such as a mail's, are none of its talk (ML30). */
 export const NOT_TALK = ["answer", "lineAgentMessage", "writeSavedList", "writeFacts", "lineNoCompact", "lineCompacted", "lineHandover", "lineSuggestCompact",
-  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed", ...HARVEST_LINES, ...MAIL_POSTS];
+  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed", ...HARVEST_LINES];
 
 /** Characters per token: the one place the Hub measures text against a model's room without a tokenizer (MS11 CH45). */
 export const CHARS_PER_TOKEN = 4;
@@ -91,7 +90,7 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
   const questions = await sql`select q.id, q.state || ':' || q.version as stamp, q.shows, q.details, q.answer, q.state, q.subject->>'failed' as failure, q.decided_at, coalesce(q.decided_at, q.asked_at) as at, p.name as by_name
                               from questions q left join people p on p.id = q.by_person
                               where q.chat = ${chat.id} and (q.harvested is distinct from q.state || ':' || q.version or coalesce(q.decided_at, q.asked_at) >= ${since})
-                              and not starts_with(q.kind, ${MAIL_ASKS}) and not (q.kind = 'zone-undo' and q.state = 'open' and q.buttons @> '[{"role":"look"}]'::jsonb)
+                              and q.plugin is null and not (q.kind = 'zone-undo' and q.state = 'open' and q.buttons @> '[{"role":"look"}]'::jsonb)
                               order by coalesce(q.decided_at, q.asked_at), q.id limit ${most}` as
     { id: number; stamp: string; shows: string; details: string | null; answer: string | null; state: string; failure: string | null; decided_at: Date | null; at: Date; by_name: string | null }[];
   for (const q of questions) talk.push({ source: { question: Number(q.id), stamp: q.stamp }, who: null, kind: "question", text: [q.shows, q.details, q.state === "failed" ? line("questionFailed", { reason: q.failure ?? "" }) : null].filter(Boolean).join("\n"), answer: q.answer,
@@ -100,7 +99,7 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
   // Hub's lines about a chat's own compacts and setup say nothing of a person: a harvester that takes its own last
   // failure for something worth keeping fails on it again (HV07).
   const posts = await sql`select id, text, delivered_at from posts where chat = ${chat.id} and (not harvested or delivered_at >= ${since}) and delivered_at is not null
-                          and kind <> all(${sql.array(NOT_TALK, "text")}) order by delivered_at, id limit ${most}` as { id: number; text: string; delivered_at: Date }[];
+                          and plugin is null and kind <> all(${sql.array(NOT_TALK, "text")}) order by delivered_at, id limit ${most}` as { id: number; text: string; delivered_at: Date }[];
   for (const p of posts) talk.push({ source: { post: Number(p.id) }, who: null, kind: "hub", text: p.text, answer: null, at: new Date(p.delivered_at).toISOString() });
   talk.sort((a, b) => a.at!.localeCompare(b.at!));
   return most === null ? talk : talk.slice(0, most);

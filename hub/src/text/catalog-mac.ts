@@ -252,13 +252,16 @@ export const MAC_LINES = {
   macColOpenChats: board("Open chats"),
   macSetup: board("Setup"),
   macQuietHours: board("Quiet hours"),
-  macPlugins: board("Plugins"),
+  macInstructions: board("Instructions"),
   macToolLoginsCountOne: board("1 tool account"),
   macToolLoginsCount: board("{n} tool accounts"),
-  macNewPlugin: board("Add Plugin"),
+  macNewInstruction: board("Add Instruction"),
   macAddPerson: board("Add Person"),
   macAllChats: board("All chats"),
   macEachChat: board("Chosen per chat"),
+
+  // Plugins: every plugin as a table, the selected one's switch and settings in the inspector.
+  macPlugins: board("Plugins"),
 
   // The Chats filter's scope (MA24 BD71): the chats themselves, or every chat's messages.
   macScopeMessages: board("Messages"),

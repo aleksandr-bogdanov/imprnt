@@ -1,257 +1,140 @@
-import { sessionTurns } from "../engines/test-engine.ts";
 import { afterEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { testBoard, type TestBoard } from "../board/test-board.ts";
-import { chatHome, type ChatHome } from "../chat/test-chats.ts";
-import { readSettings } from "../settings/settings.ts";
-import { doneAll } from "../test-home.ts";
-import { skillsFolder } from "./plugins.ts";
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { PluginsView } from "../board/api/types-accounts.ts";
+import { testBoard } from "../board/test-board.ts";
+import { chatHome, setting, type ChatHome } from "../chat/test-chats.ts";
+import { ownTurn, press, questionPost, tool } from "../chat/test-lifecycle.ts";
+import { upgradeStore } from "../install.ts";
+import { warnings } from "../store/store.ts";
+import { doneAll, onDone } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
+import { dropPlugin, loadPlugins, ownFolder, pluginNamed } from "./registry.ts";
 
 afterEach(doneAll);
 
-const SLOW = 120_000;
+// A plugin of a household's own, whose folder lies outside the Hub's code. Everything it does goes through the one door.
+const PLANTS = `
+import { buttons, say, settingsOf, type ChatRow, type HubPlugin } from "imprnt-hub/plugin";
 
-const HEADING = "Core's rules and the Vault Brief come first: where a plugin clashes with them, Core's rules win.";
+const asks = buttons("plants", "water", [
+  { label: "Watered", pressed: async (d, q) => { await d.sql\`insert into plants_watered (at) values (\${d.clock.now()})\`; return q.shows + " Done."; } },
+  { label: "Note", box: true, pressed: async (_d, q, said) => q.shows + " Note: " + said },
+]);
 
-/** What each engine read, including the app-server and ACP session prompts. */
-const prompts = (h: ChatHome) => h.t.engines.calls().flatMap((c) => c.session ? sessionTurns(h.t.engines.dir, c.pid) : [c.engine === "opencode" ? c.args.at(-1)! : c.stdin]);
+export default {
+  name: "Plants",
+  about: "Says when a plant wants water",
+  store: { schema: ["create table if not exists plants_watered (at timestamptz not null)"], tables: ["plants_watered"] },
+  settings: {
+    fields: [{ name: "plant", label: "Plant", kind: "text" }, { name: "loud", label: "With a sound", kind: "switch" }, { name: "key", label: "Key", kind: "secret" }],
+    buttons: [{ name: "now", label: "Ask now", press: async (d, person) => { if (!(await settingsOf(d, person)).plant) throw new Error("name a plant first"); return "Asked"; } }],
+  },
+  jobs: [{ name: "the watering round", every: 60, async run(d) {
+    for (const c of await d.sql\`select * from chats where general\` as ChatRow[]) {
+      const { plant } = await settingsOf(d, Number(c.person));
+      if (plant === "cactus") throw new Error("a cactus wants none");
+      if (plant) await asks(d, c, "Water the " + plant + ".");
+    }
+  } }],
+  tools: () => [{ name: "plants", description: "Plants", inputSchema: { type: "object", properties: {} }, call: async () => ({ content: [{ type: "text", text: "2 plants" }] }) }],
+  bring: async (_d, _chat, _message, replied) => ({ lines: replied?.question ? ["[About the plants.]"] : [], answers: replied !== null }),
+} satisfies HubPlugin;
+`;
 
-/** Every person's Hub plugins, as their pages in Settings show them, read as one page. */
-async function pluginPages(b: TestBoard, h: ChatHome) {
-  const people = await h.sql`select id from people order by id` as { id: number }[];
-  const pages = await Promise.all(people.map((p) => b.get(`/settings/people/${p.id}`)));
-  return { html: pages.map((p) => p.html).join("\n"), text: pages.map((p) => p.text).join("\n") };
+/** A Hub with Kim's General and that plugin in a folder of its own, linked from the Hub's home. */
+async function plants(): Promise<{ h: ChatHome; person: number }> {
+  const h = await chatHome();
+  const at = join(h.t.root, "code", "plants");
+  mkdirSync(at, { recursive: true });
+  writeFileSync(join(at, "index.ts"), PLANTS);
+  mkdirSync(ownFolder(h.t.home), { recursive: true });
+  symlinkSync(at, join(ownFolder(h.t.home), "plants"));
+  await loadPlugins(h.t.home);
+  onDone(async () => dropPlugin("plants"));
+  await upgradeStore(h.t.home, h.t.machine);
+  const { id } = await h.person("Kim", { discord: "111" });
+  return { h, person: id };
 }
+const pageOf = async (b: { port: number }): Promise<PluginsView> => ((await (await fetch(`http://127.0.0.1:${b.port}/api/v1/settings/plugins`)).json()) as { page: PluginsView }).page;
 
-/** A press on the Board's plugin list, from the page as it is now. */
-async function press(b: TestBoard, h: ChatHome, path: string, form: Record<string, string>) {
-  return await b.post(path, { ...form, version: readSettings(h.t.home.settings).version });
-}
-
-/** A message in a chat and its answer, the turn awaited. */
-async function say(h: ChatHome, place: string, text: string) {
-  const before = prompts(h).length;
-  h.discord.say(place, "111", text);
-  for (let i = 0; i < 300 && prompts(h).length === before; i++) await h.run(1);
-  await h.run(2);
-  return prompts(h).at(-1)!;
-}
-
-test("[PL08][PL01] a new household's plugin list has nothing on; a person makes a persona, standing instructions and voice delivery on the Board, and each starts off", async () => {
-  const h = await chatHome();
-  await h.person("Mara Lind", { discord: "111" });
-  const b = await testBoard(h.t);
-  const page = await pluginPages(b, h);
-  expect(page.text).toContain(line("pluginsNone"));
-  const [mara] = await h.sql`select id from people where name = 'Mara Lind'`;
-  // People leads to the person's page, where their plugins are.
-  expect((await b.get("/settings/people")).html).toContain(`href="/settings/people/${mara.id}"`);
-  for (const [name, kind] of [["Wren", "persona"], ["Writing rules", "instructions"], ["Slow voice", "voice"]]) {
-    const r = await press(b, h, "/plugins/save", { person: String(mara.id), name: name!, kind: kind!, text: `Text of ${name}.` });
-    expect(r.text).toContain(`Saved ${name}`);
-  }
-  const shown = (await pluginPages(b, h)).text;
-  for (const name of ["Wren", "Writing rules", "Slow voice"]) expect(shown).toContain(`${name}: off`);
-  expect(shown).toContain("Wren: off (persona)");
-  expect(shown).toContain("Writing rules: off (standing instructions)");
-  expect(shown).toContain("Slow voice: off (voice delivery)");
-  // Kept in the settings file, the person's own, by their id; another kind is no Hub plugin.
-  const kept = JSON.parse(readFileSync(h.t.home.settings, "utf8")).people[String(mara.id)].plugins;
-  expect(kept.map((p: { name: string; kind: string; on?: boolean }) => [p.name, p.kind, p.on ?? false])).toEqual([["Wren", "persona", false], ["Writing rules", "instructions", false], ["Slow voice", "voice", false]]);
-  const mail = await press(b, h, "/plugins/save", { person: String(mara.id), name: "Mail", kind: "mail", text: "Send mail." });
-  expect(mail.text).toContain("Not saved:");
-  expect(JSON.parse(readFileSync(h.t.home.settings, "utf8")).people[String(mara.id)].plugins).toHaveLength(3);
-  // Another setting saved later keeps the plugins: the settings file's one writer writes them back.
-  expect((await b.post("/settings", { checkEvery: "30", version: readSettings(h.t.home.settings).version })).text).toContain(line("settingsSaved"));
-  expect(JSON.parse(readFileSync(h.t.home.settings, "utf8")).people[String(mara.id)].plugins).toHaveLength(3);
-}, SLOW);
-
-test("[PL06][PL09][PL24] a persona on for all of a person's chats reaches each one's fresh session under the heading that Core's rules win; another person's chat never; one chat's own switch wins", async () => {
-  const h = await chatHome();
-  const { id: mara, discord: general } = await h.person("Mara Lind", { discord: "111" });
-  const { discord: sams } = await h.person("Sam Okafor", { discord: "222" });
-  const garden = await h.chat(mara, "discord", "garden");
-  h.script({ steps: [{ text: "Fine." }] });
+test("[PG01][PG02][PG03][PG06] a plugin in a folder of the household's own gets a switch and its settings on the Board with no change to the Hub, and nothing of it runs while it is off", async () => {
+  const { h, person } = await plants();
+  const b = await testBoard(h.t), row = async () => (await pageOf(b)).plugins.find((p) => p.id === "plants")!;
+  expect(await row()).toMatchObject({ name: "Plants", on: false, own: true, source: line("pluginOwn"), line: line("pluginStateOff"), people: [] });
   await h.start();
-  const b = await testBoard(h.t);
-  await press(b, h, "/plugins/save", { person: String(mara), name: "Wren", kind: "persona", text: "You are Wren, sharp and short." });
-  expect((await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: "", to: "on" })).text).toContain("Wren is on.");
-  expect((await pluginPages(b, h)).text).toContain(line("pluginOnAll", { name: "Wren", person: "Mara Lind" }));
-  const first = await say(h, general!.place, "hello");
-  expect(first).toContain(HEADING);
-  expect(first).toContain("[persona: Wren]\nYou are Wren, sharp and short.");
-  // After the Hub's own line of the setup, before the chat's history and the message.
-  expect(first.indexOf(HEADING)).toBeLessThan(first.indexOf(line("agentNew", { sender: "Mara Lind" })));
-  // A turn that goes on with the conversation is not handed it again: the engine has it.
-  expect(await say(h, general!.place, "and again")).not.toContain("You are Wren");
-  // Sam's chat never reads Mara's plugin.
-  h.discord.say(sams!.place, "222", "hi");
-  for (let i = 0; i < 300 && !prompts(h).some((p) => p.includes("from Sam Okafor")); i++) await h.run(1);
-  expect(prompts(h).find((p) => p.includes("from Sam Okafor"))).not.toContain("Wren");
-  // Off in the garden chat alone: its switch wins over the person's.
-  const off = await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: String(garden.id), to: "off" });
-  expect(off.text).toContain("Wren is off.");
-  expect((await pluginPages(b, h)).text).toContain(`Wren: on in ${general!.name}`);
-  const inGarden = await say(h, garden.place, "hello garden");
-  expect(inGarden).not.toContain("You are Wren");
-  expect(inGarden).not.toContain(HEADING);
-  // On in Sam's one chat, by that chat's own switch, is not on for all of Sam's chats: a chat Sam makes later has it off.
-  const sam = (await h.sql`select id from people where name = 'Sam Okafor'`)[0].id;
-  await press(b, h, "/plugins/save", { person: String(sam), name: "Pip", kind: "persona", text: "You are Pip." });
-  await press(b, h, "/plugins/switch", { person: String(sam), name: "Pip", chat: String(sams!.id), to: "on" });
-  expect((await pluginPages(b, h)).text).toContain(`Pip: on in ${sams!.name}`);
-  await press(b, h, "/plugins/switch", { person: String(sam), name: "Pip", chat: "", to: "on" });
-  expect((await pluginPages(b, h)).text).toContain(line("pluginOnAll", { name: "Pip", person: "Sam Okafor" }));
-  await h.stop();
-}, SLOW);
+  await h.run(3);
+  expect(await h.sql`select 1 from plugin_runs`).toHaveLength(0);
+  // Its settings take no press while it is off.
+  expect((await b.post("/plugins/plants/save", { person: String(person), plant: "fern" })).status).toBe(404);
+  expect((await b.post("/plugins/plants/switch", { on: "on" })).text).toContain(line("pluginSwitchedOn", { plugin: "Plants" }));
+  const form = (await row()).people[0]!.settings.forms[0]!;
+  expect(form.inputs.map((i) => [i.label, i.kind, i.value])).toEqual([["Plant", "text", [""]], ["With a sound", "switch", []], ["Key", "secret", [""]]]);
+  expect((await b.post("/plugins/plants/do-now", { person: String(person) })).text).toContain(line("pluginNotDone", { reason: "name a plant first" }));
+  await b.post(form.submit.path, { person: String(person), plant: "fern", loud: "on", key: "made-up-key" });
+  expect((await row()).people[0]!.settings.forms[0]!.inputs.map((i) => i.value)).toEqual([["fern"], ["on"], [""]]);
+  expect(readFileSync(join(h.t.home.secrets, "plugins", "plants", String(person), "key"), "utf8")).toBe("made-up-key\n");
+  expect(JSON.stringify([await h.sql`select * from plugin_settings`, (await b.get("/settings/plugins")).html])).not.toContain("made-up-key");
+  expect((await b.post("/plugins/plants/do-now", { person: String(person) })).text).toContain("Asked");
+});
 
-test("[PL06][PL09] a plugin switched on for one chat only reaches that chat's fresh session, on Codex and on OpenCode too, and none of the person's other chats", async () => {
-  const presets = [
-    { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" },
-    { engine: "opencode", model: "qwen/qwen3-coder:free", provider: "openrouter", effort: "default", pays: "key", key: "openrouter" },
-  ] as const;
-  for (const preset of presets) {
-    const h = await chatHome({ preset: { ...preset } });
-    const { id: mara, discord: general } = await h.person("Mara Lind", { discord: "111" });
-    const garden = await h.chat(mara, "discord", "garden");
-    h.script({ steps: [{ text: "Fine." }] });
-    await h.start();
-    const b = await testBoard(h.t);
-    await press(b, h, "/plugins/save", { person: String(mara), name: "Rules", kind: "instructions", text: "Answer in one sentence." });
-    await press(b, h, "/plugins/switch", { person: String(mara), name: "Rules", chat: String(garden.id), to: "on" });
-    expect((await pluginPages(b, h)).text).toContain("Rules: on in garden");
-    expect(await say(h, garden.place, "hello")).toContain("[standing instructions: Rules]\nAnswer in one sentence.");
-    expect(await say(h, general!.place, "hello")).not.toContain("Answer in one sentence.");
-    await h.stop();
-  }
-}, SLOW);
-
-test("[PL22][X18] switching a plugin off while a chat runs names that chat as still on the old instructions, one chat with a singular verb and several with a plural one; once it starts a fresh session it is no longer named and no longer follows it", async () => {
-  const h = await chatHome();
-  const { id: mara, discord: general } = await h.person("Mara Lind", { discord: "111" });
-  h.script({ steps: [{ text: "Fine." }] });
+test("[PG05][PG08][PG10] its scheduled work asks in a chat with its own buttons, each done once, a reply reaches the agent with what the plugin adds, and an old button says when the plugin is off", async () => {
+  const { h, person } = await plants();
+  setting(h, { plugins: ["plants"] });
+  await h.sql`insert into plugin_settings (plugin, person, name, value) values ('plants', ${person}, 'plant', 'fern')`;
   await h.start();
-  const b = await testBoard(h.t);
-  await press(b, h, "/plugins/save", { person: String(mara), name: "Wren", kind: "persona", text: "You are Wren." });
-  await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: "", to: "on" });
-  expect(await say(h, general!.place, "hello")).toContain("You are Wren.");
-  expect((await pluginPages(b, h)).text).not.toContain("with the old instructions");
-  const off = await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: "", to: "off" });
-  expect(off.text).toContain(line("pluginChangedOne", { name: "Wren", state: "off", chats: general!.name }));
-  expect((await pluginPages(b, h)).text).toContain(line("pluginsOldOne", { chats: general!.name }));
-  // The chat goes on in its conversation: still named.
-  await say(h, general!.place, "more");
-  expect((await pluginPages(b, h)).text).toContain(line("pluginsOldOne", { chats: general!.name }));
-  // A compact leaves the chat to start a fresh session at its next message: it reads no plugin, and is no longer named.
-  await h.sql`update chats set session = null, session_preset = null where id = ${general!.id}`;
-  const fresh = await say(h, general!.place, "after the compact");
-  expect(fresh).not.toContain("You are Wren.");
-  expect((await pluginPages(b, h)).text).not.toContain("with the old instructions");
-  // A chat that never started a conversation is never named.
-  const garden = await h.chat(mara, "discord", "garden");
-  await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: "", to: "on" });
-  const listed = (await pluginPages(b, h)).text;
-  expect(listed).toContain(line("pluginsOldOne", { chats: general!.name }));
-  expect(listed).not.toContain("garden still run");
-  // Two chats on old instructions are named together, with a plural verb.
-  await say(h, garden.place, "hello garden");
-  await press(b, h, "/plugins/save", { person: String(mara), name: "Wren", kind: "persona", text: "You are Wren, briefly." });
-  expect((await pluginPages(b, h)).text).toContain(line("pluginsOld", { chats: `${general!.name} and garden` }));
-  const both = await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: String(garden.id), to: "off" });
-  expect(both.text).toContain(line("pluginChanged", { name: "Wren", state: "off", chats: `${general!.name} and garden` }));
-  await h.stop();
-}, SLOW);
-
-test("[PL25] a person's skills, each a folder with a SKILL.md, are one line each in a fresh session's start text, with its name, what it is for and where its SKILL.md is", async () => {
-  const h = await chatHome({ preset: { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" } });
-  const { id: mara, discord: general } = await h.person("Mara Lind", { discord: "111" });
-  const { discord: sams } = await h.person("Sam Okafor", { discord: "222" });
-  const dir = join(skillsFolder(h.t.home, mara), "bookkeeping");
-  mkdirSync(dir, { recursive: true });
-  // What it is for, as a YAML block with a blank line in it, read whole.
-  writeFileSync(join(dir, "SKILL.md"), "---\nname: bookkeeping\ndescription: |\n\n  Books the household's receipts\n\n  into the ledger.\nlicense: none\n---\n\n# Bookkeeping\n\nSteps.\n");
-  // A folder with no SKILL.md is no skill.
-  mkdirSync(join(skillsFolder(h.t.home, mara), "notes"), { recursive: true });
-  h.script({ steps: [{ text: "Fine." }] });
-  await h.start();
-  const got = await say(h, general!.place, "book this receipt");
-  const lines = got.split("\n").filter((l) => l.startsWith("- bookkeeping"));
-  expect(lines).toEqual([`- bookkeeping: Books the household's receipts into the ledger. (${join(dir, "SKILL.md")})`]);
-  expect(got).not.toContain("- notes");
-  h.discord.say(sams!.place, "222", "hi");
-  for (let i = 0; i < 300 && !prompts(h).some((p) => p.includes("from Sam Okafor")); i++) await h.run(1);
-  expect(prompts(h).find((p) => p.includes("from Sam Okafor"))).not.toContain("bookkeeping");
-  await h.stop();
-}, SLOW);
-
-test("[PL07][PL25] a plugin switched on and a skill added on the main machine reach the added machine by themselves: a chat of the person's there starts with both", async () => {
-  const { twoMachines } = await import("../machines/test-machines.ts");
-  const x = await twoMachines();
-  await x.joined();
-  // A skill only the added machine has goes: the main machine's folder, empty from the start, is the one every machine holds.
-  const stray = join(skillsFolder(x.a.home, x.mara.id), "stray", "SKILL.md");
-  mkdirSync(dirname(stray), { recursive: true });
-  writeFileSync(stray, "---\nname: stray\n---\n");
-  expect(await x.until(() => !existsSync(stray), 60)).toBe(true);
-  const mara = x.mara.id;
-  const dir = join(skillsFolder(x.h.t.home, mara), "beer");
-  mkdirSync(join(dir, "scripts"), { recursive: true });
-  writeFileSync(join(dir, "SKILL.md"), "---\nname: beer\ndescription: Rates beers.\n---\n");
-  writeFileSync(join(dir, "scripts", "rate.sh"), "echo rated\n");
-  // A script the skill runs keeps running there.
-  chmodSync(join(dir, "scripts", "rate.sh"), 0o755);
-  await x.board.post("/plugins/save", { person: String(mara), name: "Wren", kind: "persona", text: "You are Wren.", version: readSettings(x.h.t.home.settings).version });
-  await x.board.post("/plugins/switch", { person: String(mara), name: "Wren", chat: "", to: "on", version: readSettings(x.h.t.home.settings).version });
-  // Nobody copies anything: the attic's settings and its skills folder catch up on their own.
-  const atticSkill = join(skillsFolder(x.a.home, mara), "beer", "SKILL.md");
-  expect(await x.until(() => (readSettings(x.a.home.settings).agents.people[String(mara)]?.plugins ?? []).some((p) => p.on) && existsSync(join(skillsFolder(x.a.home, mara), "beer", "scripts", "rate.sh")), 60)).toBe(true);
-  expect(readFileSync(join(skillsFolder(x.a.home, mara), "beer", "scripts", "rate.sh"), "utf8")).toBe("echo rated\n");
-  expect(statSync(join(skillsFolder(x.a.home, mara), "beer", "scripts", "rate.sh")).mode & 0o100).toBe(0o100);
-  // Only whether it runs changes: that reaches the attic too. The store keeps one folder per person, never a history.
-  chmodSync(join(dir, "scripts", "rate.sh"), 0o644);
-  expect(await x.until(() => (statSync(join(skillsFolder(x.a.home, mara), "beer", "scripts", "rate.sh")).mode & 0o100) === 0, 60)).toBe(true);
-  expect((await x.h.sql`select person from skill_folders`).map((r: { person: number }) => Number(r.person)).filter((p: number) => p === mara)).toEqual([mara]);
-  const c = await x.h.chat(mara, "discord", "Loft");
-  await x.h.sql`update chats set machine = 'attic' where id = ${c.id}`;
-  x.a.engines.script({ steps: [{ text: "Fine." }] });
-  const m = x.h.discord.say(c.place, "111", "hello from the loft");
-  expect(await x.until(async () => (await x.h.message(m.id))?.answered_at != null)).toBe(true);
-  const got = x.a.engines.calls().map((k) => k.stdin).find((p) => p.includes("hello from the loft"))!;
-  expect(got).toContain("[persona: Wren]\nYou are Wren.");
-  // The skill's line names its file on the machine the chat runs on.
-  expect(got).toContain(`- beer: Rates beers. (${atticSkill})`);
-  // A skill removed on the main machine goes from the attic too.
-  rmSync(join(skillsFolder(x.h.t.home, mara), "beer"), { recursive: true });
-  expect(await x.until(() => !existsSync(atticSkill), 60)).toBe(true);
-}, 240_000);
-
-test("[X25][PL09] plugin saves enforce an aggregate 80000 character budget and hand edits disable only that person's plugins", async () => {
-  const h = await chatHome();
-  const mara = await h.person("Mara Lind", { discord: "111" });
-  const sam = await h.person("Sam Reed", { discord: "222" });
-  const b = await testBoard(h.t);
-  for (const [name, text] of [["First", "a".repeat(40000)], ["Second", "b".repeat(40000)]]) {
-    expect((await press(b, h, "/plugins/save", { person: String(mara.id), name: name!, kind: "instructions", text: text! })).text).toContain(`Saved ${name}`);
-  }
-  const before = readFileSync(h.t.home.settings, "utf8");
-  const refused = await press(b, h, "/plugins/save", { person: String(mara.id), name: "Third", kind: "persona", text: "seven!!" });
-  expect(refused.text).toContain("are 7 characters over the 80000 character limit");
-  expect(readFileSync(h.t.home.settings, "utf8")).toBe(before);
-  const raw = JSON.parse(before);
-  raw.people[String(mara.id)].plugins.push({ name: "Third", kind: "voice", text: "seven!!", on: true });
-  raw.people[String(mara.id)].plugins[0].on = true;
-  raw.people[String(sam.id)] = { plugins: [{ name: "Short", kind: "instructions", text: "Sam's short rule.", on: true }] };
-  writeFileSync(h.t.home.settings, JSON.stringify(raw));
-  const page = (await pluginPages(b, h)).text;
-  expect(page.includes("Mara Lind's plugins are off because they are 7 characters over the 80000 character limit")).toBe(true);
-  h.script({ steps: [{ text: "Ready." }] });
-  await h.start();
-  const own = await say(h, mara.discord!.place, "Hello");
-  expect(own.includes("seven!!")).toBe(false);
-  expect(own.includes("a".repeat(100))).toBe(false);
-  h.discord.say(sam.discord!.place, "222", "Hello");
   await h.run(4);
-  expect(prompts(h).at(-1)).toContain("Sam's short rule.");
-}, SLOW);
+  const general = h.discord.messages.filter((m) => m.author.bot && JSON.stringify(m).includes("Water the fern."));
+  expect(general).toHaveLength(1);
+  expect(questionPost(h, general[0]!.id).buttons.map((x) => x.label)).toEqual(["Watered", "Note"]);
+  h.discord.say(general[0]!.channel_id, "111", "which one?", { replyTo: general[0]!.id });
+  await h.run(6);
+  expect(h.t.engines.calls().map((c) => c.stdin || c.args.join(" ")).join("\n")).toContain("[About the plants.]");
+  await press(h, "plants-water", "Watered");
+  await h.run(3);
+  expect(await h.sql`select 1 from plants_watered`).toHaveLength(1);
+  expect(questionPost(h, general[0]!.id)).toMatchObject({ buttons: [] });
+  // An hour on it asks again, and that button does nothing once the plugin is off.
+  h.t.clock.advance(3_600_000);
+  await h.run(4);
+  setting(h, { plugins: [] });
+  await press(h, "plants-water", "Watered");
+  await h.run(3);
+  expect(await h.sql`select 1 from plants_watered`).toHaveLength(1);
+  expect(JSON.stringify(h.discord.followups)).toContain(line("pluginIsOff", { plugin: "Plants" }));
+});
+
+test("[PG04][PG08] work that fails is on Status with why until it runs well again, and holds up nothing", async () => {
+  const { h, person } = await plants();
+  setting(h, { plugins: ["plants"] });
+  await h.sql`insert into plugin_settings (plugin, person, name, value) values ('plants', ${person}, 'plant', 'cactus')`;
+  await h.start();
+  await h.run(3);
+  const of = async () => (await warnings(h.sql)).filter((w) => w.kind === "plugin-failed").map((w) => w.what.slots);
+  expect(await of()).toEqual([{ plugin: "Plants", work: "the watering round", reason: "a cactus wants none" }]);
+  await h.sql`update plugin_settings set value = 'fern'`;
+  h.t.clock.advance(3_600_000);
+  await h.run(4);
+  expect(await of()).toEqual([]);
+});
+
+test("[PG05] its tool is offered while it is on, and refused as unknown while it is off", async () => {
+  const { h, person } = await plants();
+  const { discord } = { discord: (await h.sql`select id from chats where general` as { id: number }[])[0]! };
+  setting(h, { plugins: ["plants"] });
+  const ctx = await ownTurn(h, Number(discord.id), person);
+  expect(await tool(ctx, "plants")).toMatchObject({ text: "2 plants", refused: false });
+  setting(h, { plugins: [] });
+  await expect(tool(ctx, "plants")).rejects.toThrow();
+});
+
+test("[PG02] a plugin whose code breaks is listed with why and stops nothing", async () => {
+  const h = await chatHome();
+  mkdirSync(join(ownFolder(h.t.home), "rocks"), { recursive: true });
+  writeFileSync(join(ownFolder(h.t.home), "rocks", "index.ts"), "throw new Error('no rocks here');");
+  await loadPlugins(h.t.home);
+  onDone(async () => dropPlugin("rocks"));
+  expect(pluginNamed("rocks")).toBeUndefined();
+  const b = await testBoard(h.t);
+  expect((await pageOf(b)).plugins.find((p) => p.id === "rocks")).toMatchObject({ state: "bad", line: line("pluginBroken", { reason: "no rocks here" }) });
+});

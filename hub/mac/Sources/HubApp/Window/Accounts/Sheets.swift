@@ -77,7 +77,9 @@ struct DraftField: View {
       TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
     case .secret:
       SecureField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
-    case .time, .modes, .unsupported:
+    case .time:
+      TimeField(label: input.label, text: text)
+    case .modes, .unsupported:
       Button { app.openInBrowser(model.path) } label: { Label(Lines.macOpenInBrowser, systemImage: "arrow.up.forward.square") }
     }
   }

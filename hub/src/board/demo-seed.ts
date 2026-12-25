@@ -94,7 +94,7 @@ export async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram
   const sam = await person(D.sam, "100000000000000101", 7001);
   const robin = await person(D.robin, "100000000000000102", 7002);
 
-  // ---- Settings: three presets, the household's default, each person's setup, plugins, tools, councils, logins, prices ----
+  // ---- Settings: three presets, the household's default, each person's setup, instructions, tools, councils, logins, prices ----
   const settings = JSON.parse(await Bun.file(t.home.settings).text());
   writeFileSync(t.home.settings, JSON.stringify({
     ...settings, timeZone: "Europe/Berlin",
@@ -102,7 +102,7 @@ export async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram
     presets: [CLAUDE, OPENCODE, { ...CODEX, madeBy: String(sam) }], household: presetId(CLAUDE),
     people: {
       [String(sam)]: {
-        plugins: [
+        instructions: [
           { name: "Plain answers", kind: "persona", text: "Answer briefly, in plain British English. Lead with the answer.", on: true },
           { name: "Metric units", kind: "instructions", text: "Use metric units and 24-hour times.", on: true },
           { name: "Read aloud", kind: "voice", text: "Keep spoken answers under a minute.", on: false },
@@ -113,7 +113,7 @@ export async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram
       },
       [String(robin)]: {
         preset: presetId(OPENCODE), fallback: presetId(OPENCODE),
-        plugins: [{ name: "Practice coach", kind: "instructions", text: "When I log piano practice, keep a weekly tally.", on: true }],
+        instructions: [{ name: "Practice coach", kind: "instructions", text: "When I log piano practice, keep a weekly tally.", on: true }],
         mcp: { recipes: { url: "https://recipes.example.test/mcp", login: "key" } },
         seats: 2,
       },

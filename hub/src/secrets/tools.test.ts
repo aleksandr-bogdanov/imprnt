@@ -15,7 +15,6 @@ import { CHAT_TOOLS } from "../mcp/chat-tools.ts";
 import { WORKER_TOOL } from "../workers/tool.ts";
 import { MESSAGE_TOOL } from "../messages/tool.ts";
 import { COUNCIL_TOOL } from "../councils/tool.ts";
-import { MAIL_TOOL } from "../mail/tool.ts";
 import { SECRET_TOOL } from "./chat.ts";
 import { twoMachines } from "../machines/test-machines.ts";
 import { copiesOf, holds, madeUp } from "./test-secrets.ts";
@@ -102,7 +101,6 @@ async function signInsHeld(x: ToolHome): Promise<{ files: string[]; rows: string
 /** Log in pressed on the Board: the link to the tool's own sign-in. */
 async function logIn(x: ToolHome): Promise<string> {
   const pressed = await x.b.post("/tools/login", { person: String(x.mara), tool: "tasks" });
-  // The page's part for tools: a mailbox's part beside it does take an app password (ML02).
   const tools = /<section class="sgrp" id="tools">[\s\S]*?<\/section>/.exec(pressed.html)![0];
   expect(tools).not.toContain('type="password"');
   return pressed.html.match(/href="([^"]+authorize[^"]+)"/)![1]!.replace(/&amp;/g, "&");
@@ -251,7 +249,7 @@ test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on 
 test("[SE08] no tool lets a chat's model set a secret: the Hub's one secret tool takes only the name of one to show, and a call that brings a value changes nothing", async () => {
   const x = await toolHome("key");
   const offered = (answer({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { home: x.h.t.home, chat: x.desk }) as { result: { tools: { name: string; inputSchema: { properties: Record<string, unknown> } }[] } }).result.tools;
-  expect(offered.map((t) => t.name)).toEqual([...HUB_TOOLS, ...CHAT_TOOLS, WORKER_TOOL, MESSAGE_TOOL, COUNCIL_TOOL, SECRET_TOOL, MAIL_TOOL].map((t) => t.name));
+  expect(offered.map((t) => t.name)).toEqual([...HUB_TOOLS, ...CHAT_TOOLS, WORKER_TOOL, MESSAGE_TOOL, COUNCIL_TOOL, SECRET_TOOL].map((t) => t.name));
   // The one tool about secrets takes a name to show and nothing else, so it can carry no value in (SE08).
   expect(Object.keys(offered.find((t) => t.name === "hub_secret")!.inputSchema.properties)).toEqual(["show"]);
   expect((offered.find((t) => t.name === "hub_secret")!.inputSchema as { additionalProperties?: unknown }).additionalProperties).toBe(false);

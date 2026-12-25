@@ -1,6 +1,6 @@
 import { board } from "./entry.ts";
 
-// The catalog's lines of the Board's Workers, Backup, Plugins, Shared notes, Secrets and Tools pages, as the redesign draws them: part of the one text catalog, which spreads
+// The catalog's lines of the Board's Workers, Backup, Instructions, Shared notes, Secrets and Tools pages, as the redesign draws them: part of the one text catalog, which spreads
 // them into its own (X18).
 
 export const BOARD_PAGES_LINES = {
@@ -33,11 +33,11 @@ export const BOARD_PAGES_LINES = {
   workerCostShort: board("${amount}"),
   councilSeatNumbered: board("Seat {position}, {setup}"),
 
-  // Hub plugins (PL01 PL06).
-  pluginPerChat: board("Chosen per chat ({n} chats customised)"),
-  pluginEachChat: board("Chosen per chat"),
-  pluginNameTaken: board("{name} already exists. Edit it or choose a different name."),
-  pluginEdit: board("Edit"),
+  // instructions (PL01 PL06).
+  instructionPerChat: board("Chosen per chat ({n} chats customised)"),
+  instructionEachChat: board("Chosen per chat"),
+  instructionNameTaken: board("{name} already exists. Edit it or choose a different name."),
+  instructionEdit: board("Edit"),
 
   // Backup (BK04 BK06 BK15 BK20).
   backupNoneAbout: board("Backups copy notes and chats from every machine each night so you can restore them if needed."),

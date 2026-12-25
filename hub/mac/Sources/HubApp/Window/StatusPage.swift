@@ -1,8 +1,8 @@
 import HubKit
 import SwiftUI
 
-// Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, the
-// mailboxes, and a section per machine; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
+// Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, a
+// section per plugin with something to say and per machine; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
 // sign only for a real risk. The rows' values and words come from HubKit's StatusRows.
 
 struct StatusPage: View {
@@ -17,7 +17,7 @@ struct StatusPage: View {
         needsSection
         infoSection
         usageSection
-        mailSection
+        pluginSections
         machinesSection
       }
       .formStyle(.grouped)
@@ -112,16 +112,16 @@ struct StatusPage: View {
     }
   }
 
-  /// Each mailbox's last count, in the Board's line.
-  @ViewBuilder private var mailSection: some View {
-    if let mail = view.mail, !mail.items.isEmpty {
+  /// What each plugin has to say, in its own lines under its name.
+  private var pluginSections: some View {
+    ForEach(view.plugins.filter { !$0.items.isEmpty }) { plugin in
       Section {
-        ForEach(mail.items) { m in
-          ForEach(m.lines, id: \.self) { Text(verbatim: $0).textSelection(.enabled) }
-            .contextMenu { CopyButton(text: m.lines.joined(separator: "\n")) }
+        ForEach(plugin.items) { item in
+          ForEach(item.lines, id: \.self) { Text(verbatim: $0).textSelection(.enabled) }
+            .contextMenu { CopyButton(text: item.lines.joined(separator: "\n")) }
         }
       } header: {
-        Text(verbatim: mail.title)
+        Text(verbatim: plugin.name)
       }
     }
   }

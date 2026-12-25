@@ -4,7 +4,6 @@ import type { Line } from "./text/catalog.ts";
 export type HubErrorCode =
   | "BAD_ARGUMENTS"
   | "NO_HOME"
-  | "MAIL_DOOR"
   | "POSTGRES_MISSING"
   | "SERVICE_HELPER_MISSING"
   | "SERVICE_REFUSED"

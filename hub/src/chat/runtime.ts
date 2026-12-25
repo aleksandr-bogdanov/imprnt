@@ -1,4 +1,4 @@
-import { MailRuns } from "../mail/run.ts";
+import { PluginRuns } from "../plugins/run.ts";
 import type { SQL } from "bun";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -361,7 +361,7 @@ export function startChats(given: ChatsDeps): Chats {
   const post = { sql, clock, apps: deps.apps, log: deps.log, settingsFile: deps.home.settings, machine: deps.machine, posted };
   const cut = { sql, clock, machine: deps.machine, apps: deps.apps, settingsFile: deps.home.settings, boot: deps.turn.boot ?? bootId, ending: ending.signal, work: deps.turn.work, programs: deps.turn.programs, bun: deps.turn.hub.bun };
   const life: LifeDeps = { home: deps.home, sql, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, harvester: deps.harvester ?? coreHarvester(deps.turn), ending: ending.signal };
-  const mail = new MailRuns({ sql, home: deps.home, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, signal: AbortSignal.any([ending.signal, abort.signal]) });
+  const extras = new PluginRuns({ sql, home: deps.home, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, signal: AbortSignal.any([ending.signal, abort.signal]) });
   const mainState = { lastRead: -Infinity };
   const harvestState: { behindAt?: number } = {};
   const lifeTasks = new Set<string>();
@@ -413,15 +413,15 @@ export function startChats(given: ChatsDeps): Chats {
         await usageLines({ sql, clock, machine: deps.machine, home: deps.home, apps: deps.apps });
         // Tool logins: one renewer, their links and their lines, on the main machine (LG31 LG34 LG36 LG42).
         await toolLogins({ sql, clock, machine: deps.machine, home: deps.home, apps: deps.apps });
-        // Each person's new mail, found, read, reported and filed (ML11).
-        await mail.tick(lifeOnce);
+        // The work of the plugins switched on (PG03 PG08).
+        await extras.tick(lifeOnce);
         // A code pasted for a plan login that ended goes from the store (LG06 LG07 SE04).
         await endedCodes(sql, deps.home, clock.now());
         await retiredGone(cut);
       }
     } finally { living = false; }
   };
-  const presses = { sql, clock, apps: deps.apps, settingsFile: deps.home.settings, programs: deps.turn.programs };
+  const presses = { sql, clock, apps: deps.apps, settingsFile: deps.home.settings, programs: deps.turn.programs, main: { sql, home: deps.home, clock, machine: deps.machine, log: deps.log } };
   // Each chat app's reader while its token is set (MS29 AP01): Discord's presses over its gateway, held open while the
   // chats run, and Telegram's one read, which waits on the platform for every chat's next message.
   const readers: Partial<Record<Platform, () => Promise<void>>> = {};

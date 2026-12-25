@@ -341,7 +341,7 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   const bin = own ? coreBin(deps) : null;
   const vault: { path: string } | { path: string; reason: string } = own ? (bin ? { path: own, reason: bin.reason } : { path: own }) : await makeVault(deps, id, name, false, deps.signal);
   if (deps.signal?.aborted) return null;
-  if ("reason" in vault) { deps.say(line((deps.words ?? INSTALL_WORDS).vault, { person: name, path: vault.path, reason: vault.reason })); return null; }
+  if ("reason" in vault) { deps.say(line((deps.words ?? INSTALL_WORDS).vault, { person: name, path: vault.path, reason: String(vault.reason) })); return null; }
   const generals: string[] = [];
   const rows: { platform: Platform; place: string; name: string; channel: string | null; chatsIn: string | null; cursor?: string | null }[] = [];
   try {

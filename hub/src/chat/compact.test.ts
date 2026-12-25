@@ -15,7 +15,7 @@ import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, read
 import { chatPress } from "../board/chats.ts";
 import { ADMIN_LOGIN, DATABASE_NAME } from "../home.ts";
 import { connect } from "../store/postgres.ts";
-import { SCHEMA } from "../store/store.ts";
+import { schema } from "../store/store.ts";
 import { nextDailyTime } from "../daily.ts";
 import { when } from "../logins/state.ts";
 import { line, line as catalogLine } from "../text/catalog.ts";
@@ -913,7 +913,7 @@ test("[HV05][HV42] a store whose chats were harvested or never harvested keeps e
   try {
     await admin.unsafe("alter table chats drop column harvest_mode, add column never_harvest boolean not null default false");
     await admin.unsafe(`update chats set never_harvest = true where id = ${Number(kept.id)}`);
-    for (let pass = 0; pass < 2; pass++) for (const statement of SCHEMA) await admin.unsafe(statement);
+    for (let pass = 0; pass < 2; pass++) for (const statement of schema()) await admin.unsafe(statement);
     expect(await admin`select name, harvest_mode from chats where id in (${kept.id}, ${harvested.id}) order by name`).toEqual([{ name: "Budget", harvest_mode: null }, { name: "Diary", harvest_mode: "never" }]);
     expect(await admin`select 1 from information_schema.columns where table_name = 'chats' and column_name = 'never_harvest'`).toEqual([]);
   } finally { await admin.close(); }

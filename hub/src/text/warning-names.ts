@@ -41,10 +41,12 @@ export const WARNING_NAMES = {
   repairPermissionOff: ["repairProblemTitle", "repairOffValue"], repairTooOften: ["repairPartOnTitle", "repairOftenValue"],
   repairKeychain: ["keychainTitle", "keychainValue"], repairEngineLogin: ["engineLoginTitle", "engineLoginValue"],
   repairDiskFull: ["diskTitle", "diskFullValue"], repairDiskFullSending: ["diskTitle", "diskFullValue"],
-  mailMissedWhat: ["mailTitle", "mailMissedValue"], mailAwayWhat: ["mailTitle", "mailAwayValue"], mailNoChatWhat: ["mailTitle", "mailNoChatValue"],
-  mailUntoldWhat: ["mailTitle", "mailUntoldValue"], mailUnfiledWhat: ["mailTitle", "mailUnfiledValue"], mailFolderWhat: ["mailTitle", "mailFolderValue"],
+  pluginBrokenWhat: ["pluginTitle", "pluginBrokenValue"], pluginFailedWhat: ["pluginTitle", "pluginFailedValue"], pluginJobFailedWhat: ["pluginTitle", "pluginJobFailedValue"],
   backupRemovalFailed: ["removalTitle", "removalValue"],
 } as const satisfies Partial<Record<LineKey, readonly [LineKey, LineKey]>>;
 
+/** The lines a plugin raises its warnings with, declared where the plugin's words are. */
+export interface PluginWarnings {}
+
 /** A line a warning is raised with. */
-export type WarningLine = keyof typeof WARNING_NAMES;
+export type WarningLine = keyof typeof WARNING_NAMES | keyof PluginWarnings;

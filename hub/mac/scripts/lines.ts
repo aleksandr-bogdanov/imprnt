@@ -10,11 +10,11 @@ import { CATALOG, type LineKey } from "../../src/text/catalog.ts";
  * words the app picks from a value (a machine's state and its pills, no chats), the names of Status and Chats, for the
  * window's menu before the Board has answered, the Chats table's own column and fold names, which the app draws before
  * the list is read, Stop, which Activity's toolbar shows before a row is picked, the archive keys' names, which the
- * recovery file shows beside each of its keys, and Mail, the tab of a person's mailboxes.
+ * recovery file shows beside each of its keys, and whether a plugin is on, off or could not start.
  */
 const BOARD_KEYS: LineKey[] = ["navStatus", "navChats", "statusOffline", "statusNearlyFull", "statusHot", "noChats", "warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading",
   "settingsGroupMachines", "navBackup", "tabHousehold", "tabAgents", "settingsGroupPeople", "chatsColChat", "chatsColState", "chatsColLast", "chatsArchived", "chatStop", "statusQuotaWho",
-  "secretBackupKeyNotesName", "secretBackupKeyChatsName", "mailHeading"];
+  "secretBackupKeyNotesName", "secretBackupKeyChatsName", "switchOn", "switchOff", "pluginBrokenValue"];
 
 export const LINES_FILE = join(import.meta.dir, "..", "Sources", "HubKit", "Lines.swift");
 
