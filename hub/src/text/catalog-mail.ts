@@ -177,7 +177,7 @@ export const MAIL_LINES = {
   mailFactSelf: board("It says it is from the person themselves."),
   mailFactFirst: board("The first mail ever from this address."),
   mailFactAnswered: board("The person answered this mail after it came, so that answer is not wanted any more. Tell what it said as something past, and not that it was answered: the Hub says that itself."),
-  mailFactOld: board("It is an old mail that is sorted only now. Judge what it asks by what still matters today: when its day is long over and nothing can be done any more, it is know, told as something past."),
+  mailFactOld: board("It is an old mail that is sorted only now. Judge what it asks by what still matters today: when its day is long over and nothing can be done any more, it is know, told as something past. So is a program's report of an error, a failed charge or a reminder that is weeks old, unless the mail shows that it still goes on."),
   mailFactReplies: board("Answers would go to another domain: {domain}"),
   mailFactLinks: board("Its links lead to other hosts: {hosts}"),
   mailFactRuns: board("Attached files that can only be run, not opened: {names}"),
