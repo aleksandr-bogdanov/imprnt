@@ -614,6 +614,8 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
         if (o.kind === "replied" && read.given) handover.files.push(Number(f.id));
       }
     } else if (!o) {
+      // What was said with a button under a mail came with no copy of that message (ML66 ML71).
+      mails.push(...(await sql`select x.mail from mail_posts x join questions q on q.id = x.question where q.chat = ${chat.id} and q.platform_id = ${message.reply_to}` as { mail: number }[]).map((x) => Number(x.mail)));
       const posted = await sql`select * from posts where chat = ${chat.id} and platform_id = ${message.reply_to} and kind != 'secretShown'` as { id: number; kind: string; text: string; delivered_at: Date }[];
       // A post about a mail holds its sender's words, so it comes marked, with the mail itself (ML26 ML27).
       if (posted[0] && (MAIL_POSTS as string[]).includes(posted[0].kind)) mails.push(...(await sql`select mail from mail_posts where post = ${posted[0].id}` as { mail: number }[]).map((x) => Number(x.mail)));
