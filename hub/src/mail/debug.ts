@@ -1,13 +1,13 @@
 import type { SQL } from "bun";
 import { HUB_LINES, type Platform } from "../chat/app.ts";
 import { readSettings } from "../settings/settings.ts";
-import { line, type Line, type LineKey } from "../text/catalog.ts";
+import { line, type Line } from "../text/catalog.ts";
 import type { MailDeps, MailRow } from "./boxes.ts";
-import { tidy, unlinked } from "./parse.ts";
+import { bold, tidy, unlinked } from "./parse.ts";
 import { mailChat, type Answer } from "./reader.ts";
-import { needsKey, needsLine } from "./judge.ts";
+import { needsLine, todoLine } from "./judge.ts";
 import { listsOf, tellLists } from "./lists.ts";
-import { dayIn, shortDay, type Needs, type Place } from "./rules.ts";
+import { dayIn, shortDay, type Place } from "./rules.ts";
 import { matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
 import { askAll, askChat, post, retire, retireBatches } from "./tell.ts";
 
@@ -20,9 +20,7 @@ export const debugOf = async (sql: SQL, person: number): Promise<boolean> => (aw
 /** What became of a mail, or would have. */
 export interface Came { answer: Answer | null; line: string; place: Place | null; /** The chat it is told in, when that is not this one. */ home: string | null; /** Whether it leaves the inbox for its place once its person is done with it. */ moves: boolean }
 
-const NEEDS = { reply: "mailNeedsReply", pay: "mailNeedsPay", send: "mailNeedsSend", decide: "mailNeedsDecide", check: "mailNeedsCheck" } as const satisfies Record<Needs, LineKey>;
 const folderOf = (matters: Matter[], m: MailRow, a: Answer, place: Place): Line | string => placeWords(place, (m.place_matter === null ? m.place_folder : null) ?? matterOf(matters, a)?.folder ?? null);
-const bold = (platform: Platform, s: string): string => platform === "discord" ? `**${s.replace(/\*/g, "")}**` : s;
 /** One fact on a line of its own, small where the platform has small text. */
 const fact = (platform: Platform, key: string, value: string | number): string => HUB_LINES[platform](String(value), `${key}:`);
 
@@ -36,16 +34,16 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
   const today = dayIn(came, zone) === dayIn(now, zone), day = shortDay(came, zone, now);
   // The line names its sender already, but for one whose words are not shown.
   const from = bare ? [fact(platform, line("mailDebugFrom"), today ? who : `${who}, ${day}`)] : today ? [] : [fact(platform, line("mailDebugArrived"), day)];
-  if (!a || !c.place) return [bold(platform, line("mailDebugUnread")), ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
-  const needs = a.asks === "act", place = folderOf(matters, m, a, c.place);
+  if (!a || !c.place) return [todoLine(m, platform, now), bold(platform, line("mailDebugUnread")), ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
+  const place = folderOf(matters, m, a, c.place);
   // What has a line of its own below is not said twice.
   const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${needsLine(a, now)}`, "");
+  const todo = todoLine(m, platform, now);
   return [
-    words,
+    ...(todo ? [todo] : []), words,
     ...(title ? [fact(platform, line("mailDebugTitle"), title)] : []),
-    ...(needs ? [fact(platform, needsKey(a, now), a.step ?? line(a.bank ? "mailNeedsConfirm" : NEEDS[a.needs ?? "check"]))] : []),
     ...from,
-    fact(platform, line(c.moves ? "mailDebugGoes" : "mailDebugBelongs"), place),
+    fact(platform, line(c.moves && !todo ? "mailDebugGoes" : "mailDebugBelongs"), place),
     ...(c.home ? [fact(platform, line("mailDebugToldIn"), c.home)] : []),
     ...(m.proof === "failed" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : []),
     ...(a.sure === "mail" ? [fact(platform, line("mailDebugNotSure"), line("mailDebugDoubt"))] : []),

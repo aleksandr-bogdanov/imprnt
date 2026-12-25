@@ -58,7 +58,7 @@ export interface Incoming {
 export interface Upload { name: string; bytes: Uint8Array; photo: boolean }
 
 /** One button under a message: `id` comes back with a press; `kind` colours it on Discord. */
-export interface Button { id: string; label: string; kind?: "yes" | "no" | "plain"; /** The words of the menu it is picked from, where the platform has menus. */ menu?: string }
+export interface Button { id: string; label: string; kind?: "yes" | "no" | "plain"; /** The words of the menu it is picked from, where the platform has menus. */ menu?: string; /** A press opens a box to write in, and comes with what was written; left out where the platform has none. */ box?: true }
 
 /** How a message the Hub posts or edits looks. */
 export interface Shape {
@@ -72,6 +72,8 @@ export interface Shape {
   folded?: string;
   /** Text shown in a box of its own under the message; an empty one takes the box away on an edit. */
   quoted?: string;
+  /** A coloured strip beside all but the first line, for what waits for its person; false takes it away on an edit. */
+  strip?: boolean;
   buttons?: Button[];
   /** Posted without a notification, where a person's report setting silences a line's alert (X32). */
   silent?: boolean;
@@ -89,6 +91,8 @@ export interface Press {
   account: string;
   /** The button's id. */
   data: string;
+  /** What the person wrote in the box the button opened. */
+  said?: string;
   /** Discord's own rows of buttons under the message, as they were when one was pressed. */
   components?: unknown[];
 }

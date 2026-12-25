@@ -181,7 +181,7 @@ export class Telegram implements ChatApp {
 }
 
 /** Buttons as one row of an inline keyboard, each with its callback data (Bot API: InlineKeyboardMarkup). */
-const keyboard = (buttons: Button[]) => ({ inline_keyboard: buttons.length ? [buttons.map((b) => ({ text: b.label, callback_data: b.id }))] : [] });
+const keyboard = (buttons: Button[]) => ({ inline_keyboard: buttons.length ? [buttons.filter((b) => !b.box).map((b) => ({ text: b.label, callback_data: b.id }))] : [] });
 
 /**
  * A text with its entities, given in place of a parse mode so nothing needs escaping (Bot API: MessageEntity): an

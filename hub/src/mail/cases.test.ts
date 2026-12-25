@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { tryCases } from "./try-cases.ts";
 import { doneAll } from "../test-home.ts";
 import { headerWords } from "./parse.ts";
+import { shown } from "../chat/test-discord.ts";
 import { cases } from "./test-cases.ts";
 import { mailSet, reads, verdict } from "./test-mail.ts";
 import type { MailRow } from "./boxes.ts";
@@ -22,7 +23,7 @@ for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () =>
   if (c.told.line) expect(m.line).toBe(c.told.line);
   if (c.told.live !== undefined) expect(m.live).toBe(c.told.live as never);
   // Every message of every chat, as a stolen chat session would show it.
-  const all = h.discord.messages.filter((x) => x.author.bot).map((x) => x.content.replaceAll("\u2060", ""));
+  const all = h.discord.messages.filter((x) => x.author.bot).map((x) => shown(x).replaceAll("\u2060", ""));
   for (const words of c.told.has) expect(all.join("\n")).toContain(words);
   for (const words of [...c.told.not, "https://"]) expect(all.filter((t) => t.includes(words))).toEqual([]);
   expect(loud(log)).toEqual([]);

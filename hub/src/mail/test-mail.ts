@@ -2,6 +2,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chatHome, type ChatHome } from "../chat/test-chats.ts";
+import { shown } from "../chat/test-discord.ts";
 import { onDone } from "../test-home.ts";
 import { connectMailbox, enter, FAKE_MAIL, HOSTS, look, mailbox, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 export { verdict } from "./test-cases.ts";
@@ -99,8 +100,8 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
     h, f, box, person, general: discord!, flat, bank, log, look,
     days: async (n) => { h.t.clock.advance(n * 86_400_000); await h.run(5); await look(); },
     comes: (subject, more = {}) => { f.put("INBOX", mail({ subject, id: subject.replace(/\W/g, ""), lines: [kind === "gmail" ? PROVEN.replace("dmarc.icloud.com", "mx.google.com") : PROVEN], ...more }), h.t.clock.now()); },
-    said: async (c) => (await h.said("discord", c.place)).filter((t) => !t.startsWith("Open now:")),
-    loud: (c) => h.discord.messages.filter((m) => m.channel_id === c.place && m.author.bot && m.flags !== 4096).map((m) => m.content),
+    said: async (c) => (await h.said("discord", c.place)).filter((t) => !t.startsWith("Open now:")).map(words),
+    loud: (c) => h.discord.messages.filter((m) => m.channel_id === c.place && m.author.bot && m.flags !== 4096).map((m) => words(shown(m))),
     id: async (subject) => Number((await h.sql`select id from mails where subject = ${subject}` as { id: number }[])[0]!.id),
     async use(args, c = log, ctx) {
       let got: { text: string; refused: boolean } | null = null;
@@ -109,10 +110,10 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
       await asked;
       return got!;
     },
-    async presses(c, words, label) {
-      const all = h.discord.messages.filter((m) => m.channel_id === c.place && m.content.includes(words) && (m.components ?? []).length);
+    async presses(c, about, label) {
+      const all = h.discord.messages.filter((m) => m.channel_id === c.place && shown(m).includes(about) && (m.components ?? []).length);
       const button = all.at(-1)?.components!.flatMap((r: any) => r.components).find((b: any) => b.label === label);
-      if (!button) throw new Error(`no button ${label} on ${words}: ${JSON.stringify(h.discord.messages.filter((m) => m.channel_id === c.place).map((m) => m.content))}`);
+      if (!button) throw new Error(`no button ${label} on ${about}: ${JSON.stringify(h.discord.messages.filter((m) => m.channel_id === c.place).map(shown))}`);
       void h.discord.press(all.at(-1)!.id, "1", button.custom_id);
       await Bun.sleep(100);
       await h.run(8);
@@ -120,5 +121,7 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
     prompts: () => h.t.engines.calls().map((c) => c.stdin || c.args.join(" ")),
   };
 }
+/** A message without the line that says what is to do, which has a test of its own. */
+const words = (t: string): string => t.replace(/^\*\*To do[^\n]*\*\*\n/, "");
 /** What a host writes when it proved the sender of the example domain. */
 export const PROVEN = "Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=example.com";

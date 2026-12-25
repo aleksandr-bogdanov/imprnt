@@ -9,7 +9,7 @@ import { withBytes } from "./test-telegram.ts";
 export interface FakeAttachment { id: string; filename: string; content_type: string; size: number }
 export interface FakeMessage {
   id: string; channel_id: string; type: number; author: { id: string; username: string; global_name?: string | null; bot?: boolean };
-  content: string; timestamp: string; edited_timestamp: string | null; flags: number; embeds?: { description: string }[];
+  content: string; timestamp: string; edited_timestamp: string | null; flags: number; embeds?: { description: string; color?: number }[];
   attachments: FakeAttachment[];
   message_reference?: { message_id: string; channel_id: string };
   /** Leave `referenced_message` out of a reply, as Discord does when it did not fetch the original. */
@@ -41,6 +41,11 @@ const MANAGE_ROLES = 1n << 28n;
 const MANAGER = (1n << 4n) | MANAGE_ROLES | VIEW_AUDIT_LOG;
 /** The application flags that let a bot read message content (GATEWAY_MESSAGE_CONTENT, ..._LIMITED). */
 const CONTENT = (1 << 18) | (1 << 19);
+
+/** The strip beside a message that waits for its person: all but its first line. */
+export const stripOf = (m: { embeds?: { description: string; color?: number }[] }): string | null => m.embeds?.find((e) => e.color !== undefined)?.description ?? null;
+/** A message's words as a person sees them, those in its strip too. */
+export const shown = (m: { content: string; embeds?: { description: string; color?: number }[] }): string => [m.content, stripOf(m)].filter((x) => x !== null).join("\n");
 
 export class FakeDiscord {
   token = "discord-test-token";
@@ -291,15 +296,15 @@ export class FakeDiscord {
    * identified gateway connection, with `member` in a server and `user` in a private chat. Discord waits 3 seconds for
    * the answer; with none, the press fails where the person sees it and nothing changes (AP17).
    */
-  async press(message: string, account: string, customId: string, opts: { dm?: boolean; waitMs?: number } = {}): Promise<{ answered: boolean; response?: any }> {
+  async press(message: string, account: string, customId: string, opts: { dm?: boolean; waitMs?: number; /** What is written in the box a button opened, sent with the box's own id. */ said?: string } = {}): Promise<{ answered: boolean; response?: any }> {
     const m = this.messages.find((x) => x.id === message)!;
     const user = this.users.get(account) ?? { id: account, username: `user${account}`, global_name: null };
     const id = this.id();
     const token = `interaction-token-${id}`;
     this.pressedUnder.set(id, message);
     const d = {
-      id, token, type: 3, application_id: this.application.id, channel_id: m.channel_id, message: this.shown(m, false),
-      data: m.components?.some((r: any) => r.components.some((c: any) => c.type === 3 && c.options.some((o: any) => o.value === customId))) ? { custom_id: "menu", component_type: 3, values: [customId] } : { custom_id: customId, component_type: 2 }, ...(opts.dm ? { user } : { guild_id: this.channels.get(m.channel_id)!.guild_id, member: { user, roles: this.servers.get(this.channels.get(m.channel_id)!.guild_id)!.members.get(account) ?? [] } }),
+      id, token, type: opts.said === undefined ? 3 : 5, application_id: this.application.id, channel_id: m.channel_id, message: this.shown(m, false),
+      data: opts.said !== undefined ? { custom_id: customId, components: [{ type: 1, components: [{ type: 4, custom_id: "said", value: opts.said }] }] } : m.components?.some((r: any) => r.components.some((c: any) => c.type === 3 && c.options.some((o: any) => o.value === customId))) ? { custom_id: "menu", component_type: 3, values: [customId] } : { custom_id: customId, component_type: 2 }, ...(opts.dm ? { user } : { guild_id: this.channels.get(m.channel_id)!.guild_id, member: { user, roles: this.servers.get(this.channels.get(m.channel_id)!.guild_id)!.members.get(account) ?? [] } }),
     };
     const live = this.gateway.filter((g) => g.identified);
     if (!this.sessions.size) return { answered: false };
@@ -590,7 +595,7 @@ export class FakeDiscord {
       const posted: FakeMessage = {
         id: this.id(), channel_id: channel, type: 0, author: this.bot, content: body.content, timestamp: this.now().toISOString(), edited_timestamp: null,
         flags: body.flags ?? 0, attachments: [], ...(body.uploads?.length ? { posted: body.uploads } : {}),
-        ...(Array.isArray(body.components) ? { components: body.components } : {}),
+        ...(Array.isArray(body.components) ? { components: body.components } : {}), ...(Array.isArray(body.embeds) ? { embeds: body.embeds } : {}),
       };
       this.messages.push(posted);
       return this.json(this.shown(posted));

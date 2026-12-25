@@ -21,7 +21,7 @@ export const MOST_GIVEN = 60_000;
 const WHOLE = 1_000_000;
 
 type GiveDeps = MailDeps & { sees?: string | null; signal?: AbortSignal };
-interface Whole { mail: number; files: { name: string; bytes: Uint8Array }[] }
+interface Whole { mail: number; skipped: boolean; files: { name: string; bytes: Uint8Array }[] }
 
 /** Gives each chat the mails its person is done with there. */
 export async function giveMails(d: GiveDeps): Promise<void> {
@@ -59,7 +59,7 @@ async function wholes(d: GiveDeps, mails: MailRow[]): Promise<Whole[]> {
         continue;
       }
       size += files?.[0]!.bytes.toString().length ?? 0;
-      out.push({ mail: id, files: files ?? [{ name: `mail-${id}.txt`, bytes: Buffer.from(`${m.line}\n\n${line("mailGivenLost")}`) }] });
+      out.push({ mail: id, skipped: m.ended === "skipped", files: files ?? [{ name: `mail-${id}.txt`, bytes: Buffer.from(`${m.line}\n\n${line("mailGivenLost")}`) }] });
     }
   } finally { for (const i of open.values()) await i?.close().catch(() => {}); }
   return out;
@@ -82,7 +82,8 @@ async function give(d: GiveDeps, tx: SQL, chat: ChatRow, all: Whole[]): Promise<
   const took = (await tx`update mails set give_at = null where id = any(${tx.array(all.map((g) => g.mail), "bigint")}) and give_at is not null returning id` as { id: number }[]).map((r) => Number(r.id));
   const mails = all.filter((g) => took.includes(g.mail));
   if (!mails.length) return;
-  const [msg] = await tx`insert into messages (chat, platform_id, person, kind, text, sent_at, received_at) values (${chat.id}, ${GIVEN + crypto.randomUUID()}, ${chat.person}, 'person', ${line("mailGiven", { n: mails.length })}, ${now}, ${now}) returning id` as { id: number }[];
+  const skipped = mails.filter((g) => g.skipped).map((g) => g.mail);
+  const [msg] = await tx`insert into messages (chat, platform_id, person, kind, text, sent_at, received_at) values (${chat.id}, ${GIVEN + crypto.randomUUID()}, ${chat.person}, 'person', ${[line("mailGiven", { n: mails.length }), ...(skipped.length ? [line("mailGivenSkipped", { mails: skipped.join(", ") })] : [])].join("\n")}, ${now}, ${now}) returning id` as { id: number }[];
   for (const g of mails) for (const f of g.files) {
     const path = saveBytes(d.home, { kind: "file", name: f.name, chat: Number(chat.id), person: Number(chat.person), received_at: now }, f.bytes);
     await tx`insert into files (message, ref, kind, name, size, path, saved_at, came_at) values (${msg!.id}, ${`mail-${g.mail}`}, 'file', ${f.name}, ${f.bytes.length}, ${path}, ${now}, ${now})`;

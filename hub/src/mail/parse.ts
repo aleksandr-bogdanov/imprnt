@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Platform } from "../chat/app.ts";
 import { CHARSETS } from "./charsets.ts";
 import type { Value } from "./imap.ts";
 
@@ -338,3 +339,6 @@ export const cutLinks = (s: string): string => s.replace(/[a-z][a-z0-9+.-]{0,20}
 /** A text with its marks that hide or turn words taken out, and no run of empty lines. */
 export const plainText = (s: string): string =>
   s.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n\t]/gu, "").replace(/[\p{Cf}\u034f\u115f\u1160\u3164]/gu, "").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
+/** Words in bold, where the platform takes them so. */
+export const bold = (platform: Platform, s: string): string => platform === "discord" ? `**${s.replace(/\*/g, "")}**` : s;

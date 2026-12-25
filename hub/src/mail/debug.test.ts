@@ -40,9 +40,9 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **Title:** Rent\n-# **After Got it:** Lease\n-# **Told in:** flat"]);
   expect(of("The club meets.")).toEqual(["The club meets.\n-# **Title:** Club\n-# **Belongs in:** Archive"]);
   expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **Title:** Shoes\n-# **After Got it:** Seen"]);
-  expect(of("The club wants its fee.")).toEqual(["The club wants its fee.\n-# **Title:** Fee\n-# **Needs you:** Pay the 20 euro fee\n-# **After Got it:** Receipts"]);
+  expect(of("The club wants its fee.")).toEqual(["The club wants its fee.\n-# **Title:** Fee\n-# **Belongs in:** Receipts"]);
   expect(of("Send the form.").length).toBe(1);
-  expect(of("Send the form.")[0]).toContain("Send the form.\n-# **Title:** Form\n-# **Needs you by 1 Jun 2027:** Send documents\n");
+  expect(of("Send the form.")[0]).toContain("Send the form.\n-# **Title:** Form\n");
   expect(of("Odd.")[0]).toContain("Odd.\n");
   expect(of("Odd.")[0]).toEndWith("\n-# **Not sure:** What this mail wants from you");
   // What gives orders shows none of its sender's words.
@@ -51,7 +51,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   expect(loud(log)).toEqual([]);
   expect(await said(flat)).toEqual(["The rent goes up.\n-# **Title:** Rent\n-# **After Got it:** Lease"]);
   expect((await said(general)).join("\n")).not.toContain("Belongs in");
-  await presses(log, "Send the form.", line("buttonMailGotIt"));
+  await presses(log, "Send the form.", line("buttonMailSkip"));
   await look();
   expect(f.in("Lease")).toEqual(["Rent"]);
   // Off again, a mail has its line alone.
@@ -86,12 +86,12 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
   const all = (await said(log)).join("\n");
   for (const words of ["Old one waits for an answer.", "Old garden news.", "Old shop receipt.", "Old shoes."]) expect(all.split(words).length).toBe(2);
   expect(all).not.toContain("Old lease letter.");
-  expect((await said(log)).at(-1)).toBe(`${line("mailOldDone", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Seen", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Still need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay", { n: 5 })}`);
+  expect((await said(log)).at(-1)).toBe(`${line("mailOldDone", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Seen", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Still to do:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay", { n: 5 })}`);
   // Its day was over long before anybody asked: no sound, then or later.
   await days(8);
   expect([log, flat, general].map((c) => loud(c).filter((t) => !t.startsWith("-# waiting")))).toEqual([[], [], []]);
   expect(f.in("INBOX").sort()).toEqual(["Old 1", "Older"]);
-  await presses(log, "Old one waits", line("buttonMailGotIt"));
+  await presses(log, "Old one waits", line("buttonMailSkip"));
   await look();
   expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Older"], ["Old 1"]]);
   expect(f.commands.filter((c) => /^UID (COPY|MOVE)/.test(c)).length).toBe(5);
@@ -194,7 +194,7 @@ test("[ML31] [ML65] nothing leaves the inbox before Got it: 1 press ends a mail,
   await h.sql`update mail_people set debug = true`;
   await use({ action: "old", number: 2, again: true, order: "oldest" });
   await look(3);
-  for (const words of ["Old one waits", "Old garden news."]) await presses(log, words, line("buttonMailGotIt"));
+  for (const [words, key] of [["Old one waits", "buttonMailSkip"], ["Old garden news.", "buttonMailGotIt"]] as const) await presses(log, words, line(key));
   await look();
   expect((await said(log)).filter((t) => t.includes("2 old mails")).at(-1)).toStartWith(line("mailQOthers", { line: "" }));
   expect((await said(log)).filter((t) => t.includes("Old one waits")).at(-1)).toContain("**Moved to:** Archive");
@@ -205,7 +205,7 @@ test("[ML22] [ML65] a mail that needs its person has a Got it of its own, also w
   const { h, f, log, look, comes, presses } = s, act = (say: string, more = {}) => verdict({ asks: "act", by: null, needs: "pay", say, ...more });
   reads(h, { Declined: act("The bank declined 500 euro."), Owed: act("500 euro are owed.", { joins: 1, effect: "adds" }) });
   comes("Declined"); comes("Owed"); await look(2);
-  for (const words of ["declined 500", "are owed"]) await presses(log, words, line("buttonMailGotIt"));
+  for (const words of ["declined 500", "are owed"]) await presses(log, words, line("buttonMailSkip"));
   await look();
   expect(f.in("INBOX")).toEqual([]);
 });
@@ -241,11 +241,15 @@ test("[ML68] [ML70] a large batch is read many at a time and told in lists: what
   await presses(flat, "The landlord writes.", line("buttonMailNot"));
   await presses(flat, "This button is for all", line("buttonMailAll")); await look();
   expect((await said(flat)).filter((t) => t.startsWith("Done: ")).length).toBe(2);
-  expect(await said(flat)).toContain(line("mailChatLeft", { n: 2, left: 1 }));
+  // What is left is named, leads to its message, and is counted out once it is done.
+  const sums = async () => (await said(flat)).filter((t) => / done\./.test(t));
+  expect((await sums())[0]).toMatch(/^2 done\. \*\*1 still to do:\*\*\n- \[The landlord writes\.\]\(https:\/\/discord\.com\/channels\/\d+\/\d+\/\d+\) \(\d+ Sept?\)$/);
   await presses(flat, "The landlord writes.", line("buttonMailNotMarked"));
   // It has its own Got it now, as every mail that needs its person has.
   await presses(log, line("mailWrongAsk"), line("buttonMailGotIt")); await look();
   expect(f.in("Seen").length).toBe(18);
+  await presses(flat, "The landlord writes.", line("buttonMailGotIt")); await look();
+  expect(await sums()).toEqual([line("mailChatDone", { n: 3 })]);
 }, 60_000);
 
 test("[ML68] a long list takes as many messages as its rows need, each with its own menu", async () => {

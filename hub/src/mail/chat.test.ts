@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { ownYes } from "../chat/asker.ts";
 import type { ChatRow } from "../chat/posts.ts";
+import { shown, stripOf } from "../chat/test-discord.ts";
 import { ownTurn } from "../chat/test-lifecycle.ts";
 import { talkOf } from "../chat/harvest.ts";
 import { doneAll } from "../test-home.ts";
@@ -243,4 +244,34 @@ test("[ML62] Spam puts a mail in the host's own spam folder at once, also while 
   comes("Hats", { id: "again" });
   await look();
   expect(prompts().at(-1)).toContain(line("mailCaseSpam"));
+}, 60_000);
+
+test("[ML71] what waits for its person says first what is to do and has the same buttons whatever that is: a word to the agent, or Skip", async () => {
+  const { h, f, flat, look, comes, presses, prompts, use, id } = await mailSet("icloud", { waits: true });
+  const act = (step: string, say: string) => verdict({ matter: 1, asks: "act", by: null, needs: "check", step, say });
+  reads(h, { Locked: act("Find the password of the plan", "The plan is locked."), Portal: act("Read the letter in the portal", "A letter waits.") }, "Noted.");
+  const at = (words: string) => h.discord.messages.find((m) => m.channel_id === flat.place && shown(m).includes(words))!;
+  const buttons = (words: string) => at(words).components!.flatMap((r: any) => r.components);
+  comes("Locked"); comes("Portal"); await look();
+  for (const [step, say] of [["Find the password of the plan", "The plan is locked."], ["Read the letter in the portal", "A letter waits."]] as const) {
+    expect([at(say).content, stripOf(at(say))]).toEqual([`**To do: ${step}**`, say]);
+    expect(buttons(say).map((b: any) => [b.label, b.style])).toEqual([[line("buttonMailTell"), 2], [line("buttonMailSkip"), 2], [line("buttonMailShow"), 2]]);
+  }
+  // The button opens a box at once, and what is written there comes to the agent as its person's own message about that mail.
+  const box = await h.discord.press(at("The plan is locked.").id, "1", buttons("The plan is locked.")[0].custom_id);
+  expect([box.response.type, box.response.data.title]).toEqual([9, line("buttonMailTell")]);
+  void h.discord.press(at("The plan is locked.").id, "1", box.response.data.custom_id, { said: "It is my contract number, look it up" });
+  const told = () => prompts().find((p) => p.includes("It is my contract number, look it up"));
+  await Bun.sleep(100);
+  for (let i = 0; i < 60 && !told(); i++) { await h.run(1, ["turn"]); await Bun.sleep(60); }
+  await h.run(5);
+  const turn = told()!;
+  for (const x of ["| **To do: Find the password of the plan**", "close it with done"]) expect(turn).toContain(x);
+  expect(buttons("The plan is locked.").map((b: any) => b.label)).toContain(line("buttonMailSkip"));
+  await use({ action: "done", mail: await id("Locked") }, flat); await look();
+  expect([at("The plan is locked.").content, at("The plan is locked.").embeds]).toEqual([line("mailQDone", { line: "The plan is locked." }), []]);
+  await presses(flat, "A letter waits.", line("buttonMailSkip")); await look();
+  expect(at("A letter waits.").content).toBe(line("mailQSkipped", { line: "Read the letter in the portal\nA letter waits." }));
+  expect(f.in("INBOX")).toEqual([]);
+  expect((await h.sql`select text from messages where chat = ${flat.id} and starts_with(platform_id, 'mail-given-') order by id desc limit 1`)[0].text).toContain("I skipped what these still wanted");
 }, 60_000);

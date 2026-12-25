@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { shown } from "../chat/test-discord.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
 import { FAKE_MAIL } from "./boxes.ts";
@@ -144,9 +145,9 @@ test("[ML66] [ML21] [ML36] Reply starts the agent of the mail's own chat once, w
   reads(h, { Fee: verdict({ asks: "act", by: null, needs: "reply", matter: 1, say: "The club asks if you come." }), Bill: verdict({ asks: "act", by: null, needs: "pay", matter: 1, say: "The club wants 5 euro." }) });
   s.comes("Fee", { id: "fee", body: "Do you come on Sunday?" }); s.comes("Bill");
   await s.look();
-  const at = (words: string) => h.discord.messages.find((m) => m.channel_id === flat.place && m.content.includes(words))!;
+  const at = (words: string) => h.discord.messages.find((m) => m.channel_id === flat.place && shown(m).includes(words))!;
   const labels = (words: string) => (at(words).components ?? []).flatMap((r: any) => r.components).map((b: any) => b.label);
-  expect([labels("if you come"), labels("5 euro")]).toEqual([[line("buttonMailReply"), line("buttonMailGotIt"), line("buttonMailShow")], [line("buttonMailGotIt"), line("buttonMailShow")]]);
+  expect([labels("if you come"), labels("5 euro")]).toEqual([[line("buttonMailReply"), line("buttonMailSkip"), line("buttonMailShow")], [line("buttonMailTell"), line("buttonMailSkip"), line("buttonMailShow")]]);
   expect((await s.said(log)).join("\n")).not.toContain("The club");
 
   const fee = await s.id("Fee"), wanted = line("mailReplyWanted", { mail: fee }), runs = () => s.prompts().filter((p) => p.includes(wanted));
@@ -158,7 +159,7 @@ test("[ML66] [ML21] [ML36] Reply starts the agent of the mail's own chat once, w
   expect(runs().length).toBe(1);
   expect(runs()[0]).toContain("| Do you come on Sunday?");
   // It is still open, with its buttons.
-  expect(labels("if you come")).toEqual([line("buttonMailReply"), line("buttonMailGotIt"), line("buttonMailShow")]);
+  expect(labels("if you come")).toEqual([line("buttonMailReply"), line("buttonMailSkip"), line("buttonMailShow")]);
 
   await s.use({ action: "draft", mail: fee, text: "Yes." }, flat);
   await h.run(3);

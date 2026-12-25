@@ -535,6 +535,7 @@ const LINES = {
 
   // Page 212, a question with buttons (AP01 AP04 AP15 AP16 AP18 AP19 AP21 X24).
   buttonApprove: board("✅ Approve"),
+  boxSay: board("Say it in your own words"),
   buttonWorking: board("⏳ Working on it"),
   buttonWithdraw: board("❌ Withdraw"),
   leadApproved: board("Approved"),

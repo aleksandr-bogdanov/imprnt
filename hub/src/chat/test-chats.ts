@@ -13,7 +13,7 @@ import { CLI, onDone, testHome, type TestHome } from "../test-home.ts";
 import type { Platform } from "./app.ts";
 import type { ChatRow } from "./posts.ts";
 import { openApps, startChats, type Chats, type ChatsDeps, type TaskKind } from "./runtime.ts";
-import { FakeDiscord } from "./test-discord.ts";
+import { FakeDiscord, shown } from "./test-discord.ts";
 import { FakeTelegram } from "./test-telegram.ts";
 import { discordGeneral, discordGeneralChannel, freeName, generalName, nameKey } from "./names.ts";
 import { FakeProbe } from "../slots/probe.ts";
@@ -141,7 +141,7 @@ export async function chatHome(opts: { start?: string; preset?: Preset; telegram
     },
     async said(platform, place) {
       const cards = new Set((await sql`select platform_id, hourglass from cards` as { platform_id: string | null; hourglass: string | null }[]).flatMap((r) => [r.platform_id, r.hourglass]).filter(Boolean) as string[]);
-      if (platform === "discord") return discord.messages.filter((m) => m.channel_id === String(place) && m.author.id === discord.bot.id && !cards.has(m.id)).map((m) => m.content);
+      if (platform === "discord") return discord.messages.filter((m) => m.channel_id === String(place) && m.author.id === discord.bot.id && !cards.has(m.id)).map(shown);
       return telegram.sent.filter((m) => m.chat === String(place) && !cards.has(String(m.message_id))).map((m) => m.text);
     },
     async card(platformId) {

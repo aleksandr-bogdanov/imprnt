@@ -19,7 +19,7 @@ import { shownTime } from "./turns.ts";
 
 /** `look` shows more and decides nothing, so the question keeps its buttons, such as Show changes beside Undo (X32). */
 export type Role = "approve" | "withdraw" | "choice" | "look";
-export interface Choice { label: string; role: Role; /** The words of the menu it stands in, on a platform that has menus. */ menu?: string }
+export interface Choice { label: string; role: Role; /** The words of the menu it stands in, on a platform that has menus. */ menu?: string; /** A look that opens a box to write in first. */ box?: true }
 export type QuestionState = "open" | "approved" | "chosen" | "withdrawn" | "expired" | "stale" | "failed";
 
 /** What a question would change, as its flow names it: `what` in a person's words, the rest the flow's own. */
@@ -59,7 +59,7 @@ export interface Kind {
    */
   ownTool?: true;
   /** What a `look` button shows, such as Show changes (X32): it runs on each press and decides nothing. */
-  look?(deps: KindDeps, row: QuestionRow, index: number): Promise<void>;
+  look?(deps: KindDeps, row: QuestionRow, index: number, said?: string): Promise<void>;
   /**
    * The words its line leads with when Approved would not say what happens, such as an Undo's (AP15): while its yes
    * is carried out, once it is done, and when it could not be done. The kind's run moves the question's version on as
@@ -246,8 +246,8 @@ export async function decide(deps: KindDeps, id: number, version: number, index:
 }
 
 /** Runs what a question's own kind shows on a look press (X32). */
-export async function lookAt(deps: KindDeps, row: QuestionRow, index = 0): Promise<void> {
-  await KINDS.get(row.kind)?.look?.(deps, row, index);
+export async function lookAt(deps: KindDeps, row: QuestionRow, index = 0, said?: string): Promise<void> {
+  await KINDS.get(row.kind)?.look?.(deps, row, index, said);
 }
 
 /** Runs what a question's own kind runs once Approve decided it (AP21): never another kind's. */
@@ -350,9 +350,10 @@ export const QUIET = "NO_REPLY";
 // ---- Showing questions ----
 
 /** What a question's message shows now: the question, its result above it once decided, its buttons only while open (AP15). */
-export function questionView(q: QuestionRow & { by_name: string | null }, zone: string): { text: string; lead?: string; folded?: string; quoted?: string; buttons: Button[] } {
+export function questionView(q: QuestionRow & { by_name: string | null }, zone: string): { text: string; lead?: string; folded?: string; quoted?: string; strip?: boolean; buttons: Button[] } {
   // What a look put in the message's box goes with its buttons.
-  const box = typeof q.subject?.quoted === "string" ? { quoted: q.state === "open" ? q.subject.quoted : "" } : {};
+  const waits = typeof q.subject?.step === "string";
+  const box = { ...(typeof q.subject?.quoted === "string" ? { quoted: q.state === "open" ? q.subject.quoted : "" } : {}), ...(waits ? { strip: q.state === "open" } : {}) };
   const folded = q.details ? { folded: q.details } : {};
   const when = q.decided_at ? shownTime(new Date(q.decided_at), zone) : "";
   const by = q.by_name ?? "";
@@ -362,7 +363,7 @@ export function questionView(q: QuestionRow & { by_name: string | null }, zone: 
   const settled = q.state === "open" ? null : KINDS.get(q.kind)?.settled?.(q);
   if (settled) return { text: settled, ...box, buttons: [] };
   switch (q.state) {
-    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain", ...(b.menu ? { menu: b.menu } : {}) })) };
+    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: waits ? "plain" : b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain", ...(b.menu ? { menu: b.menu } : {}), ...(b.box ? { box: b.box } : {}) })) };
     case "approved": {
       const leads = KINDS.get(q.kind)?.leads;
       return above(line("questionApproved", { person: by, time: when }), line(!leads ? "leadApproved" : q.done_at ? leads.done : leads.pending));

@@ -232,9 +232,11 @@ export class Discord implements ChatApp {
   }
 
   private body(text: string, opts: Shape): Record<string, unknown> {
-    return { content: discordContent(text, opts), ...(opts.buttons?.length ? { components: components(opts.buttons) } : {}),
+    const cut = opts.strip ? text.indexOf("\n") : -1, first = cut < 0 ? text : text.slice(0, cut);
+    const boxes = [...(cut < 0 ? [] : [{ description: text.slice(cut + 1), color: AMBER }]), ...(opts.quoted ? [{ description: opts.quoted }] : [])];
+    return { content: discordContent(first, opts), ...(opts.buttons?.length ? { components: components(opts.buttons) } : {}),
       // An embed is the only box a message has, and holds 4096 characters beside the 2000 of the content (Discord's message resource: embed limits).
-      ...(opts.quoted === undefined ? {} : { embeds: opts.quoted ? [{ description: opts.quoted }] : [] }) };
+      ...(opts.quoted === undefined && opts.strip === undefined ? {} : { embeds: boxes }) };
   }
 
   async pin(place: string, id: string): Promise<void> { await this.call("PUT", `/channels/${place}/messages/pins/${id}`).catch(() => {}); }
@@ -272,10 +274,17 @@ export class Discord implements ChatApp {
 
   /** UPDATE_MESSAGE (7) edits the message in the answer itself, so the person sees the press land whatever the Hub is busy with. */
   async takePress(press: Press): Promise<void> {
-    const rows = (press.components ?? []).map((row: any) => ({ ...row, components: (row.components ?? []).map((b: any) => ({ ...b, disabled: true, ...(b.type === 3 && (b.options ?? []).some((o: any) => o.value === press.data) ? { placeholder: line("buttonWorking") } : b.custom_id === press.data ? { label: line("buttonWorking") } : {}) })) }));
+    const rows = (press.components ?? []).map((row: any) => ({ ...row, components: (row.components ?? []).map((b: any) => ({ ...b, disabled: true, ...(b.type === 3 && (b.options ?? []).some((o: any) => o.value === press.data) ? { placeholder: line("buttonWorking") } : [press.data, BOX + press.data].includes(b.custom_id) ? { label: line("buttonWorking") } : {}) })) }));
     if (!rows.length) { await this.answerPress(press); return; }
     await this.call("POST", `/interactions/${press.id}/${press.token}/callback`, { type: 7, data: { components: rows } });
     this.acknowledged.add(press);
+  }
+
+  /** MODAL (9): the box to write in, titled as its button (Discord's interactions reference: modal, text input). */
+  private async openBox(d: any): Promise<void> {
+    const id = String(d.data.custom_id), button = (d.message?.components ?? []).flatMap((r: any) => r.components ?? []).find((b: any) => b.custom_id === id);
+    await this.call("POST", `/interactions/${d.id}/${d.token}/callback`, { type: 9, data: { custom_id: id.slice(BOX.length), title: String(button?.label ?? "").slice(0, 45),
+      components: [{ type: 1, components: [{ type: 4, custom_id: "said", style: 2, label: line("boxSay"), required: true, max_length: 1500 }] }] } });
   }
 
   async givePressBack(press: Press): Promise<void> {
@@ -342,11 +351,14 @@ export class Discord implements ChatApp {
           if (m.op === 7) { retry?.(); retry = null; void open(); }
         } else if (m.op === 0 && m.t === "READY") {
           this.gatewaySession = { id: String(m.d.session_id), url: String(m.d.resume_gateway_url), token: this.token };
-        } else if (m.op === 0 && m.t === "INTERACTION_CREATE" && m.d?.type === 3) {
-          const d = m.d;
+        } else if (m.op === 0 && m.t === "INTERACTION_CREATE" && m.d?.type === 3 && String(m.d.data?.custom_id).startsWith(BOX)) {
+          void this.openBox(m.d).catch(() => {});
+        } else if (m.op === 0 && m.t === "INTERACTION_CREATE" && (m.d?.type === 3 || m.d?.type === 5)) {
+          // Type 5 is what was written in a box: it comes with the message its button is under (Discord's interaction object).
+          const d = m.d, said = d.type === 5 ? { said: String(d.data?.components?.[0]?.components?.[0]?.value ?? "") } : {};
           // `member` comes with a press in a server, `user` with one in a private chat (Discord's interaction object).
           const account = String(d.member?.user?.id ?? d.user?.id ?? "");
-          void onPress({ id: String(d.id), token: String(d.token), application: String(d.application_id), place: String(d.channel_id ?? d.message?.channel_id ?? ""), message: String(d.message?.id ?? ""), account, data: String(d.data?.values?.[0] ?? d.data?.custom_id ?? ""), components: d.message?.components ?? [] }).catch(() => {});
+          void onPress({ id: String(d.id), token: String(d.token), application: String(d.application_id), place: String(d.channel_id ?? d.message?.channel_id ?? ""), message: String(d.message?.id ?? ""), account, data: String(d.data?.values?.[0] ?? d.data?.custom_id ?? ""), components: d.message?.components ?? [], ...said }).catch(() => {});
         }
       };
       ws.onclose = (event) => {
@@ -679,6 +691,9 @@ export const categoryFull = (e: unknown) => e instanceof PlatformError && e.stat
 const unknownChannel = (e: unknown) => e instanceof PlatformError && e.code === 10003;
 
 const subtext = HUB_LINES.discord;
+/** How the id of a button that opens a box to write in starts. */
+const BOX = "box:";
+const AMBER = 0xf0a020;
 
 /**
  * A message's content as Discord shows it. A card is a Hub line, small and grey, with its bold lead (PC26). Discord has
@@ -693,7 +708,7 @@ export function discordContent(text: string, opts: Shape): string {
 function components(all: Button[]): unknown[] {
   const rows: unknown[] = [], buttons = all.filter((b) => !b.menu), options = all.filter((b) => b.menu);
   for (let i = 0; i < buttons.length; i += 5) {
-    rows.push({ type: 1, components: buttons.slice(i, i + 5).map((b) => ({ type: 2, style: b.kind === "yes" ? 3 : b.kind === "no" ? 4 : 2, label: b.label, custom_id: b.id })) });
+    rows.push({ type: 1, components: buttons.slice(i, i + 5).map((b) => ({ type: 2, style: b.kind === "yes" ? 3 : b.kind === "no" ? 4 : 2, label: b.label, custom_id: (b.box ? BOX : "") + b.id })) });
   }
   if (options.length) rows.push({ type: 1, components: [{ type: 3, custom_id: `menu:${options[0]!.id}`, placeholder: options[0]!.menu, options: options.slice(0, 25).map((b) => ({ label: b.label, value: b.id })) }] });
   return rows;

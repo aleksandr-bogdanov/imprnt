@@ -49,9 +49,9 @@ test("[ML23] a mail to act on now pings in General after 1 more look, once more 
   expect(loud(general)).toEqual([line("mailQAgain", { line: "The power firm wants 80 euro, overdue." }), line("mailStill", { line: "The power firm wants 80 euro, overdue." })]);
   await days(6);
   expect(loud(general).length).toBe(2);
-  await presses(general, "Still open", line("buttonMailGotIt"));
-  expect(loud(general).at(-1)).toBe(line("mailQDone", { line: line("mailStill", { line: "The power firm wants 80 euro, overdue." }) }));
-  expect(await said(log)).toEqual([line("mailQDone", { line: "The power firm wants 80 euro, overdue." })]);
+  await presses(general, "Still open", line("buttonMailSkip"));
+  expect(loud(general).at(-1)).toBe(line("mailQSkipped", { line: `Reply\n${line("mailStill", { line: "The power firm wants 80 euro, overdue." })}` }));
+  expect(await said(log)).toEqual([line("mailQSkipped", { line: "Reply\nThe power firm wants 80 euro, overdue." })]);
   expect([f.in("INBOX"), f.in("Receipts"), [...f.find("Pay").flags]]).toEqual([[], ["Pay"], []]);
 });
 
@@ -72,7 +72,7 @@ test("[ML23] a later day pings a week before and on its eve, in the matter's cha
   expect([f.in("INBOX"), loud(flat).length]).toEqual([["Lease"], 2]);
   await days(35);
   expect([f.in("INBOX"), loud(flat).length]).toEqual([["Lease"], 2]);
-  await presses(flat, "Sign the lease.", line("buttonMailGotIt"));
+  await presses(flat, "Sign the lease.", line("buttonMailSkip"));
   await look();
   expect([f.in("INBOX"), f.in("Archive"), loud(general)]).toEqual([[], ["Lease"], []]);
 });
@@ -223,7 +223,7 @@ test("[ML58] 1 pinned message lists what is open, the soonest first, is edited i
   const shown = await board();
   expect(shown.at(-1)![1]).toBe(line("mailBoardNow", { line: "Call the office." }));
   expect(shown.at(-1)![2]).toContain("Renew the pass.");
-  await presses(general, "Call the office.", line("buttonMailGotIt"));
+  await presses(general, "Call the office.", line("buttonMailSkip"));
   await look();
   expect((await board()).at(-1)!.length).toBe(2);
   expect((await board()).length).toBe(shown.length);
@@ -277,7 +277,7 @@ test("[ML48] [ML49] a folder needs no chat: its mail is told like mail with none
   expect(prompts()[0]).toContain("| 3: Garden Takes only: the allotment and its club, no seed shops");
   expect([await said(flat), loud(general)]).toEqual([[], ["The club wants its yearly fee."]]);
   expect((await said(log)).join("\n")).toContain("The club's minutes.");
-  await presses(general, "yearly fee", line("buttonMailGotIt"));
+  await presses(general, "yearly fee", line("buttonMailSkip"));
   await presses(log, "A key for the shed.", "Garden");
   await look();
   expect([f.in("INBOX"), f.in("Garden").sort()]).toEqual([[], ["Fee", "Minutes", "Where"]]);

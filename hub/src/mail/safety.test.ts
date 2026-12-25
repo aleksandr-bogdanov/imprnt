@@ -108,7 +108,7 @@ test("[ML08] while filing is off nothing is written in the mailbox; switched on,
   comes("After"); await look(3);
   expect([f.in("INBOX"), f.in("Archive"), [...f.find("Pay").flags]]).toEqual([["Pay"], ["Before", "After"], []]);
   // Told before the switch and done with after it.
-  await s.presses(s.general, "Pay.", line("buttonMailGotIt")); await look();
+  await s.presses(s.general, "Pay.", line("buttonMailSkip")); await look();
   expect([f.in("INBOX"), f.in("Archive")]).toEqual([[], ["Before", "After", "Pay"]]);
   await setFiling(h.deps, s.person, false);
   const n = writes(s).length;
