@@ -60,7 +60,7 @@ const WAITING = (sql: SQL, person: number) => sql`from mails m join mailboxes b 
 const GOING = (sql: SQL, person: number) => sql`${WAITING(sql, person)} and (m.state = 'new' or not m.grouped)`;
 const count = async (sql: SQL, from: ReturnType<typeof LEFT>): Promise<number> => (await sql`select count(*)::int as n ${from}` as { n: number }[])[0]!.n;
 
-const BATCH = 100, MOST_BATCH = 200;
+const BATCH = 100, MOST_BATCH = 2_000;
 /** The most mails of a batch told one by one, as new mail is; a larger one is told in lists (ML68). */
 const ONE_BY_ONE = 20;
 

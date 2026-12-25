@@ -82,8 +82,9 @@ export async function tellLists(d: MailDeps, tx: SQL, chat: ChatRow, person: num
     }
     for (const rows of parts) {
       const list = { ...l, rows }, s = shown(list, chat.platform);
-      const id = await ask({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, { chat: chat.id, person, kind: "mail-list", ...s }, d.clock.now());
-      await tx`update questions set subject = ${{ what: line("mailWhat"), batch: new Date(batch).toISOString(), list, silent: true } satisfies ListSubject}, buttons = ${JSON.stringify(s.buttons)}::text::jsonb where id = ${id}`;
+      const id = await ask({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, { chat: chat.id, person, kind: "mail-list", shows: l.title, buttons: s.buttons.slice(0, 1) }, d.clock.now());
+      // Its whole text goes in here: a list never shows a result line, for which a question keeps as much room again.
+      await tx`update questions set shows = ${s.shows}, subject = ${{ what: line("mailWhat"), batch: new Date(batch).toISOString(), list, silent: true } satisfies ListSubject}, buttons = ${JSON.stringify(s.buttons)}::text::jsonb where id = ${id}`;
       for (const m of rows.flatMap((r) => r.mails)) await tx`insert into mail_posts (mail, question, version, kind) values (${m}, ${id}, 1, 'line')`;
     }
   }

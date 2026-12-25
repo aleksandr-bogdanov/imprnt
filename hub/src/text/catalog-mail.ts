@@ -332,7 +332,7 @@ export const MAIL_LINES = {
   mcpMailFolder: board("For old: a folder of the mailbox by its name, to take mail from it alone, also Junk or the trash. For move: Receipts, Newsletters, Archive, Seen, Junk, a matter's own folder, or any other folder of the mailbox by its whole name. For matter: the folder the person wants for its mail, a new one or one of the mailbox by its whole name, left out when it has none."),
   mcpMailChat: board("The name of the person's chat. For matter, leave it out for a folder that has no chat."),
   mcpMailSays: board("What the person said, in their own words. Give it with done or move whenever they correct what was done with a mail. For matter, which mail it takes and which not."),
-  mcpMailNumber: board("For forget: the number words gives. For old: how many mails, 100 when left out and 200 at most. Up to 20 are told one by one. More are told in lists by where they belong, but for those that need the person or belong to a chat."),
+  mcpMailNumber: board("For forget: the number words gives. For old: how many mails, 100 when left out and 2000 at most. Up to 20 are told one by one. More are told in lists by where they belong, but for those that need the person or belong to a chat."),
   mcpMailMails: board("For old: the numbers of single mails, as find or a post gives them, whether they were sorted before or not."),
   mcpMailOrder: board("For old: which end to start from, newest when left out."),
   mcpMailAgain: board("For old: true when they want mails that were sorted already sorted once more."),

@@ -3,6 +3,7 @@ import { doneAll } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
 import type { PersonView } from "../board/api/types-accounts.ts";
 import { testBoard, type TestBoard } from "../board/test-board.ts";
+import { tellLists } from "./lists.ts";
 import { mailSet, PROVEN, reads, verdict } from "./test-mail.ts";
 import { setFiling } from "./boxes.ts";
 import { mail, type FakeImap } from "./test-imap.ts";
@@ -239,3 +240,13 @@ test("[ML68] a large batch is read many at a time and told in lists: what needs 
   await presses(log, line("mailWrongAsk"), line("buttonMailGotIt")); await look();
   expect(f.in("Seen").length).toBe(18);
 }, 60_000);
+
+test("[ML68] a long list takes as many messages as its rows need, each with its own menu", async () => {
+  const { h, person, log } = await mailSet();
+  const rows = Array.from({ length: 60 }, (_, i) => ({ label: `Sender ${i}, 1 Dec: ${"many words ".repeat(9).trim()}`, mails: [] }));
+  await h.sql.begin(async (tx) => tellLists(h.deps, tx, log, person, new Date(), [{ title: "Seen", inline: false, rows }, { title: "Adverts", inline: true, rows: rows.map((_, i) => ({ label: `Shop ${i} 3`, mails: [] })) }]));
+  await h.run(8);
+  const all = h.discord.messages.filter((m) => m.channel_id === log.place && m.components?.length);
+  expect(all.flatMap((m) => m.components![0].components[0].options).length).toBe(120);
+  for (const m of all) expect([m.content.length < 2000, m.components![0].components[0].options.length <= 25]).toEqual([true, true]);
+});
