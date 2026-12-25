@@ -7,7 +7,7 @@ import { cutLinks, decodeBytes, decodePart, htmlText, linkHosts, plainText } fro
 // network and no file it may write, which ends with that one text, or at its limit of time or memory. So no mail, however it is built,
 // holds up the process that runs the chats or reaches anything through it.
 
-export type Apart = { encoding: string } & ({ kind: "text"; type: string; charset: string } | { kind: "file"; name: string; most: number; /** The program that reads the words in a picture. */ sees: string | null });
+export type Apart = { encoding: string; /** Leaves each link whole, for the person's own agent (ML56). */ full?: boolean } & ({ kind: "text"; type: string; charset: string } | { kind: "file"; name: string; most: number; /** The program that reads the words in a picture. */ sees: string | null });
 
 export const NO_NETWORK = '(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (literal "/dev/null"))';
 let closed: string[] | null = null;
@@ -61,10 +61,10 @@ function pdfByProgram(bytes: Buffer, most: number, ms: number, seen: ((picture: 
 }
 
 function read(what: Apart, raw: Buffer, ms: number): Words | null {
-  const bytes = decodePart(raw, what.encoding);
+  const bytes = decodePart(raw, what.encoding), links = (s: string) => what.full ? s : cutLinks(s);
   if (what.kind === "text") {
     const words = decodeBytes(bytes, what.charset || "utf-8");
-    return { text: cutLinks(plainText(what.type === "text/html" ? htmlText(words) : words)), cut: false, links: linkHosts(words) };
+    return { text: links(plainText(what.type === "text/html" ? htmlText(words) : words)), cut: false, links: linkHosts(words) };
   }
   const sees = what.sees;
   const seen = !sees ? null : (picture: Buffer): string => {
@@ -73,7 +73,7 @@ function read(what: Apart, raw: Buffer, ms: number): Words | null {
     return run(["stdin", "stdout", ...(langs.length ? ["-l", langs.join("+")] : [])], picture);
   };
   const found = fileText(bytes, what.name, what.most, seen) ?? (bytes.subarray(0, 1024).includes("%PDF-") ? pdfByProgram(bytes, what.most, ms, seen) : null);
-  return found && { ...found, text: cutLinks(found.text), links: linkHosts(found.text) };
+  return found && { ...found, text: links(found.text), links: linkHosts(found.text) };
 }
 
 if (import.meta.main) {

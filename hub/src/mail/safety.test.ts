@@ -235,25 +235,17 @@ test("[ML23] a mail its person put away before its sound makes none, and a day a
   expect(await row(h, "Overdue")).toMatchObject({ live: "act", ended: null });
 });
 
-test("[ML56] no search or old mail gives a code away: a mail with one is found by its sender alone, and an old one is read before it is given", async () => {
-  const { h, f, look, use, id, comes } = await mailSet("icloud", { setUp: (f) => {
-    f.put("INBOX", mail({ subject: "Your code is 777123", id: "o1", from: "Bank <no-reply@bank.example>", body: "Recovery code 777123." }));
-    f.put("INBOX", mail({ subject: "Lease", id: "o2", body: "The deposit is 900 euro." }));
-  } });
+test("[ML56] an agent finds a mail by any word in it, also a code, and one nobody read yet is given whole", async () => {
+  const { h, look, use, id, comes } = await mailSet("icloud", { setUp: (f) => { f.put("INBOX", mail({ subject: "Your code is 777123", id: "o1", from: "Bank <no-reply@bank.example>", body: "Recovery code 777123." })); } });
   const files = multipart("mixed", ["Content-Type: text/plain\r\n\r\nReset: https://a.example/r?t=Zk83", 'Content-Type: text/plain; name="link.txt"\r\nContent-Disposition: attachment; filename="link.txt"\r\n\r\nhttps://a.example/r?t=Zk83']);
-  reads(h, { Code: verdict({ asks: "hold", kind: "notice", key: "code", keys: ["482913"], say: "A code." }), Link: verdict({ asks: "hold", kind: "notice", key: "link", say: "A reset link." }),
-    "Your code is 777123": verdict({ key: "code", keys: ["777123"], say: "A code, 777123." }), Lease: verdict({ say: "The lease." }) });
+  reads(h, { Code: verdict({ asks: "hold", kind: "notice", key: "code", keys: ["482913"], say: "A code." }), Link: verdict({ asks: "hold", kind: "notice", key: "link", say: "A reset link." }), "Your code is 777123": verdict({ key: "code", keys: ["777123"], say: "A code, 777123." }) });
   comes("Code", { body: "Your code: 482913" }); comes("Link", files);
   await look(2);
-  for (const words of ["482913", "4829", "777123", "7771"]) expect((await use({ action: "find", words })).text).toBe(line("mailAskNothing"));
-  expect((await use({ action: "find", words: "deposit" })).text).toContain("Lease");
-  expect((await use({ action: "find", words: "bank.example" })).text).toContain("bank.example");
+  expect((await use({ action: "find", words: "482913" })).text).toContain("A code.");
+  expect((await use({ action: "find", words: "777123" })).text).toContain("bank.example");
   const old = Number((await h.sql`select id from mails where sender = 'no-reply@bank.example'` as { id: number }[])[0]!.id);
-  const open = await use({ action: "open", mail: old });
-  expect(open.text).toContain(line("mailKeyOut"));
-  expect(open.text).not.toContain("777123");
-  expect(await use({ action: "attachment", mail: await id("Link"), name: "link.txt" })).toEqual({ text: line("mailAskKey"), refused: true });
-  void f;
+  expect((await use({ action: "open", mail: old })).text).toContain("Recovery code 777123.");
+  expect((await use({ action: "attachment", mail: await id("Link"), name: "link.txt" })).refused).toBe(false);
 }, 30_000);
 
 test("[ML08] a store whose mailboxes had a copy made opens with its filing and its mail as they were", async () => {

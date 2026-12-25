@@ -4,7 +4,7 @@ import type { ChatRow } from "../chat/posts.ts";
 import { line } from "../text/catalog.ts";
 import { saveBytes } from "../voice/media.ts";
 import { enter, mailbox, type MailDeps, type MailRow } from "./boxes.ts";
-import { attachmentBytes, contentOf, marked, markedMail, mayShowKey, masked, MOST_FILE_BYTES, MOST_TEXT, placeOf } from "./content.ts";
+import { attachmentBytes, contentOf, marked, markedMail, MOST_FILE_BYTES, placeOf } from "./content.ts";
 import { MailError, type Imap } from "./imap.ts";
 
 // Once its person is done with a mail told in its matter's chat, that chat's agent gets it whole, as if they had dropped
@@ -68,15 +68,11 @@ async function wholes(d: GiveDeps, mails: MailRow[]): Promise<Whole[]> {
 async function whole(d: GiveDeps, imap: Imap, m: MailRow): Promise<Whole["files"] | null> {
   const place = await placeOf(d.sql, m.id);
   if (!place) return null;
-  // A mask fits the mail as its reader had it, so one with a mask is fetched at that same length.
-  const c = await contentOf(imap, place, m.mask ? MOST_TEXT : WHOLE, m.mask ? d.sees ?? null : null);
+  const c = await contentOf(imap, place, WHOLE, null, { full: true });
   if (!c) return null;
-  const shown = m.mask ? masked(c, m.mask) : c, name = `mail-${m.id}`;
-  const held = c.attachments.filter((a) => a.runs || a.size > MOST_FILE_BYTES || mayShowKey(c, m, a)).map((a) => a.name);
-  const files: Whole["files"] = [{ name: `${name}.txt`, bytes: Buffer.from([shown ? markedMail(m, shown) : `${m.line}\n\n${line("mailAskKey")}`, ...(held.length ? [marked(line("mailGivenHeld", { names: held.join(", ") }))] : [])].join("\n")) }];
-  // A key may stand in a file itself, where nothing can take it out (ML56). What can only be run is given to nobody.
-  // Each that is left out is named in the text, so its agent asks for it.
-  for (const a of c.attachments) if (!a.runs && a.size <= MOST_FILE_BYTES && !mayShowKey(c, m, a)) files.push({ name: `${name}-${a.name}`, bytes: await attachmentBytes(imap, place, a) });
+  const name = `mail-${m.id}`, held = c.attachments.filter((a) => a.size > MOST_FILE_BYTES).map((a) => a.name);
+  const files: Whole["files"] = [{ name: `${name}.txt`, bytes: Buffer.from([markedMail(m, c), ...(held.length ? [marked(line("mailGivenHeld", { names: held.join(", ") }))] : [])].join("\n")) }];
+  for (const a of c.attachments) if (a.size <= MOST_FILE_BYTES) files.push({ name: `${name}-${a.name}`, bytes: await attachmentBytes(imap, place, a) });
   return files;
 }
 

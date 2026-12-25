@@ -94,7 +94,7 @@ test("[ML18] a mail stays unread and is never kept: found by any word in it, ope
   for (const table of ["mails", "mail_requests", "mail_posts", "posts", "questions", "mail_moves"]) expect(JSON.stringify(await h.sql.unsafe(`select * from ${table}`))).not.toContain("Kaution");
 });
 
-test("[ML56] a code is in no message, no row and nothing an agent gets, also when the person asks for it", async () => {
+test("[ML56] a code is in no line and no row the Hub writes by itself, and the agent gets the mail whole, with its code, its links and its files", async () => {
   const s = await mailSet();
   const { h, look, use, id, log } = s;
   const mail = multipart("mixed", ["Content-Type: text/plain\r\n\r\nYour code: 482 913. Or https://parcel.example/in?t=Zk83hdQ1", `Content-Type: text/plain; name="code.txt"\r\nContent-Disposition: attachment; filename="code.txt"\r\n\r\nAgain: 482913`]);
@@ -104,11 +104,11 @@ test("[ML56] a code is in no message, no row and nothing an agent gets, also whe
   await look(2);
   const [n, un] = [await id(`Code ${line("mailKeyOut")}`), Number((await h.sql`select id from mails where state = 'unread'` as { id: number }[])[0]!.id)];
   const given = [(await use({ action: "open", mail: n })).text, (await use({ action: "find", words: "code" })).text, (await use({ action: "open", mail: un })).text, await asks(s, log, "read me the code")];
-  expect(given[0]).toContain(line("mailKeyOut"));
-  expect(await use({ action: "attachment", mail: n, name: "code.txt" })).toEqual({ text: line("mailAskKey"), refused: true });
+  for (const words of ["482 913", "https://parcel.example/in?t=Zk83hdQ1", "Again: 482913"]) expect(given[0]).toContain(words);
+  expect((await use({ action: "attachment", mail: n, name: "code.txt" })).refused).toBe(false);
   expect((await use({ action: "attachment", mail: un, name: "x" })).refused).toBe(true);
   const rows = await Promise.all(["mails", "mail_requests", "posts", "questions"].map(async (t) => JSON.stringify(await h.sql.unsafe(`select * from ${t}`))));
-  for (const all of [...given, ...rows, ...h.discord.messages.map((m) => m.content)]) for (const key of ["482913", "482 913", "482-913", "Zk83hdQ1", "777888"]) expect(all).not.toContain(key);
+  for (const all of [...rows, ...h.discord.messages.map((m) => m.content)]) for (const key of ["482913", "482 913", "482-913", "Zk83hdQ1", "777888"]) expect(all).not.toContain(key);
 });
 
 test("[ML40] of a mail that gives orders an agent gets its line alone", async () => {

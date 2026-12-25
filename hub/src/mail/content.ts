@@ -55,8 +55,8 @@ export async function placeOf(sql: SQL, mail: number, path: string | null = null
 /** What a part its sender gave no name is called, so its kind is known. */
 const BARE: Record<string, string> = { "text/calendar": "invite.ics", "text/csv": "table.csv", "application/pdf": "document.pdf", "image/png": "picture.png", "image/jpeg": "picture.jpg", "message/rfc822": "mail.eml" };
 
-/** Reads one mail, at most `most` characters of its text and as many of its attachments' together; not `whole`, only how its text begins. Null when it is not there any more. */
-export async function contentOf(imap: Imap, at: Spot, most: number, sees: string | null, whole = true): Promise<Content | null> {
+/** Reads one mail, at most `most` characters of its text and as many of its attachments' together; not `whole`, only how its text begins; `full` with each link as it stands, for the person's own agent. Null when it is not there any more. */
+export async function contentOf(imap: Imap, at: Spot, most: number, sees: string | null, { whole = true, full = false } = {}): Promise<Content | null> {
   const structure = await imap.structure(at);
   if (structure === null) return null;
   const parts = partsOf(structure);
@@ -66,7 +66,7 @@ export async function contentOf(imap: Imap, at: Spot, most: number, sees: string
   let text = "", cut = false;
   const links: string[] = [];
   for (const p of textParts(parts)) {
-    const read = time() > 0 ? await wordsOf({ kind: "text", encoding: p.encoding, type: p.type, charset: p.charset }, await imap.part(at, p.section, bytes), time()) : null;
+    const read = time() > 0 ? await wordsOf({ kind: "text", encoding: p.encoding, type: p.type, charset: p.charset, full }, await imap.part(at, p.section, bytes), time()) : null;
     cut ||= !read || p.size > bytes;
     links.push(...read?.links ?? []);
     text += `${read?.text ?? ""}\n\n`;
@@ -78,7 +78,7 @@ export async function contentOf(imap: Imap, at: Spot, most: number, sees: string
   let left = whole ? most : 0;
   for (const a of attachments) {
     if (left <= 0 || time() <= 0 || a.runs || a.size > MOST_FILE_BYTES) continue;
-    const found = await wordsOf({ kind: "file", name: a.name, encoding: a.encoding, most: left, sees }, await sent(imap, at, a), time());
+    const found = await wordsOf({ kind: "file", name: a.name, encoding: a.encoding, most: left, sees, full }, await sent(imap, at, a), time());
     if (!found) continue;
     a.locked = found.locked === true;
     if (!found.text) continue;
@@ -92,17 +92,6 @@ export async function contentOf(imap: Imap, at: Spot, most: number, sees: string
 
 const sent = (imap: Imap, at: Spot, a: Attachment): Promise<Buffer> => imap.part(at, a.section, Math.ceil(MOST_FILE_BYTES / BASE64) + 1024);
 export const attachmentBytes = async (imap: Imap, at: Spot, a: Attachment): Promise<Buffer> => decodePart(await sent(imap, at, a), a.encoding);
-
-/** Whether a file may show one of its mail's keys: one is in its words, or nobody could read them all (ML56). One that is locked shows nothing. */
-export function mayShowKey(c: Content, m: Pick<MailRow, "mask" | "answer">, a: Attachment): boolean {
-  const { mask } = m, link = m.answer?.key === "link";
-  if ((!mask && !link) || a.locked) return false;
-  const i = c.files.findIndex((f) => f.name === a.name);
-  // A link that signs in has no place in a mask: any link in the file may be it.
-  if (link && (i < 0 || /https?:|\(link to /i.test(c.files[i]!.text))) return true;
-  if (!mask) return false;
-  return i < 0 || c.files[i]!.cut || (mask.at[i + 1] ?? []).length > 0 || printOf(c) !== mask.print || c.files.filter((f) => f.name === a.name).length > 1;
-}
 
 /** A size as a person reads it. */
 export const sizeWords = (bytes: number): Line => bytes >= 1024 ** 3 ? line("mailSizeGb", { size: (bytes / 1024 ** 3).toFixed(1) }) : bytes >= 1024 * 1024 ? line("mailSizeMb", { size: (bytes / 1024 / 1024).toFixed(1) }) : line("mailSizeKb", { size: Math.max(1, Math.round(bytes / 1024)) });

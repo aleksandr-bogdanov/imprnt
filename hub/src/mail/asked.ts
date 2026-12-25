@@ -6,7 +6,8 @@ import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import type { Asked, Got } from "./ask.ts";
 import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
-import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, mayShowKey, MOST_FILE_BYTES, MOST_TEXT, placeOf, type Content } from "./content.ts";
+import { MOST_GIVEN } from "./give.ts";
+import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, MOST_FILE_BYTES, MOST_TEXT, placeOf, type Content } from "./content.ts";
 import { publicHost } from "./facts.ts";
 import { moveNamed, undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
@@ -27,7 +28,7 @@ import { addCase, addWish, dropWords, saidWords, wordsOf } from "./words.ts";
 /** How long a request waits for a main machine that is away; its chat has long stopped waiting by then. */
 const OLD_MS = 10 * 60_000;
 /** The most mails one search gives, and the most it has read first because nobody has yet. */
-const MOST_FOUND = 20, MOST_READ = 5;
+const MOST_FOUND = 20;
 
 /** Answers what the chats ask, each on its own, so a long read of new mail holds up no person's question. */
 export async function answerAsked(d: ReadDeps, once: (key: string, work: () => Promise<unknown>) => void): Promise<void> {
@@ -112,24 +113,22 @@ async function old(d: ReadDeps, person: number, chat: number, boxes: Mailbox[], 
   const folder = said(a.folder).toLowerCase();
   if (folder && !(await d.sql`select 1 from mail_folders where mailbox = any(${d.sql.array(boxes.map((b) => Number(b.id)), "bigint")}) and lower(name) = ${folder}`).length) return { why: line("mailOldNoFolder", { folder: said(a.folder) }) };
   let from: number[] | null = named.length ? named : null, missed: string[] = [];
-  if (!from && (said(a.words) || said(a.from) || said(a.to))) { const got = await search(d, boxes, a, false); from = got.rows.map((m) => Number(m.id)); missed = got.missed; }
+  if (!from && (said(a.words) || said(a.from) || said(a.to))) { const got = await search(d, boxes, a); from = got.rows.map((m) => Number(m.id)); missed = got.missed; }
   const got = await nextOld(d, person, { number: a.number, from, folder, oldest: a.order === "oldest", again: a.again === true || named.length > 0 }, chat);
   return "why" in got ? { why: [got.why, ...missed].join("\n") as Line } : { text: [got.text, ...missed].join("\n") };
 }
 
 /**
- * Mails by words in their sender or subject, as recorded, or anywhere in them, as their host finds them. A search can
- * spell a code out letter by letter, so a mail with a key is found by its sender and its masked subject alone, and one
- * nobody has read is read first, or found by its sender alone (ML56).
+ * Mails by words in their sender or subject, as recorded, or anywhere in them, as their host finds them.
  */
 async function find(d: ReadDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
-  const { rows, more, missed } = await search(d, boxes, a, true);
+  const { rows, missed } = await search(d, boxes, a);
   const out = await listOf(d, rows.slice(0, MOST_FOUND));
-  return { text: [out.length ? line("mailAskData") : line("mailAskNothing"), ...out, ...(more || rows.length > MOST_FOUND ? [line("mailAskMore")] : []), ...missed].join("\n") };
+  return { text: [out.length ? line("mailAskData") : line("mailAskNothing"), ...out, ...(rows.length > MOST_FOUND ? [line("mailAskMore")] : []), ...missed].join("\n") };
 }
 
-/** The mails a search is about, the newest first. What it is `told` to an agent is held to what may be shown; a batch reads each one itself. */
-async function search(d: ReadDeps, boxes: Mailbox[], a: Asked, told: boolean): Promise<{ rows: MailRow[]; more: boolean; missed: string[] }> {
+/** The mails a search is about, the newest first. */
+async function search(d: ReadDeps, boxes: Mailbox[], a: Asked): Promise<{ rows: MailRow[]; missed: string[] }> {
   const { sql } = d;
   const words = said(a.words).split(/\s+/).filter(Boolean).slice(0, 8), low = sql.array(words.map((w) => w.toLowerCase()), "text");
   const day = (v: unknown): Date | null => /^\d{4}-\d{2}-\d{2}$/.test(said(v)) ? new Date(said(v)) : null;
@@ -137,55 +136,45 @@ async function search(d: ReadDeps, boxes: Mailbox[], a: Asked, told: boolean): P
   const within = sql`m.gone_at is null and (${from}::timestamptz is null or m.arrived_at >= ${from}) and (${to}::timestamptz is null or m.arrived_at < ${to}::timestamptz + interval '1 day')`;
   const found = new Map<number, MailRow>();
   const missed: string[] = [];
-  let more = false;
   for (const box of boxes) {
-    const known = async () => { for (const m of await sql`select m.* from mails m where m.mailbox = ${box.id} and ${within} and (select bool_and(position(w in lower(m.sender_name || ' ' || m.sender || case when m.answer is null then '' else ' ' || m.subject end)) > 0) from unnest(${low}) w) is not false` as MailRow[]) found.set(Number(m.id), m); };
-    await known();
+    for (const m of await sql`select m.* from mails m where m.mailbox = ${box.id} and ${within} and (select bool_and(position(w in lower(m.sender_name || ' ' || m.sender || ' ' || m.subject)) > 0) from unnest(${low}) w) is not false` as MailRow[]) found.set(Number(m.id), m);
     if (!words.length) continue;
     try {
       await inside(d, box, async (imap) => {
         const folders = await sql`select path, validity, role from mail_folders where mailbox = ${box.id}` as (Numbered & { role: string | null })[];
         const all = folders.filter((f) => f.role === "all" || f.role === "spam" || f.role === "trash");
-        const hits = new Map<number, MailRow>();
         for (const f of folders.some((x) => x.role === "all") ? all : folders) {
           const uids = await imap.search({ path: f.path, validity: Number(f.validity) }, words);
-          for (const m of await sql`select m.* from mail_places p join mails m on m.id = p.mail where p.mailbox = ${box.id} and p.path = ${f.path} and p.uid = any(${sql.array(uids, "bigint")}) and ${within}` as MailRow[]) if (!found.has(Number(m.id))) hits.set(Number(m.id), m);
+          for (const m of await sql`select m.* from mail_places p join mails m on m.id = p.mail where p.mailbox = ${box.id} and p.path = ${f.path} and p.uid = any(${sql.array(uids, "bigint")}) and ${within}` as MailRow[]) found.set(Number(m.id), m);
         }
-        if (!told) { for (const [id, m] of hits) found.set(id, m); return; }
-        const unread = [...hits.values()].filter((m) => !m.answer && mayRead(m) && m.state !== "unread").sort((a, b) => Number(new Date(b.arrived_at)) - Number(new Date(a.arrived_at)));
-        more ||= unread.length > MOST_READ;
-        for (const m of unread.slice(0, MOST_READ)) hits.set(Number(m.id), await readFirst(d, box, m, imap) ?? m);
-        for (const m of hits.values()) if (m.answer && !holdsKey(m)) found.set(Number(m.id), m);
       });
-      await known();
     } catch (e) {
       if (!(e instanceof MailError)) throw e;
       missed.push(line("mailAskPart", { mailbox: boxName(box) }));
     }
   }
   const rows = [...found.values()].sort((a, b) => Number(new Date(b.arrived_at)) - Number(new Date(a.arrived_at)));
-  return { rows, more, missed };
+  return { rows, missed };
 }
 
-/** Mails as an agent lists them. One nobody read shows no subject, since that may hold a key (ML56). */
+/** Mails as an agent lists them. */
 async function listOf(d: MailDeps, rows: MailRow[]): Promise<string[]> {
   const zone = readSettings(d.home.settings).settings.timeZone;
   return await Promise.all(rows.map(async (m) => {
     const place = await placeOf(d.sql, m.id);
     const folder = place && (await d.sql`select name from mail_folders where mailbox = ${m.mailbox} and path = ${place.path}` as { name: string }[])[0]?.name;
-    return marked(line("mailAskFound", { number: Number(m.id), date: dayWords(new Date(m.arrived_at), zone), sender: m.sender_name, address: m.sender, says: m.line ?? (unseen(m) ? line("mailNotRead") : m.subject), folder: folder ?? "" }));
+    return marked(line("mailAskFound", { number: Number(m.id), date: dayWords(new Date(m.arrived_at), zone), sender: m.sender_name, address: m.sender, says: m.line ?? (m.subject || line("mailNotRead")), folder: folder ?? "" }));
   }));
 }
 
-/** Whether nobody has read a mail yet, so no one knows whether it carries a key. */
+/** Whether nobody has read a mail yet, so no one knows what it is or whether it gives orders. */
 const unseen = (m: MailRow): boolean => !m.answer;
-const holdsKey = (m: MailRow): boolean => m.mask !== null || m.answer!.key !== null;
 /** Whether an agent's request has a mail read: one the loop reads by itself is not. */
 const mayRead = (m: MailRow): boolean => m.state === "old" || m.state === "own" || m.state === "unread";
 
 /**
- * Has a mail from before its mailbox was connected read, the first time an agent needs it, so its keys are known and
- * taken out (ML56). One that was listed as not read is then told like any other (ML16). Null when that gave no answer.
+ * Has a mail from before its mailbox was connected read, the first time it is needed, so it is known whether it gives
+ * orders (ML40) and which keys stay out of what a chat shows (ML56). One that was listed as not read is then told like any other (ML16). Null when that gave no answer.
  */
 async function readFirst(d: ReadDeps, box: Mailbox, m: MailRow, imap: Imap): Promise<MailRow | null> {
   const chat = await mailChat(d.sql, box.person), reader = await readerOf(d, box.person), place = await placeOf(d.sql, m.id);
@@ -207,10 +196,10 @@ async function readFirst(d: ReadDeps, box: Mailbox, m: MailRow, imap: Imap): Pro
   return (await d.sql`update mails set answer = ${answer}, mask = ${keys.length ? maskOf(c, keys) : null}, subject = ${keyOut(m.subject, keys)} where id = ${m.id} returning *` as MailRow[])[0] ?? null;
 }
 
-/** Mails' texts, fetched fresh, together at most as much as a model gets; the first named come first. No key is ever in them, and of one that gives orders only its line (ML56 ML40). */
+/** Mails' texts, fetched fresh, together at most `MOST_GIVEN` characters; the first named come first. Of one that gives orders only its line (ML40). */
 async function texts(d: ReadDeps, person: number, ids: number[]): Promise<Got> {
   const out: string[] = [];
-  let left = MOST_TEXT;
+  let left = MOST_GIVEN;
   const no = (m: MailRow) => out.push(line("mailAskNumber", { number: Number(m.id) }), m.line ? marked(m.line) : "", line(m.answer?.orders ? "mailAskOrders" : "mailAskNotRead"));
   for (const box of await mailboxes(d.sql, person)) {
     const mine = (await d.sql`select * from mails where mailbox = ${box.id} and id = any(${d.sql.array(ids, "bigint")})` as MailRow[]).sort((a, b) => ids.indexOf(Number(a.id)) - ids.indexOf(Number(b.id)));
@@ -222,10 +211,8 @@ async function texts(d: ReadDeps, person: number, ids: number[]): Promise<Got> {
         const m = unseen(was) ? await readFirst(d, box, was, imap) : was;
         if (!m || m.answer?.orders) { no(m ?? was); continue; }
         const place = left > 0 ? await placeOf(d.sql, m.id) : null;
-        // A mask fits the mail as the reader had it, so one with a mask is fetched at that same length.
-        const whole = place && await contentOf(imap, place, m.mask ? MOST_TEXT : left, d.sees ?? null);
-        const c = whole && m.mask ? masked(whole, m.mask) : whole;
-        out.push(line("mailAskNumber", { number: Number(m.id) }), c ? markedMail(m, c) : whole ? line("mailAskKey") : line(left > 0 ? "mailAskNoMail" : "mailAskNoRoom"));
+        const c = place && await contentOf(imap, place, left, d.sees ?? null, { full: true });
+        out.push(line("mailAskNumber", { number: Number(m.id) }), c ? markedMail(m, c) : line(left > 0 ? "mailAskNoMail" : "mailAskNoRoom"));
         left -= c ? c.text.length + c.files.reduce((n, p) => n + p.text.length, 0) : 0;
       }
     });
@@ -244,9 +231,6 @@ async function attachment(d: ReadDeps, box: Mailbox, was: MailRow, name: string)
     const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null);
     const file = c?.attachments.find((x) => x.name.toLowerCase() === name.toLowerCase());
     if (!c || !file) return { why: line("mailAskNoFile") };
-    // A key may stand in the file itself, where nothing can take it out.
-    if (mayShowKey(c, m, file)) return { why: line("mailAskKey") };
-    if (file.runs) return { why: line("mailAskRuns") };
     if (file.size > MOST_FILE_BYTES) return { why: line("mailAskBigFile") };
     return { text: "", file: { name: file.name, base64: (await attachmentBytes(imap, place, file)).toString("base64") } };
   });
@@ -313,7 +297,7 @@ const MOST_SHOWN = 3;
 /** The least room worth a box under a message. */
 const SMALL = 500;
 
-/** Shows a mail's text under the message its person pressed, and what does not fit there in messages after it: as an agent gets it, so with no key and no link in full, but for the person to read (ML67). */
+/** Shows a mail's text under the message its person pressed, and what does not fit there in messages after it: with no key and no link in full, since a chat keeps what it shows (ML56 ML67). */
 async function show(d: ReadDeps, chat: number, box: Mailbox, was: MailRow, question: number): Promise<Got> {
   const [to] = await d.sql`select * from chats where id = ${chat} and state = 'open' and gone_at is null` as ChatRow[];
   if (!to) return { text: "" };
