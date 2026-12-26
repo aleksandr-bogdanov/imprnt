@@ -112,9 +112,12 @@ export async function moveOf(sql: SQL, box: Mailbox, m: MailRow): Promise<{ from
   const places = (await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id}` as (Spot & { role: string | null })[]).map((p) => ({ ...p, uid: Number(p.uid), validity: Number(p.validity) }));
   // One sorted afresh for its person leaves the folder the Hub itself put it in.
   const [put] = m.backlog_at === null ? [] : await sql`select to_path as path from mail_moves where mail = ${m.id} and done_at is not null and undone_at is null order by id desc limit 1` as { path: string }[];
+  // One that never was in the inbox leaves a folder its person made only where they said so (ML72).
+  const old = m.reached ? undefined : places.find((p) => p.role === null);
+  const own = old && (await sql`select 1 from mail_people where person = ${box.person} and old_folders`).length ? old : undefined;
   // One its person took out of the inbox stays where they put it, and so does one the host put aside, but for junk, for
   // real mail in the junk, and for its person's own word.
-  const from = places.find((p) => p.role === "inbox") ?? (put && places.find((p) => p.path === put.path)) ?? (m.reached || m.answer?.kind === "junk" && m.place !== "junk" ? undefined : places.find((p) => m.place === "junk" ? p.role !== "spam" : p.role === "spam")) ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
+  const from = places.find((p) => p.role === "inbox") ?? (put && places.find((p) => p.path === put.path)) ?? own ?? (m.reached || m.answer?.kind === "junk" && m.place !== "junk" ? undefined : places.find((p) => m.place === "junk" ? p.role !== "spam" : p.role === "spam")) ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
   return to && from && from.path !== to.path ? { from, to: to.path } : null;
 }
 

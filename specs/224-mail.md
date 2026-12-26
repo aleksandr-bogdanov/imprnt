@@ -131,6 +131,7 @@ flowchart TD
 ## When does a mail move?
 
 - A mail leaves the inbox **once its person is done with it** (`ML23`) and every post about it has landed. That holds for **every mail**: a letter, a newsletter and an advert alike. A mail its person took out of the inbox stays where they put it. So does one the host put aside, unless it is junk, or real mail in the junk. The person's own word moves any mail, also an old one or one not read yet, which is still read and told. **If** its line went with its chat before it landed, it is told again. ✅ `ML31`
+- **File mail from my old folders** is a switch under File my mail, off at first. **Off**, a mail that lay in a folder the person made before the Hub saw it is read and told, and stays there. **On**, it goes where it belongs once they are done with it, and so does each one there they were done with already. The emptied folder stays. A mail they moved out of the inbox by hand stays where they put it either way. ✅ `ML72`
 - **Nothing is deleted, ever.** Where a host cannot move, the Hub copies the mail, checks that the copy is there, and only then takes it out of the inbox. Each move is **written down before it is made and never copied twice**: the copy is known by the number the host gave it. **If** a move broke off and the person moved the mail meanwhile, the Hub takes its own copy away again. A mail another program marked as deleted is left alone. On Gmail it only ever moves, because an account may be set to delete what is taken out in another way. A host empties its own junk and trash by its own rules. ✅ `ML33`
 - Every move is **recorded and can be undone**, in words. A mail the person puts back in the inbox **stays there** until they are done with it. ✅ `ML34`
 
@@ -227,6 +228,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Mailbox ✅ | The host, sign-in name, addresses and app password (`ML02`), with **Pause** and **Remove**. Both change nothing in the mailbox. | none | each person, Plugins page |
 | Mail chat ✅ | Which chat tells mail that has no chat of its own (`ML21`). | a new chat called Mail | each person, Plugins page |
 | File my mail ✅ | Puts each mail away where it belongs (`ML08`). | off | each person, Plugins page |
+| File mail from my old folders ✅ | Also takes mail out of the folders the person made (`ML72`). | off | each person, Plugins page |
 | Show debug information ✅ | Shows under each mail how it was sorted (`ML64`). | off | each person, Plugins page |
 | Matters ✅ | Each with what it takes, its chat, its folder, and whether its chat is closed to mail (`ML48`). | each open chat | each person, in words |
 | Wishes and cases ✅ | What the person said about their mail (`ML29`). | none | each person, in words |

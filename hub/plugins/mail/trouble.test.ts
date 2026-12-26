@@ -3,7 +3,7 @@ import { deflateSync } from "node:zlib";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
 import { wordsOf } from "./apart.ts";
-import { enter, look as once } from "./boxes.ts";
+import { enter, look as once, setOldFolders } from "./boxes.ts";
 import { mailSet, PROVEN, reads, verdict } from "./test-mail.ts";
 import { mail, multipart } from "./test-imap.ts";
 
@@ -179,6 +179,22 @@ test("[ML31] a mail a filter or its person already put aside is told and stays t
   f.put("Aside", mail({ subject: "Filtered", lines: [PROVEN] }), h.t.clock.now());
   await look(2);
   expect([await said(flat), f.in("Aside")]).toEqual([["Filtered one."], ["Filtered"]]);
+});
+
+test("[ML72] with the switch on, mail leaves the folders its person made, also what they were done with before, but not what they moved out of the inbox by hand", async () => {
+  const { h, f, person, look, comes } = await mailSet("icloud", { setUp: (f) => f.folder("Aside") });
+  const about = verdict({ matter: 1, say: "About the flat." });
+  reads(h, { Before: about, Later: about, Mine: verdict({ asks: "act", say: "Sign it." }) });
+  f.put("Aside", mail({ subject: "Before", id: "before", lines: [PROVEN] }), h.t.clock.now());
+  comes("Mine");
+  await look(2);
+  f.carry("Mine", "INBOX", "Aside");
+  await look(2);
+  expect(f.in("Aside").sort()).toEqual(["Before", "Mine"]);
+  await setOldFolders(h.deps, person, true);
+  f.put("Aside", mail({ subject: "Later", id: "later", lines: [PROVEN] }), h.t.clock.now());
+  await look(3);
+  expect([f.in("Aside"), f.in("Archive").sort()]).toEqual([["Mine"], ["Before", "Later"]]);
 });
 
 test("[ML24] what the reader alone calls junk rests in Seen with its line, and real mail the host put in its junk comes out", async () => {

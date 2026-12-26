@@ -264,6 +264,8 @@ export const MAIL_LINES = {
   mailFileAbout: board("Moves each mail out of the inbox to where it belongs once you press Got it under it. Off, the Hub changes nothing in the mailbox."),
   mailFilingOn: board("The Hub files its mail."),
   mailFilingOff: board("The Hub reads and tells its mail, and moves nothing."),
+  mailOldFoldersLabel: board("File mail from my old folders"),
+  mailOldFoldersAbout: board("Also moves mail out of the folders you made yourself, once you press Got it under it or if you already have. Mail you moved out of the inbox by hand stays put. Works only while File my mail is on."),
   mailDebugLabel: board("Show debug information"),
   mailDebugAbout: board("Under each mail, in every chat: what it needs from you, when it came, where it belongs, and a warning when something is off. To see this for old mail, say \"next 50\" there."),
   mailDebugNeeds: board("To do"),

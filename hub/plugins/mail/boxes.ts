@@ -138,6 +138,14 @@ export async function setFiling(d: MailDeps, person: number, files: boolean): Pr
   await d.sql`update mailboxes set approved_at = case when ${files} then coalesce(approved_at, ${d.clock.now()}) end where person = ${person}`;
 }
 
+/** Switches on or off that mail is filed out of the folders its person made too (ML72). Switched on, what they were already done with there is looked at again. */
+export async function setOldFolders(d: MailDeps, person: number, on: boolean): Promise<void> {
+  await d.sql.begin(async (tx) => {
+    if (!(await tx`update mail_people set old_folders = ${on} where person = ${person} and old_folders <> ${on} returning person`).length || !on) return;
+    await tx`update mails m set filed_at = null from mailboxes b where b.id = m.mailbox and b.person = ${person} and m.filed_at is not null and not m.reached and not exists (select 1 from mail_moves v where v.mail = m.id)`;
+  });
+}
+
 /** Forgets a mailbox, its records and its password; the mailbox itself stays as it is. */
 export async function removeMailbox(d: MailDeps, box: Mailbox): Promise<void> {
   await dropSecret(d, box.person, box.id, async (tx) => { await tx`delete from mailboxes where id = ${box.id}`; });

@@ -186,6 +186,8 @@ export const MAIL_SCHEMA = [
   // `debug` shows under each line of the Mail chat how its mail was sorted (ML64). `batch` is when the batch of
   // old mail that runs was asked for, null when none does, and a mail's `backlog_at` when the one that took it was (ML65).
   `alter table mail_people add column if not exists debug boolean not null default false`,
+  // `old_folders` has mail filed also out of the folders its person made (ML72).
+  `alter table mail_people add column if not exists old_folders boolean not null default false`,
   // `backlog_rank` is its place in the order the person asked for.
   `alter table mails add column if not exists backlog_at timestamptz`,
   `alter table mails add column if not exists backlog_rank int`,

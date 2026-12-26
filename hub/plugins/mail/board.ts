@@ -1,6 +1,6 @@
 import type { SQL } from "bun";
 import { entryChat, findPreset, freeName, line, ln, nameKey, personServer, presetFor, presetId, presetName, press, readSettings, STEPS, type ChatRow, type Form, type Input, type Line, type Page, type Pressed, type SettingsView } from "imprnt-hub/plugin";
-import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, setFiling, type MailDeps, type Mailbox } from "./boxes.ts";
+import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, setFiling, setOldFolders, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
 
 // A person's mailboxes on the Plugins page (ML02 ML05 ML08): connect, pause and remove them, switch filing on,
@@ -20,7 +20,7 @@ const mayList = async (sql: SQL, person: number): Promise<ChatRow[]> =>
 export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page: Page, person: number, pressed?: Pressed): Promise<SettingsView> {
   const { sql } = d;
   const agents = readSettings(d.home.settings).agents;
-  const [mine] = await sql`select chat, preset, debug from mail_people where person = ${person}` as { chat: string | null; preset: string | null; debug: boolean }[];
+  const [mine] = await sql`select chat, preset, debug, old_folders from mail_people where person = ${person}` as { chat: string | null; preset: string | null; debug: boolean; old_folders: boolean }[];
   const discord = await onDiscord(sql, person);
   const chats = (await mayList(sql, person)).map((c) => ({ value: String(c.id), label: c.name }));
   const own = presetFor(agents, String(person))?.preset;
@@ -51,6 +51,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { id: "preset", name: "preset", label: line("mailPresetLabel"), kind: "choice", value: [mine?.preset && findPreset(agents, mine.preset) ? mine.preset : ""], help: line("mailPresetAbout"),
             choices: [{ value: "", label: own ? line("mailPresetOwn", { setup: presetName(own) }) : line("personHouseholdNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
           { id: "file", name: "file", label: line("mailFileLabel"), kind: "switch", value: boxes.some((b) => b.approved_at !== null) ? ["on"] : [], help: line("mailFileAbout") },
+          { id: "oldFolders", name: "oldFolders", label: line("mailOldFoldersLabel"), kind: "switch", value: mine?.old_folders ? ["on"] : [], help: line("mailOldFoldersAbout") },
           { id: "debug", name: "debug", label: line("mailDebugLabel"), kind: "switch", value: mine?.debug ? ["on"] : [], help: line("mailDebugAbout") },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/plugins/mail/choose", { person }) } satisfies Form],
@@ -126,6 +127,7 @@ export async function pressMail(d: MailDeps, act: string, person: number, text: 
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
     await sql`insert into mail_people (person, preset, debug) values (${person}, ${preset || null}, ${text("debug") === "on"}) on conflict (person) do update set preset = excluded.preset, debug = excluded.debug`;
     await setFiling(d, person, text("file") === "on");
+    await setOldFolders(d, person, text("oldFolders") === "on");
     return done(line("settingsSaved"));
   }
   const box = await mailbox(sql, Number(text("box")));

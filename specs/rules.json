@@ -8014,6 +8014,12 @@
     "unit": "H17",
     "test": "auto"
   },
+  "ML72": {
+    "page": "224-mail.md",
+    "heading": "When does a mail move?",
+    "unit": "H17",
+    "test": "auto"
+  },
   "PG01": {
     "page": "225-plugins.md",
     "heading": "What is a plugin?",
