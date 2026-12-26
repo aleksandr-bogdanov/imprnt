@@ -26,7 +26,7 @@ test("[ML16] a mail that breaks the line, or whose structure never comes, is tol
     await look(3);
     expect((await said(log)).filter((t) => t === "Good one.").length).toBe(1);
     expect((await said(log)).filter((t) => t.startsWith("I could not read a mail from office@example.com")).length).toBe(1);
-    expect([await row(h, ""), f.in("Archive"), await warned(h)]).toMatchObject([{ state: "unread", told: true }, ["Good"], []]);
+    expect([await row(h, ""), f.in("Seen"), await warned(h)]).toMatchObject([{ state: "unread", told: true }, ["Good"], []]);
   }
 }, 60_000);
 
@@ -38,7 +38,7 @@ test("[ML63] a header refused for a moment is asked for again, and the mail is r
   await look();
   expect(await said(log)).toEqual([]);
   await look(3);
-  expect([await said(log), f.in("Archive")]).toEqual([["Pay the bill."], ["Bill"]]);
+  expect([await said(log), f.in("Seen")]).toEqual([["Pay the bill."], ["Bill"]]);
 });
 
 test("[ML63] an answer with folders or mails left out changes no record, and the mail is told once it is whole", async () => {
@@ -46,7 +46,7 @@ test("[ML63] an answer with folders or mails left out changes no record, and the
   reads(h, { Open: verdict({ asks: "act", by: null, say: "Do this." }), Missed: verdict({ say: "Missed." }) });
   comes("Open"); await look(2);
   f.faults.push({ when: /^LIST/, how: "OK done" }); await look();
-  f.unkind = { hides: ["Archive"] }; await look();
+  f.unkind = { hides: ["Seen"] }; await look();
   f.unkind = { short: true }; comes("Missed"); await look(2);
   expect(await row(h, "Open")).toMatchObject({ live: "act", ended: null });
   f.unkind = {}; await look(3);
@@ -67,7 +67,7 @@ test("[ML63] a folder that does not open is named in a warning and holds up no o
   reads(h, { Bill: verdict({ say: "Pay the bill." }) });
   f.faults.push({ when: /^STATUS "Shared"/, how: "NO cannot open", always: true });
   comes("Bill"); await look(3);
-  expect([await said(log), f.in("Archive"), await warned(h)]).toEqual([["Pay the bill."], ["Bill"], ["mail-folder"]]);
+  expect([await said(log), f.in("Seen"), await warned(h)]).toEqual([["Pay the bill."], ["Bill"], ["mail-folder"]]);
   f.faults.length = 0;
   await look(2);
   expect(await warned(h)).toEqual([]);
@@ -79,8 +79,8 @@ test("[ML33] a copy its host changed or shows late is 1 copy and 1 line, also af
     f.unkind = unkind;
     reads(h, { Rent: verdict({ say: "Rent is paid." }) });
     comes("Rent"); await look(6);
-    f.renumber("Archive"); await look(2);
-    expect([f.in("INBOX"), f.in("Archive"), (await said(log)).filter((t) => t === "Rent is paid.").length, f.commands.filter((c) => c.startsWith("UID COPY")).length]).toEqual([[], ["Rent"], 1, 1]);
+    f.renumber("Seen"); await look(2);
+    expect([f.in("INBOX"), f.in("Seen"), (await said(log)).filter((t) => t === "Rent is paid.").length, f.commands.filter((c) => c.startsWith("UID COPY")).length]).toEqual([[], ["Rent"], 1, 1]);
   }
 }, 60_000);
 
@@ -91,9 +91,9 @@ test("[ML33] a move that broke off, and then its person moved the mail: 1 is lef
     reads(h, { Rent: verdict() });
     f.faults.push({ when: /^UID STORE/, how: "before" });
     comes("Rent"); await look();
-    expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Rent"], ["Rent"]]);
+    expect([f.in("INBOX"), f.in("Seen")]).toEqual([["Rent"], ["Rent"]]);
     f.carry("Rent", "INBOX", "Taxes"); await look(3);
-    expect([f.in("INBOX"), f.in("Archive"), f.in("Taxes")]).toEqual([[], [], ["Rent"]]);
+    expect([f.in("INBOX"), f.in("Seen"), f.in("Taxes")]).toEqual([[], [], ["Rent"]]);
   }
 }, 30_000);
 
@@ -106,10 +106,10 @@ test("[ML08] while filing is off nothing is written in the mailbox; switched on,
   await setFiling(h.deps, s.person, true);
   h.t.clock.advance(1_000);
   comes("After"); await look(3);
-  expect([f.in("INBOX"), f.in("Archive"), [...f.find("Pay").flags]]).toEqual([["Pay"], ["Before", "After"], []]);
+  expect([f.in("INBOX"), f.in("Seen"), [...f.find("Pay").flags]]).toEqual([["Pay"], ["Before", "After"], []]);
   // Told before the switch and done with after it.
   await s.presses(s.general, "Pay.", line("buttonMailSkip")); await look();
-  expect([f.in("INBOX"), f.in("Archive")]).toEqual([[], ["Before", "After", "Pay"]]);
+  expect([f.in("INBOX"), f.in("Seen")]).toEqual([[], ["Before", "After", "Pay"]]);
   await setFiling(h.deps, s.person, false);
   const n = writes(s).length;
   comes("After"); await look(3);
@@ -127,7 +127,7 @@ test("[ML31] a mail its person took out of the inbox stays where they put it, ju
   await look();
   h.discord.failing = null;
   await look(3);
-  expect([f.in("Junk"), f.in("Archive")]).toEqual([["Mine"], ["Real"]]);
+  expect([f.in("Junk"), f.in("Seen")]).toEqual([["Mine"], ["Real"]]);
 });
 
 test("[ML23] the Hub takes off only a flag it set", async () => {
@@ -139,7 +139,7 @@ test("[ML23] the Hub takes off only a flag it set", async () => {
   expect([...f.find("Ours").flags]).toEqual(["\\Flagged"]);
   for (const s of ["Theirs", "Ours"]) await use({ action: "done", mail: await id(s) });
   await look(2);
-  expect([[...f.find("Theirs").flags], [...f.find("Ours").flags], f.in("Archive")]).toEqual([["\\Flagged"], [], ["Theirs", "Ours"]]);
+  expect([[...f.find("Theirs").flags], [...f.find("Ours").flags], f.in("Seen")]).toEqual([["\\Flagged"], [], ["Theirs", "Ours"]]);
 });
 
 test("[ML28] an old mail goes where its person says, and one nobody read yet goes there too and is still told", async () => {
@@ -229,7 +229,8 @@ test("[ML23] a mail its person put away before its sound makes none, and a day a
   const { h, f, look, comes, posted, general } = await mailSet();
   reads(h, { Filed: verdict({ asks: "act", by: "now", say: "Filed one." }), Overdue: verdict({ asks: "act", by: "2020-01-01", say: "Overdue one." }) });
   comes("Filed"); comes("Overdue"); await look();
-  f.carry("Filed", "INBOX", "Archive");
+  f.folder("Seen");
+  f.carry("Filed", "INBOX", "Seen");
   await look(2);
   expect(posted(general)).toEqual(["Overdue one."]);
   expect(await row(h, "Overdue")).toMatchObject({ live: "act", ended: null });
@@ -261,5 +262,5 @@ test("[ML08] a store whose mailboxes had a copy made opens with its filing and i
   await admin.close();
   reads(h, { Rent: verdict() });
   comes("Rent"); await look(3);
-  expect(f.in("Archive")).toEqual(["Rent"]);
+  expect(f.in("Seen")).toEqual(["Rent"]);
 });

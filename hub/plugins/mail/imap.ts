@@ -321,6 +321,9 @@ export class Imap {
     return await this.found(pieces[0]!, pieces.slice(1));
   }
 
+  /** Whether a folder has a mail of this id. */
+  async knows(at: Numbered, id: string): Promise<boolean> { return await this.holds(at) && (await this.found(`HEADER MESSAGE-ID ${quoted(id)}`)).length > 0; }
+
   /** Mails' whole headers with the time each arrived, given to `each` a batch at a time, until it says it has enough. Each mail that is still there is given, with no header when its host will not serve it. */
   async heads(at: Numbered, uids: number[], each: (heads: Head[]) => Promise<boolean | void> | boolean | void): Promise<void> {
     for (let i = 0; i < uids.length; i += BATCH) {

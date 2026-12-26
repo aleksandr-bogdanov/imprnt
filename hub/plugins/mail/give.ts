@@ -96,6 +96,7 @@ async function give(d: GiveDeps, tx: SQL, chat: ChatRow, all: Whole[], joins: nu
   const text = [line("mailGiven", { n: there.length + mails.length }), ...(skipped.length ? [line("mailGivenSkipped", { mails: skipped.join(", ") })] : [])].join("\n");
   // The text of each mail is whole in the message itself, so nothing of it is left to skim (ML69).
   const msg = await tellAgent(d, tx, chat, { key: GIVEN, text, into, files: mails.flatMap((g) => g.files.map((f, i) => ({ ref: `mail-${g.mail}`, ...f, whole: i === 0 }))) });
+  await tx`update mails set given_in = ${msg} where id = any(${tx.array(took, "bigint")})`;
   // Its agent has them now, so its next turn brings none of them again (ML26).
   await tx`update mail_posts x set went_with = ${msg} from questions q where q.id = x.question and q.chat = ${chat.id} and x.went_with is null and x.mail = any(${tx.array(took, "bigint")})`;
   await holdsOutside(tx, Number(chat.id));

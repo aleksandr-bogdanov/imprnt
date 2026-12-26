@@ -121,7 +121,7 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
     },
     async presses(c, about, label) {
       const all = h.discord.messages.filter((m) => m.channel_id === c.place && shown(m).includes(about) && (m.components ?? []).length);
-      const button = all.at(-1)?.components!.flatMap((r: any) => r.components).find((b: any) => b.label === label);
+      const parts = all.at(-1)?.components!.flatMap((r: any) => r.components) ?? [], button = parts.find((b: any) => b.label === label) ?? parts.flatMap((c: any) => (c.options ?? []).map((o: any) => ({ label: o.label, custom_id: o.value }))).find((o: any) => o.label === label);
       if (!button) throw new Error(`no button ${label} on ${about}: ${JSON.stringify(h.discord.messages.filter((m) => m.channel_id === c.place).map(shown))}`);
       void h.discord.press(all.at(-1)!.id, "1", button.custom_id);
       await Bun.sleep(100);

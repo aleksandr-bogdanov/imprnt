@@ -7916,9 +7916,11 @@
   },
   "ML55": {
     "page": "224-mail.md",
-    "heading": "What if somebody is after my accounts?",
-    "unit": "H17",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "ML56": {
     "page": "224-mail.md",

@@ -258,6 +258,8 @@ export class FakeImap {
       say(`* SEARCH${all.filter(([, m]) => wanted.every((w) => m.raw.toString("utf8").toLowerCase().includes(w))).map(([u]) => ` ${u}`).join("")}`);
       return "OK done";
     }
+    const id = /^UID SEARCH HEADER MESSAGE-ID "([^"]*)"$/i.exec(command);
+    if (id) { say(`* SEARCH${all.filter(([, m]) => m.raw.toString("utf8").includes(id[1]!)).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
     const fetch = /^UID FETCH (\S+) \((.*)\)$/i.exec(command);
     if (fetch) {
       if (/ X-GM-/.test(fetch[2]!) && this.kind !== "gmail") return "BAD unknown item";

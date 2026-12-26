@@ -101,7 +101,7 @@ test("[ML45] a mailbox out of reach for an hour is warned of, a refused password
   expect(told.length).toBe(1);
   f.password = password;
   await after(6);
-  expect([await warned(), f.in("Archive"), (await h.said("discord", log.place)).filter((t) => t.includes("says hello")).length]).toEqual([[], ["One"], 1]);
+  expect([await warned(), f.in("Seen"), (await h.said("discord", log.place)).filter((t) => t.includes("says hello")).length]).toEqual([[], ["One"], 1]);
 });
 
 test("[ML46] with its Mail chat gone, no mail is told or moved and Status says why", async () => {
@@ -113,7 +113,7 @@ test("[ML46] with its Mail chat gone, no mail is told or moved and Status says w
   expect([f.in("INBOX"), await warned()]).toEqual([["Old", "One"], [line("mailNoChatWhat", { mailbox: me })]]);
   await h.sql`update mail_people set chat = ${log.id}`;
   await after(6);
-  expect([f.in("Archive"), await warned()]).toEqual([["One"], []]);
+  expect([f.in("Seen"), await warned()]).toEqual([["One"], []]);
 });
 
 test("[ML47] at the plan's background work threshold reading waits and the Mail chat names the mails once, while moves decided before go on", async () => {
@@ -126,9 +126,9 @@ test("[ML47] at the plan's background work threshold reading waits and the Mail 
   await h.sql`update people set quiet = null`;
   f.put("INBOX", mail({ subject: "Two", id: "2" }), now(h));
   await after(6); await after(6);
-  expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Old", "Two"], ["One"]]);
+  expect([f.in("INBOX"), f.in("Seen")]).toEqual([["Old", "Two"], ["One"]]);
   const waits = (await h.said("discord", log.place)).filter((t) => t.startsWith(line("mailWaiting", { n: 1, senders: "office@example.com", reason: "" }).trim()));
   expect(waits.length).toBe(1);
   await after(200);
-  expect(f.in("Archive")).toEqual(["One", "Two"]);
+  expect(f.in("Seen")).toEqual(["One", "Two"]);
 });

@@ -77,19 +77,20 @@ test("[ML16] [ML25] an answer cut in the middle of a character is stored, and re
 
 test("[ML33] a copy that is refused after it was made is found again also when its folder was numbered afresh, and nothing is there twice", async () => {
   const { h, f, look, comes } = await mailSet();
-  for (let i = 0; i < 6; i++) f.put("Archive", mail({ subject: `Old ${i}`, id: `old${i}` }));
+  f.folder("Seen");
+  for (let i = 0; i < 6; i++) f.put("Seen", mail({ subject: `Old ${i}`, id: `old${i}` }));
   reads(h, { Rent: verdict() });
   comes("Rent");
   f.faults.push({ when: /^UID COPY/, how: "after" });
   await look();
-  expect([f.in("INBOX"), f.in("Archive").filter((s) => s === "Rent").length]).toEqual([["Rent"], 1]);
+  expect([f.in("INBOX"), f.in("Seen").filter((s) => s === "Rent").length]).toEqual([["Rent"], 1]);
   f.mails = f.mails.filter((m) => !m.raw.includes("Subject: Old"));
-  f.renumber("Archive");
+  f.renumber("Seen");
   await look(4);
-  expect([f.in("INBOX"), f.in("Archive")]).toEqual([[], ["Rent"]]);
+  expect([f.in("INBOX"), f.in("Seen")]).toEqual([[], ["Rent"]]);
 });
 
-test("[ML33] [ML51] on Gmail a mail keeps its other labels, Archive is All Mail, and nothing is ever marked deleted or expunged, also in an Undo", async () => {
+test("[ML33] [ML51] on Gmail a mail keeps its other labels, and nothing is ever marked deleted or expunged, also in an Undo", async () => {
   const { h, f, look, comes, use, id } = await mailSet("gmail");
   reads(h, { Letter: verdict(), Bill: verdict({ kind: "receipt" }) });
   f.folder("Club");
@@ -119,8 +120,8 @@ test("[ML12] a folder numbered afresh since the last look never gives another ma
   comes("Lease", { body: "The lease." });
   await look(2);
   f.mails.length = 0;
-  f.put("Archive", mail({ subject: "Secret", id: "secret", body: "The bank secret." }), h.t.clock.now());
-  f.renumber("Archive");
+  f.put("Seen", mail({ subject: "Secret", id: "secret", body: "The bank secret." }), h.t.clock.now());
+  f.renumber("Seen");
   expect((await use({ action: "open", mail: await id("Lease") })).text).not.toContain("bank secret");
 });
 
@@ -130,9 +131,9 @@ test("[ML34] a move whose answer was lost can be undone", async () => {
   f.faults.push({ when: /^UID MOVE/, how: "after" });
   comes("Rent");
   await look(3);
-  expect([f.in("INBOX"), f.in("Archive")]).toEqual([[], ["Rent"]]);
+  expect([f.in("INBOX"), f.in("Seen")]).toEqual([[], ["Rent"]]);
   expect((await use({ action: "undo", mail: await id("Rent") })).refused).toBe(false);
-  expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Rent"], []]);
+  expect([f.in("INBOX"), f.in("Seen")]).toEqual([["Rent"], []]);
 });
 
 test("[ML43] a line that landed counts for good, also once its post has gone from the chat", async () => {
@@ -159,7 +160,7 @@ test("[ML31] [ML46] a line lost with its chat before it landed is told again in 
   await h.sql`delete from posts where chat = ${log.id}`;
   await h.sql`delete from questions where chat = ${log.id}`;
   await look(2);
-  expect([await said(next), f.in("INBOX"), f.in("Archive")]).toEqual([["The rent is due."], [], ["Rent"]]);
+  expect([await said(next), f.in("INBOX"), f.in("Seen")]).toEqual([["The rent is due."], [], ["Rent"]]);
 });
 
 test("[ML11] a mail that comes while its folder is open is found by the next look, also at a host that shows an open folder as it was", async () => {
@@ -194,7 +195,7 @@ test("[ML72] with the switch on, mail leaves the folders its person made, also w
   await setOldFolders(h.deps, person, true);
   f.put("Aside", mail({ subject: "Later", id: "later", lines: [PROVEN] }), h.t.clock.now());
   await look(3);
-  expect([f.in("Aside"), f.in("Archive").sort()]).toEqual([["Mine"], ["Before", "Later"]]);
+  expect([f.in("Aside"), f.in("Seen").sort()]).toEqual([["Mine"], ["Before", "Later"]]);
 });
 
 test("[ML24] what the reader alone calls junk rests in Seen with its line, and real mail the host put in its junk comes out", async () => {
@@ -218,11 +219,11 @@ test("[ML18] what a chat asks of a mailbox is in no backup", async () => {
 test("a press on a mail whose mailbox was removed does nothing, and holds up no other press", async () => {
   const { h, box, general, look, comes, presses, person } = await mailSet();
   const { removeMailbox, mailbox } = await import("./boxes.ts");
-  reads(h, { Gone: verdict({ asks: "act", by: "now", kind: "notice", way: "sign-in", say: "A sign-in." }) });
+  reads(h, { Gone: verdict({ asks: "act", by: "now", kind: "notice", say: "A sign-in." }) });
   comes("Gone");
-  await look();
+  await look(2);
   await removeMailbox(h.deps, (await mailbox(h.sql, box.id))!);
-  await presses(general, "A sign-in.", line("buttonMailNotMe"));
+  await presses(general, "A sign-in.", line("buttonMailSkip"));
   await h.run(3);
   expect((await h.sql`select 1 from questions where person = ${person} and state = 'approved' and done_at is null`).length).toBe(0);
 });

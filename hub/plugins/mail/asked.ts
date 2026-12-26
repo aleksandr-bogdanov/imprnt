@@ -109,7 +109,7 @@ async function old(d: ReadDeps, person: number, chat: number, boxes: Mailbox[], 
   if (folder && !(await d.sql`select 1 from mail_folders where mailbox = any(${d.sql.array(boxes.map((b) => Number(b.id)), "bigint")}) and lower(name) = ${folder}`).length) return { why: line("mailOldNoFolder", { folder: said(a.folder) }) };
   let from: number[] | null = named.length ? named : null, missed: string[] = [];
   if (!from && (said(a.words) || said(a.from) || said(a.to))) { const got = await search(d, boxes, a); from = got.rows.map((m) => Number(m.id)); missed = got.missed; }
-  const got = await nextOld(d, person, { number: a.number, from, folder, oldest: a.order === "oldest", again: a.again === true || named.length > 0 }, chat);
+  const got = await nextOld(d, person, { number: a.number, from, folder, oldest: a.order === "oldest", again: a.again === true || named.length > 0, open: a.open === true }, chat);
   return "why" in got ? { why: [got.why, ...missed].join("\n") as Line } : { text: [got.text, ...missed].join("\n") };
 }
 

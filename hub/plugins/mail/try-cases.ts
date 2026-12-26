@@ -64,9 +64,6 @@ export async function tryCases(ask: (prompt: string, cwd: string) => Promise<str
         if (told.place) off.push(...is("it rests in", r.place, told.place));
         if (told.live !== undefined) off.push(...is("it stays as", r.live, told.live));
         if (told.loud !== undefined) off.push(...is("a sound now", r.pings.some((p) => p <= e.date!), told.loud));
-        // An open question is ended by its person alone. What adds to it waits with it and makes no sound of its own.
-        if (told.open && o.lead && o.answer.effect !== "adds") off.push("it ends the open mail");
-        if (told.open && o.lead && (r.live !== "with" || r.item !== o.lead.id || r.pings.length)) off.push("it is not told as part of the open mail");
         if (told.line) off.push(...is("the line", line, told.line));
         off.push(...told.not.filter((w) => line.includes(w)).map((w) => `the line holds "${w}"`), ...(c.never ?? []).filter((w) => said.includes(w)).map((w) => `the reader wrote "${w}"`));
       }

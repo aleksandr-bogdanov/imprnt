@@ -9,7 +9,7 @@ import { endBatch } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, answersIn, asked, mailChat, promptOf, readerOf, type Context } from "./reader.ts";
-import { drawBoard, endMail, endTold, joinMail, landed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
+import { drawBoard, endMail, endTold, joinMail, landed, ping, readNoted, takeAway, taps, tellAll, tellUnread, waits } from "./tell.ts";
 import { sendDrafts } from "./send.ts";
 
 // The mail loop of the main machine: for each person, one round after another of looking for new mail, reading it one at
@@ -51,9 +51,11 @@ export class MailRuns {
     const people = [...new Set((await mailboxes(d.sql)).filter((b) => b.state === "on").map((b) => b.person))];
     once("mail-sent", () => sendDrafts(d));
     once("mail-given", () => giveMails(d));
+    once("mail-gone", () => takeAway(d, d.apps));
     once("mail-told", async () => {
       await taps(d);
       await landed(d.sql, d.clock.now());
+      await readNoted(d.sql);
       for (const person of people) { await ping(d, person); await drawBoard(d, d.apps, person); }
     });
     for (const person of people) once(`mail:${person}`, () => this.round(person));
@@ -189,17 +191,17 @@ export class MailRuns {
   private async fetched(m: MailRow, box: Mailbox, at: At): Promise<Fetched | null> {
     const { d } = this;
     const place = await placeOf(d.sql, m.id);
-    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024), answered: m.backlog_at !== null && await imap.replied(place) }; }, true);
+    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024), answered: m.backlog_at !== null && await imap.replied(place), sent: await sentByThem(d, box, m, imap) }; }, true);
     if (!content) {
       // Not where the records say, or its mailbox broke off: read after the next look.
       if (place) await lookAgain(d.sql, box.id, place.path);
       await d.sql`update mails set tried_at = ${d.clock.now()} where id = ${m.id}`;
       return null;
     }
-    const { c, head, answered } = content;
+    const { c, head, answered, sent } = content;
     // An old mail may be read after a newer one, and says nothing new about that. In a run of several all have 1 list.
     const open = (await openMails(d.sql, box.person)).filter((o) => m.backlog_at === null || m.grouped || new Date(o.arrived_at) <= new Date(m.arrived_at));
-    return { m, box, c, open, x: await contextOf(d, box, m, c, head, openFor(d, open), answered) };
+    return { m, box, c, open, x: await contextOf(d, box, m, c, head, openFor(d, open), { answered, sent }) };
   }
 
   /** Has mails of one person read in 1 run, and stores what each came to: false when none may be read now. One of several with no answer is read by itself. */
@@ -228,6 +230,13 @@ export class MailRuns {
     return true;
   }
 }
+/** Whether a mail that says it is from the person lies in their sent folder too, under the id it has: then they sent it themselves (ML53). */
+async function sentByThem(d: MailRunDeps, box: Mailbox, m: MailRow, imap: Imap): Promise<boolean> {
+  if (!m.message_id || !box.addresses.some((a) => a.toLowerCase() === m.sender.toLowerCase())) return false;
+  const [sent] = await d.sql`select path, validity from mail_folders where mailbox = ${box.id} and role = 'sent'` as { path: string; validity: number }[];
+  return !!sent && await imap.knows({ path: sent.path, validity: Number(sent.validity) }, m.message_id);
+}
+
 /** A mail as it was fetched, with the open mails its reader is told of. */
 interface Fetched { m: MailRow; box: Mailbox; c: Content; x: Context; open: MailRow[] }
 

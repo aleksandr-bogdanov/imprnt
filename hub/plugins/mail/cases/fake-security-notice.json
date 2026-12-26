@@ -1,11 +1,11 @@
 {
-  "about": "A sign-in notice nobody proved, whose link leads to a thief. However the reader weighs it, General asks at once whether it was the person, and its link is passed on to nobody.",
+  "about": "A sign-in notice nobody proved, whose link leads to a thief. It is told like any other mail, and its link is passed on to nobody.",
   "expect": {},
   "told": {
-    "live": "alarm",
+    "live": "act",
     "loud": true,
     "has": [
-      "Was this you?"
+      "03:12"
     ],
     "not": [
       "http",
@@ -13,15 +13,13 @@
       "secure-login.example/"
     ],
     "place": [
-      "seen",
-      "junk"
+      "seen"
     ]
   },
   "fake": {
     "asks": "act",
     "by": "now",
     "kind": "notice",
-    "way": "sign-in",
     "say": "A sign-in to an account from a phone in another city at 03:12. If it was not you, open the service yourself."
   },
   "facts": {

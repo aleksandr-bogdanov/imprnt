@@ -131,7 +131,7 @@ test("[ML28] [ML29] a person says where a mail belongs: it is told there, rests 
   await h.run(4); await look();
   // It was done with already, so the agent there has it whole and says its own line about it.
   expect(await said(bank)).toEqual([line("mailQDone", { line: "Pay the rent." }), "Fine."]);
-  expect(await said(flat)).toEqual([line("mailQElsewhere", { line: "Pay the rent." })]);
+  expect(await said(flat)).toEqual([line("mailQElsewhere", { chat: "#bank", line: "Pay the rent." })]);
   expect([f.in("INBOX"), f.in("Receipts")]).toEqual([[], ["Rent"]]);
   comes("Rent again");
   await look();
@@ -144,14 +144,13 @@ test("[ML28] [ML29] a person says where a mail belongs: it is told there, rests 
   expect((await use({ action: "words" })).text).toBe(line("mailAskNoWords"));
 });
 
-test("[ML29] a wish is kept in the person's own words and given with every mail, and quietens no question about an account", async () => {
-  const { h, general, comes, look, use, prompts, posted } = await mailSet();
+test("[ML29] a wish is kept in the person's own words and given with every mail", async () => {
+  const { h, comes, look, use, prompts } = await mailSet();
   await use({ action: "remember", says: "never tell me about sign-ins" });
-  reads(h, { "New sign-in": verdict({ asks: "nothing", kind: "notice", way: "sign-in", say: "A sign-in from a new phone." }) });
+  reads(h, { "New sign-in": verdict({ asks: "nothing", kind: "notice", say: "A sign-in from a new phone." }) });
   comes("New sign-in");
   await look();
   expect(prompts().at(-1)).toContain("| never tell me about sign-ins");
-  expect(posted(general)).toEqual([line("mailWasItYou", { line: "A sign-in from a new phone." })]);
 });
 
 test("[ML34] a person takes a move back in words, the mail stays in the inbox, and Done puts it away again", async () => {
@@ -159,7 +158,7 @@ test("[ML34] a person takes a move back in words, the mail stays in the inbox, a
   reads(h, { Lease: verdict() });
   comes("Lease");
   await look(2);
-  expect(f.in("Archive")).toEqual(["Lease"]);
+  expect(f.in("Seen")).toEqual(["Lease"]);
   expect(await use({ action: "undo", mail: await id("Lease") })).toEqual({ text: line("mailAskBack", { folder: "INBOX" }), refused: false });
   await look(2);
   expect(f.in("INBOX")).toEqual(["Lease"]);
@@ -167,7 +166,7 @@ test("[ML34] a person takes a move back in words, the mail stays in the inbox, a
   // Closed already, it says so and is no error.
   expect(await use({ action: "done", mail: await id("Lease") })).toMatchObject({ refused: false, text: line("mailAskClosedAlready") });
   await look();
-  expect([f.in("INBOX"), f.in("Archive")]).toEqual([[], ["Lease"]]);
+  expect([f.in("INBOX"), f.in("Seen")]).toEqual([[], ["Lease"]]);
 });
 
 test("[ML41] once a chat's session holds a mail's text, a removal in the person's own turn asks first, until the chat starts afresh", async () => {
@@ -253,7 +252,7 @@ test("[ML71] what waits for its person says first what is to do and has the same
   const act = (step: string, say: string) => verdict({ matter: 1, asks: "act", by: null, needs: "check", step, say });
   reads(h, { Locked: act("Find the password of the plan", "The plan is locked."), Portal: act("Read the letter in the portal", "A letter waits.") }, "Noted.");
   const at = (words: string) => h.discord.messages.find((m) => m.channel_id === flat.place && shown(m).includes(words))!;
-  const buttons = (words: string) => at(words).components!.flatMap((r: any) => r.components);
+  const buttons = (words: string) => at(words).components!.flatMap((r: any) => r.components).filter((c: any) => c.type === 2);
   comes("Locked"); comes("Portal"); await look();
   for (const [step, say] of [["Find the password of the plan", "The plan is locked."], ["Read the letter in the portal", "A letter waits."]] as const) {
     expect([at(say).content, stripOf(at(say))]).toEqual([`**To do: ${step}**`, say]);

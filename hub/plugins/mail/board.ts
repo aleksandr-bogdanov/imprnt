@@ -71,7 +71,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
 
 /** What Remove asks: with what would be forgotten while it is still open or untold. */
 async function leaves(sql: SQL, page: Page, b: Mailbox): Promise<string> {
-  const [n] = await sql`select count(*) filter (where live in ('act', 'alarm', 'hand'))::int as open, count(*) filter (where reported_at is null and state in ('new', 'unread', 'judged', 'told'))::int as untold from mails where mailbox = ${b.id} and gone_at is null` as { open: number; untold: number }[];
+  const [n] = await sql`select count(*) filter (where live in ('act', 'hand'))::int as open, count(*) filter (where reported_at is null and state in ('new', 'unread', 'judged', 'told'))::int as untold from mails where mailbox = ${b.id} and gone_at is null` as { open: number; untold: number }[];
   return n!.open || n!.untold ? ln(page, "confirmRemoveMailboxOpen", { mailbox: boxName(b), open: n!.open, untold: n!.untold }) : ln(page, "confirmRemoveMailbox", { mailbox: boxName(b) });
 }
 

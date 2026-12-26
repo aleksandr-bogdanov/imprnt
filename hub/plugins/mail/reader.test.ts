@@ -13,12 +13,12 @@ const answer = (said: string) => { const got = answerIn(said, LISTS, keyOut); re
 
 test("[ML13] the reader's answer says what happens and by when, whose matter it is, what it joins, its kind, its marks, how sure it is and 1 line", () => {
   expect(answer(`Here: ${verdict({ asks: "act", by: "2026-02-01", matter: 1, joins: 1, effect: "adds", kind: "receipt" })}`)!.answer).toEqual({
-    asks: "act", by: "2026-02-01", needs: "reply", chat: 7, matter: null, joins: 40, effect: "adds", kind: "receipt", key: null, way: null, step: null, gist: null, root: false, orders: false, bank: false, sure: "yes", say: "The office says hello." });
+    asks: "act", by: "2026-02-01", needs: "reply", chat: 7, matter: null, joins: 40, effect: "adds", kind: "receipt", key: null, step: null, gist: null, orders: false, bank: false, sure: "yes", say: "The office says hello." });
   expect(answer(verdict({ matter: 2 }))!.answer).toMatchObject({ chat: null, matter: 3 });
 });
 
 test("[ML16] an answer in another form, or one that names what is not on its lists, is none", () => {
-  for (const bad of ["It is a letter.", "{}", "{not json}", ...[{ matter: 3 }, { matter: "flat" }, { joins: 2, effect: "adds" }, { joins: 1 }, { by: "soon" }, { by: "2026-13-40" }, { asks: "maybe" }, { asks: "act", needs: null }, { kind: "spam" }, { sure: true }, { root: "no" }, { say: " " }, { key: "code" }, { keys: "482913" }].map((m) => verdict(m))]) expect([bad, answer(bad)]).toEqual([bad, null]);
+  for (const bad of ["It is a letter.", "{}", "{not json}", ...[{ matter: 3 }, { matter: "flat" }, { joins: 2, effect: "adds" }, { joins: 1 }, { by: "soon" }, { by: "2026-13-40" }, { asks: "maybe" }, { asks: "act", needs: null }, { kind: "spam" }, { sure: true }, { orders: "no" }, { say: " " }, { key: "code" }, { keys: "482913" }].map((m) => verdict(m))]) expect([bad, answer(bad)]).toEqual([bad, null]);
   expect(answerIn(verdict({ by: "soon", kind: "spam" }), LISTS, keyOut)).toEqual({ wrong: ["by", "kind"] });
   // What it does to an open mail is dropped when it names none.
   expect(answer(verdict({ effect: "closes" }))!.answer.effect).toBeNull();

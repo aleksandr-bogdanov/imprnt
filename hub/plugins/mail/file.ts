@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { line } from "imprnt-hub/plugin";
+import { line, type LineKey } from "imprnt-hub/plugin";
 import { MailError, type Imap, type Made, type Spot } from "./imap.ts";
 import { look, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { placeOf } from "./content.ts";
@@ -164,14 +164,17 @@ export async function fileMails(d: MailDeps, box: Mailbox, imap: Imap, retryAfte
   return did;
 }
 
-/** Has a mail's messages say where it was moved, in place of where it would go (ML64). */
-async function moved(sql: SQL, box: Mailbox, mail: number, path: string): Promise<void> {
-  const [f] = await sql`select name from mail_folders where mailbox = ${box.id} and path = ${path}` as { name: string }[], folder = f?.name ?? path;
-  const goes = new RegExp(`(?:${line("mailDebugGoes")}|${line("mailDebugBelongs")}):(\\**) [^\\n]*`);
-  for (const q of await sql`select id, shows from questions where kind in ('mail-open', 'mail-which', 'mail-told') and state <> 'open' and (subject->>'mail')::bigint = ${mail}` as { id: number; shows: string }[]) {
-    const shows = q.shows.replace(goes, (_, bold: string) => `${line("mailDebugMoved")}:${bold} ${folder}`);
+/** Changes the words before a fact under a mail in all its settled messages, and the fact itself when there is a new one (ML64). */
+export async function relabel(sql: SQL, mail: number, from: LineKey, to: LineKey, value?: string): Promise<void> {
+  const was = new RegExp(`${line(from)}:(\\**) ([^\\n]*)`);
+  for (const q of await sql`select id, shows from questions where kind in ('mail-open', 'mail-told') and state <> 'open' and (subject->>'mail')::bigint = ${mail}` as { id: number; shows: string }[]) {
+    const shows = q.shows.replace(was, (_, bold: string, old: string) => `${line(to)}:${bold} ${value ?? old}`);
     if (shows !== q.shows) await sql`update questions set shows = ${shows}, version = version + 1 where id = ${q.id}`;
   }
+}
+async function moved(sql: SQL, box: Mailbox, mail: number, path: string): Promise<void> {
+  const [f] = await sql`select name from mail_folders where mailbox = ${box.id} and path = ${path}` as { name: string }[];
+  for (const key of ["mailDebugGoes", "mailDebugStays"] as const) await relabel(sql, mail, key, "mailDebugMoved", f?.name ?? path);
 }
 
 /** Puts a mail its person ended where it rests, at once and whether or not its mailbox is filed: they pressed for this one (ML62). */

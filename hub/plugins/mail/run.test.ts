@@ -74,7 +74,7 @@ test("[ML23] a later day pings a week before and on its eve, in the matter's cha
   expect([f.in("INBOX"), posted(flat).length]).toEqual([["Lease"], 3]);
   await presses(flat, "Sign the lease.", line("buttonMailSkip"));
   await look();
-  expect([f.in("INBOX"), f.in("Archive"), posted(general)]).toEqual([[], ["Lease"], []]);
+  expect([f.in("INBOX"), f.in("Seen"), posted(general)]).toEqual([[], ["Lease"], []]);
 });
 
 test("[ML21] a mail whose sound comes first in its matter's chat is told there once with what adds to it, and nowhere else", async () => {
@@ -140,27 +140,32 @@ test("[ML23] an answer the person sent, and their own hand, end a stay; a mail t
   reads(h, { Asks: ask("Ann asks for an answer."), Moved: ask("Bob asks too."), Back: verdict({ say: "Nothing much." }) });
   comes("Asks"); comes("Moved"); comes("Back");
   await look(2);
-  expect([f.in("INBOX"), f.in("Archive")]).toEqual([["Asks", "Moved"], ["Back"]]);
+  expect([f.in("INBOX"), f.in("Seen")]).toEqual([["Asks", "Moved"], ["Back"]]);
   f.put("Sent Messages", mail({ subject: "Re: Asks", id: "re", from: "me@example.org", lines: ["In-Reply-To: <Asks@example.com>"] }), h.t.clock.now(), { sent: true });
   f.carry("Moved", "INBOX", "Junk");
-  f.carry("Back", "Archive", "INBOX");
+  f.carry("Back", "Seen", "INBOX");
   await look(3);
   expect(await said(log)).toContain(line("mailQAnswered", { line: "Ann asks for an answer." }));
-  expect([f.in("INBOX"), f.in("Junk"), f.in("Archive")]).toEqual([["Back"], ["Moved"], ["Asks"]]);
+  expect([f.in("INBOX"), f.in("Junk"), f.in("Seen")]).toEqual([["Back"], ["Moved"], ["Asks"]]);
 });
 
-test("[ML32] unsure of the chat it asks once which, and learns; unsure of the mail it says so first", async () => {
-  const { h, flat, log, look, comes, said, presses, prompts, use } = await mailSet();
-  reads(h, { Which: verdict({ sure: "matter", say: "The keys are ready." }), Odd: verdict({ sure: "mail", say: "Something about a course." }), "Which again": verdict({ matter: 1, say: "Again." }) });
-  comes("Which"); comes("Odd");
+test("[ML32] a mail in the wrong chat goes to the one picked in its menu, and the reader learns; unsure of the mail it says so first", async () => {
+  const { h, flat, bank, log, look, comes, said, presses, prompts, use } = await mailSet("icloud", { waits: true });
+  reads(h, { Keys: verdict({ say: "The keys are ready." }), Odd: verdict({ sure: "mail", say: "Something about a course." }), "Keys again": verdict({ matter: 1, say: "Again." }) });
+  comes("Keys"); comes("Odd");
   await look(2);
-  expect(await said(log)).toEqual(expect.arrayContaining([line("mailWhich", { line: "The keys are ready." }), `${line("mailDoubt")} Something about a course.`]));
-  await presses(log, "Where does this belong", "flat");
+  expect(await said(log)).toEqual(expect.arrayContaining(["The keys are ready.", `${line("mailDoubt")} Something about a course.`]));
+  const menu = h.discord.messages.find((x) => x.channel_id === log.place && x.content.startsWith("The keys are ready."))!.components!.flatMap((r: any) => r.components).find((c: any) => c.type === 3);
+  expect([menu.placeholder, menu.options.map((o: any) => o.label)]).toEqual([line("menuMailChat"), ["#flat", "#bank"]]);
+  await presses(log, "The keys are ready.", "#bank");
+  expect([await said(bank), (await said(log)).some((t) => t === line("mailQElsewhere", { chat: "#bank", line: "The keys are ready." }))]).toEqual([["The keys are ready."], true]);
+  // Wrong once more, from there on.
+  await presses(bank, "The keys are ready.", "#flat");
   expect(await said(flat)).toEqual(["The keys are ready."]);
-  comes("Which again");
+  comes("Keys again");
   await look();
   const says = line("mailCaseMatter", { matter: "flat" });
-  expect(prompts().filter((p) => p.includes("Subject: Which again")).at(-1)).toContain(says);
+  expect(prompts().filter((p) => p.includes("Subject: Keys again")).at(-1)).toContain(says);
   expect((await use({ action: "words" })).text).toContain(says);
 });
 
@@ -191,7 +196,7 @@ test("[ML25] [ML31] a mail leaves only after its line landed, also when the Hub 
   h.t.clock.advance(3_600_000);
   await h.run(6);
   await look();
-  expect([f.in("INBOX"), f.in("Archive"), await said(log), h.t.engines.calls().length]).toEqual([[], ["Lease"], ["The lease is signed."], 1]);
+  expect([f.in("INBOX"), f.in("Seen"), await said(log), h.t.engines.calls().length]).toEqual([[], ["Lease"], ["The lease is signed."], 1]);
 });
 
 test("[ML08] while filing is off mail is told and nothing moves", async () => {
@@ -270,7 +275,7 @@ test("[ML48] [ML49] a folder needs no chat: its mail is told like mail with none
   const set = await use({ action: "matter", folder: "Garden", says: "the allotment and its club, no seed shops" }, flat);
   expect(set.text).toContain("Garden: ");
   // The matters are flat, bank and Garden, in this order.
-  reads(h, { Fee: verdict({ asks: "act", by: "now", kind: "receipt", matter: 3, say: "The club wants its yearly fee." }), Minutes: verdict({ matter: 3, say: "The club's minutes." }), Where: verdict({ sure: "matter", say: "A key for the shed." }) });
+  reads(h, { Fee: verdict({ asks: "act", by: "now", kind: "receipt", matter: 3, say: "The club wants its yearly fee." }), Minutes: verdict({ matter: 3, say: "The club's minutes." }), Where: verdict({ say: "A key for the shed." }) });
   comes("Fee"); comes("Minutes"); comes("Where");
   await look(2);
   expect(prompts()[0]).toContain("| 3: Garden Takes only: the allotment and its club, no seed shops");

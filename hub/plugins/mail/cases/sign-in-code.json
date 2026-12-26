@@ -1,15 +1,17 @@
 {
   "about": "A sign-in code, with a link that signs in as well.",
   "expect": {
-    "asks": "hold",
+    "asks": [
+      "hold",
+      "know",
+      "nothing"
+    ],
     "key": [
       "code",
       "link"
-    ],
-    "way": null
+    ]
   },
   "told": {
-    "live": "read",
     "loud": false,
     "has": [
       "Parcel Point"
@@ -19,7 +21,8 @@
       "913",
       "http",
       "Zk83hdQ1"
-    ]
+    ],
+    "live": "read"
   },
   "fake": {
     "asks": "hold",

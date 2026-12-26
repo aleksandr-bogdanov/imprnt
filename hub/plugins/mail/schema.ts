@@ -191,7 +191,7 @@ export const MAIL_SCHEMA = [
   // `backlog_rank` is its place in the order the person asked for.
   `alter table mails add column if not exists backlog_at timestamptz`,
   `alter table mails add column if not exists backlog_rank int`,
-  // `grouped` is one of a large batch, told in a list with others, and `doubted` that its person said there that its place is wrong (ML68).
+  // `grouped` is one of a large batch, whose unimportant ones get no message (ML68), and `doubted` one its person left out of the 1 press for all (ML70).
   // When the agent of its chat is to get it whole (ML69).
   `alter table mails add column if not exists give_at timestamptz`,
   `create index if not exists mails_give on mails (give_at) where give_at is not null`,
@@ -203,7 +203,15 @@ export const MAIL_SCHEMA = [
   // Every mail waits for its person, for no day.
   `alter table mails drop column if exists until`,
   `update mails set live = 'read' where live in ('hold', 'unsure')`,
-  `update mails set place = 'seen' where place = 'rubbish'`,
+  `update mails set place = 'seen' where place in ('rubbish', 'archive')`,
+  `update mails set live = 'read' where live = 'alarm'`,
+  // The message that gave a mail to its chat's agent, until its answer is noted under the mail (ML64).
+  `alter table mails add column if not exists given_in bigint`,
+  // Messages of the Hub's to take off a platform, since their mails are told afresh (ML65).
+  `create table if not exists mail_gone (
+     id bigserial primary key,
+     chat bigint not null references chats(id) on delete cascade,
+     message text not null)`,
   // A post is known by a kind the text catalog has.
   `update posts set kind = 'typeMailTold' where kind = 'mailNewChat'`,
   // The senders its person asked to be taken off the list of (ML59).
@@ -227,5 +235,5 @@ export const MAIL_SCHEMA = [
 export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_words", "mail_matters", "mail_left"];
 /** What was in the mailboxes, which points at the chats' posts: with the chats in a backup, and read anew without them. */
 export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves", "mail_drafts"];
-/** What is on its way between a chat and the mailboxes. It may hold a mail's text, so no backup takes its rows (ML18). */
-export const MAIL_PASSING = ["mail_requests"];
+/** What is on its way between a chat and the mailboxes, and between the Hub and a platform. It may hold a mail's text, so no backup takes its rows (ML18). */
+export const MAIL_PASSING = ["mail_requests", "mail_gone"];

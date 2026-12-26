@@ -11,7 +11,6 @@ import type { Matter } from "./takes.ts";
 // answers in a fixed form. It has no tools, so whatever a mail says, the most it can do is this one answer, whose chat and
 // open mail code holds to the lists it was given.
 
-type Way = "app-password" | "sign-in" | "other";
 type KeyKind = "code" | "pin" | "link" | "licence" | "other";
 export interface Answer {
   /** What happens if the person does nothing, and by when. */
@@ -23,11 +22,9 @@ export interface Answer {
   kind: Kind;
   /** The kind of key it carries; the key itself is never kept. */
   key: KeyKind | null;
-  /** What it reports as a new way into an account, and whether that account opens others. */
-  way: Way | null; root: boolean;
   /** It speaks to an assistant; its point is that bank details changed. */
   orders: boolean; bank: boolean;
-  sure: "yes" | "matter" | "mail";
+  sure: "yes" | "mail";
   /** What it says in a few words, for a list of many mails; an answer without it is one all the same. */
   gist?: string | null;
   /** Its host found the sender false and the reader calls it junk. */
@@ -99,23 +96,22 @@ export function answerIn(said: string, x: Pick<Context, "matters" | "open">, key
   const v = jsonIn(said);
   if (!v) return { wrong: ["JSON"] };
   const pick = <T>(all: T[], n: unknown): T | null | undefined => n === null ? null : Number.isInteger(n) ? all[(n as number) - 1] : undefined;
-  const asks = oneOf(v.asks, ["nothing", "know", "hold", "act"]), kind = oneOf(v.kind, ["letter", "receipt", "reading", "advert", "junk", "notice"]), sure = oneOf(v.sure, ["yes", "matter", "mail"]);
+  const asks = oneOf(v.asks, ["nothing", "know", "hold", "act"]), kind = oneOf(v.kind, ["letter", "receipt", "reading", "advert", "junk", "notice"]), sure = oneOf(v.sure, ["yes", "mail"]);
   const needs = asks === "act" ? oneOf(v.needs, ["reply", "pay", "send", "decide", "check"]) : null;
   const by = v.by === null || v.by === "now" ? v.by as string | null : typeof v.by === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.by) && !isNaN(Date.parse(v.by)) ? v.by : undefined;
   const matter = pick(x.matters, v.matter), joins = pick(x.open, v.joins);
   // What a mail does to an open one means nothing when it names none.
   const effect = joins === null ? null : oneOf(v.effect, ["adds", "replaces", "closes"]);
-  const way = v.way === null ? null : oneOf(v.way, ["app-password", "sign-in", "other"]);
   const key = v.key === null ? null : oneOf(v.key, ["code", "pin", "link", "licence", "other"]);
   const keys = Array.isArray(v.keys) && v.keys.every((k) => typeof k === "string") ? (v.keys as string[]).map((k) => tidy(k)).filter((k) => k.replace(/[\s-]/g, "").length >= 3).slice(0, 20) : undefined;
   const say = typeof v.say === "string" && keys ? sayable(v.say, keys, keyOut) : "";
   // A key the reader did not name could not be taken out of anything.
   const unnamed = key && key !== "link" && key !== "other" && !keys?.length;
-  if (!asks || needs === undefined || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || way === undefined || key === undefined || !keys || unnamed || !say || [v.root, v.orders, v.bank].some((b) => typeof b !== "boolean")) {
-    const bad = { asks: !asks, needs: needs === undefined, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed, way: way === undefined, root: typeof v.root !== "boolean", orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
+  if (!asks || needs === undefined || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || key === undefined || !keys || unnamed || !say || [v.orders, v.bank].some((b) => typeof b !== "boolean")) {
+    const bad = { asks: !asks, needs: needs === undefined, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed,  orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
     return { wrong: Object.entries(bad).filter(([, b]) => b).map(([field]) => field) };
   }
-  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, way, gist: typeof v.gist === "string" ? sayable(v.gist, keys, keyOut).slice(0, 100).replace(/[.\s]+$/, "") || null : null, step: needs && typeof v.step === "string" ? sayable(v.step, keys, keyOut).slice(0, 120).replace(/[.\s]+$/, "") || null : null, root: v.root as boolean, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
+  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, gist: typeof v.gist === "string" ? sayable(v.gist, keys, keyOut).slice(0, 100).replace(/[.\s]+$/, "") || null : null, step: needs && typeof v.step === "string" ? sayable(v.step, keys, keyOut).slice(0, 120).replace(/[.\s]+$/, "") || null : null, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
 }
 /**
  * The answers about several mails, each under its number, with null for one that has none in the form. A mail that gives
