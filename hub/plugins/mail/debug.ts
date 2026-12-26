@@ -49,13 +49,12 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
 /** The mail from before the mailbox was connected that no batch took yet, but junk, trash and what the person sent (ML65). */
 const LEFT = (sql: SQL, person: number) => sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'old' and m.gone_at is null and not m.bare
   and exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = m.id and (f.role is null or f.role not in ('spam', 'trash', 'sent', 'drafts')))`;
+/** What a batch still has to read or to tell. */
 const WAITING = (sql: SQL, person: number) => sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.backlog_at is not null and m.state in ('new', 'judged') and m.gone_at is null`;
-/** What a batch still has to read or to tell: what it files with no message waits for the end. */
-const GOING = (sql: SQL, person: number) => sql`${WAITING(sql, person)} and (m.state = 'new' or not m.grouped)`;
 const count = async (sql: SQL, from: ReturnType<typeof LEFT>): Promise<number> => (await sql`select count(*)::int as n ${from}` as { n: number }[])[0]!.n;
 
 const BATCH = 100, MOST_BATCH = 2_000;
-/** The most mails of a batch that each have a message, as new mail has; of a larger one the unimportant are filed without (ML68). */
+/** The most mails of a batch that are read each by itself, as new mail is; a larger one is read many at a time (ML68). */
 const ONE_BY_ONE = 20;
 
 /** Which old mails a batch takes: `from` these alone, in this folder, the oldest first, and `again` those told before too. `open` takes all told before that its person is not done with, however many. */
@@ -90,25 +89,21 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
   if (!(await d.sql`select 1 from mail_people where person = ${person} and batch is not null`).length) return;
   await d.sql.begin(async (tx) => {
     const [{ batch }] = await tx`select batch from mail_people where person = ${person} for update` as [{ batch: Date | null }], chat = await mailChat(tx, person);
-    if (!batch || !chat || await count(tx, GOING(tx, person))) return;
+    if (!batch || !chat || await count(tx, WAITING(tx, person))) return;
     // It is the last word on the batch, so a mail's own message with buttons goes first.
     if ((await tx`select 1 from mails m join mail_posts x on x.mail = m.id join questions q on q.id = x.question where m.backlog_at = ${batch} and q.chat = ${chat.id} and q.state = 'open' and q.platform_id is null limit 1`).length) return;
     await tx`update mail_people set batch = null where person = ${person}`;
     const all = await tx`select m.*, b.approved_at is not null as files from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.backlog_at = ${batch} order by m.arrived_at` as (MailRow & { files: boolean })[];
     if (!all.length) return;
     const zone = readSettings(d.home.settings).settings.timeZone, matters = await mattersOf(tx, person, null);
-    const filings = new Map(await Promise.all((await mailboxes(tx, person)).map(async (b) => [b.id, await filingOf(tx, b)] as const)));
-    const now = d.clock.now(), quiet = all.filter((m) => m.grouped && m.state === "judged"), files = all.some((m) => m.files);
-    // What matters to nobody has no message, so it is done with here.
-    await tx`update mails set state = 'told', listed = true, reported_at = ${now}, live = null, pings = '{}', ended = 'done', ended_at = ${now} where id = any(${tx.array(quiet.map((m) => Number(m.id)), "bigint")})`;
+    const now = d.clock.now(), files = all.some((m) => m.files);
     const by = (some: typeof all, key: (m: MailRow) => string) => { const n = new Map<string, number>(); for (const m of some) n.set(key(m), (n.get(key(m)) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]); };
     const home = (m: MailRow) => m.answer && toldInChat(judgedOf(m.answer, false)) ? matters.find((c) => c.chat !== null && c.chat === m.answer!.chat) : undefined;
     const day = (m: { arrived_at: Date }) => shortDay(new Date(m.arrived_at), zone, now), first = day(all[0]!), last = day(all.at(-1)!);
     const need = all.filter((m) => m.live === "act").length, unread = all.filter((m) => !m.answer).length, left = await count(tx, LEFT(tx, person));
     const facts: [string, string | number][] = [
       [line("mailOldArrived"), first === last ? first : line("mailOldDays", { from: first, to: last })],
-      ...(quiet.length ? [[line("mailOldQuiet"), `${quiet.length} (${by(quiet, (m) => files ? placeWords(filings.get(Number(m.mailbox))!, m) : line("mailPlaceInbox")).map(([place, n]) => `${place} ${n}`).join(", ")})`] as [string, string]] : []),
-      ...by(all.filter((m) => !quiet.includes(m) && m.answer), (m) => { const c = home(m); return c ? line("mailOldToldIn", { chat: `#${c.name}` }) : line("mailOldToldHere"); }),
+      ...by(all.filter((m) => m.answer), (m) => { const c = home(m); return c ? line("mailOldToldIn", { chat: `#${c.name}` }) : line("mailOldToldHere"); }),
       ...(unread ? [[line("mailDebugNotRead"), unread] as [string, number]] : []), ...(need ? [[line("mailOldNeed"), need] as [string, number]] : []),
       [line("mailOldLeft"), left], ...(left ? [[line("mailOldMore"), line("mailOldSay", { n: all.length })] as [string, string]] : []),
     ];

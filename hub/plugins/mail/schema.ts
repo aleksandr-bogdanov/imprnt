@@ -203,7 +203,7 @@ export const MAIL_SCHEMA = [
   // `backlog_rank` is its place in the order the person asked for.
   `alter table mails add column if not exists backlog_at timestamptz`,
   `alter table mails add column if not exists backlog_rank int`,
-  // `grouped` is one of a large batch, whose unimportant ones get no message (ML68), and `doubted` one its person left out of the 1 press for all (ML70).
+  // `grouped` is one of a large batch, which is read many at a time (ML68), and `doubted` one its person left out of the 1 press for all (ML70).
   // When the agent of its chat is to get it whole (ML69).
   `alter table mails add column if not exists give_at timestamptz`,
   `create index if not exists mails_give on mails (give_at) where give_at is not null`,

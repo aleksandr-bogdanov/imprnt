@@ -6,7 +6,7 @@ import { moveOf, relabel } from "./file.ts";
 import { GIVE_MS } from "./give.ts";
 import { mailChat } from "./reader.ts";
 import { sendsFrom } from "./send.ts";
-import { dayIn, dayWords, minor, placeOf, shortDay, toldInChat, type Place } from "./rules.ts";
+import { dayIn, dayWords, placeOf, shortDay, toldInChat, type Place } from "./rules.ts";
 import { judgedOf, needsLine, stepOf, todoLine } from "./judge.ts";
 import { filingOf, matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
 import { addCase } from "./words.ts";
@@ -233,7 +233,7 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
   return await d.sql.begin(async (tx) => {
     const mine = await mailChat(tx, person);
     if (!mine) return false;
-    let mails = (await tx`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged' order by m.backlog_rank nulls first, m.arrived_at, m.id for update of m` as MailRow[]).map((m) => ({ ...m, id: Number(m.id), item: m.item === null ? null : Number(m.item) }));
+    const mails = (await tx`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged' order by m.backlog_rank nulls first, m.arrived_at, m.id for update of m` as MailRow[]).map((m) => ({ ...m, id: Number(m.id), item: m.item === null ? null : Number(m.item) }));
     if (!mails.length) return false;
     const at = d.clock.now();
     const matters = await mattersOf(tx, person, null);
@@ -248,8 +248,6 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
       const c = matters.find((x) => x.chat !== null && x.chat === m.answer!.chat);
       if (c && toldInChat(judgedOf(m.answer!, false)) && (await tx`select 1 from chats where id = ${c.chat} and state = 'open' and gone_at is null for share`).length) homes.set(m.id, c.name);
     }
-    mails = mails.filter((m) => !(m.grouped && minor(m)));
-    if (!mails.length) return false;
     for (const m of mails) {
       const a = m.answer!;
       const chat = homes.has(m.id) ? (await tx`select * from chats where id = ${a.chat}` as ChatRow[])[0]! : null;

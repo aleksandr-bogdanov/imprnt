@@ -329,7 +329,6 @@ export const MAIL_LINES = {
   mailOldDoneOff: board("{n} old mails sorted. Move mail after Got it is off, so nothing moves."),
   mailOldToldIn: board("Told in {chat}"),
   mailOldToldHere: board("Told here"),
-  mailOldQuiet: board("Filed without a message"),
   mailOldArrived: board("Arrived"),
   mailOldDays: board("{from} to {to}"),
   mailOldNeed: board("Still to do"),

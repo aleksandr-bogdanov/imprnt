@@ -217,7 +217,7 @@ test("[ML22] [ML65] a mail that needs its person has a Got it of its own, also w
   expect(f.in("INBOX")).toEqual([]);
 });
 
-test("[ML68] [ML70] of a large batch, read many at a time, what matters to nobody is filed with no message, the rest has its own, and 1 press in each chat ends what only waits to be seen", async () => {
+test("[ML68] [ML70] each mail of a large batch, read many at a time, has its own message, an advert too, nothing is filed before a press, and 1 press in each chat ends what only waits to be seen", async () => {
   const from = ["shop@example.com", "club@example.com", "bank@example.com", "news@example.com"];
   const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 24; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, from: `Someone <${from[i % 4]}>`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
   const { h, f, flat, log, look, said, use, presses, prompts } = s;
@@ -229,11 +229,11 @@ test("[ML68] [ML70] of a large batch, read many at a time, what matters to nobod
   expect(prompts().filter((p) => p.includes("Subject: Old")).length).toBe(3);
   expect(await said(flat)).toEqual([...Array(3).fill("The landlord writes."), line("mailChatWaits", { n: 3 })]);
   const all = await said(log), last = all.at(-1)!;
-  expect(["A fee is due.", "Your data leaked.", "Cheap.", "Paid."].map((w) => all.filter((t) => t.startsWith(w)).length)).toEqual([3, 3, 0, 0]);
-  for (const words of ["**Filed without a message:** 15 (Seen 12, Receipts 3)", "**Told in #flat:** 3", "**Told here:** 6", line("mailChatWaits", { n: 3 })]) expect(last).toContain(words);
-  expect([f.in("INBOX").length, f.in("Seen").length, f.in("Receipts").length]).toEqual([9, 12, 3]);
+  expect(["A fee is due.", "Your data leaked.", "Cheap.", "Paid."].map((w) => all.filter((t) => t.startsWith(w)).length)).toEqual([3, 3, 12, 3]);
+  for (const words of ["**Told in #flat:** 3", "**Told here:** 21", line("mailChatWaits", { n: 18 })]) expect(last).toContain(words);
+  expect([f.in("INBOX").length, f.in("Seen").length, f.in("Receipts").length]).toEqual([24, 0, 0]);
   await presses(log, "24 old mails", line("buttonMailAll")); await look();
-  expect([f.in("INBOX").length, f.in("Seen").length]).toEqual([6, 15]);
+  expect([f.in("INBOX").length, f.in("Seen").length, f.in("Receipts").length]).toEqual([6, 15, 3]);
   // In the chat of a matter 1 press is for all its old mails but the marked one, which stays with its buttons.
   await presses(flat, "The landlord writes.", line("buttonMailNot"));
   await presses(flat, "This button is for all", line("buttonMailAll")); await look();

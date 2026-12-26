@@ -79,9 +79,6 @@ export const pingAt = (day: string, arrived: string, now: Date, zone: string): D
 /** Whether the chat of its matter hears of a mail: nothing routine. */
 export const toldInChat = (j: Judged): boolean => j.chat !== null && j.asks !== "nothing";
 
-/** Whether a mail matters to nobody by itself: it sells something, tells nothing, or is one of the receipts and newsletters. A large batch files it with no message (ML68). */
-export const minor = (m: { live: string | null; place: string | null; answer: { asks: Asks; kind: Kind; sure: string } | null }): boolean => (m.live === "read" || m.live === "with") && m.answer!.sure === "yes" && (m.answer!.asks === "nothing" || m.answer!.kind === "advert" || m.place === "receipts" || m.place === "newsletters");
-
 export const dayWords = (at: Date, zone: string): string => new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short", year: "numeric" }).format(at);
 /** A day, with its year only when that is not this one. */
 export const shortDay = (at: Date, zone: string, now: Date): string => { const day = dayWords(at, zone), year = ` ${dayIn(now, zone).slice(0, 4)}`; return day.endsWith(year) ? day.slice(0, -year.length) : day; };
