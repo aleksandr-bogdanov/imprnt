@@ -403,7 +403,6 @@ export const MAIL_LINES = {
   mailWhyUnread: board("They are not read yet."),
   mailWhyUnposted: board("Their lines are not posted yet."),
   // The person's page.
-  mailAbout: board("The Hub reads each new mail, tells it in 1 line, keeps it in the inbox until you press Got it and then puts it away. Connecting, pausing and removing change nothing in the mailbox."),
   mailPasswordAbout: board("Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine."),
   mailChatAbout: board("Tells every mail that has no chat of its own, silently. Mail about a matter with a chat is told in that chat."),
   mailChatBrief: board("This chat tells every mail of mine that has no chat of its own, 1 line each, and has a pinned list of what is open. Help me with them here: find a mail, open it, say what it wants, close it, or keep what I say about my mail. Nothing to do now."),

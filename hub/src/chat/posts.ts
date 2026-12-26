@@ -2,7 +2,7 @@ import type { SQL } from "bun";
 import type { Clock } from "../clock.ts";
 import type { Log } from "../log.ts";
 import { readSettings, type HarvestMode, type Settings } from "../settings/settings.ts";
-import { isGeneralLine, pluginOfKind } from "../plugins/registry.ts";
+import { isGeneralLine, pluginLineTypes, pluginOfKind } from "../plugins/registry.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { HUB_LINES, LIMITS, type ChatApp, type Platform, type Posted } from "./app.ts";
 import { splitAnswer, type Part } from "./split.ts";
@@ -58,7 +58,10 @@ const TOOL_TYPES: [LineKey, LineKey][] = [["lineToolBroken", "typeToolBroken"], 
 export const GENERAL_LINES: ReadonlySet<LineKey> = new Set(["lineStranger", "lineOutage", "lineNotDelivered", "lineMaybeLanded", "lineSlotsKeptFull", "lineSyncFailing", "lineMessageHeldGone", "councilGeneral", "lineBackupNoGood", "lineBackupWorks", "lineSecretsGone", ...LOGIN_TYPES.map(([k]) => k), ...TOOL_TYPES.map(([k]) => k)]);
 
 /** Every kind of line the Hub posts in a chat, with the words a person marks it important by on the Board (X26). */
-export const LINE_TYPES: [LineKey, LineKey][] = [
+export const lineTypes = (): (readonly [LineKey, LineKey])[] => [...LINE_TYPES, ...pluginLineTypes()];
+/** Those a person's General gets: what cannot wait. */
+export const urgentLines = (): string[] => lineTypes().map(([k]) => k).filter((k) => GENERAL_LINES.has(k) || isGeneralLine(k));
+const LINE_TYPES: [LineKey, LineKey][] = [
   ["lineStranger", "typeStranger"], ["lineOutage", "typeOutage"], ["lineNotDelivered", "typeNotDelivered"], ["lineMaybeLanded", "typeMaybeLanded"],
   ["lineFileMissing", "typeFileMissing"], ["lineFileArrived", "typeFileArrived"], ["lineNoAnswer", "typeNoAnswer"], ["lineOtherModel", "typeOtherModel"],
   ["lineSlotsKeptFull", "typeSlotsKeptFull"], ...LOGIN_TYPES, ...TOOL_TYPES,

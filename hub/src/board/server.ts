@@ -27,7 +27,7 @@ import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, r
 import type { Tailscale } from "../tailscale.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { asset, esc, refused, t, type Page } from "./html.ts";
-import { LINE_TYPES, QUIET, QUIET_EXAMPLE } from "../chat/posts.ts";
+import { lineTypes, QUIET, QUIET_EXAMPLE, urgentLines } from "../chat/posts.ts";
 import { downloadsOf } from "../voice/media.ts";
 import { attachmentFile, attachmentResponse, attachmentsOf } from "./attachments.ts";
 import { heldMessages } from "../messages/messages.ts";
@@ -41,7 +41,6 @@ import { chatPage, dashboardsPage, emptyPage, emptyPageWith, notFoundPage, statu
 import { flowOf, placeOf, settingsPage, tabOfForm } from "./settings/shell.ts";
 import { composeTyped, refusedSetting } from "./settings/fields.ts";
 import { generatedName, typedName, COMBOS } from "./settings/agents.ts";
-import { URGENT } from "./settings/people.ts";
 import { LIMITS, TABS, type PersonRow, type SettingsView, type Tab } from "./settings/view.ts";
 import { AFTER_ANSWER, DETAILS, machineSlots } from "../settings/settings.ts";
 import { inTouch } from "../chat/cards.ts";
@@ -1165,10 +1164,10 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const from = String(form.get("quiet-from") ?? "").trim();
       const until = String(form.get("quiet-to") ?? "").trim();
       const quiet = form.has("quiet") ? String(form.get("quiet") ?? "").trim() : from || until ? `${from}-${until}` : "";
-      const kinds = new Set(LINE_TYPES.map(([k]) => k as string));
+      const kinds = new Set(lineTypes().map(([k]) => k as string));
       // What still reaches the person: only answers, the urgent kinds, or the kinds ticked (X26).
       const mode = String(form.get("important-mode") ?? "custom");
-      const important = mode === "answers" ? [] : mode === "urgent" ? URGENT : form.getAll("important").map(String).filter((k) => kinds.has(k));
+      const important = mode === "answers" ? [] : mode === "urgent" ? urgentLines() : form.getAll("important").map(String).filter((k) => kinds.has(k));
       const press = pressOf(path, form);
       // A refusal keeps every field as typed; the kinds of line are many values of one name, kept one per line.
       const draft = draftOf(path, form);

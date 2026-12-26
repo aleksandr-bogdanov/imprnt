@@ -78,7 +78,8 @@ export function pluginOfKind(kind: string): string | null {
 // ---- What every plugin brings, for the parts of the Hub that hold such a list ----
 
 export const pluginTables = (of: "tables" | "chatTables" | "never"): string[] => plugins().flatMap((p) => p.store?.[of] ?? []);
-export const pluginLineTypes = (settingsFile: string): (readonly [LineKey, LineKey])[] => pluginsOn(settingsFile).flatMap((p) => p.lineTypes ?? []);
+/** Of the plugins switched off too, so a save of quiet hours loses none of what a person chose for them. */
+export const pluginLineTypes = (): (readonly [LineKey, LineKey])[] => plugins().flatMap((p) => p.lineTypes ?? []);
 export const isGeneralLine = (key: LineKey): boolean => plugins().some((p) => p.general?.includes(key));
 export const pluginWarning = (key: string): readonly [string, string] | undefined => plugins().map((p) => p.warnings?.[key]).find(Boolean);
 export const pluginStep = (key: string): readonly [LineKey, string?] | undefined => plugins().map((p) => p.steps?.[key]).find(Boolean);

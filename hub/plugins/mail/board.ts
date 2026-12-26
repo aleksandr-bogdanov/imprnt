@@ -32,7 +32,6 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
   const boxes = await mailboxes(sql, person);
   const kept = chats.some((c) => c.value === String(mine?.chat));
   return {
-    about: ln(page, "mailAbout"),
     items: await Promise.all(boxes.map(async (b) => {
       const fields = { person, box: b.id };
       return {

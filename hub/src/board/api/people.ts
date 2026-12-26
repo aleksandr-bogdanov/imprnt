@@ -1,6 +1,6 @@
 import { LATE_OFFERS, suggested } from "../settings/amounts.ts";
 import { unitOf } from "../units.ts";
-import { LINE_TYPES, listed } from "../../chat/posts.ts";
+import { lineTypes, listed } from "../../chat/posts.ts";
 import { councilsFields } from "../../councils/board.ts";
 import { KIND_WORDS, INSTRUCTION_CHARACTERS, INSTRUCTION_KINDS } from "../../instructions/instructions.ts";
 import type { PersonChats, InstructionsData } from "../../instructions/board.ts";
@@ -76,7 +76,7 @@ function quietOf(page: Page, p: PersonRow): PersonView["quiet"] {
         text("quiet-to", ln(page, "quietUntil"), q.until, { placeholder: "07:00" }),
         { id: "important-mode", name: "important-mode", label: ln(page, "quietReaches", { person: p.name }), kind: "choice", value: [q.mode],
           choices: [{ value: "answers", label: ln(page, "quietOnlyAnswers", { person: p.name }) }, { value: "urgent", label: ln(page, "quietUrgent") }, { value: "custom", label: ln(page, "quietCustom") }] },
-        { id: "important", name: "important", label: ln(page, "personImportant"), kind: "checks", value: q.important, choices: LINE_TYPES.map(([key, label]) => ({ value: key, label: ln(page, label) })) },
+        { id: "important", name: "important", label: ln(page, "personImportant"), kind: "checks", value: q.important, choices: lineTypes().map(([key, label]) => ({ value: key, label: ln(page, label) })) },
         ...limits,
       ],
       // The page posts an empty value after the boxes, so none ticked is none.

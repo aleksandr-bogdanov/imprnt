@@ -9,6 +9,7 @@ import { renderServices } from "./services.ts";
 import { managerServices } from "./service-manager.ts";
 import { readSettings, saveAgents } from "./settings/settings.ts";
 import { connect, pgEnv, pgProgram } from "./store/postgres.ts";
+import { loadPlugins } from "./plugins/registry.ts";
 import { tables } from "./store/store.ts";
 import { VIEWS } from "./grafana/views.ts";
 import { accountCore, INSTALL_COMMANDS } from "./prerequisites.ts";
@@ -47,6 +48,7 @@ test("[IH05][IH19] run the install twice on a fresh machine: the first makes the
   expect(await t.services.running("database")).toBe(true);
   const own = connect(t.home, machineLogin(t.machine));
   const made = (await own`select table_name from information_schema.tables where table_schema = 'public' order by 1`).map((r: any) => r.table_name);
+  await loadPlugins(null);
   expect(made).toEqual([...tables(), ...VIEWS].sort());
   await own`insert into gaps (key, shown) values ('probe', 1)`;
   await own.close();

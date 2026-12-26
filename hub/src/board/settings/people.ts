@@ -1,7 +1,7 @@
-import { GENERAL_LINES, LINE_TYPES, listed, QUIET } from "../../chat/posts.ts";
+import { lineTypes, listed, QUIET, urgentLines } from "../../chat/posts.ts";
 import { councilsForm } from "../../councils/board.ts";
 import { ENGINE_NAMES, presetId, presetName, type Preset } from "../../engines/presets.ts";
-import { line, type LineKey } from "../../text/catalog.ts";
+import { line } from "../../text/catalog.ts";
 import { esc, t, type Page } from "../html.ts";
 import { toolSettings } from "../../tools/board.ts";
 import { numberInput } from "./fields.ts";
@@ -11,9 +11,6 @@ import { LIMITS, type PersonRow, type SettingsView } from "./view.ts";
 // The People tab (EN07 EN08 X26 BD49 BD60 PL06 LG38): one row per person with what their new chats run on and whether
 // that is the household default or set for them, and each person's own page: their name, Runs on, quiet hours with the
 // late warnings, councils, tools and instructions. Add a person is a page of its own.
-
-/** The kinds of message that still arrive in quiet hours under "Also urgent problems": the ones the Hub sends to a General. */
-export const URGENT = LINE_TYPES.map(([k]) => k as string).filter((k) => GENERAL_LINES.has(k as LineKey));
 
 const field = (id: string, label: string, control: string, hint = "") => `<div class="f"><label for="${id}">${label}</label>${control}${hint ? `<p class="hint">${hint}</p>` : ""}</div>`;
 
@@ -193,8 +190,8 @@ export function quietData(p: PersonRow): { from: string; until: string; mode: "a
   const m = p.quiet?.match(QUIET);
   const pad = (h?: string, mm?: string) => h === undefined ? "" : `${h.padStart(2, "0")}:${mm}`;
   const [from, until] = m ? [pad(m[1], m[2]), pad(m[3], m[4])] : ["", ""];
-  const set = new Set(p.important);
-  const mode = set.size === 0 ? "answers" : set.size === URGENT.length && URGENT.every((k) => set.has(k)) ? "urgent" : "custom";
+  const set = new Set(p.important), urgent = urgentLines();
+  const mode = set.size === 0 ? "answers" : set.size === urgent.length && urgent.every((k) => set.has(k)) ? "urgent" : "custom";
   return { from, until, mode, important: p.important };
 }
 
@@ -203,7 +200,7 @@ function quiet(page: Page, p: PersonRow): string {
   const id = String(p.id);
   const { from, until, mode } = quietData(p);
   const set = new Set(p.important);
-  const types = LINE_TYPES.map(([key, label]) => `<label><input type="checkbox" name="important" value="${esc(key)}"${set.has(key) ? " checked" : ""}>${t(page, label)}</label>`).join("");
+  const types = lineTypes().map(([key, label]) => `<label><input type="checkbox" name="important" value="${esc(key)}"${set.has(key) ? " checked" : ""}>${t(page, label)}</label>`).join("");
   const modes: [string, string][] = [["answers", t(page, "quietOnlyAnswers", { person: p.name })], ["urgent", t(page, "quietUrgent")], ["custom", t(page, "quietCustom")]];
   return `<form method="post" action="/people/quiet" class="form" data-group><input type="hidden" name="person" value="${esc(id)}">` +
     `<div class="pair">${field(`quiet-from-${id}`, t(page, "quietFrom"), `<input id="quiet-from-${id}" type="time" name="quiet-from" value="${from}">`)}${field(`quiet-to-${id}`, t(page, "quietUntil"), `<input id="quiet-to-${id}" type="time" name="quiet-to" value="${until}">`)}</div>` +
