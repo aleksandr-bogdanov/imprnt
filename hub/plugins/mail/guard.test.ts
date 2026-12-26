@@ -9,33 +9,33 @@ import { mailSet, reads, verdict } from "./test-mail.ts";
 afterEach(doneAll);
 
 test("[ML55] a new way into an account asks at once in General and once more a day later, and only its person ends it; Not me gives the steps", async () => {
-  const { h, general, look, days, comes, loud, presses } = await mailSet();
+  const { h, general, look, days, comes, posted, presses } = await mailSet();
   reads(h, { Passkey: verdict({ asks: "know", kind: "notice", matter: 1, way: "other", say: "Cloudbox: a new passkey was added." }) });
   comes("Passkey");
   await look();
-  expect(loud(general)).toEqual([line("mailWasItYou", { line: "Cloudbox: a new passkey was added." })]);
+  expect(posted(general)).toEqual([line("mailWasItYou", { line: "Cloudbox: a new passkey was added." })]);
   await days(1);
-  expect(loud(general).at(-1)).toBe(line("mailWasItYouStill", { line: "Cloudbox: a new passkey was added." }));
+  expect(posted(general).at(-1)).toBe(line("mailWasItYouStill", { line: "Cloudbox: a new passkey was added." }));
   await presses(general, "No answer yet", line("buttonMailNotMe"));
   await h.run(3);
-  expect(loud(general)).toContain(line("mailNotMe"));
+  expect(posted(general)).toContain(line("mailNotMe"));
   expect((await h.sql`select live from mails` as { live: string }[])[0]!.live).toBe("act");
 });
 
 test("[ML55] what the Hub did itself when it connected is told silently as its own; the same words from another host's domain are not", async () => {
   const set = await mailSet("gmail");
-  const { h, general, look, comes, loud, said, log } = set;
+  const { h, general, look, comes, posted, said, log } = set;
   const way = (say: string) => verdict({ asks: "act", by: "now", kind: "notice", way: "app-password", root: true, say });
   const own = (domain: string) => ({ from: `Accounts <no-reply@accounts.${domain}>`, lines: [`Authentication-Results: mx.google.com; dmarc=pass header.from=accounts.${domain}`] });
   reads(h, { Own: way("An app password was made."), Other: way("Another app password was made."), Late: way("A late app password was made.") });
   comes("Own", own("google.com")); comes("Other", own("example.net"));
   await look();
   expect((await said(log)).join("\n")).toContain(`An app password was made. ${line("mailOwnDoing")}`);
-  expect(loud(general)).toEqual([line("mailWasItYou", { line: "Another app password was made." })]);
+  expect(posted(general)).toEqual([line("mailWasItYou", { line: "Another app password was made." })]);
   await look(4);
   comes("Late", own("google.com"));
   await look();
-  expect(loud(general).at(-1)).toBe(line("mailWasItYou", { line: "A late app password was made." }));
+  expect(posted(general).at(-1)).toBe(line("mailWasItYou", { line: "A late app password was made." }));
 });
 
 test("[ML59] the unsubscribe is 1 request to a public address that follows nothing", async () => {
@@ -72,28 +72,28 @@ test("[ML59] an address inside the household's network is never called", async (
 });
 
 test("[ML54] a warning about a bank account makes its sound also when the mail adds to an open bill or would close it", async () => {
-  const { h, general, look, comes, loud } = await mailSet();
+  const { h, general, look, comes, posted } = await mailSet();
   const moved = (effect: string) => verdict({ asks: "act", by: null, kind: "receipt", bank: true, joins: 1, effect, say: `New account, ${effect}.` });
   reads(h, { Bill: verdict({ asks: "act", by: "2027-06-01", kind: "receipt", say: "Pay the bill." }), Adds: moved("adds"), Closes: moved("closes") });
   comes("Bill"); await look();
   comes("Adds"); await look(2);
-  expect(loud(general)).toEqual([`${line("mailBankChanged")} New account, adds.`]);
+  expect(posted(general)).toEqual([`${line("mailBankChanged")} New account, adds.`]);
   comes("Closes"); await look(2);
-  expect([loud(general).length, (await h.mails()).map((m) => m.live)]).toEqual([2, ["act", "act", "act"]]);
+  expect([posted(general).length, (await h.mails()).map((m) => m.live)]).toEqual([2, ["act", "act", "act"]]);
 });
 
 test("[ML55] a changed password that would close an open mail still asks, and what adds to an open question is the same question", async () => {
-  const { h, general, look, days, comes, loud } = await mailSet("icloud", { waits: true });
+  const { h, general, look, days, comes, posted } = await mailSet("icloud", { waits: true });
   const way = (more: object) => verdict({ asks: "act", by: "now", kind: "notice", way: "other", root: true, ...more });
   reads(h, { Reset: verdict({ asks: "hold", kind: "notice", key: "link", say: "A reset link." }), Changed: way({ joins: 1, effect: "closes", say: "The password was changed." }), Device: way({ joins: 1, effect: "adds", say: "A new device, too." }) });
   comes("Reset"); await look();
   comes("Changed"); await look();
-  expect(loud(general)).toEqual([line("mailWasItYou", { line: "The password was changed." })]);
+  expect(posted(general)).toEqual([line("mailWasItYou", { line: "The password was changed." })]);
   comes("Device"); await look(2);
   expect((await h.mails()).at(-1)).toMatchObject({ live: "with" });
   await days(1);
   // The question, and once more a day later.
-  expect(loud(general).filter((t) => t.includes("Was this you?") || t.includes("A new device")).length).toBe(2);
+  expect(posted(general).filter((t) => t.includes("Was this you?") || t.includes("A new device")).length).toBe(2);
 });
 
 test("[ML19] no line holds a link, however a sender dresses its address, its name or its file", async () => {

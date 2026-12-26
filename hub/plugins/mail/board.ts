@@ -90,9 +90,8 @@ async function makeMailChat(d: MailDeps, person: number): Promise<void> {
   });
 }
 
-/** Lists a person's mail in a chat, where nothing of the Hub's makes a sound from then on. */
+/** Lists a person's mail in a chat. */
 async function listIn(sql: SQL, person: number, chat: number): Promise<void> {
-  await sql`update chats set silent = (id = ${chat}) where id = ${chat} or id in (select chat from mail_people where person = ${person})`;
   await sql`insert into mail_people (person, chat) values (${person}, ${chat}) on conflict (person) do update set chat = excluded.chat`;
 }
 

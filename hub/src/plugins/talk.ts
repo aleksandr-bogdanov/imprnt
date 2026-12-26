@@ -19,23 +19,23 @@ import { pluginsOn } from "./registry.ts";
 /** Text from outside, a mail's or a website's, as an agent is given it: each line carries the mark of another's text, so none of it can pass for the Hub's or the person's. */
 export const marked = (text: string): string => text.split(/\r\n|[\n\r\u0085\u2028\u2029]/).map((l) => `${line("agentTextMark")} ${l}`).join("\n");
 
-/** Posts a plugin's words in a chat, in parts that each fit. `loud` makes a sound. Gives the posts' numbers. */
-export async function say(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, text: string, loud = false): Promise<number[]> {
+/** Posts a plugin's words in a chat, in parts that each fit. Gives the posts' numbers. */
+export async function say(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, text: string): Promise<number[]> {
   const now = d.clock.now(), ids: number[] = [];
   for (const p of lineParts(text, LIMITS[chat.platform].text, (t) => t)) {
-    const [row] = await d.sql`insert into posts (chat, kind, plugin, text, file, stored_at, next_try_at, silent) values (${chat.id}, 'pluginPost', ${d.id}, ${p.text}, ${p.file ?? null}, ${now}, ${now}, ${!loud}) returning id` as { id: number }[];
+    const [row] = await d.sql`insert into posts (chat, kind, plugin, text, file, stored_at, next_try_at) values (${chat.id}, 'pluginPost', ${d.id}, ${p.text}, ${p.file ?? null}, ${now}, ${now}) returning id` as { id: number }[];
     ids.push(Number(row!.id));
   }
   return ids;
 }
 
 /** Sends a file with a line above it: a picture as one, a video or anything else as an attachment. One over the platform's limit goes as the parts of an archive, so a large video is better sent as a small copy. */
-export async function sendFile(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, path: string, text = "", loud = false): Promise<void> {
+export async function sendFile(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, path: string, text = ""): Promise<void> {
   const now = d.clock.now(), parts = partsOf(chat.platform, basename(path), new Uint8Array(readFileSync(path)), now);
   await d.sql.begin(async (tx) => {
     for (const [i, p] of parts.entries()) {
       const [up] = await tx`insert into uploads (chat, name, photo, bytes, caption, stored_at) values (${chat.id}, ${p.name}, ${p.photo}, ${p.bytes}, ${p.caption}, ${now}) returning id` as { id: number }[];
-      await tx`insert into posts (chat, kind, plugin, text, upload, stored_at, next_try_at, silent) values (${chat.id}, 'pluginPost', ${d.id}, ${[i === 0 ? text : "", p.caption].filter(Boolean).join("\n")}, ${up!.id}, ${now}, ${now}, ${!loud || i > 0})`;
+      await tx`insert into posts (chat, kind, plugin, text, upload, stored_at, next_try_at) values (${chat.id}, 'pluginPost', ${d.id}, ${[i === 0 ? text : "", p.caption].filter(Boolean).join("\n")}, ${up!.id}, ${now}, ${now})`;
     }
   });
 }

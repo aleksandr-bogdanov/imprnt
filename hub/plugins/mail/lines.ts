@@ -107,7 +107,7 @@ export const MAIL_LINES = {
   mailPasswordLabel: board("App password"),
   mailPasswordChange: board("Change the app password"),
   mailChatLabel: board("Chat for mail with no chat of its own"),
-  mailChatAboutTelegram: board("On Telegram, add the bot to a group for the mail first, then pick it here. It is silent."),
+  mailChatAboutTelegram: board("On Telegram, add the bot to a group for the mail first, then pick it here."),
   mailChatNew: board("A new chat called Mail"),
   mailChatNone: board("Not picked"),
   mailChatName: board("Mail"),
@@ -405,7 +405,7 @@ export const MAIL_LINES = {
   mailWhyUnposted: board("Their lines are not posted yet."),
   // The person's page.
   mailPasswordAbout: board("Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine."),
-  mailChatAbout: board("Tells every mail that has no chat of its own, silently. Mail about a matter with a chat is told in that chat."),
+  mailChatAbout: board("Tells every mail that has no chat of its own. Mail about a matter with a chat is told in that chat."),
   mailChatBrief: board("This chat tells every mail of mine that has no chat of its own, 1 line each, and has a pinned list of what is open. Help me with them here: find a mail, open it, say what it wants, close it, or keep what I say about my mail. Nothing to do now."),
   mailPresetAbout: board("Reads each new mail and answers the same questions about it. The text of the mails goes to its provider."),
   mailConnected: board("{mailbox} is connected. Mail that arrives from now on is told."),

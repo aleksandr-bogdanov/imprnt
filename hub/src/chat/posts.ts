@@ -28,8 +28,6 @@ export interface ChatRow {
   fallback: string | null; fallback_said: string | null;
   /** Whether it follows its default preset rather than one a person picked for it (EN37). */
   preset_follows?: boolean | null;
-  /** The Hub posts there without a sound. */
-  silent?: boolean;
   /** Its own Kept running switch, or null for the household default (SL01 SL03). */
   kept?: boolean | null;
   /** When it is harvested; its own harvest time limit in minutes; its last harvest's failure while no later one worked (HV05 HV15 HV22). */
@@ -234,7 +232,7 @@ export async function postChat(deps: PostDeps, id: number): Promise<void> {
     const own = p.kind === "answer" && p.message_kind === "person" && p.sender === chat.person;
     if (quiet && !own && !chat.important.includes(p.kind)) continue;
     if (new Date(p.next_try_at) > clock.now()) break;
-    const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage", ...(chat.silent || p.silent ? { silent: true } : {}) })), async (r) => {
+    const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage" })), async (r) => {
       if (!r.ok && r.deferred) { await sql`update posts set next_try_at = ${r.next} where id = ${p.id}`; return; }
       if (!r.ok && r.refused) {
         // The chat hears a message is missing, in a short line of the catalog's. That line refused too is only logged,

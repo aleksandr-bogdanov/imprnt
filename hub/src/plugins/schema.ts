@@ -21,9 +21,6 @@ export const PLUGIN_SCHEMA = [
   // The plugin a post or a question is of. Its words may come from outside, so a harvest reads none of them and an agent gets them marked.
   `alter table posts add column if not exists plugin text`,
   `alter table questions add column if not exists plugin text`,
-  // A post that makes no sound, and a chat where the Hub posts everything so.
-  `alter table posts add column if not exists silent boolean not null default false`,
-  `alter table chats add column if not exists silent boolean not null default false`,
   // Whether a chat's session holds words from outside, so a removal there asks first (ML41).
   `alter table chats add column if not exists holds_outside boolean not null default false`,
   // A file whose text its message brings whole.

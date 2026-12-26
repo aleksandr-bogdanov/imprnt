@@ -226,12 +226,12 @@ test("[ML16] a mail with ids of any length is recorded, and 1 the store will not
 });
 
 test("[ML23] a mail its person put away before its sound makes none, and a day already past counts as now", async () => {
-  const { h, f, look, comes, loud, general } = await mailSet();
+  const { h, f, look, comes, posted, general } = await mailSet();
   reads(h, { Filed: verdict({ asks: "act", by: "now", say: "Filed one." }), Overdue: verdict({ asks: "act", by: "2020-01-01", say: "Overdue one." }) });
   comes("Filed"); comes("Overdue"); await look();
   f.carry("Filed", "INBOX", "Archive");
   await look(2);
-  expect(loud(general)).toEqual(["Overdue one."]);
+  expect(posted(general)).toEqual(["Overdue one."]);
   expect(await row(h, "Overdue")).toMatchObject({ live: "act", ended: null });
 });
 

@@ -219,8 +219,6 @@ export const MAIL_SCHEMA = [
      asked jsonb not null,
      got jsonb,
      asked_at timestamptz not null)`,
-  // The chat that lists the mail makes no sound for any of it (ML21).
-  `update chats set silent = true where not silent and id in (select chat from mail_people)`,
 ];
 
 /** The mailboxes, and what their people said. */

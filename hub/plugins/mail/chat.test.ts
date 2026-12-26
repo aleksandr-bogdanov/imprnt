@@ -145,13 +145,13 @@ test("[ML28] [ML29] a person says where a mail belongs: it is told there, rests 
 });
 
 test("[ML29] a wish is kept in the person's own words and given with every mail, and quietens no question about an account", async () => {
-  const { h, general, comes, look, use, prompts, loud } = await mailSet();
+  const { h, general, comes, look, use, prompts, posted } = await mailSet();
   await use({ action: "remember", says: "never tell me about sign-ins" });
   reads(h, { "New sign-in": verdict({ asks: "nothing", kind: "notice", way: "sign-in", say: "A sign-in from a new phone." }) });
   comes("New sign-in");
   await look();
   expect(prompts().at(-1)).toContain("| never tell me about sign-ins");
-  expect(loud(general)).toEqual([line("mailWasItYou", { line: "A sign-in from a new phone." })]);
+  expect(posted(general)).toEqual([line("mailWasItYou", { line: "A sign-in from a new phone." })]);
 });
 
 test("[ML34] a person takes a move back in words, the mail stays in the inbox, and Done puts it away again", async () => {

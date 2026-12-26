@@ -18,7 +18,7 @@ const old = (n: number, setUp?: (f: FakeImap) => void) => (f: FakeImap) => {
 
 test("[ML64] with debug information on, each mail in the Mail chat says what it needs, who sent it, where it belongs and what is off, in every chat but General", async () => {
   const s = await mailSet();
-  const { h, f, person, flat, general, log, look, comes, said, loud, presses } = s;
+  const { h, f, person, flat, general, log, look, comes, said, posted, presses } = s;
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
   const act = (say: string) => verdict({ asks: "act", by: "2027-06-01", needs: "send", say });
   reads(h, { Early: verdict({ say: "An early one." }), Club: verdict({ say: "The club meets." }), Rent: verdict({ matter: 1, say: "The rent goes up." }), Shoes: verdict({ asks: "nothing", kind: "advert", say: "Shoes are cheap." }), Fee: verdict({ asks: "act", by: "now", needs: "pay", step: "Pay the 20 euro fee.", kind: "receipt", say: "The club wants its fee." }), Form: act("Send the form."), Odd: verdict({ sure: "mail", say: "Odd." }), Orders: verdict({ orders: true, say: "Secret words." }) });
@@ -48,7 +48,6 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   // What gives orders shows none of its sender's words.
   expect(all.join("\n")).not.toContain("Secret words");
   expect(all.join("\n")).not.toContain(": Orders");
-  expect(loud(log)).toEqual([]);
   expect(await said(flat)).toEqual(["The rent goes up.\n-# **Title:** Rent\n-# **After Got it:** Lease"]);
   expect((await said(general)).join("\n")).not.toContain("Belongs in");
   await presses(log, "Send the form.", line("buttonMailSkip"));
@@ -70,7 +69,7 @@ const kinds = {
 
 test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once in its chat and filed once, what needs its person stays until Got it, and the rest of the old mail does not move", async () => {
   const s = await mailSet("icloud", { files: false, setUp: old(5, (f) => { f.put("INBOX", mail({ subject: "Older", id: "older" }), new Date("2026-09-01T10:00:00Z")); f.put("Junk", mail({ subject: "Win", id: "w" })); }) });
-  const { h, f, person, flat, general, log, look, days, said, loud, prompts, use, presses } = s;
+  const { h, f, person, flat, general, log, look, days, said, posted, prompts, use, presses } = s;
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
   reads(h, kinds);
   await setFiling(h.deps, person, true);
@@ -87,9 +86,10 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
   for (const words of ["Old one waits for an answer.", "Old garden news.", "Old shop receipt.", "Old shoes."]) expect(all.split(words).length).toBe(2);
   expect(all).not.toContain("Old lease letter.");
   expect((await said(log)).at(-1)).toBe(`${line("mailOldDone", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Seen", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Still to do:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay", { n: 5 })}`);
-  // Its day was over long before anybody asked: no sound, then or later.
+  // Its day was over long before anybody asked: no reminder, then or later.
+  const before = [log, flat, general].map((c) => posted(c).length);
   await days(8);
-  expect([log, flat, general].map((c) => loud(c).filter((t) => !t.startsWith("-# waiting")))).toEqual([[], [], []]);
+  expect([log, flat, general].map((c) => posted(c).length)).toEqual(before);
   expect(f.in("INBOX").sort()).toEqual(["Old 1", "Older"]);
   await presses(log, "Old one waits", line("buttonMailSkip"));
   await look();
@@ -102,7 +102,7 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
 
 test("[ML65] new mail goes before a batch, a day still to come sounds, and with filing off nothing is moved", async () => {
   const s = await mailSet("icloud", { files: false, setUp: old(3, (f) => f.put("INBOX", mail({ subject: "Question", id: "question" }), new Date("2026-11-01T10:00:00Z"), { flags: ["\\Answered"] })) });
-  const { h, f, log, general, look, days, comes, said, loud, prompts, use } = s;
+  const { h, f, log, general, look, days, comes, said, posted, prompts, use } = s;
   const day = (n: number) => new Date(h.t.clock.now().getTime() + n * 86_400_000).toISOString().slice(0, 10);
   reads(h, { "Old 1": verdict({ asks: "hold", by: day(-3), say: "Over." }), "Old 2": verdict({ asks: "act", by: day(20), say: "Pay in time." }), "Old 3": NOTHING, Question: verdict({ asks: "act", needs: "reply", say: "Answered long ago." }), New: verdict({ say: "A new one." }) });
   comes("New");
@@ -117,9 +117,9 @@ test("[ML65] new mail goes before a batch, a day still to come sounds, and with 
   const rows = Object.fromEntries((await h.mails()).map((m) => [m.subject, m.live]));
   expect(rows).toMatchObject({ "Old 1": null, "Old 2": "act", "Old 3": null, Question: null });
   expect((await said(log)).at(-1)).toContain(line("mailOldDoneOff", { n: 4 }));
-  expect(loud(general)).toEqual([]);
+  expect(posted(general)).toEqual([]);
   await days(14);
-  expect(loud(general)).toEqual(["Pay in time."]);
+  expect(posted(general)).toEqual(["Pay in time."]);
   expect([f.in("INBOX").length, f.commands.some((c) => /^UID (COPY|MOVE|STORE)|^CREATE/.test(c))]).toEqual([5, false]);
 }, 60_000);
 

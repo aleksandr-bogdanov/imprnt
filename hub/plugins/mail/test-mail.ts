@@ -79,8 +79,8 @@ export interface MailSet {
   comes(subject: string, more?: Parameters<typeof mail>[0]): void;
   /** What stands in a chat, but the pinned list. */
   said(c: ChatRow): Promise<string[]>;
-  /** The messages of a chat that made a sound. */
-  loud(c: ChatRow): string[];
+  /** Every message the bot posted in a chat, as it stands now. */
+  posted(c: ChatRow): string[];
   id(subject: string): Promise<number>;
   use(args: Record<string, unknown>, c?: ChatRow, ctx?: McpContext): Promise<{ text: string; refused: boolean }>;
   /** Presses a button of the chat's newest message whose text has these words. */
@@ -100,7 +100,6 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
   const [flat, bank, log] = [await h.chat(person, "discord", "flat"), await h.chat(person, "discord", "bank"), await h.chat(person, "discord", "mail")];
   const { f, box } = await h.connect(person, kind, o.setUp);
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
-  await h.sql`update chats set silent = true where id = ${log.id}`;
   if (o.files !== false) await h.sql`update mailboxes set approved_at = connected_at - interval '1 second'`;
   reads(h, {});
   await h.start();
@@ -111,7 +110,7 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
     days: async (n) => { h.t.clock.advance(n * 86_400_000); await h.run(5); await look(); },
     comes: (subject, more = {}) => { f.put("INBOX", mail({ subject, id: subject.replace(/\W/g, ""), lines: [kind === "gmail" ? PROVEN.replace("dmarc.icloud.com", "mx.google.com") : PROVEN], ...more }), h.t.clock.now()); },
     said: async (c) => (await h.said("discord", c.place)).filter((t) => !t.startsWith("Open now:")).map(words),
-    loud: (c) => h.discord.messages.filter((m) => m.channel_id === c.place && m.author.bot && m.flags !== 4096).map((m) => words(shown(m))),
+    posted: (c) => h.discord.messages.filter((m) => m.channel_id === c.place && m.author.bot).map((m) => words(shown(m))),
     id: async (subject) => Number((await h.sql`select id from mails where subject = ${subject}` as { id: number }[])[0]!.id),
     async use(args, c = log, ctx) {
       let got: { text: string; refused: boolean } | null = null;

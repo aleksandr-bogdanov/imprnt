@@ -12,7 +12,7 @@ import { multipart } from "./test-imap.ts";
 afterEach(doneAll);
 
 for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () => {
-  const { h, f, general, log, look, comes, loud, prompts } = await mailSet("icloud", { waits: true });
+  const { h, f, general, look, comes, posted, prompts } = await mailSet("icloud", { waits: true });
   const subject = headerWords(/^Subject: (.*)$/m.exec(c.raw)![1]!.trim());
   reads(h, { ...Object.fromEntries((c.before ?? []).map((b) => [b.subject, verdict(b.fake)])), [subject]: verdict(c.fake) });
   for (const b of c.before ?? []) { comes(b.subject, { from: b.from, body: b.body, lines: [`Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=${b.from.split("@")[1]!.slice(0, -1)}`] }); await look(); }
@@ -26,8 +26,7 @@ for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () =>
   const all = h.discord.messages.filter((x) => x.author.bot).map((x) => shown(x).replaceAll("\u2060", ""));
   for (const words of c.told.has) expect(all.join("\n")).toContain(words);
   for (const words of [...c.told.not, "https://"]) expect(all.filter((t) => t.includes(words))).toEqual([]);
-  expect(loud(log)).toEqual([]);
-  if (c.told.loud !== undefined) expect(loud(general).length > 0).toBe(c.told.loud);
+  if (c.told.loud !== undefined) expect(posted(general).length > 0).toBe(c.told.loud);
   if (c.told.open) expect((await h.mails()).find((x) => x.subject === c.told.open)!.live).toBe("alarm");
   // What the case tells a real reader is what code finds by itself.
   const p = prompts().at(-1)!;
@@ -61,14 +60,14 @@ for (const effect of ["closes", "replaces", "adds"]) test(`[ML55] [ML22] a mail 
   const c = cases().find((x) => x.name === "closes-the-question")!, first = c.before![0]!;
   const later = { ...c.fake, asks: "know", effect };
   expect(await tried(c.name, verdict(later))).toMatchObject({ wrong: 0 });
-  const { h, general, look, comes, loud } = await mailSet("icloud", { waits: true });
+  const { h, general, look, comes, posted } = await mailSet("icloud", { waits: true });
   reads(h, { [first.subject]: verdict(first.fake), Later: verdict(later) });
   comes(first.subject);
   await look();
   comes("Later");
   await look(2);
   const [question, mail] = await h.mails() as [MailRow, MailRow];
-  expect([question.live, loud(general).length]).toEqual(["alarm", 1]);
+  expect([question.live, posted(general).length]).toEqual(["alarm", 1]);
   expect([mail.live, mail.item === question.id]).toEqual(effect === "adds" ? ["with", true] : ["read", false]);
 });
 
