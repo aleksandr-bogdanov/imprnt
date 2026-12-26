@@ -64,6 +64,9 @@ export async function mailbox(sql: SQL, id: number): Promise<Mailbox | null> { r
 
 interface NewMailbox { host: string; port?: number; signIn: string; addresses: string[]; password: string }
 
+/** An app password as the host takes it: Google shows its own in 4 groups, whose spaces are none of it. */
+const pasted = (host: string, password: string): string => host.trim().toLowerCase() === HOSTS.gmail ? password.replace(/\s/g, "") : password.trim();
+
 /** What is wrong with what a person typed, or null. */
 function wrong(n: NewMailbox): Line | null {
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(n.host) || !Number.isInteger(n.port ?? MAIL_PORT) || (n.port ?? MAIL_PORT) < 1 || (n.port ?? MAIL_PORT) > 65535) return line("mailBadHost");
@@ -95,7 +98,7 @@ const looked = (folders: Folder[]): Folder[] => folders.filter((f) => f.opens &&
  * Every folder's next number is kept with it, so what arrives from here on is new (ML10). Nothing in the mailbox changes.
  */
 export async function connectMailbox(d: MailDeps, person: number, n: NewMailbox): Promise<{ id: number } | { why: Line }> {
-  const given = { ...n, host: n.host.trim().toLowerCase(), signIn: n.signIn.trim(), addresses: n.addresses.map((a) => a.trim().toLowerCase()).filter(Boolean), password: n.password.trim() };
+  const given = { ...n, host: n.host.trim().toLowerCase(), signIn: n.signIn.trim(), addresses: n.addresses.map((a) => a.trim().toLowerCase()).filter(Boolean), password: pasted(n.host, n.password) };
   const why = wrong(given);
   if (why) return { why };
   const port = given.port ?? MAIL_PORT;
@@ -126,13 +129,14 @@ export async function connectMailbox(d: MailDeps, person: number, n: NewMailbox)
 }
 
 /** Sets a mailbox's app password again, once its host took it (ML45). */
-export async function changePassword(d: MailDeps, box: Mailbox, password: string): Promise<Line | null> {
-  const why = wrong({ host: box.host, port: box.port, signIn: box.sign_in, addresses: box.addresses, password: password.trim() });
+export async function changePassword(d: MailDeps, box: Mailbox, typed: string): Promise<Line | null> {
+  const password = pasted(box.host, typed);
+  const why = wrong({ host: box.host, port: box.port, signIn: box.sign_in, addresses: box.addresses, password });
   if (why) return why;
-  try { await (await Imap.signIn(serverOf(d.home, box), box.sign_in, password.trim())).close(); } catch (e) { return whyNot(e, box.host); }
+  try { await (await Imap.signIn(serverOf(d.home, box), box.sign_in, password)).close(); } catch (e) { return whyNot(e, box.host); }
   const at = d.clock.now();
   await d.sql`update mailboxes set entered_at = ${at}, tried_at = null where id = ${box.id}`;
-  await keepSecret(d, box.person, box.id, password.trim());
+  await keepSecret(d, box.person, box.id, password);
   return null;
 }
 

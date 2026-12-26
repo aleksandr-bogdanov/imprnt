@@ -74,7 +74,10 @@ struct DraftField: View {
         if let unit = input.unit(beside: text.wrappedValue) { Text(verbatim: unit) }
       }
     case .text:
-      TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
+      TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) {
+        Text(verbatim: input.label)
+        if input.explained, let help = input.help { Text(verbatim: help) }
+      }
     case .secret:
       SecureField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
     case .time:
@@ -125,6 +128,9 @@ struct FormSheet<Extra: View>: View {
       Form {
         Section {
           ForEach(asked) { input in
+            if let link = input.link {
+              Link(destination: link.url) { Label(link.label, systemImage: "arrow.up.forward.square") }.help(Lines.macOpensInBrowser)
+            }
             if input.kind == .secret { secret(input) } else { DraftField(model: model, form: form, input: input) }
           }
         } header: {

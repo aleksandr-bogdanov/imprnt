@@ -11,6 +11,14 @@ const OTHER = "other";
 /** The chat choice that makes one. */
 const NEW = "new";
 const HOST_NAMES = { icloud: "mailHostIcloud", gmail: "mailHostGmail", yandex: "mailHostYandex" } as const;
+type Known = keyof typeof HOSTS;
+const KNOWN = Object.keys(HOSTS) as Known[];
+/** What each host calls its things, and its page where an app password is made. */
+const HOST_WORDS = {
+  icloud: { address: "mailSignInIcloud", such: "name@icloud.com", help: "mailSignInIcloudAbout", password: "mailPasswordIcloud", about: "mailPasswordIcloudAbout", like: "abcd-efgh-ijkl-mnop", url: "https://account.apple.com/account/manage" },
+  gmail: { address: "mailSignInGmail", such: "name@gmail.com", help: undefined, password: "mailPasswordLabel", about: "mailPasswordGmailAbout", like: "abcd efgh ijkl mnop", url: "https://myaccount.google.com/apppasswords" },
+  yandex: { address: "mailSignInYandex", such: "name@yandex.com", help: undefined, password: "mailPasswordLabel", about: "mailPasswordYandexAbout", like: undefined, url: "https://id.yandex.com/security" },
+} as const;
 
 const onDiscord = async (sql: SQL, person: number): Promise<boolean> => (await sql`select 1 from accounts where person = ${person} and platform = 'discord'`).length > 0;
 /** The chats a person may have their mail listed in: any open chat of theirs but General (ML21). */
@@ -30,6 +38,10 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
   // On Discord the Hub can make the chat; on Telegram a person adds the bot to a group and picks it (ML05).
   const chat = (value: string): Input => ({ id: "chat", name: "chat", label: line("mailChatLabel"), kind: "choice", value: [value], help: line(discord ? "mailChatAbout" : "mailChatAboutTelegram"),
     choices: [...(discord ? [{ value: NEW, label: line("mailChatNew") }] : [{ value: "", label: line("mailChatNone") }]), ...chats] });
+  const secret = (name: string, host: Known | undefined): Input => {
+    const w = host && HOST_WORDS[host];
+    return { ...text(name, line(w?.password ?? "mailPasswordLabel"), line(w?.about ?? "mailPasswordAbout"), "secret"), ...(w ? { placeholder: w.like, link: { label: line("mailPasswordMake", { password: String(line(w.password)).toLowerCase() }), url: w.url } } : {}) };
+  };
   const boxes = await mailboxes(sql, person);
   const kept = chats.some((c) => c.value === String(mine?.chat));
   return {
@@ -42,7 +54,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           b.state === "paused" ? press("resume", ln(page, "buttonMailResume"), "/plugins/mail/resume", fields) : press("pause", ln(page, "buttonMailPause"), "/plugins/mail/pause", fields),
           press("remove", ln(page, "settingRemove"), "/plugins/mail/remove", fields, "danger", { confirm: await leaves(sql, page, b) }),
         ],
-        forms: [{ id: `mail-password:${b.id}`, title: ln(page, "mailPasswordChange"), inputs: [text("password", line("mailPasswordLabel"), line("mailPasswordAbout"), "secret")], submit: press("password", ln(page, "settingsSave"), "/plugins/mail/password", fields) }],
+        forms: [{ id: `mail-password:${b.id}`, title: ln(page, "mailPasswordChange"), inputs: [secret("password", KNOWN.find((h) => HOSTS[h] === b.host))], submit: press("password", ln(page, "settingsSave"), "/plugins/mail/password", fields) }],
       };
     })),
     ...(boxes.length ? {
@@ -60,11 +72,14 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
     } : { empty: ln(page, "mailNoneYet") }),
     add: [{ id: `mail-connect:${person}`, title: ln(page, "mailConnectHeading"),
       inputs: [
-        { id: "host", name: "host", label: line("mailHostLabel"), kind: "choice", value: [typed?.host ?? "icloud"], choices: [...(Object.keys(HOSTS) as (keyof typeof HOSTS)[]).map((h) => ({ value: h, label: line(HOST_NAMES[h]) })), { value: OTHER, label: line("mailHostOther") }] },
+        { id: "host", name: "host", label: line("mailHostLabel"), kind: "choice", value: [typed?.host ?? KNOWN.find((h) => !boxes.some((b) => b.host === HOSTS[h])) ?? KNOWN[0]!], choices: [...KNOWN.map((h) => ({ value: h, label: line(HOST_NAMES[h]) })), { value: OTHER, label: line("mailHostOther") }] },
         { ...text("server", line("mailServerLabel"), line("mailServerAbout")), when: { input: "host", values: [OTHER] } },
-        text("signIn", line("mailSignInLabel"), line("mailSignInAbout")),
+        // Each host has fields of its own, in its own words; what is typed for one is not sent as another's.
+        ...KNOWN.flatMap((h): Input[] => { const w = HOST_WORDS[h], when = { input: "host", values: [h] }; return [
+          { ...text(`signIn-${h}`, line(w.address), w.help && line(w.help)), placeholder: w.such, explained: true, when }, { ...secret(`password-${h}`, h), when }]; }),
+        { ...text(`signIn-${OTHER}`, line("mailSignInLabel")), when: { input: "host", values: [OTHER] } },
+        { ...secret(`password-${OTHER}`, undefined), when: { input: "host", values: [OTHER] } },
         text("addresses", line("mailAddressesLabel"), line("mailAddressesAbout")),
-        text("password", line("mailPasswordLabel"), line("mailPasswordAbout"), "secret"),
         ...(boxes.length || kept ? [] : [chat(typed?.chat ?? (discord ? NEW : ""))]),
       ],
       submit: press("connect", ln(page, "buttonMailConnect"), "/plugins/mail/connect", { person }, "primary") }],
@@ -111,13 +126,16 @@ export async function pressMail(d: MailDeps, act: string, person: number, text: 
   const { sql } = d;
   const done = (notice: Line): Pressed => ({ notice, refused: false });
   if (act === "connect") {
-    const typed = Object.fromEntries(["host", "server", "signIn", "addresses", "chat"].map((k) => [k, text(k)]));
+    const typed = Object.fromEntries(["host", "server", "addresses", "chat", ...[...KNOWN, OTHER].map((h) => `signIn-${h}`)].map((k) => [k, text(k)]));
     const refused = (notice: Line): Pressed => ({ notice, refused: true, typed });
     const [mine] = await sql`select 1 from mail_people where person = ${person} and chat is not null`;
     if (!mine && !text("chat")) return refused(line("mailPickChat"));
     const [server, port] = text("server").split(":");
-    const known = HOSTS[text("host") as keyof typeof HOSTS];
-    const made = await connectMailbox(d, person, { host: known ?? server ?? "", port: known || port === undefined ? MAIL_PORT : Number(port), signIn: text("signIn"), addresses: text("addresses").split(/[\s,;]+/), password: text("password") });
+    const host = text("host"), known = HOSTS[host as Known];
+    const signIn = text(`signIn-${host}`), more = text("addresses").split(/[\s,;]+/).filter(Boolean), own = signIn.includes("@") && !more.includes(signIn) ? [signIn] : [];
+    // The first address names the mailbox: on iCloud one of the person's own domain, elsewhere the one they sign in with.
+    const addresses = host === "icloud" ? [...more, ...own] : [...own, ...more];
+    const made = await connectMailbox(d, person, { host: known ?? server ?? "", port: known || port === undefined ? MAIL_PORT : Number(port), signIn, addresses, password: text(`password-${host}`) });
     if ("why" in made) return refused(line("mailNotConnected", { reason: made.why }));
     const name = boxName((await mailbox(sql, made.id))!);
     // Its list of folders comes next, so it opens by itself.

@@ -116,8 +116,8 @@ function settingsHtml(page: Page, id: string, v: PluginSettingsView, typed?: str
     const control = i.kind === "choice" ? choice(form, i)
       : i.kind === "switch" ? switchControl(page, at, esc(i.name), i.value[0] === "on", esc(i.label))
       : i.kind === "textarea" ? `<textarea id="${at}" name="${esc(i.name)}" rows="5">${value}</textarea>`
-      : `<input id="${at}" name="${esc(i.name)}"${i.kind === "secret" ? ` type="password"` : i.kind === "number" || i.kind === "time" ? ` type="${i.kind}"` : ""} value="${value}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
-    const drawn = `<div class="f"><label for="${at}">${esc(i.label)}</label>${control}${i.help ? `<p class="hint">${esc(i.help)}</p>` : ""}</div>`;
+      : `<input id="${at}" name="${esc(i.name)}"${i.kind === "secret" ? ` type="password"` : i.kind === "number" || i.kind === "time" ? ` type="${i.kind}"` : ""} value="${value}"${i.placeholder ? ` placeholder="${esc(i.placeholder)}"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false">`;
+    const drawn = `<div class="f"><label for="${at}">${esc(i.label)}</label>${control}${i.help || i.link ? `<p class="hint">${esc(i.help ?? "")}${i.link ? ` <a href="${esc(i.link.url)}" target="_blank" rel="noreferrer">${esc(i.link.label)}</a>` : ""}</p>` : ""}</div>`;
     return i.when ? `<div class="sub" data-when="${esc(i.when.input)}=${esc(i.when.values[0]!)}">${drawn}</div>` : drawn;
   };
   const hidden = (a: Action) => Object.entries(a.fields).flatMap(([k, all]) => all.map((x) => `<input type="hidden" name="${esc(k)}" value="${esc(x)}">`)).join("");

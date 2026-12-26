@@ -127,6 +127,9 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   public struct Note: Decodable, Sendable, Hashable { public var line: String; public var set: BoardForm? }
   /// A name made from the form's model and provider while this input is empty (EN23).
   public struct Naming: Decodable, Sendable, Hashable { public var form: String; public var recommended: Choice? }
+  /// The page of another site where its value is made.
+  public struct Page: Decodable, Sendable, Hashable { public var label: String; public var url: URL }
+  public var link: Page?
   public var id: String
   public var name: String
   public var label: String
@@ -170,7 +173,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
     value = c.list("value"); choices = c.list("choices"); suggestions = c.list("suggestions")
     measure = c.optional("measure"); modes = c.list("modes"); when = c.optional("when"); note = c.optional("note"); naming = c.optional("naming")
     unit = c.optional("unit"); unitOne = c.optional("unitOne"); min = c.optional("min"); max = c.optional("max")
-    placeholder = c.optional("placeholder"); help = c.optional("help"); typed = c.optional("typed")
+    placeholder = c.optional("placeholder"); link = c.optional("link"); help = c.optional("help"); typed = c.optional("typed")
     changed = c.value("changed", false); tip = c.optional("tip"); resolved = c.optional("resolved")
     key = c.optional("key"); defaultValue = c.optional("default"); advanced = c.value("advanced", false)
     fine = c.value("fine", false); explained = c.value("explained", false)

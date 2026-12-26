@@ -21,14 +21,14 @@ test("[ML02] a person's page connects a mailbox by host, sign-in name, addresses
   const b = await testBoard(h.t);
   const at = "/settings/plugins/mail";
   expect((await b.get(at)).text).toContain(line("mailNoneYet"));
-  const typed = { person: String(person), host: "other", server: "imap.example.net", signIn: f.name, addresses: "me@example.org, too@example.org", chat: "new" };
-  const no = await b.post("/plugins/mail/connect", { ...typed, password: "wrong-pass" });
+  const typed = { person: String(person), host: "other", server: "imap.example.net", "signIn-other": f.name, addresses: "me@example.org, too@example.org", chat: "new" };
+  const no = await b.post("/plugins/mail/connect", { ...typed, "password-other": "wrong-pass" });
   expect(no.text).toContain(line("mailNotConnected", { reason: line("mailRefused", { host: "imap.example.net" }) }));
   expect(no.html).toContain(`value="me@example.org, too@example.org"`);
   expect([no.html.includes("wrong-pass"), (await mailboxes(h.sql)).length]).toEqual([false, 0]);
-  expect((await b.post("/plugins/mail/connect", { ...typed, server: "nowhere", password: f.password })).text).toContain(line("mailBadHost"));
+  expect((await b.post("/plugins/mail/connect", { ...typed, server: "nowhere", "password-other": f.password })).text).toContain(line("mailBadHost"));
 
-  const yes = await b.post("/plugins/mail/connect", { ...typed, password: f.password });
+  const yes = await b.post("/plugins/mail/connect", { ...typed, "password-other": f.password });
   expect(yes.text).toContain(line("mailConnected", { mailbox: "me@example.org" }));
   const [box] = await mailboxes(h.sql, person);
   expect(box).toMatchObject({ host: "imap.example.net", addresses: ["me@example.org", "too@example.org"], state: "on" });
@@ -53,6 +53,20 @@ test("[ML02] a person's page connects a mailbox by host, sign-in name, addresses
   expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8").includes(f.password)).toBe(false);
 }, 60_000);
 
+test("[ML02] the form starts at the first host with no mailbox yet, and Gmail needs only its address and app password, as Google shows it", async () => {
+  const h = await mailHome();
+  const { id: person } = await h.person("Kim", { discord: "1" });
+  await h.connect(person, "icloud");
+  const g = await h.host("gmail");
+  const b = await testBoard(h.t);
+  const form = settingsIn(await page<PluginsView>(b, "/settings/plugins/mail")).add[0]!;
+  expect(form.inputs[0]!.value).toEqual(["gmail"]);
+  expect(form.inputs.find((i) => i.name === "password-gmail")!.link!.url).toBe("https://myaccount.google.com/apppasswords");
+  const grouped = g.password.replace(/(.{4})/g, "$1 ");
+  await b.post("/plugins/mail/connect", { person: String(person), host: "gmail", "signIn-gmail": g.name, addresses: g.name.includes("@") ? "" : "kim@gmail.com", "password-gmail": grouped, chat: "new" });
+  expect((await mailboxes(h.sql, person)).at(-1)).toMatchObject({ host: "imap.gmail.com", addresses: [g.name.includes("@") ? g.name : "kim@gmail.com"] });
+}, 60_000);
+
 test("[ML05] the first mailbox makes the person's Mail chat, or uses the one they pick, and on Telegram they must pick one", async () => {
   const h = await mailHome();
   reads(h, {});
@@ -60,7 +74,7 @@ test("[ML05] the first mailbox makes the person's Mail chat, or uses the one the
   const f = await h.host("icloud");
   const b = await testBoard(h.t);
   await h.start();
-  await b.post("/plugins/mail/connect", { person: String(kim), host: "icloud", signIn: f.name, addresses: "me@example.org", password: f.password, chat: "new" });
+  await b.post("/plugins/mail/connect", { person: String(kim), host: "icloud", "signIn-icloud": f.name, addresses: "me@example.org", "password-icloud": f.password, chat: "new" });
   await h.run(8);
   const [chat] = await h.sql`select c.name, c.state, c.place, c.id from mail_people p join chats c on c.id = p.chat where p.person = ${kim}` as { name: string; state: string; place: string; id: string }[];
   expect(chat).toMatchObject({ name: line("mailChatName"), state: "open" });
@@ -68,7 +82,7 @@ test("[ML05] the first mailbox makes the person's Mail chat, or uses the one the
 
   const { id: ann } = await h.person("Ann", { telegram: 3 });
   const g = await h.host("gmail");
-  const form = { person: String(ann), host: "gmail", signIn: g.name, addresses: "ann@example.org", password: g.password };
+  const form = { person: String(ann), host: "gmail", "signIn-gmail": g.name, addresses: "ann@example.org", "password-gmail": g.password };
   expect((await b.post("/plugins/mail/connect", { ...form, chat: "" })).text).toContain(line("mailPickChat"));
   expect((await b.post("/plugins/mail/connect", { ...form, chat: "new" })).text).toContain(line("mailPickChat"));
   // Another person's chat is none of theirs.

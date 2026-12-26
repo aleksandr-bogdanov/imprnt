@@ -1405,7 +1405,7 @@
            "label": "Host",
            "kind": "choice",
            "value": [
-            "icloud"
+            "gmail"
            ],
            "choices": [
             {
@@ -1413,15 +1413,153 @@
              "label": "iCloud"
             },
             {
+             "value": "gmail",
+             "label": "Gmail"
+            },
+            {
+             "value": "yandex",
+             "label": "Yandex"
+            },
+            {
              "value": "other",
-             "label": "Other"
+             "label": "Another host"
             }
            ]
           },
           {
            "id": "server",
            "name": "server",
-           "label": "Server",
+           "label": "Mail server",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
+           "when": {
+            "input": "host",
+            "values": [
+             "other"
+            ]
+           }
+          },
+          {
+           "id": "signIn-icloud",
+           "name": "signIn-icloud",
+           "label": "iCloud address",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "help": "The one that ends in @icloud.com. If your mail comes to an address of your own domain, add that one below.",
+           "placeholder": "name@icloud.com",
+           "explained": true,
+           "when": {
+            "input": "host",
+            "values": [
+             "icloud"
+            ]
+           }
+          },
+          {
+           "id": "password-icloud",
+           "name": "password-icloud",
+           "label": "App-specific password",
+           "kind": "secret",
+           "value": [
+            ""
+           ],
+           "help": "Not your usual password. Apple makes it under Sign-In and Security.",
+           "placeholder": "abcd-efgh-ijkl-mnop",
+           "link": {
+            "label": "Create an app-specific password",
+            "url": "https://account.apple.com/account/manage"
+           },
+           "when": {
+            "input": "host",
+            "values": [
+             "icloud"
+            ]
+           }
+          },
+          {
+           "id": "signIn-gmail",
+           "name": "signIn-gmail",
+           "label": "Gmail address",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "placeholder": "name@gmail.com",
+           "explained": true,
+           "when": {
+            "input": "host",
+            "values": [
+             "gmail"
+            ]
+           }
+          },
+          {
+           "id": "password-gmail",
+           "name": "password-gmail",
+           "label": "App password",
+           "kind": "secret",
+           "value": [
+            ""
+           ],
+           "help": "Not your usual password. Google needs 2-Step Verification on to make one.",
+           "placeholder": "abcd efgh ijkl mnop",
+           "link": {
+            "label": "Create an app password",
+            "url": "https://myaccount.google.com/apppasswords"
+           },
+           "when": {
+            "input": "host",
+            "values": [
+             "gmail"
+            ]
+           }
+          },
+          {
+           "id": "signIn-yandex",
+           "name": "signIn-yandex",
+           "label": "Yandex address",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "placeholder": "name@yandex.com",
+           "explained": true,
+           "when": {
+            "input": "host",
+            "values": [
+             "yandex"
+            ]
+           }
+          },
+          {
+           "id": "password-yandex",
+           "name": "password-yandex",
+           "label": "App password",
+           "kind": "secret",
+           "value": [
+            ""
+           ],
+           "help": "Not your usual password. Yandex makes it under App passwords, and it can take 3 hours to work.",
+           "link": {
+            "label": "Create an app password",
+            "url": "https://id.yandex.com/security"
+           },
+           "when": {
+            "input": "host",
+            "values": [
+             "yandex"
+            ]
+           }
+          },
+          {
+           "id": "signIn-other",
+           "name": "signIn-other",
+           "label": "Sign-in name",
            "kind": "text",
            "value": [
             ""
@@ -1434,22 +1572,30 @@
            }
           },
           {
-           "id": "signIn",
-           "name": "signIn",
-           "label": "Signs in as",
-           "kind": "text",
-           "value": [
-            ""
-           ]
-          },
-          {
-           "id": "password",
-           "name": "password",
+           "id": "password-other",
+           "name": "password-other",
            "label": "App password",
            "kind": "secret",
            "value": [
             ""
-           ]
+           ],
+           "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine.",
+           "when": {
+            "input": "host",
+            "values": [
+             "other"
+            ]
+           }
+          },
+          {
+           "id": "addresses",
+           "name": "addresses",
+           "label": "Other addresses (optional)",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "help": "Other addresses whose mail comes to this mailbox, with a comma between them."
           }
          ],
          "submit": {
@@ -1487,7 +1633,7 @@
            "label": "Host",
            "kind": "choice",
            "value": [
-            "icloud"
+            "gmail"
            ],
            "choices": [
             {
@@ -1495,15 +1641,153 @@
              "label": "iCloud"
             },
             {
+             "value": "gmail",
+             "label": "Gmail"
+            },
+            {
+             "value": "yandex",
+             "label": "Yandex"
+            },
+            {
              "value": "other",
-             "label": "Other"
+             "label": "Another host"
             }
            ]
           },
           {
            "id": "server",
            "name": "server",
-           "label": "Server",
+           "label": "Mail server",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
+           "when": {
+            "input": "host",
+            "values": [
+             "other"
+            ]
+           }
+          },
+          {
+           "id": "signIn-icloud",
+           "name": "signIn-icloud",
+           "label": "iCloud address",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "help": "The one that ends in @icloud.com. If your mail comes to an address of your own domain, add that one below.",
+           "placeholder": "name@icloud.com",
+           "explained": true,
+           "when": {
+            "input": "host",
+            "values": [
+             "icloud"
+            ]
+           }
+          },
+          {
+           "id": "password-icloud",
+           "name": "password-icloud",
+           "label": "App-specific password",
+           "kind": "secret",
+           "value": [
+            ""
+           ],
+           "help": "Not your usual password. Apple makes it under Sign-In and Security.",
+           "placeholder": "abcd-efgh-ijkl-mnop",
+           "link": {
+            "label": "Create an app-specific password",
+            "url": "https://account.apple.com/account/manage"
+           },
+           "when": {
+            "input": "host",
+            "values": [
+             "icloud"
+            ]
+           }
+          },
+          {
+           "id": "signIn-gmail",
+           "name": "signIn-gmail",
+           "label": "Gmail address",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "placeholder": "name@gmail.com",
+           "explained": true,
+           "when": {
+            "input": "host",
+            "values": [
+             "gmail"
+            ]
+           }
+          },
+          {
+           "id": "password-gmail",
+           "name": "password-gmail",
+           "label": "App password",
+           "kind": "secret",
+           "value": [
+            ""
+           ],
+           "help": "Not your usual password. Google needs 2-Step Verification on to make one.",
+           "placeholder": "abcd efgh ijkl mnop",
+           "link": {
+            "label": "Create an app password",
+            "url": "https://myaccount.google.com/apppasswords"
+           },
+           "when": {
+            "input": "host",
+            "values": [
+             "gmail"
+            ]
+           }
+          },
+          {
+           "id": "signIn-yandex",
+           "name": "signIn-yandex",
+           "label": "Yandex address",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "placeholder": "name@yandex.com",
+           "explained": true,
+           "when": {
+            "input": "host",
+            "values": [
+             "yandex"
+            ]
+           }
+          },
+          {
+           "id": "password-yandex",
+           "name": "password-yandex",
+           "label": "App password",
+           "kind": "secret",
+           "value": [
+            ""
+           ],
+           "help": "Not your usual password. Yandex makes it under App passwords, and it can take 3 hours to work.",
+           "link": {
+            "label": "Create an app password",
+            "url": "https://id.yandex.com/security"
+           },
+           "when": {
+            "input": "host",
+            "values": [
+             "yandex"
+            ]
+           }
+          },
+          {
+           "id": "signIn-other",
+           "name": "signIn-other",
+           "label": "Sign-in name",
            "kind": "text",
            "value": [
             ""
@@ -1516,22 +1800,30 @@
            }
           },
           {
-           "id": "signIn",
-           "name": "signIn",
-           "label": "Signs in as",
-           "kind": "text",
-           "value": [
-            ""
-           ]
-          },
-          {
-           "id": "password",
-           "name": "password",
+           "id": "password-other",
+           "name": "password-other",
            "label": "App password",
            "kind": "secret",
            "value": [
             ""
-           ]
+           ],
+           "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine.",
+           "when": {
+            "input": "host",
+            "values": [
+             "other"
+            ]
+           }
+          },
+          {
+           "id": "addresses",
+           "name": "addresses",
+           "label": "Other addresses (optional)",
+           "kind": "text",
+           "value": [
+            ""
+           ],
+           "help": "Other addresses whose mail comes to this mailbox, with a comma between them."
           }
          ],
          "submit": {
