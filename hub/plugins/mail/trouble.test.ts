@@ -193,9 +193,9 @@ test("[ML24] what the reader alone calls junk rests in Seen with its line, and r
 });
 
 test("[ML18] what a chat asks of a mailbox is in no backup", async () => {
-  const { chatTables } = await import("../../src/backup/contents.ts");
+  const { h } = await mailSet();
   const { MAIL_PASSING } = await import("./schema.ts");
-  expect(chatTables().filter((t) => MAIL_PASSING.includes(t))).toEqual([]);
+  expect((await h.sql`select name from plugin_tables where part = 'never' order by name`).map((r: { name: string }) => r.name)).toEqual([...MAIL_PASSING].sort());
 });
 
 

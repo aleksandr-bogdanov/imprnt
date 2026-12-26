@@ -9,14 +9,15 @@ import { upgradeStore } from "../install.ts";
 import { warnings } from "../store/store.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
-import { dropPlugin, loadPlugins, ownFolder, pluginNamed } from "./registry.ts";
+import { brokenPlugins, dropPlugin, loadPlugins, ownFolder, pluginNamed } from "./registry.ts";
 
 afterEach(doneAll);
 
 // A plugin of a household's own, whose folder lies outside the Hub's code. Everything it does goes through the one door.
 const PLANTS = `
-import { buttons, say, settingsOf, type ChatRow, type HubPlugin } from "imprnt-hub/plugin";
+import { buttons, dataFolder, rewrite, say, sendFile, settingsOf, type ChatRow, type HubPlugin } from "imprnt-hub/plugin";
 
+const round = buttons("plants", "round", []);
 const asks = buttons("plants", "water", [
   { label: "Watered", pressed: async (d, q) => { await d.sql\`insert into plants_watered (at) values (\${d.clock.now()})\`; return q.shows + " Done."; } },
   { label: "Note", box: true, pressed: async (_d, q, said) => q.shows + " Note: " + said },
@@ -38,6 +39,15 @@ export default {
     }
   } }],
   tools: () => [{ name: "plants", description: "Plants", inputSchema: { type: "object", properties: {} }, call: async () => ({ content: [{ type: "text", text: "2 plants" }] }) }],
+  needs: ["sh", "no-such-program"],
+  start: (d) => { let done = false; return { async tick(once) { if (!done) once("photos", async () => {
+    done = true;
+    const [c] = await d.sql\`select * from chats where general\` as ChatRow[];
+    const m = await round(d, c!, "0 of 2 plants looked at");
+    await Bun.write(dataFolder(d) + "/fern.png", "made-up picture");
+    await sendFile(d, c!, dataFolder(d) + "/fern.png", "The fern today");
+    await rewrite(d, m, "2 of 2 plants looked at");
+  }); } }; },
   bring: async (_d, _chat, _message, replied) => ({ lines: replied?.question ? ["[About the plants.]"] : [], answers: replied !== null }),
 } satisfies HubPlugin;
 `;
@@ -48,6 +58,8 @@ async function plants(): Promise<{ h: ChatHome; person: number }> {
   const at = join(h.t.root, "code", "plants");
   mkdirSync(at, { recursive: true });
   writeFileSync(join(at, "index.ts"), PLANTS);
+  mkdirSync(join(at, "skills", "potting"), { recursive: true });
+  writeFileSync(join(at, "skills", "potting", "SKILL.md"), "---\nname: potting\ndescription: How to repot a plant\n---\n");
   mkdirSync(ownFolder(h.t.home), { recursive: true });
   symlinkSync(at, join(ownFolder(h.t.home), "plants"));
   await loadPlugins(h.t.home);
@@ -61,7 +73,7 @@ const pageOf = async (b: { port: number }): Promise<PluginsView> => ((await (awa
 test("[PG01][PG02][PG03][PG06] a plugin in a folder of the household's own gets a switch and its settings on the Board with no change to the Hub, and nothing of it runs while it is off", async () => {
   const { h, person } = await plants();
   const b = await testBoard(h.t), row = async () => (await pageOf(b)).plugins.find((p) => p.id === "plants")!;
-  expect(await row()).toMatchObject({ name: "Plants", on: false, own: true, source: line("pluginOwn"), line: line("pluginStateOff"), people: [] });
+  expect(await row()).toMatchObject({ name: "Plants", on: false, own: true, source: line("pluginOwn"), state: "bad", line: line("pluginNeeds", { programs: "no-such-program", machine: h.t.machine }), people: [] });
   await h.start();
   await h.run(3);
   expect(await h.sql`select 1 from plugin_runs`).toHaveLength(0);
@@ -90,6 +102,11 @@ test("[PG05][PG08][PG10] its scheduled work asks in a chat with its own buttons,
   h.discord.say(general[0]!.channel_id, "111", "which one?", { replyTo: general[0]!.id });
   await h.run(6);
   expect(h.t.engines.calls().map((c) => c.stdin || c.args.join(" ")).join("\n")).toContain("[About the plants.]");
+  // A press cut off by a stop is free again once the chats start: here its mark is what such a stop leaves.
+  await h.sql`update questions set subject = subject || '{"busy": true}'`;
+  await h.stop();
+  await h.start();
+  await h.run(3);
   await press(h, "plants-water", "Watered");
   await h.run(3);
   expect(await h.sql`select 1 from plants_watered`).toHaveLength(1);
@@ -102,6 +119,22 @@ test("[PG05][PG08][PG10] its scheduled work asks in a chat with its own buttons,
   await h.run(3);
   expect(await h.sql`select 1 from plants_watered`).toHaveLength(1);
   expect(JSON.stringify(h.discord.followups)).toContain(line("pluginIsOff", { plugin: "Plants" }));
+});
+
+test("[PG05][PG07][PG10] it sends a file, changes a message in place, keeps files of its own in the backup, and its skill is told to every chat", async () => {
+  const { h } = await plants();
+  setting(h, { plugins: ["plants"] });
+  await h.start();
+  await h.run(4);
+  const sent = h.discord.messages.filter((m) => m.author.bot);
+  expect(sent.filter((m) => JSON.stringify(m.content).includes("looked at")).map((m) => m.content)).toEqual(["2 of 2 plants looked at"]);
+  expect((sent.find((m) => m.content.includes("The fern today"))!)).toMatchObject({ posted: [{ name: "fern.png" }] });
+  const [general] = await h.sql`select * from chats where general` as { id: number; place: string }[];
+  h.discord.say(general!.place, "111", "hello");
+  await h.run(5);
+  expect(h.t.engines.calls().map((c) => c.stdin || c.args.join(" ")).join("\n")).toContain("potting: How to repot a plant");
+  const { contentsOf } = await import("../backup/contents.ts");
+  expect((await contentsOf(h.t.home, h.sql, "notes", { notes: true, chats: false, settings: false }, {}, [], false))!.paths).toContain(join(h.t.home.root, "plugin-data"));
 });
 
 test("[PG04][PG08] work that fails is on Status with why until it runs well again, and holds up nothing", async () => {
@@ -137,4 +170,17 @@ test("[PG02] a plugin whose code breaks is listed with why and stops nothing", a
   expect(pluginNamed("rocks")).toBeUndefined();
   const b = await testBoard(h.t);
   expect((await pageOf(b)).plugins.find((p) => p.id === "rocks")).toMatchObject({ state: "bad", line: line("pluginBroken", { reason: "no rocks here" }) });
+});
+
+test("[PG02][PG07] a plugin whose tables cannot be made is left out with nothing half made, and the tables of one that is gone keep their place in the backup", async () => {
+  const { h } = await plants();
+  mkdirSync(join(ownFolder(h.t.home), "moss"), { recursive: true });
+  writeFileSync(join(ownFolder(h.t.home), "moss", "index.ts"), 'export default { name: "Moss", about: "Grows", store: { schema: ["create table moss_spots (n int)", "create tabel moss_more (n int)"], tables: ["moss_spots"] } };');
+  await loadPlugins(h.t.home);
+  onDone(async () => dropPlugin("moss"));
+  await upgradeStore(h.t.home, h.t.machine);
+  expect(brokenPlugins().map((p) => p.id)).toEqual(["moss"]);
+  dropPlugin("plants");
+  expect((await h.sql`select name, part from plugin_tables where plugin in ('plants', 'moss')`).map((r: { name: string; part: string }) => [r.name, r.part])).toEqual([["plants_watered", "tables"]]);
+  expect((await h.sql`select to_regclass('moss_spots') as t`)[0].t).toBeNull();
 });

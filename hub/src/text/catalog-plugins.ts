@@ -12,6 +12,7 @@ export const PLUGIN_LINES = {
   pluginStateOff: board("Off. Nothing runs, and its data is kept"),
   pluginOwn: board("From your own folder, not included with imprnt"),
   pluginBroken: board("Could not start: {reason}"),
+  pluginNeeds: board("Install {programs} on {machine}: it does not work without"),
   pluginSwitchedOn: board("{plugin} is on"),
   pluginSwitchedOff: board("{plugin} is off. Its data is kept"),
   pluginNoSettings: board("Nothing to set"),

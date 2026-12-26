@@ -23,7 +23,7 @@ import { afterRestore } from "../grafana/grafana.ts";
 import { applyVerifier, scramVerifier, VERIFIER } from "../machines/verifier.ts";
 import { randomBytes } from "node:crypto";
 import { afterRestore as secretsAfterRestore } from "../secrets/check.ts";
-import { schema } from "../store/store.ts";
+import { makeTables } from "../store/store.ts";
 import { cloneCopy, copiesOf, keyPairs, machineShown, zoneReference } from "../sync/copies.ts";
 import { openRepo } from "../sync/git.ts";
 import { takeIn, type SyncDeps } from "../sync/run.ts";
@@ -1015,7 +1015,7 @@ async function restoreDatabase(w: Whole, admin: SQL, kept: { chat: number; at: D
   }
   await quiet(admin);
   // The tables as this Hub has them, whatever the copy's had: what the copy lacks is added, as at an install.
-  for (const statement of schema()) await admin.unsafe(statement);
+  await makeTables(admin);
   await upgradeNames(admin);
   // Grafana brings back the saved dashboards once it answers (SR27).
   await afterRestore(admin);

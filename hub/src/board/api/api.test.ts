@@ -165,7 +165,7 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   expect(meta.status).toBe(200);
   expect(meta.json).toMatchObject({ api: 1, machine: "pi", zone: "Europe/Berlin" });
   expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats", "/workers", "/backup"]);
-  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/agents", "/settings/people", "/settings/chats", "/settings/machines", "/settings/keys", "/settings/household"]);
+  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/agents", "/settings/people", "/settings/plugins", "/settings/chats", "/settings/machines", "/settings/keys", "/settings/household"]);
   expect(meta.json.settings.map((s: { id: string }) => s.id)).toEqual(["agents", "people", "chats", "machines", "keys", "household"]);
   // Every kind of warning whose card offers a press or a link of its own, beside the seeded ones.
   const council = (await d.sql`select id from councils where state = 'running'` as { id: number }[])[0]!.id;

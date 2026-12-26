@@ -70,6 +70,7 @@ export interface Brought {
 
 export type PluginTool = HubTool & { call(ctx: McpContext | undefined, args: Record<string, unknown>): Promise<Record<string, unknown>> };
 
+/** Beside its index.ts a plugin may have a folder `skills`, each skill a folder with a SKILL.md, which every chat's agent is told of while it is on. */
 export interface HubPlugin {
   name: string;
   about: string;
@@ -86,6 +87,8 @@ export interface HubPlugin {
   /** Runs once a second while the plugin is on. `once` starts work unless the same is still running. */
   start?(d: RunDeps): { tick(once: (key: string, work: () => Promise<unknown>) => void): Promise<void> };
   jobs?: Job[];
+  /** The programs of the machine it needs, such as ffmpeg: one that is missing is named on the Plugins page. */
+  needs?: string[];
   /** The tools a chat's agent gets, made when they are asked for, once the plugin's lines are known. */
   tools?(): PluginTool[];
   /** How a tool's use is shown as a step: "<tool>" or "<tool>:<action>", with the argument that names what it is about. */

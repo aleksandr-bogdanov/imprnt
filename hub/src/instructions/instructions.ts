@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { linkFree, personFolder, type Home } from "../home.ts";
 import { readSettings } from "../settings/settings.ts";
 import type { Agents } from "../engines/presets.ts";
+import { pluginsOn } from "../plugins/registry.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 
 // instructions (page 222): a named text of one kind a person keeps on the Board, in the settings file the main machine
@@ -84,10 +85,15 @@ const oneLine = (v: string) => v.trim().replace(/^(["'])(.*)\1$/, "$2").replace(
 export function skillsOf(home: Home, person: number | string): Skill[] {
   const dir = skillsFolder(home, person);
   if (linkFree(home.root, dir) !== "ok") return [];
+  return skillsIn(dir, (file) => linkFree(home.root, file, "file") === "ok");
+}
+
+/** The skills of a folder, of the files `reads` allows. */
+function skillsIn(dir: string, reads: (file: string) => boolean): Skill[] {
   const out: Skill[] = [];
   for (const name of readdirSync(dir).sort()) {
     const file = join(dir, name, "SKILL.md");
-    if (linkFree(home.root, file, "file") !== "ok") continue;
+    if (!reads(file)) continue;
     const text = readFileSync(file, "utf8");
     const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "";
     // A value may go on over indented lines, as YAML folds it, a block's `>` or `|` mark included.
@@ -115,7 +121,8 @@ export function skillsOf(home: Home, person: number | string): Skill[] {
 export function startText(home: Home, person: number | string, chat: number | string, a: Agents = readSettings(home.settings).agents): { lines: string[]; print: string } {
   const instructions = instructionsOf(a, person);
   const on = instructionOverflow(instructions) ? [] : instructions.filter((p) => isOn(p, chat));
-  const skills = skillsOf(home, person);
+  // Those of the plugins switched on are every person's (PG10).
+  const skills = [...skillsOf(home, person), ...pluginsOn(home.settings).flatMap((p) => { const dir = join(p.folder, "skills"); return existsSync(dir) ? skillsIn(dir, existsSync) : []; })];
   const lines: string[] = [];
   if (on.length) {
     lines.push(line("agentInstructionsHeading"));

@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { pluginTables } from "../plugins/registry.ts";
+import { pluginData } from "../plugins/store.ts";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { COUNCIL_TABLES } from "../councils/schema.ts";
@@ -18,7 +18,7 @@ import { runTool, toolEnv, toolPath } from "./programs.ts";
 
 // What goes into each archive (BK02 BK03 BK04 BK24 BK37 X42). The Hub keeps only its own things, so an archive holds
 // only paths named here, never a folder of the machine at large. Notes: every person's vault with its git history and
-// its `files/`, the zone once, from its reference, with its `_files/`, every zone copy's changes the reference lacks, the
+// its `files/`, the plugins' own files, the zone once, from its reference, with its `_files/`, every zone copy's changes the reference lacks, the
 // settings files, the dashboards, and the database without chat text. Chats: the machine's chat attachments, its
 // people's voice notes and their words (VN31), its engine sessions and its logs, and the database's chat text. Both
 // database parts come from one snapshot (BK28). A worker's own folder lies in the work folder outside the home, and
@@ -39,7 +39,7 @@ export async function ticksOf(sql: SQL, machine: string): Promise<Ticks> {
  * The tables whose rows hold the chats' text, and those that point at them: the chats archive's part of the database.
  * The notes part is replayed first, so no table outside this list may point at one in it.
  */
-export const chatTables = (): string[] => ["messages", "posts", "uploads", "cards", "turn_records", "strangers", "voices", "questions", "files", "tool_asks", "message_holds", "message_waits", "memory_holds", "workers", "worker_files", ...COUNCIL_TABLES, ...pluginTables("chatTables")];
+export const chatTables = (): string[] => ["messages", "posts", "uploads", "cards", "turn_records", "strangers", "voices", "questions", "files", "tool_asks", "message_holds", "message_waits", "memory_holds", "workers", "worker_files", ...COUNCIL_TABLES];
 
 /** The engines' own login files beside their sessions (EN18): secrets, never in the chats archive. */
 export const LOGIN_FILES = [".credentials.json", "auth.json"];
@@ -83,15 +83,18 @@ export async function dumpDatabase(home: Home, programs: Machine, machine: strin
       const old = o.at && s.oldHistory === "on" ? await oldMessages(tx as unknown as SQL, s, o.at) : [];
       const history = join(into, HISTORY_FILE);
       writeInHome(home, history, JSON.stringify(await historyTranscript(tx as unknown as SQL, s.timeZone)), { fresh: true });
+      // As the store has them, not as this machine's plugins say: one that is gone or broken left its tables here.
+      const ofPlugins = await tx`select name, part from plugin_tables where to_regclass(quote_ident(name)) is not null` as { name: string; part: string }[];
+      const talk = [...chatTables(), ...ofPlugins.filter((t) => t.part === "chatTables").map((t) => t.name)];
       const base = [pgDump, "-h", home.database, "-p", String(DATABASE_PORT), "-U", login, "-d", DATABASE_NAME, "-w", `--snapshot=${snap}`, "--no-owner", "--no-privileges"];
       const notes = join(into, "notes-database.sql");
       const chats = join(into, "chats-database.sql");
       // Revealed values belong to chat history (SE13 SE17); the notes part holds no secret values either way.
-      const skip = [...chatTables(), ...pluginTables("never")].map((t) => `--exclude-table-data=${t}`);
+      const skip = [...talk, ...ofPlugins.filter((t) => t.part === "never").map((t) => t.name)].map((t) => `--exclude-table-data=${t}`);
       const a = await run([...base, "--clean", "--if-exists", ...skip, "-f", notes]);
       if (a.code !== 0) return null;
       await o.between?.();
-      const b = await run([...base, "--data-only", "--disable-triggers", ...chatTables().map((t) => `--table=${t}`), "-f", chats]);
+      const b = await run([...base, "--data-only", "--disable-triggers", ...talk.map((t) => `--table=${t}`), "-f", chats]);
       return b.code === 0 ? { notes, chats, history, old } : null;
     });
   } finally { await sql.close({ timeout: 0 }).catch(() => {}); }
@@ -153,6 +156,7 @@ export async function contentsOf(home: Home, sql: SQL, archive: Archive, ticks: 
       if (exists(home, home.settings, "file")) paths.push(home.settings);
       const dashboards = join(home.root, "dashboards");
       if (exists(home, dashboards, "folder")) paths.push(dashboards);
+      if (exists(home, pluginData(home), "folder")) paths.push(pluginData(home));
       if (staged.notes) paths.push(staged.notes);
       if (secrets) paths.push(...secretPaths(home));
     }

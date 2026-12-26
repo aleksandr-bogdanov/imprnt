@@ -598,7 +598,7 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   if (start) out.push(...start.lines);
   if (fresh) out.push(...await freshStart(deps, chat, message.id, zone, s, roomOf(preset)));
   const to = message.reply_to ? await repliedPost(sql, chat.id, message.reply_to) : null;
-  const brought = message.kind === "person" ? await broughtTo({ sql, clock: deps.clock, zone, settingsFile: deps.turn.home.settings }, chat, message, to, signal) : null;
+  const brought = message.kind === "person" ? await broughtTo({ sql, clock: deps.clock, zone, settingsFile: deps.turn.home.settings, log: deps.log }, chat, message, to, signal) : null;
   if (brought) handover.brought.push(...brought.taken);
   if (message.reply_to) {
     const replied = await sql`select m.*, p.name as sender from messages m left join people p on p.id = m.person

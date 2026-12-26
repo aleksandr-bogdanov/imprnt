@@ -13,7 +13,7 @@ import { REPAIR_SCHEMA, REPAIR_TABLES } from "../repair/schema.ts";
 import { VIEW_SCHEMA, wordsStatement } from "../grafana/views.ts";
 import { SECRET_SCHEMA, SECRET_TABLES } from "../secrets/schema.ts";
 import { PLUGIN_SCHEMA, PLUGIN_TABLES } from "../plugins/schema.ts";
-import { pluginSchema, pluginTables } from "../plugins/registry.ts";
+import { leaveOut, plugins, pluginTables } from "../plugins/registry.ts";
 
 // The Hub's tables and the few things H1 reads and writes in them. A warning is a row keyed by its cause; only the check
 // that raised it removes it, when it sees the cause gone, and writes that to the history list (X06 BD25).
@@ -685,8 +685,23 @@ const SCHEMA = [
   ...HISTORY_SCHEMA,
 ];
 
-/** Those with every plugin's, whose lines the views know too (PG07). */
-export const schema = (): string[] => [...SCHEMA, ...pluginSchema(), wordsStatement()];
+/** The Hub's own tables, and the lines the views know, every plugin's among them. */
+export const schema = (): string[] => [...SCHEMA, wordsStatement()];
+
+/** Makes the Hub's tables, then each plugin's (PG07). A plugin whose tables cannot be made is left out, with nothing of it half made, and the Hub goes on. */
+export async function makeTables(admin: SQL): Promise<void> {
+  for (const statement of SCHEMA) await admin.unsafe(statement);
+  for (const p of plugins()) {
+    try {
+      await admin.begin(async (tx) => {
+        for (const statement of p.store?.schema ?? []) await tx.unsafe(statement);
+        for (const part of ["tables", "chatTables", "never"] as const) for (const name of p.store?.[part] ?? [])
+          await tx`insert into plugin_tables (name, plugin, part) values (${name}, ${p.id}, ${part}) on conflict (name) do update set plugin = excluded.plugin, part = excluded.part`;
+      });
+    } catch (e) { leaveOut(p.id, String((e as Error)?.message ?? e)); }
+  }
+  await admin.unsafe(wordsStatement());
+}
 
 export const tables = (): string[] => [...TABLES, ...pluginTables("tables"), ...pluginTables("chatTables"), ...pluginTables("never")];
 const TABLES = ["warnings", "history", "checks", "machine_reports", "gaps", "turns", "chart_history_moves", "engine_versions",

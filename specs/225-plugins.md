@@ -28,13 +28,15 @@ flowchart TD
 ## What can it bring?
 
 - **Lines on Status**, under its name, and warnings of its own. When its work fails, Status says so with why, until it runs well again. ✅ `PG04`
-- **Messages in a chat**, with or without a sound, and messages **with buttons** of its own. A button may open a box to write in. Its work runs once, however often it is pressed. It can offer the chat's agent **a tool**. ✅ `PG05`
+- **Messages in a chat**, with or without a sound, and messages **with buttons** of its own. A button may open a box to write in. Its work runs once, however often it is pressed. **A message can change in place**, such as to say how far a long job has come. It can send **a file**, such as a picture or a small copy of a video. It can offer the chat's agent **a tool**. ✅ `PG05`
 - **Settings for each person**, declared as fields, switches and buttons, which the Hub draws and keeps. A plugin that needs more, such as a list of accounts, draws its own from the same parts. ✅ `PG06`
-- **Tables of its own**, made when the Hub starts. It says for each which backup it goes in, or that no backup may hold it. ✅ `PG07`
+- **Tables of its own**, made when the Hub starts. It says for each which backup it goes in, or that no backup may hold it. **Files of its own**, such as a database it brings, lie in its folder in the Hub's home, which is backed up with the notes. What is large or can be made again belongs elsewhere. ✅ `PG07`
 - **Work at a time**: every so many minutes, or once a day at a time in the household's zone. A Hub that was down does today's once it is up. ✅ `PG08`
 - **Secrets**, kept like every other ([`SE`](219-secrets.md)): a file of the main machine, in no row, no log and no backup, and never shown. ✅ `PG09`
-- **Words for the agent**: what it adds to a person's message, and whole files it puts in a chat as that person. **Words from outside**, such as a mail's or a website's, reach an agent marked as data. A harvest reads none of a plugin's messages. ✅ `PG10`
+- **Words for the agent**: what it adds to a person's message, and whole files it puts in a chat as that person. **Words from outside**, such as a mail's or a website's, reach an agent marked as data. A harvest reads none of a plugin's messages. A folder `skills` beside its code holds **Agent Skills** that every chat is told of while it is on. ✅ `PG10`
 - **An answer from a model**, with no tools, on the preset of the person it is for, through the same limits as every other run. ⚠️ `PG11`
+
+A plugin **names the programs it needs**, such as `ffmpeg`. One that is missing on the machine is named on the Plugins page.
 
 What goes out in a person's name, such as a mail or a post, goes only on that person's press ([`X08`](000-everywhere.md)).
 
@@ -72,6 +74,7 @@ export default {
 | A private one ✅ | From your own folder, not included with imprnt | `PG02` |
 | One that cannot be loaded ✅ | Could not start: {reason} | `PG02` |
 | A press under an old message ✅ | That button belongs to {plugin}, which is switched off. Switch it on in Plugins to use it again | `PG03` |
+| A program it needs is missing ✅ | Install {programs} on {machine}: it does not work without | `PG02` |
 | Status, when its work fails ✅ | {plugin} did not finish {work}: {reason} | `PG04` |
 
 ## Acceptance tests

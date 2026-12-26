@@ -14,10 +14,13 @@ export class PluginRuns {
   /** Why a plugin's work last failed, by plugin and work, until it runs well again. */
   private readonly failed = new Map<string, { p: Loaded; work: string; why: string }>();
   private shown = "";
+  private freed = false;
   constructor(private readonly d: Omit<RunDeps, "id">) {}
 
   async tick(once: Once): Promise<void> {
     const on = pluginsOn(this.d.home.settings);
+    // A press whose work a stop cut off holds its message for nobody: it can be pressed again.
+    if (!this.freed) { await this.d.sql`update questions set subject = subject - 'busy' where state = 'open' and plugin is not null and subject ? 'busy'`; this.freed = true; }
     for (const p of on) {
       const d: RunDeps = { ...this.d, id: p.id };
       if (!this.started.has(p.id)) this.started.set(p.id, p.start?.(d) ?? null);

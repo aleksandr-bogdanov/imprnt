@@ -9,7 +9,7 @@ import type { HubPlugin } from "./plugin.ts";
 // private ones, in the plugins folder of the Hub's home. Each is a folder with an index.ts. The rest of the Hub reads
 // what they bring from here and names none of them. A plugin that cannot be loaded is left out, with why, and holds up nothing.
 
-export interface Loaded extends HubPlugin { id: string; own: boolean }
+export interface Loaded extends HubPlugin { id: string; own: boolean; /** Where its code is. */ folder: string }
 
 const SHIPPED = join(import.meta.dir, "..", "..", "plugins");
 export const ownFolder = (home: Home): string => join(home.root, "plugins");
@@ -50,17 +50,20 @@ async function loadFrom(dir: string, own: boolean): Promise<void> {
       if (loaded.has(id)) throw new Error("the Hub has a plugin of this name already");
       const made = (await import(file) as { default?: HubPlugin }).default;
       if (!made?.name || typeof made.about !== "string") throw new Error("its index.ts exports no plugin");
-      addPlugin(id, made, own);
+      addPlugin(id, made, own, join(dir, id));
     } catch (e) { broken.set(id, String((e as Error)?.message ?? e).split("\n")[0]!); }
   }
 }
 
+/** Leaves out a plugin that loaded and then broke. */
+export function leaveOut(id: string, why: string): void { dropPlugin(id); broken.set(id, why.split("\n")[0]!); }
+
 /** Takes a plugin in, whole or not at all. */
-export function addPlugin(id: string, made: HubPlugin, own: boolean): void {
+export function addPlugin(id: string, made: HubPlugin, own: boolean, folder: string): void {
   addLines(id, made.lines ?? {});
-  loaded.set(id, { ...made, id, own });
+  loaded.set(id, { ...made, id, own, folder });
 }
-/** For tests: takes a plugin out again. */
+/** Takes a plugin out again. */
 export function dropPlugin(id: string): void { dropLines(id); loaded.delete(id); broken.delete(id); }
 
 /**
@@ -74,7 +77,6 @@ export function pluginOfKind(kind: string): string | null {
 
 // ---- What every plugin brings, for the parts of the Hub that hold such a list ----
 
-export const pluginSchema = (): string[] => plugins().flatMap((p) => p.store?.schema ?? []);
 export const pluginTables = (of: "tables" | "chatTables" | "never"): string[] => plugins().flatMap((p) => p.store?.[of] ?? []);
 export const pluginLineTypes = (settingsFile: string): (readonly [LineKey, LineKey])[] => pluginsOn(settingsFile).flatMap((p) => p.lineTypes ?? []);
 export const isGeneralLine = (key: LineKey): boolean => plugins().some((p) => p.general?.includes(key));

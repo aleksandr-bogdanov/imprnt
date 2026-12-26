@@ -1,6 +1,7 @@
 import type { SQL } from "bun";
 import type { Form, Input, Item } from "../board/api/types.ts";
 import type { PluginRowView, PluginSettingsView, PluginsView } from "../board/api/types-accounts.ts";
+import { listed } from "../chat/posts.ts";
 import { ln, press } from "../board/api/parts.ts";
 import { controlHtml, esc, t, type Page } from "../board/html.ts";
 import { switchControl } from "../board/settings/fields.ts";
@@ -26,11 +27,12 @@ export async function pluginsData(d: Deps, page: Page, pressed?: PluginPressed):
   const rows: PluginRowView[] = [];
   for (const p of plugins()) {
     const on = pluginOn(d.home.settings, p.id);
+    const missing = (p.needs ?? []).filter((n) => !Bun.which(n));
     const settings: PluginRowView["people"] = [];
     if (on && p.settings) for (const who of people) settings.push({ personId: who.id, person: who.name, settings: await settingsView(d, p, p.settings, page, who.id, pressed?.plugin === p.id && pressed.person === who.id ? pressed : undefined) });
     rows.push({
-      id: p.id, name: p.name, about: p.about, on, own: p.own, state: on ? "on" : "idle",
-      line: on ? null : ln(page, "pluginStateOff"), ...(p.own ? { source: ln(page, "pluginOwn") } : {}),
+      id: p.id, name: p.name, about: p.about, on, own: p.own, state: missing.length ? "bad" : on ? "on" : "idle",
+      line: missing.length ? ln(page, "pluginNeeds", { programs: listed(missing), machine: d.machine }) : on ? null : ln(page, "pluginStateOff"), ...(p.own ? { source: ln(page, "pluginOwn") } : {}),
       switch: { id: `plugin:${p.id}:switch`, title: p.name, apply: true, inputs: [{ id: "on", name: "on", label: ln(page, "pluginSwitch"), kind: "switch", value: on ? ["on"] : [] }], submit: press(SWITCH, ln(page, on ? "pluginSwitchOff" : "pluginSwitchOn"), `/plugins/${p.id}/${SWITCH}`) },
       people: settings,
     });

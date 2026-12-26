@@ -26,7 +26,7 @@ import { voiceStage } from "./voice/install.ts";
 import { renderServices, writeServices, PARTS, labelOf, ServiceError, type Part, type Services } from "./services.ts";
 import { readSettings, saveAgents, saveSettings, underSettingsLock, SETTING_KEYS, SETTINGS, type SettingKey } from "./settings/settings.ts";
 import { answers, connect, runPg } from "./store/postgres.ts";
-import { schema, tables } from "./store/store.ts";
+import { makeTables, tables } from "./store/store.ts";
 import type { Tailscale } from "./tailscale.ts";
 import { isGap, line, type Line } from "./text/catalog.ts";
 import { said } from "./text/said.ts";
@@ -411,7 +411,7 @@ export async function ensureDatabase(deps: Pick<InstallDeps, "home" | "services"
     await quiet(hub);
     const before = await hub`select table_name from information_schema.tables where table_schema = 'public'` as { table_name: string }[];
     if (tables().some((t) => !before.some((b) => b.table_name === t))) changed = true;
-    for (const statement of schema()) await hub.unsafe(statement);
+    await makeTables(hub);
     await upgradeNames(hub);
     await upgradeProgress(hub, deps.home.settings);
     await upgradePresets(hub, deps.home.settings, deps.clock.now());
@@ -449,7 +449,7 @@ export async function upgradeStore(home: Home, machine: string): Promise<void> {
   try {
     await quiet(hub);
     await hub`select pg_advisory_lock(hashtext('imprnt-hub-store-upgrade'))`;
-    for (const statement of schema()) await hub.unsafe(statement);
+    await makeTables(hub);
     await upgradeNames(hub);
     await upgradeProgress(hub, home.settings);
     for (const m of await hub`select login from machines where login is not null and state <> 'retired'` as { login: string }[]) await grantLogin(hub, m.login);
@@ -501,7 +501,7 @@ export async function migrate(home: Home): Promise<void> {
   const admin = connect(home, ADMIN_LOGIN, DATABASE_NAME, 1);
   try {
     await quiet(admin);
-    for (const statement of schema()) await admin.unsafe(statement);
+    await makeTables(admin);
     await upgradeNames(admin);
     await upgradeProgress(admin, home.settings);
     await upgradePresets(admin, home.settings, systemClock.now());

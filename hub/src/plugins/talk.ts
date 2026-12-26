@@ -1,12 +1,15 @@
 import type { SQL } from "bun";
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { lineParts, type ChatRow } from "../chat/posts.ts";
 import { LIMITS } from "../chat/app.ts";
 import { ask, registerKind, type Choice, type QuestionRow } from "../chat/questions.ts";
 import type { Clock } from "../clock.ts";
 import type { Home } from "../home.ts";
+import type { Log } from "../log.ts";
 import { line } from "../text/catalog.ts";
 import { saveBytes } from "../voice/media.ts";
+import { partsOf } from "../voice/send.ts";
 import type { PluginDeps, RepliedTo } from "./plugin.ts";
 import { pluginsOn } from "./registry.ts";
 
@@ -26,9 +29,25 @@ export async function say(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: Cha
   return ids;
 }
 
+/** Sends a file with a line above it: a picture as one, a video or anything else as an attachment. One over the platform's limit goes as the parts of an archive, so a large video is better sent as a small copy. */
+export async function sendFile(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, path: string, text = "", loud = false): Promise<void> {
+  const now = d.clock.now(), parts = partsOf(chat.platform, basename(path), new Uint8Array(readFileSync(path)), now);
+  await d.sql.begin(async (tx) => {
+    for (const [i, p] of parts.entries()) {
+      const [up] = await tx`insert into uploads (chat, name, photo, bytes, caption, stored_at) values (${chat.id}, ${p.name}, ${p.photo}, ${p.bytes}, ${p.caption}, ${now}) returning id` as { id: number }[];
+      await tx`insert into posts (chat, kind, plugin, text, upload, stored_at, next_try_at, silent) values (${chat.id}, 'pluginPost', ${d.id}, ${[i === 0 ? text : "", p.caption].filter(Boolean).join("\n")}, ${up!.id}, ${now}, ${now}, ${!loud || i > 0})`;
+    }
+  });
+}
+
+/** Changes the words of a message made by `buttons`, in place, such as how far work has come. False once a press or the plugin closed it. */
+export async function rewrite(d: Pick<PluginDeps, "sql">, message: number, text: string): Promise<boolean> {
+  return (await d.sql`update questions set shows = ${text}, version = version + 1 where id = ${message} and state = 'open' returning id`).length > 0;
+}
+
 export interface AskButton { label: string; /** A box to write in opens first, and what was written comes to `pressed`. */ box?: true; pressed(d: PluginDeps, q: QuestionRow, said?: string): Promise<string | null> }
 /**
- * Declares a message with buttons, `<plugin>-<name>`, once, as the plugin's file is read; the function it gives posts one.
+ * Declares a message with buttons, or with none, whose words `rewrite` can change, `<plugin>-<name>`, once, as the plugin's file is read; the function it gives posts one.
  * A press runs its button's work: the words it gives replace the message and take the buttons away, null leaves it as it is.
  */
 export function buttons(plugin: string, name: string, all: AskButton[]): (d: PluginDeps, chat: ChatRow, text: string, about?: Record<string, unknown>) => Promise<number> {
@@ -53,9 +72,12 @@ export function buttons(plugin: string, name: string, all: AskButton[]): (d: Plu
   });
   const drawn: Choice[] = all.map((b) => ({ label: b.label, role: "look", ...(b.box ? { box: true as const } : {}) }));
   return async (d, chat, text, about = {}) => {
-    const id = await ask({ sql: d.sql, settingsFile: d.home.settings, clock: d.clock }, { chat: chat.id, person: Number(chat.person), kind, shows: text, buttons: drawn }, d.clock.now());
-    await d.sql`update questions set subject = ${{ what: name, ...about }} where id = ${id}`;
-    return id;
+    // With what it is about in one step, so nobody can press it before that is there.
+    return await d.sql.begin(async (tx) => {
+      const id = await ask({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, { chat: chat.id, person: Number(chat.person), kind, shows: text, buttons: drawn }, d.clock.now());
+      await tx`update questions set subject = ${{ what: name, ...about }} where id = ${id}`;
+      return id;
+    });
   };
 }
 
@@ -85,11 +107,15 @@ export function wholeText(name: string, path: string): string[] {
 
 /** The most characters a plugin adds to a message. */
 const MOST_BROUGHT = 20_000;
-/** What the plugins switched on add to a person's message in a chat (PG10). One that breaks adds nothing. */
-export async function broughtTo(d: { sql: SQL; clock: Clock; zone: string; settingsFile: string }, chat: ChatRow, message: { id: number; person: number | null }, replied: RepliedTo | null, signal: AbortSignal) {
+/** What the plugins switched on add to a person's message in a chat (PG10). One that breaks adds nothing, takes nothing as told, and holds up no message. */
+export async function broughtTo(d: { sql: SQL; clock: Clock; zone: string; settingsFile: string; log: Log }, chat: ChatRow, message: { id: number; person: number | null }, replied: RepliedTo | null, signal: AbortSignal) {
   const all = { lines: [] as string[], taken: [] as ((sql: SQL) => Promise<void>)[], answers: false };
   for (const p of pluginsOn(d.settingsFile)) {
-    const got = await p.bring?.({ sql: d.sql, clock: d.clock, zone: d.zone, most: MOST_BROUGHT }, chat, message, replied, signal);
+    const got = await p.bring?.({ sql: d.sql, clock: d.clock, zone: d.zone, most: MOST_BROUGHT }, chat, message, replied, signal).catch((e) => {
+      if (signal.aborted) throw e;
+      d.log.write("error", "logPluginFailed", { plugin: p.name, reason: String((e as Error)?.message ?? e) });
+      return null;
+    });
     if (!got) continue;
     all.lines.push(...got.lines);
     if (got.taken) all.taken.push(got.taken);

@@ -1,8 +1,20 @@
 import type { SQL } from "bun";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Home } from "../home.ts";
 import { readValue, removeSecret, setSecret, writeValue } from "../secrets/store.ts";
 import type { Field, PluginDeps } from "./plugin.ts";
 
 // What the Hub keeps for any plugin and person: its secrets and its simple settings (PG06 PG09).
+
+/** Every plugin's own files on this machine, in the backup with the notes (PG07). */
+export const pluginData = (home: Home): string => join(home.root, "plugin-data");
+/** A plugin's folder for files of its own, such as a database it brings, made when first asked for. What is large or can be made again belongs elsewhere: a backup takes all of this. */
+export function dataFolder(d: Pick<PluginDeps, "home" | "id">): string {
+  const at = join(pluginData(d.home), d.id);
+  mkdirSync(at, { recursive: true, mode: 0o700 });
+  return at;
+}
 
 /** A plugin's own secret of a person, held by the main machine and shown to nobody (PG09). */
 export const secretOf = (plugin: string, person: number, name: string | number): string => `plugins/${plugin}/${person}/${name}`;
