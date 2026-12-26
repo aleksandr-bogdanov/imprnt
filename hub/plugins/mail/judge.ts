@@ -40,7 +40,8 @@ export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
     answered: known.answered || (m.backlog_at !== null && !!m.message_id && (await sql`select 1 from mails o join mailboxes b on b.id = o.mailbox where b.person = ${box.person} and o.state = 'own' and ${m.message_id} = any(o.refs) and o.arrived_at >= ${m.arrived_at} limit 1`).length > 0),
     runs: c.attachments.filter((a) => a.runs).map((a) => a.name.slice(0, 80)), locked: c.attachments.filter((a) => a.locked).map((a) => a.name.slice(0, 80)), unread: c.attachments.filter((a) => !a.read && !a.runs && !a.locked).map((a) => a.name.slice(0, 80)),
   };
-  return { person: name, today: dayIn(d.clock.now(), zoneOf(d)), own, matters: await mattersOf(sql, box.person, box.id), open, thread, ...await closest(sql, box.person, m), facts };
+  // Only what is on the mailbox's list gets mail by itself (ML73).
+  return { person: name, today: dayIn(d.clock.now(), zoneOf(d)), own, matters: (await mattersOf(sql, box.person, box.id)).filter((t) => t.folder !== null), open, thread, ...await closest(sql, box.person, m), facts };
 }
 
 export interface Outcome { answer: Answer; judged: Judged; /** Its matter, when that has a row. */ matter: number | null; lead: (Lead & { id: number }) | null; line: string }

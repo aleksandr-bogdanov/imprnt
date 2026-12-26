@@ -169,7 +169,7 @@ export class MailRuns {
       try {
         const o = await this.fetched(m, (await mailbox(d.sql, Number(m.mailbox)))!, at);
         if (!o) { reads.push(Promise.resolve(true)); continue; }
-        if (some.length && (!grouped || some.length === IN_ONE || [...some, o].reduce((n, x) => n + x.c.text.length + x.c.files.reduce((k, f) => k + f.text.length, 0), 0) > MOST_IN_ONE)) start();
+        if (some.length && (!grouped || some[0]!.box.id !== o.box.id || some.length === IN_ONE || [...some, o].reduce((n, x) => n + x.c.text.length + x.c.files.reduce((k, f) => k + f.text.length, 0), 0) > MOST_IN_ONE)) start();
         some.push(o);
       } catch (e) { reads.push(wrong(m, e)); }
     }

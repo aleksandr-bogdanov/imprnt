@@ -260,15 +260,14 @@ test("[ML22] [ML19] [ML66] at a host whose check the Hub cannot read no line dou
 });
 
 test("[ML48] [ML49] a folder needs no chat: its mail is told like mail with none, bills rest there too, and forgetting it moves nothing", async () => {
-  const { h, f, flat, general, log, look, comes, said, posted, use, prompts, presses } = await mailSet();
+  const { h, f, flat, general, log, look, comes, said, posted, use, prompts, presses } = await mailSet("icloud", { unlisted: true });
   expect((await use({ action: "matter", folder: "Garden" })).refused).toBe(true);
   const set = await use({ action: "matter", folder: "Garden", says: "the allotment and its club, no seed shops" }, flat);
   expect(set.text).toContain("Garden: ");
-  // The matters are flat, bank and Garden, in this order.
-  reads(h, { Fee: verdict({ asks: "act", by: "now", kind: "receipt", matter: 3, say: "The club wants its yearly fee." }), Minutes: verdict({ matter: 3, say: "The club's minutes." }), Where: verdict({ say: "A key for the shed." }) });
+  reads(h, { Fee: verdict({ asks: "act", by: "now", kind: "receipt", matter: 1, say: "The club wants its yearly fee." }), Minutes: verdict({ matter: 1, say: "The club's minutes." }), Where: verdict({ say: "A key for the shed." }) });
   comes("Fee"); comes("Minutes"); comes("Where");
   await look(2);
-  expect(prompts()[0]).toContain("| 3: Garden Takes only: the allotment and its club, no seed shops");
+  expect(prompts()[0]).toContain("| 1: Garden Takes only: the allotment and its club, no seed shops");
   expect([await said(flat), posted(general)]).toEqual([[], ["The club wants its yearly fee."]]);
   expect((await said(log)).join("\n")).toContain("The club's minutes.");
   await presses(general, "yearly fee", line("buttonMailSkip"));

@@ -956,7 +956,7 @@
            }
           },
           "lines": [
-           "7 chats have no folder, so their mail goes to Seen."
+           "Only chats on this list get mail. All other mail is shown in mail."
           ],
           "add": {
            "id": "mail-list:1:add",
@@ -1254,7 +1254,7 @@
            }
           },
           "lines": [
-           "13 chats have no folder, so their mail goes to Seen."
+           "Only chats on this list get mail. All other mail is shown in mail."
           ],
           "add": {
            "id": "mail-list:2:add",

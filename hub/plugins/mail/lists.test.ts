@@ -22,7 +22,7 @@ async function rows(h: MailHome, box: number): Promise<[string, string][]> {
 const DEFAULTS: [string, string][] = [["Newsletters", "newsletters"], ["Receipts", "receipts"], ["Seen", "seen"]];
 
 test("[ML73] [ML75] a store from before there were lists gives each mailbox one with every folder said, once, and the mail that waits goes where it went before", async () => {
-  const s = await mailSet("icloud", { waits: true });
+  const s = await mailSet("icloud", { unlisted: true, waits: true });
   const { h, f, box, person, bank, look, comes, presses } = s;
   const chats = [];
   for (const name of ["car", "health", "school", "trip", "garden", "music", "tax"]) chats.push(await h.chat(person, "discord", name));
@@ -43,7 +43,7 @@ test("[ML73] [ML75] a store from before there were lists gives each mailbox one 
   expect(await rows(h, box.id)).toEqual(all.filter(([folder]) => folder !== "Receipts" && folder !== "Folder 6"));
 
   // A mail judged by the older store names its matter's row, which kept its number.
-  reads(h, { Repair: verdict({ matter: 3, say: "The car is ready." }) });
+  reads(h, { Repair: verdict({ matter: 1, say: "The car is ready." }) });
   comes("Repair"); await look();
   const [m] = await h.mails();
   expect(m).toMatchObject({ place: "matter", live: "read" });
@@ -54,7 +54,7 @@ test("[ML73] [ML75] a store from before there were lists gives each mailbox one 
 }, 60_000);
 
 test("[ML73] each mailbox has a list of its own: one chat has a folder in each, and a new mailbox starts with the 3 common ones", async () => {
-  const { h, box, person, flat, f, look, comes } = await mailSet("icloud", { setUp: (f) => f.folder("Flat") });
+  const { h, box, person, flat, f, look, comes } = await mailSet("icloud", { unlisted: true, setUp: (f) => f.folder("Flat") });
   await lists(h, box, flat, "Flat");
   const { f: g, box: second } = await h.connect(person, "gmail", undefined, "too@example.org");
   expect(await rows(h, second.id)).toEqual(DEFAULTS);
@@ -68,7 +68,7 @@ test("[ML73] each mailbox has a list of its own: one chat has a folder in each, 
 }, 60_000);
 
 test("[ML75] the folders of a person's last mailbox are kept for the next one, and a folder with no chat goes with its last row", async () => {
-  const { h, box, person, flat, use } = await mailSet();
+  const { h, box, person, flat, use } = await mailSet("icloud", { unlisted: true });
   await lists(h, box, flat, "Flat");
   const { f: g, box: second } = await h.connect(person, "gmail", undefined, "too@example.org");
   expect((await use({ action: "matter", folder: "Club", says: "the club", mailbox: second.addresses[0] })).refused).toBe(false);
@@ -81,7 +81,7 @@ test("[ML75] the folders of a person's last mailbox are kept for the next one, a
 }, 60_000);
 
 test("[ML74] [PG12] on the page a chat is given a folder from its row's menu, which moves it, a kind of mail moves the same way, and words describe mail with no chat", async () => {
-  const { h, box, person, flat, bank } = await mailSet("icloud", { setUp: (f) => { f.folder("Flat"); f.folder("Old"); } });
+  const { h, box, person, flat, bank } = await mailSet("icloud", { unlisted: true, setUp: (f) => { f.folder("Flat"); f.folder("Old"); } });
   const b = await testBoard(h.t), at = "/settings/plugins/mail", fields = { person: String(person), box: String(box.id) };
   const list = async () => settingsIn(((await (await fetch(`http://127.0.0.1:${b.port}/api/v1${at}`)).json()) as { page: PluginsView }).page).table!.lists[0]!;
   const save = async (picks: Record<string, string>, more: Record<string, string> = {}) => {
@@ -131,7 +131,7 @@ test("[ML75] mail that waits for Got it follows a change of the list, and what i
   comes("Lease"); comes("Rent"); comes("Notes"); await look();
   await use({ action: "move", mail: await id("Notes"), folder: "Newsletters" });
   const goes = async (subject: string) => { const m = (await h.mails()).find((m) => m.subject === subject)!; return placeWords(await filingOf(h.sql, box), m); };
-  expect([await goes("Lease"), await goes("Rent"), await goes("Notes")]).toEqual(["Seen", "Receipts", "Newsletters"]);
+  expect([await goes("Lease"), await goes("Rent"), await goes("Notes")]).toEqual(["Seen", "Seen", "Newsletters"]);
   await lists(h, box, flat, "Flat");
   await h.run(3);
   expect([await goes("Lease"), await goes("Rent"), await goes("Notes")]).toEqual(["Flat", "Flat", "Newsletters"]);
@@ -146,7 +146,7 @@ test("[ML75] mail that waits for Got it follows a change of the list, and what i
 
 test("[ML72] [ML73] a folder on the list with nothing is left alone when mail is moved out of existing folders, and only that one", async () => {
   const old = mail({ subject: "Kept", id: "kept" }), other = mail({ subject: "Loose", id: "loose" }), third = mail({ subject: "Listed", id: "listed" });
-  const { h, f, box, person, bank, look, use, id } = await mailSet("icloud", { setUp: (f) => { f.folder("Mine"); f.folder("Free"); f.folder("Bank"); f.put("Mine", old, new Date("2026-09-01T10:00:00Z")); f.put("Free", other, new Date("2026-09-01T10:00:00Z")); f.put("Bank", third, new Date("2026-09-01T10:00:00Z")); } });
+  const { h, f, box, person, bank, look, use, id } = await mailSet("icloud", { unlisted: true, setUp: (f) => { f.folder("Mine"); f.folder("Free"); f.folder("Bank"); f.put("Mine", old, new Date("2026-09-01T10:00:00Z")); f.put("Free", other, new Date("2026-09-01T10:00:00Z")); f.put("Bank", third, new Date("2026-09-01T10:00:00Z")); } });
   await h.sql`update mail_people set old_folders = true where person = ${person}`;
   await lists(h, box, bank, "Bank");
   await h.sql`insert into mail_lists (mailbox, folder) values (${box.id}, 'mine')`;
@@ -162,7 +162,7 @@ test("[ML72] [ML73] a folder on the list with nothing is left alone when mail is
 }, 60_000);
 
 test("[ML48] [ML73] said in words, a folder needs its mailbox named when there are several, and what a chat takes needs none", async () => {
-  const { h, box, person, use } = await mailSet();
+  const { h, box, person, use } = await mailSet("icloud", { unlisted: true });
   const { box: second } = await h.connect(person, "gmail", undefined, "too@example.org");
   const [one, two] = [box.addresses[0]!, second.addresses[0]!];
   expect(await use({ action: "matter", chat: "flat", folder: "Flat" })).toEqual({ text: line("mailAskWhichBox", { mailboxes: `${one}, ${two}` }), refused: true });
@@ -177,4 +177,15 @@ test("[ML48] [ML73] said in words, a folder needs its mailbox named when there a
   expect([await rows(h, box.id), await rows(h, second.id)]).toEqual([[["Flat", "flat"], ...DEFAULTS], DEFAULTS]);
   await use({ action: "unmatter", chat: "flat" });
   expect([await rows(h, box.id), (await h.sql`select 1 from mail_matters`).length]).toEqual([DEFAULTS, 0]);
+}, 60_000);
+
+test("[ML73] only a chat on the mailbox's list gets its mail by itself: any other chat is not even named to the reader, and its mail is told in the Mail chat", async () => {
+  const { h, box, flat, log, look, comes, said, prompts } = await mailSet("icloud", { unlisted: true });
+  await lists(h, box, flat, "Lease");
+  reads(h, { Rent: verdict({ matter: 1, say: "The rent goes up." }), Card: verdict({ matter: null, say: "The card was charged." }) });
+  comes("Rent"); comes("Card");
+  await look(2);
+  expect([await said(flat), (await said(log)).filter((t) => t.startsWith("The card"))]).toEqual([["The rent goes up."], ["The card was charged."]]);
+  const read = prompts().filter((p) => p.includes("Subject: Card"));
+  expect([read.length > 0, read.some((p) => p.includes(line("mailReaderMatterBare", { number: 2, matter: "bank" })))]).toEqual([true, false]);
 }, 60_000);

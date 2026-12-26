@@ -95,14 +95,15 @@ export const seen = async (h: MailHome): Promise<void> => {
   await h.sql`update mails m set live = null, ended = 'done', ended_at = ${h.t.clock.now()} from mails i where m.live = 'with' and i.id = m.item and i.live is null`;
 };
 
-/** A running Hub: Kim's General, chats about the flat and the bank, the Mail chat, and a mailbox whose mail is filed unless told. Kim has seen every mail at the end of a look, unless it `waits`. */
-export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; waits?: boolean; setUp?: (f: FakeImap) => void } = {}): Promise<MailSet> {
+/** A running Hub: Kim's General, chats about the flat and the bank, the Mail chat, and a mailbox whose mail is filed unless told. Both chats are on its list, their mail in Seen, unless they are `unlisted`. Kim has seen every mail at the end of a look, unless it `waits`. */
+export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; waits?: boolean; unlisted?: boolean; setUp?: (f: FakeImap) => void } = {}): Promise<MailSet> {
   const h = await mailHome();
   const { id: person, discord } = await h.person("Kim", { discord: "1" });
   const [flat, bank, log] = [await h.chat(person, "discord", "flat"), await h.chat(person, "discord", "bank"), await h.chat(person, "discord", "mail")];
   const { f, box } = await h.connect(person, kind, o.setUp);
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
   if (o.files !== false) await h.sql`update mailboxes set approved_at = connected_at - interval '1 second'`;
+  if (!o.unlisted) for (const c of [flat, bank]) await lists(h, box, c, "Seen");
   reads(h, {});
   await h.start();
   await h.run(2);

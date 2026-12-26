@@ -1,6 +1,7 @@
 import type { SQL } from "bun";
 import { line, ln, nameKey, press, type Form, type Input, type Line, type Page, type Pressed, type SettingsList } from "imprnt-hub/plugin";
 import { boxName, type MailDeps, type Mailbox } from "./boxes.ts";
+import { mailChat } from "./reader.ts";
 import { resort } from "./tell.ts";
 import { addRow, chatMatter, dropAlone, giveRow, hostsOwn, listOf, mattersOf, mayList, type Goes, type Kind, type ListRow, type Matter } from "./takes.ts";
 
@@ -62,7 +63,7 @@ export async function listView(sql: SQL, page: Page, box: Mailbox, pressed?: Pre
     { id: `says-${name}`, name: `says-${name}`, label: line("mailGoesSays"), kind: "text", value: [typed?.[`says-${name}`] ?? (own?.chat === null ? own.takes : "")], when: { input: name, values: [DESCRIBE] } }];
   };
   const menus = rows.filter((r) => r.kind !== "seen").map((r) => ({ row: r, inputs: goes(`row-${r.id}`, r) }));
-  const add = await offered(sql, box, rows, matters), n = matters.filter((m) => m.chat !== null && m.folder === null).length;
+  const add = await offered(sql, box, rows, matters), told = await mailChat(sql, box.person);
   return {
     id, tab: boxName(box), item: `mailbox:${box.id}`, button: ln(page, "buttonMailFolders"), ...(pressed?.at === id ? { open: true } : {}),
     // A mailbox whose list holds nothing of its person's yet.
@@ -75,7 +76,7 @@ export async function listView(sql: SQL, page: Page, box: Mailbox, pressed?: Pre
     }),
     // What each row had when it was read goes with the form, so a press changes only what its person changed.
     form: { id, title: line("mailListHeading"), inputs: menus.flatMap((m) => m.inputs), submit: press("folders", ln(page, "settingsSave"), "/plugins/mail/folders", { ...fields, ...Object.fromEntries(menus.map((m) => [`was-${m.row.id}`, m.inputs[0]!.value[0]])) }) },
-    lines: n ? [line(n === 1 ? "mailListNone1" : "mailListNone", { n, folder: rows.find((r) => r.kind === "seen")!.folder })] : [],
+    lines: [line("mailListOnly", { chat: told?.name ?? line("mailChatName") })],
     add: { id: `${id}:add`, title: ln(page, "mailListAdd"), about: line("mailListAddAbout"), inputs: [{ id: "folder", name: "folder", label: line("mailListName"), kind: "text", value: [typed?.folder ?? ""] }, ...goes("goes")],
       submit: press("folder-add", ln(page, "buttonMailFolderAdd"), "/plugins/mail/folder-add", fields) },
     ...(add.length ? { pick: { id: `${id}:pick`, title: ln(page, "mailListPick"), about: line("mailListPickAbout"),

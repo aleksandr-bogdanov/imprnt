@@ -161,8 +161,8 @@ export async function takesText(sql: SQL, person: number, boxes: Mailbox[]): Pro
   const said = (await mattersOf(sql, person, null)).filter((m) => m.id !== null);
   const rows = await sql`select l.matter, l.folder, b.addresses from mail_lists l join mailboxes b on b.id = l.mailbox where b.person = ${person} and l.matter is not null order by b.id` as { matter: number; folder: string; addresses: string[] }[];
   const rests = (m: Matter) => m.folder ? [line("mailTakesFolder", { folder: m.folder })] : rows.filter((r) => Number(r.matter) === m.id).map((r) => boxes.length > 1 ? line("mailTakesFolderIn", { folder: r.folder, mailbox: r.addresses[0]! }) : line("mailTakesFolder", { folder: r.folder }));
-  const words = (m: Matter) => [...(m.takes ? [line("mailTakes", { takes: m.takes })] : []), ...(m.chat === null ? [line("mailTakesNoChat")] : []), ...rests(m)].join(" ");
-  const out = said.flatMap((m) => words(m) ? [line("mailTakesOne", { chat: m.name, says: words(m) })] : []);
+  const words = (m: Matter) => [...(m.takes ? [line("mailTakes", { takes: m.takes })] : []), ...(m.chat === null ? [line("mailTakesNoChat")] : []), ...(rests(m).length ? rests(m) : [line("mailTakesOff")])].join(" ");
+  const out = said.filter((m) => m.takes || rests(m).length).map((m) => line("mailTakesOne", { chat: m.name, says: words(m) }));
   return out.length ? out.join("\n") : line("mailTakesNone");
 }
 
