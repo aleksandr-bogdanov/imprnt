@@ -275,3 +275,14 @@ test("[ML65] [ML68] [ML70] a large batch sorted again takes the buttons and menu
   expect([pressable(flat.place), pressable(log.place), (await said(flat)).length]).toEqual([7, 2, 14]);
   expect(f.in("INBOX").length).toBe(24);
 }, 60_000);
+
+test("[ML70] after a few old mails their chat gets the press for all too, under them, and after a next few it stands under those, for both", async () => {
+  const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 4; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
+  const { h, flat, look, said, use } = s;
+  reads(h, Object.fromEntries([1, 2, 3, 4].map((i) => [`Old ${i}`, verdict({ matter: 1, say: `Letter ${i}.` })])));
+  for (const n of [2, 4]) {
+    await use({ action: "old", number: 2 }); await look(3);
+    expect((await said(flat)).at(-1)).toBe(line("mailChatWaits", { n }));
+  }
+  expect((await h.sql`select 1 from questions where kind = 'mail-all' and state = 'open' and chat = ${flat.id}`).length).toBe(1);
+}, 60_000);

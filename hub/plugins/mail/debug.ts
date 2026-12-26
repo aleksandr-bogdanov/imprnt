@@ -116,7 +116,8 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
     ];
     const words = [line(all.some((m) => m.files) ? "mailOldDone" : "mailOldDoneOff", { n: all.length }), ...facts.map(([key, value]) => fact(chat.platform, key, value))].join("\n");
     // 1 press for all that only wait to be seen; what needs its person has its own (ML65).
-    if (listed.length) for (const c of matters) if (c.chat !== null) await askChat(d, tx, c.chat, person);
+    // In each chat that told some of them it comes last, under them, however few they were (ML70).
+    for (const c of matters) if (c.chat !== null && (await tx`select 1 from questions q join mails m on m.id = (q.subject->>'mail')::bigint where q.kind = 'mail-open' and q.state = 'open' and q.chat = ${c.chat} and m.backlog_at = ${batch} limit 1`).length) await askChat(d, tx, c.chat, person);
     if (listed.length) await askAll(d, tx, chat, person, batch, words, line(all.some((m) => m.files) ? "buttonMailFile" : "buttonMailSeen", { n: listed.length }), true);
     else if (all.some((m) => m.live === "read")) await askAll(d, tx, chat, person, batch, words, all.some((m) => m.live !== null && m.live !== "read" && m.live !== "with") ? line("buttonMailOthers", { n: all.filter((m) => m.live === "read").length }) : line("buttonMailAll"), false);
     else await post(tx, chat, "typeMailLine", "log", [], words, now);
