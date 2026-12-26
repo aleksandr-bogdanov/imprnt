@@ -174,7 +174,7 @@ export async function relabel(sql: SQL, mail: number, from: LineKey, to: LineKey
 }
 async function moved(sql: SQL, box: Mailbox, mail: number, path: string): Promise<void> {
   const [f] = await sql`select name from mail_folders where mailbox = ${box.id} and path = ${path}` as { name: string }[];
-  for (const key of ["mailDebugGoes", "mailDebugStays"] as const) await relabel(sql, mail, key, "mailDebugMoved", f?.name ?? path);
+  for (const key of ["mailDebugGoes", "mailDebugStays", "mailDebugMoved"] as const) await relabel(sql, mail, key, "mailDebugMoved", f?.name ?? path);
 }
 
 /** Puts a mail its person ended where it rests, at once and whether or not its mailbox is filed: they pressed for this one (ML62). */

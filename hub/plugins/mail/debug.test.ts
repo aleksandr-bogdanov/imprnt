@@ -61,7 +61,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
 }, 60_000);
 
 test("[ML64] once a mail is moved and its chat's agent has read it, its message says so", async () => {
-  const { h, f, person, flat, look, comes, said, presses } = await mailSet("icloud", { waits: true });
+  const { h, f, person, flat, look, comes, said, presses, use, id } = await mailSet("icloud", { waits: true });
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
   await h.sql`update mail_people set debug = true`;
   reads(h, { Rent: verdict({ matter: 1, say: "The rent goes up." }) });
@@ -70,6 +70,9 @@ test("[ML64] once a mail is moved and its chat's agent has read it, its message 
   await presses(flat, "The rent goes up.", line("buttonMailGotIt")); await look(3);
   expect(f.in("Lease")).toEqual(["Rent"]);
   expect((await said(flat))[0]).toEndWith("-# **Moved to:** Lease\n-# **Read by:** #flat");
+  // Moved once more, it says where it is now.
+  await use({ action: "move", mail: await id("Rent"), folder: "Receipts" }); await look(2);
+  expect((await said(flat))[0]).toContain("-# **Moved to:** Receipts\n");
 }, 60_000);
 
 const NOTHING = verdict({ asks: "nothing" });
