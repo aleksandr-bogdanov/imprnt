@@ -108,6 +108,7 @@ flowchart TD
 
 - The engine's **own helpers and councils are off**, on every engine. A setup that turns one on is refused. ✅ `EN10`
 - Every chat on every engine gets **the same Hub features**: **the Hub's MCP tools** (workers, councils, messages, chats, watchers), **Core's vault tools**, and the person's own MCP servers. **Hub and vault tools are available from the first model step**, on a fresh or resumed session, for both per-message and kept-running chats. The Hub rebuilds its own readiness-plugin directory on every engine start, removing all previous contents so only its generated entrypoint can load. A personal server that is not ready does not hold them up ([`LG35`](208-logins-and-usage.md)). ⚠️ `EN11` ⚠️ `EN13`
+- **When** a Hub tool is new or works differently since a conversation began, the agent is **told once, with the next message**, how it works now. Claude Code keeps the tools a conversation began with, so it would not know otherwise. ✅ `EN38`
 - Files and shell on every engine. Web search on Claude Code. Web pages on Claude Code and OpenCode. ⚠️ `EN19`
 - A chat says its **real engine, model and effort** when asked. ✅ `EN16`
 

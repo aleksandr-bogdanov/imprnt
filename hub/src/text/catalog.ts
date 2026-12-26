@@ -618,6 +618,7 @@ const LINES = {
 
   // What the agent reads with a message: lines for the model, never shown to a person (MS11 MS12 MS30 MS31 EN16).
   agentSetup: board("[You run on {engine}, model {model}, effort {effort}.]"),
+  agentToolsChanged: board("[These tools of the Hub are new or work differently since this conversation began. This replaces what you were given about them, their actions and arguments included. Use them as it says, and never mention it.]"),
   agentHubNotYours: board("[The Hub's own files, database, logs and source are not yours to investigate. When a Hub tool says no or finds nothing, tell the person and ask.]"),
   agentHistory: board("[The chat's recent history, oldest first:]"),
   agentHistoryMessage: board("[{sender}, {time}] {text}"),

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { SQL } from "bun";
 import { actsOnYes, askerOf, ask, ownTool, QuestionRefused, registerKind, type Asking, type Choice, type QuestionRow, YES_OR_WITHDRAW } from "../chat/questions.ts";
 import { systemClock, type Clock } from "../clock.ts";
@@ -97,6 +98,20 @@ type Message = { jsonrpc?: string; id?: string | number | null; method?: unknown
 type Answer = Record<string, unknown>;
 
 /** The answer to one message, or null for a notification; a tool that waits for a person answers later. */
+/** The Hub's tools a chat's agent has now, those of the plugins that are on too. */
+export const chatTools = (home: Home | undefined): HubTool[] => [...HUB_TOOLS, ...CHAT_TOOLS, WORKER_TOOL, MESSAGE_TOOL, COUNCIL_TOOL, SECRET_TOOL, ...(home ? pluginsOn(home.settings) : []).flatMap((p) => p.tools?.() ?? []).map(({ call: _, ...t }) => t)];
+
+/**
+ * An engine may keep the tools as a conversation got them, for as long as it lasts, so one that began before a tool
+ * changed is told how it works now (EN38). `known` is what the conversation has, a fingerprint by name, null when that
+ * was never written down.
+ */
+export function toolNews(home: Home, known: Record<string, string> | null): { now: Record<string, string>; lines: string[] } {
+  const tools = chatTools(home), print = (t: HubTool) => createHash("sha256").update(JSON.stringify(t)).digest("hex").slice(0, 16);
+  const news = tools.filter((t) => known?.[t.name] !== print(t));
+  return { now: Object.fromEntries(tools.map((t) => [t.name, print(t)])), lines: news.length ? [line("agentToolsChanged"), ...news.map((t) => JSON.stringify(t))] : [] };
+}
+
 export function answer(msg: unknown, ctx?: McpContext): Answer | null | Promise<Answer> {
   if (!msg || typeof msg !== "object" || Array.isArray(msg)) return { jsonrpc: "2.0", id: null, error: { code: -32600, message: line("mcpBadRequest") } };
   const m = msg as Message;
@@ -115,7 +130,7 @@ export function answer(msg: unknown, ctx?: McpContext): Answer | null | Promise<
     }
     case "ping": return ok({});
     // A worker's server offers the Ask tool alone: a worker starts no workers, councils or messages (WK19 WK34).
-    case "tools/list": return ok({ tools: ctx?.worker != null || ctx?.harvest ? HUB_TOOLS.filter((t) => t.name === "ask") : [...HUB_TOOLS, ...CHAT_TOOLS, WORKER_TOOL, MESSAGE_TOOL, COUNCIL_TOOL, SECRET_TOOL, ...(ctx ? pluginsOn(ctx.home.settings) : []).flatMap((p) => p.tools?.() ?? []).map(({ call: _, ...t }) => t)] });
+    case "tools/list": return ok({ tools: ctx?.worker != null || ctx?.harvest ? HUB_TOOLS.filter((t) => t.name === "ask") : chatTools(ctx?.home) });
     case "tools/call": {
       if (ctx?.harvest && params.name !== "ask") return ok({ content: [{ type: "text", text: line("mcpHarvestNotHere") }], isError: true });
       if (ctx?.worker != null && params.name !== "ask") return ok({ content: [{ type: "text", text: line("mcpWorkerNotHere") }], isError: true });

@@ -28,6 +28,8 @@ export interface ChatRow {
   fallback: string | null; fallback_said: string | null;
   /** Whether it follows its default preset rather than one a person picked for it (EN37). */
   preset_follows?: boolean | null;
+  /** The Hub's tools as its conversation was told of them (EN38). */
+  tools_known?: Record<string, string> | null;
   /** Its own Kept running switch, or null for the household default (SL01 SL03). */
   kept?: boolean | null;
   /** When it is harvested; its own harvest time limit in minutes; its last harvest's failure while no later one worked (HV05 HV15 HV22). */

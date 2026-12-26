@@ -3903,6 +3903,12 @@
     "unit": "H2",
     "test": "auto"
   },
+  "EN38": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What may the model do?",
+    "unit": "H2",
+    "test": "auto"
+  },
   "LG01": {
     "page": "208-logins-and-usage.md",
     "heading": "How does a machine log in?",

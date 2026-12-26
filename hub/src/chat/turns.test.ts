@@ -29,6 +29,23 @@ test("[EN16] a chat says its real engine, model and effort when asked: every tur
   }
 }, SLOW);
 
+test("[EN38] a conversation that began before a Hub tool changed is told once how the tool works now, and nothing of the tools that are the same", async () => {
+  const h = await chatHome();
+  const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
+  await h.start();
+  const say = async (text: string) => { const m = h.discord.say(dc!.place, "111", text); for (let i = 0; i < 20 && !(await h.message(m.id))?.answered_at; i++) await h.run(1); };
+  const last = () => h.t.engines.calls().flatMap((c) => c.session ? sessionTurns(h.t.engines.dir, c.pid!) : [c.stdin]).at(-1)!;
+  await say("Hello");
+  await say("And again");
+  expect(last()).not.toContain(line("agentToolsChanged"));
+  await h.sql`update chats set tools_known = tools_known || '{"sync": "as it was"}'::jsonb where id = ${dc!.id}`;
+  await say("One more");
+  expect(last()).toContain(line("agentToolsChanged"));
+  expect([last().includes('"name":"sync"'), last().includes('"name":"chat_new"')]).toEqual([true, false]);
+  await say("And one");
+  expect(last()).not.toContain(line("agentToolsChanged"));
+}, SLOW);
+
 test("[EN20] a chat whose engine is missing on its machine waits, and the Board says which engine is missing; once it is back the message is answered", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });

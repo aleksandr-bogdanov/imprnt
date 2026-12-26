@@ -394,6 +394,7 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     await askLinks({ sql, clock, home: deps.turn.home, machine: deps.machine }, message.id);
     // Settled within the job, so a change asked meanwhile applies after this answer and before the next turn (EN15).
     const outcome = await settle(deps, chat, message.id, preset, presetId, result, record);
+    if (outcome === "answered") await sql`update chats set tools_known = ${JSON.stringify(built.tools)}::text::jsonb where id = ${chat.id}`;
     if (outcome === "answered" && usedShared) await sharedMayBeOld(deps, chat, message.id);
     return outcome;
   } catch (e) {
@@ -593,6 +594,10 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   const out: string[] = [line("agentSetup", { engine: line(ENGINE_NAMES[preset.engine]), model, effort: preset.effort })];
   // The Hub's own files are not the chat's to investigate (CH62).
   if (fresh) out.push(line("agentHubNotYours"));
+  // Claude Code resumes a conversation with the tools it began with; the other engines ask for them at each start.
+  // The tools ask the chats' questions, which are loaded beside this file, so they are read when they are needed.
+  const tools = (await import("../mcp/server.ts")).toolNews(deps.turn.home, chat.tools_known ?? null);
+  if (!fresh && preset.engine === "claude-code") out.push(...tools.lines);
   // The person's instructions on here and skills, after the Vault Brief (PL09 PL25).
   const start = fresh ? startText(deps.turn.home, chat.person, chat.id) : null;
   if (start) out.push(...start.lines);
@@ -673,7 +678,7 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   }
   const once = saidOnce(parts.map((p) => ({ name: p.name, text: p.whole[0] ?? "" })));
   for (const [i, p] of parts.entries()) out.push(...p.lines, ...(p.whole.length ? [once[i]!, ...p.whole.slice(1)] : []));
-  return { prompt: out.join("\n"), handover, print: start ? start.print : null };
+  return { prompt: out.join("\n"), handover, print: start ? start.print : null, tools: tools.now };
 }
 
 /**

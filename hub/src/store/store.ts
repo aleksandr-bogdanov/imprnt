@@ -605,6 +605,8 @@ const SCHEMA = [
   // would start with now (PL22).
   `alter table chats add column if not exists start_print text`,
   `alter table turn_records add column if not exists start_print text`,
+  // The Hub's tools as a chat's conversation was told of them, a fingerprint by name (EN38).
+  `alter table chats add column if not exists tools_known jsonb`,
   // What Vault Check found before a turn's engine started, by each finding's key: the turn's new problems are what it
   // finds at the turn's end and did not find then (X32).
   `alter table turn_records add column if not exists checked jsonb`,
