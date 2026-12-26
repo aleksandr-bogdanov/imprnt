@@ -408,7 +408,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   /** The presses of Settings' Agents tab the API has, each answered with the tab (MA24). */
   const AGENTS_PRESSES = new Set(["/presets/edit", "/presets/remove", "/presets/household", "/presets/machine", "/presets/add", "/engine-install"]);
   /** What a press on a part of Settings that the store draws did: a secret's, a tool's, an instruction's, the rules'. */
-  interface PartPress { secrets?: SecretsView; toolNote?: string; toolSaid?: ToolSaid; instructions?: { notice?: Line; draft?: InstructionDraft }; rules?: RulesOutcome; plugins?: PluginPressed }
+  interface PartPress { secrets?: SecretsView; toolNote?: string; toolSaid?: ToolSaid; instructions?: { notice?: Line; draft?: InstructionDraft }; rules?: RulesOutcome; plugins?: PluginPressed; /** The list a plugin's settings show. */ list?: string }
   const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation, part: PartPress = {}) => {
     // The API has Settings' Machines, Agents, Chats, Household, Keys and logins and People tabs; a press
     // answered with another tab is answered with its line (MA24).
@@ -514,7 +514,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     } else if (place.tab === "people" && !sub && part.toolNote) panes.note = `<div class="note" role="status"><p>${part.toolNote}</p></div>`;
     if (place.tab === "plugins") {
       const rows = await read((q) => pluginsData({ sql: q, home, clock, machine, log }, page, part.plugins));
-      if (rows) panes.plugins = pluginsHtml(page, { plugins: rows }, rows.some((p) => p.id === sub) ? sub : undefined, part.plugins);
+      if (rows) panes.plugins = pluginsHtml(page, { plugins: rows }, rows.some((p) => p.id === sub) ? sub : undefined, part.plugins, part.list);
     }
     if (place.tab === "household" && sub === "shared-notes") {
       const rules = part.rules ? null : await read((q) => currentRules(home, q));
@@ -930,7 +930,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         if (!known) return missing();
         // A tool sign-in that came back opens on its person's page, with what it did (LG30).
         const done = toolResult(new URL(request.url).searchParams.get("done"));
-        return settingsView({ tab: tab[1] as Tab, ...(sub ? { sub } : {}) }, null, undefined, done ? { toolNote: done } : {});
+        const list = tab[1] === "plugins" ? new URL(request.url).searchParams.get("list") : null;
+        return settingsView({ tab: tab[1] as Tab, ...(sub ? { sub } : {}) }, null, undefined, { ...(done ? { toolNote: done } : {}), ...(list ? { list } : {}) });
       }
       // The pages Settings took in answer at their new homes.
       // The Advanced tab's tuning is in the Household and Chats tabs' sections now, behind Show advanced settings.
@@ -1116,7 +1117,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     }
     if (PLUGIN_PRESS.test(path)) {
       const text = (name: string) => { const v = form.get(name); return typeof v === "string" ? v.trim() : ""; };
-      const did = await read((q) => pressPlugin({ sql: q, home, clock, machine, log }, path, text));
+      const did = await read((q) => pressPlugin({ sql: q, home, clock, machine, log }, path, text, (name) => form.getAll(name).filter((v) => typeof v === "string")));
       if (did === null) return missing();
       if (did && !did.refused) log.write("info", "logSettingsSaved", { settings: line("pluginsHeading") });
       const [, id] = PLUGIN_PRESS.exec(path)!;

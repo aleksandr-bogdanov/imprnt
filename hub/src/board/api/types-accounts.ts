@@ -120,8 +120,19 @@ export interface PersonView extends ViewBase {
   instructions: { title: string; about: string; over?: string; old?: string; empty?: string; unread?: string; items: InstructionItem[]; add?: Form };
 }
 
-/** A plugin's settings for one person, as it declares them (PG06): things with a state and their forms, forms shown open, and forms for something new behind a button. */
-export interface PluginSettingsView { about?: string; empty?: string; items: (Item & { forms?: Form[] })[]; forms: Form[]; add: Form[] }
+/** A row of a settings list: its name, and beside it the menu of `form` called `input`, or fixed `words`; a line under that, and what takes it off the list. */
+export interface SettingsRow { id: string; name: string; input?: string; words?: string; line?: string; remove?: Action }
+/**
+ * One list (PG12). `form` holds the menu of each row, and an input that shows only for one of its choices; it is sent whole
+ * after any of them. `add` is the form for a new row, `pick` one of ticks for things that are there already. `item` is
+ * the thing of the settings it belongs to, which a program opens it from with `button`; `open`: it opens by itself.
+ */
+export interface SettingsList { id: string; tab: string; item: string; button: string; open?: boolean; lead?: string; rows: SettingsRow[]; form: Form; lines: string[]; add: Form; pick?: Form }
+/** Lists under one heading, one shown at a time, with a heading over the names and one over the menus. `symbol`: the system's picture a program draws before each name. */
+export interface SettingsTable { title: string; symbol?: string; columns: [string, string]; lists: SettingsList[] }
+
+/** A plugin's settings for one person, as it declares them (PG06): things with a state and their forms, forms shown open, lists, and forms for something new behind a button. */
+export interface PluginSettingsView { about?: string; empty?: string; items: (Item & { forms?: Form[] })[]; forms: Form[]; table?: SettingsTable; add: Form[] }
 
 /**
  * One plugin (PG02 PG03 PG06): its switch, sent as it changes; `line` what it says while it is off or broken; `source`

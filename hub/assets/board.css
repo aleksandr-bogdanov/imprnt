@@ -517,6 +517,10 @@ ul.setups { display: grid; gap: 16px; margin: 20px 0; }
 .sub { display: grid; gap: 6px; }
 .checks { display: grid; gap: 2px; }
 .checks label { align-items: center; display: flex; font-size: 15px; gap: 10px; min-height: 44px; }
+.checks.ticks label { border-top: 1px solid var(--line); }
+.checks.ticks label:first-child { border-top: 0; }
+.checks.ticks .hint { color: var(--ink); margin: 0 0 0 auto; text-align: right; }
+.checks.ticks label:not(:has(:checked)) .hint { visibility: hidden; }
 .plan-lines { display: grid; gap: 8px; }
 .pair { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .with-unit { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -540,6 +544,20 @@ body:has(#show-advanced:not(:checked)) :is(.srow.adv, .sgrp.adv-only) { display:
 .srow-t .hint { margin-top: 2px; }
 .srow-c { display: grid; gap: 10px; justify-items: start; min-width: 0; }
 .srow-c select { max-width: 100%; }
+/* A row of a list: a name, a menu, and a minus that takes it off. */
+.srow.pick { align-items: center; gap: 8px 10px; grid-template-columns: minmax(0, 1fr) 174px 36px; padding: 6px 0; }
+.srow.pick select { min-height: 38px; padding: 0 22px 0 9px; text-overflow: ellipsis; width: 100%; }
+.srow.pick .srow-c { gap: 3px; justify-items: stretch; }
+.srow.pick .srow-c > .hint, .srow.pick .fixed { padding-left: 13px; }
+.srow.pick .fixed { line-height: 38px; }
+.srow.pick.head { border-top: 0; color: var(--soft); font-size: 13px; font-weight: 600; padding: 12px 0 2px; }
+.minus { min-height: 38px; padding: 0; width: 100%; }
+.minus svg { fill: none; height: 16px; stroke: currentColor; stroke-linecap: round; stroke-width: 1.6; width: 16px; }
+.sgrp.list { border-bottom: 0; }
+.sgrp.list > .chips, .sgrp.list > p { margin-top: 12px; }
+.sgrp.list > form { gap: 0; }
+.sgrp.list > form > .actions { margin-top: 12px; }
+.sgrp.list > form > .hint { margin-top: 10px; }
 .adv-meta { align-items: center; color: var(--soft); display: flex; flex-wrap: wrap; font-size: 13px; gap: 4px 12px; margin-top: 4px; }
 .mark-changed { align-items: center; color: var(--ink); display: inline-flex; font-size: 13px; font-weight: 600; gap: 5px; }
 .mark-changed::before { background: var(--ink); border-radius: 50%; content: ""; height: 7px; width: 7px; }
@@ -583,6 +601,7 @@ body.settings .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .pc-act details.confirm[open] > .in { left: auto; right: 0; }
   .person-row { align-items: center; grid-template-columns: minmax(0, 1fr) auto; }
   .srow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  .srow.pick { gap: 8px 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 38px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .about div { grid-template-columns: 12rem minmax(0, 1fr); }
 }

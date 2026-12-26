@@ -55,9 +55,9 @@ export interface Input {
   value: string[];
   /**
    * `confirm`: a pick of it asks yes first, as a preset of another engine does. `group`: what a long list is sorted
-   * under, as a model's maker, with the group's choices together.
+   * under, as a model's maker, with the group's choices together. `line`: what comes with it, shown beside it once it is ticked.
    */
-  choices?: { value: string; label: string; confirm?: string; group?: string }[];
+  choices?: { value: string; label: string; confirm?: string; group?: string; line?: string }[];
   /** Offered; any value may be typed. */
   suggestions?: { value: string; label?: string }[];
   /** What a number measures, which a program words by its system. A number with \`suggestions\` is an amount, offered as a menu. */

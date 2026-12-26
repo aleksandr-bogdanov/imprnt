@@ -8,6 +8,7 @@ import type { Log } from "../log.ts";
 import type { HubTool, McpContext } from "../mcp/server.ts";
 import type { Page } from "../board/html.ts";
 import type { Form, Item } from "../board/api/types.ts";
+import type { SettingsList, SettingsTable } from "../board/api/types-accounts.ts";
 import type { LineKey } from "../text/catalog.ts";
 import type { Entry } from "../text/entry.ts";
 
@@ -43,18 +44,21 @@ export interface SettingsView {
   items?: (Item & { forms?: Form[] })[];
   /** Forms shown open, saved with their button. */
   forms?: Form[];
+  /** Lists whose rows a person adds, takes off, and gives a value from a menu. */
+  table?: SettingsTable;
   /** Forms behind a button, for something new. */
   add?: Form[];
 }
-/** What a press did. `typed` is what the form held when it was refused, never a secret. */
-export interface Pressed { notice: string; refused?: boolean; typed?: Record<string, string> }
+export type { SettingsList, SettingsTable };
+/** What a press did. `typed` is what the form held when it was refused, never a secret, and `at` the list it was about, which is shown next. */
+export interface Pressed { notice: string; refused?: boolean; typed?: Record<string, string>; at?: string }
 
 export type SettingsPart =
   | { fields: Field[]; buttons?: PluginButton[] }
   | {
     view(d: PluginDeps, page: Page, person: number, pressed?: Pressed): Promise<SettingsView>;
-    /** Carries out the press `name`, the last part of /plugins/<id>/<name>; null when there is no such thing. */
-    press(d: PluginDeps, name: string, person: number, text: (field: string) => string): Promise<Pressed | null>;
+    /** Carries out the press `name`, the last part of /plugins/<id>/<name>; null when there is no such thing. `all` gives every value of a field that may have several. */
+    press(d: PluginDeps, name: string, person: number, text: (field: string) => string, all: (field: string) => string[]): Promise<Pressed | null>;
   };
 
 /** What a person's message replies to, when that is a post or a question of the Hub's. */
