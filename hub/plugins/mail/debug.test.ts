@@ -219,7 +219,7 @@ test("[ML68] [ML70] of a large batch, read many at a time, what matters to nobod
   const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 24; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, from: `Someone <${from[i % 4]}>`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
   const { h, f, flat, log, look, said, use, presses, prompts } = s;
   // Each run's mails, by their numbers: 1 needs its person, 2 is about the flat, 3 is worth knowing, 4 is a receipt, and the others are adverts.
-  const answers = Array.from({ length: 10 }, (_, i) => ({ mail: i + 1, ...JSON.parse(i === 0 ? verdict({ asks: "act", by: null, needs: "pay", step: "Pay it", say: "A fee is due." }) : i === 1 ? verdict({ matter: 1, say: "The landlord writes." }) : i === 2 ? verdict({ kind: "notice", say: "Your data leaked." }) : i === 3 ? verdict({ kind: "receipt", say: "Paid." }) : verdict({ asks: "nothing", kind: "advert", say: "Cheap." })) }));
+  const answers = Array.from({ length: 10 }, (_, i) => ({ mail: i + 1, ...JSON.parse(i === 0 ? verdict({ asks: "act", by: null, needs: "pay", step: "Pay it", say: "A fee is due." }) : i === 1 ? verdict({ matter: 1, say: "The landlord writes." }) : i === 2 ? verdict({ kind: "notice", say: "Your data leaked." }) : i === 3 ? verdict({ kind: "receipt", say: "Paid." }) : verdict({ asks: i % 2 ? "nothing" : "hold", kind: "advert", say: "Cheap." })) }));
   h.script({ steps: [{ text: JSON.stringify(answers) }] });
   await use({ action: "old", number: 24 });
   await look(3);

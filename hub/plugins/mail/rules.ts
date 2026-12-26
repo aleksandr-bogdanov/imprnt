@@ -81,8 +81,8 @@ export const pingAt = (day: string, arrived: string, now: Date, zone: string): D
 /** Whether the chat of its matter hears of a mail: nothing routine, and never a bare key. */
 export const toldInChat = (j: Judged): boolean => j.chat !== null && j.asks !== "nothing" && !(j.key && j.asks !== "act");
 
-/** Whether a mail matters to nobody by itself: it sells or tells nothing, or is one of the receipts and newsletters. A large batch files it with no message (ML68). */
-export const minor = (m: { live: string | null; place: string | null; answer: { asks: Asks; sure: string } | null }): boolean => (m.live === "read" || m.live === "with") && m.answer!.sure === "yes" && (m.answer!.asks === "nothing" || m.place === "receipts" || m.place === "newsletters");
+/** Whether a mail matters to nobody by itself: it sells something, tells nothing, or is one of the receipts and newsletters. A large batch files it with no message (ML68). */
+export const minor = (m: { live: string | null; place: string | null; answer: { asks: Asks; kind: Kind; sure: string } | null }): boolean => (m.live === "read" || m.live === "with") && m.answer!.sure === "yes" && (m.answer!.asks === "nothing" || m.answer!.kind === "advert" || m.place === "receipts" || m.place === "newsletters");
 
 export const dayWords = (at: Date, zone: string): string => new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short", year: "numeric" }).format(at);
 /** A day, with its year only when that is not this one. */
