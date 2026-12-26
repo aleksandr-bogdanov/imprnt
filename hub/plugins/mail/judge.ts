@@ -102,7 +102,7 @@ export const stepOf = ({ answer: a }: Pick<MailRow, "answer">): string | null =>
 /** That step as the first line of its message. */
 export const todoLine = (m: Pick<MailRow, "answer">, platform: Platform, now: Date): string => { const step = stepOf(m); return step === null ? "" : bold(platform, `${m.answer ? needsKey(m.answer, now) : line("mailDebugNeeds")}: ${step}`); };
 
-export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, key: a.key !== null, bank: a.bank, sure: a.sure !== "mail" });
+export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, bank: a.bank, sure: a.sure !== "mail" });
 
 /** What the rules make of an outcome, as the mail's row keeps it. An `old` mail makes no sound today (ML65). */
 export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look: number, old = false) {

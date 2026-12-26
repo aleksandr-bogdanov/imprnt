@@ -22,8 +22,6 @@ export interface Judged {
   fake: boolean;
   /** The chat of its matter, if it has one, and whether that matter has a folder. A matter may have either or both. */
   chat: number | null; folder: boolean;
-  /** Whether it carries a key such as a code. */
-  key: boolean;
   /** Whether its point is that bank details changed. */
   bank: boolean;
   /** False when the reader doubts what the mail is or what it asks. */
@@ -78,8 +76,8 @@ export function pingsOf(j: Judged, arrived: string, own: boolean): string[] {
 const HOUR = "09:00";
 /** When a ping of a day goes out: one for the day a mail came goes at once, any other in the morning. */
 export const pingAt = (day: string, arrived: string, now: Date, zone: string): Date => day <= arrived ? now : timeOn(day, HOUR, zone);
-/** Whether the chat of its matter hears of a mail: nothing routine, and never a bare key. */
-export const toldInChat = (j: Judged): boolean => j.chat !== null && j.asks !== "nothing" && !(j.key && j.asks !== "act");
+/** Whether the chat of its matter hears of a mail: nothing routine. */
+export const toldInChat = (j: Judged): boolean => j.chat !== null && j.asks !== "nothing";
 
 /** Whether a mail matters to nobody by itself: it sells something, tells nothing, or is one of the receipts and newsletters. A large batch files it with no message (ML68). */
 export const minor = (m: { live: string | null; place: string | null; answer: { asks: Asks; kind: Kind; sure: string } | null }): boolean => (m.live === "read" || m.live === "with") && m.answer!.sure === "yes" && (m.answer!.asks === "nothing" || m.answer!.kind === "advert" || m.place === "receipts" || m.place === "newsletters");

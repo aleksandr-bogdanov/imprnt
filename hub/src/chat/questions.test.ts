@@ -686,7 +686,7 @@ test("[AP17] a press shows at once that it was taken, before the store is asked;
   const q = h.discord.messages.find((m) => m.content.startsWith("Go on?"))!;
   const before = h.discord.buttons(q.id);
   // Someone else's press.
-  expect(await h.discord.press(q.id, "999", before[0]!.id)).toMatchObject({ answered: true, response: { type: 7, data: { components: [{ components: [{ label: line("buttonWorking"), disabled: true }, { disabled: true }] }] } } });
+  expect(await h.discord.press(q.id, "999", before[0]!.id)).toMatchObject({ answered: true, response: { type: 7, data: { components: [{ components: [{ label: line("buttonPressed"), disabled: true }, { disabled: true }] }] } } });
   for (let i = 0; i < 20 && h.discord.buttons(q.id)[0]!.label !== before[0]!.label; i++) { await h.run(1); await Bun.sleep(20); }
   expect(h.discord.buttons(q.id)).toEqual(before);
   expect((await h.sql`select state from questions`)[0].state).toBe("open");

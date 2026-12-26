@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { nearer, pingsOf, placeOf, staysOf, toldInChat, type Judged, type Lead } from "./rules.ts";
 
-const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, key: false, sure: true, fake: false, bank: false, ...more });
+const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, sure: true, fake: false, bank: false, ...more });
 const lead = (more: Partial<Lead> = {}): Lead => ({ ...j({ asks: "act", by: "2026-03-10" }), arrived: "2026-03-01", live: "act", place: "receipts", ...more });
 const DAY = "2026-03-02";
 
@@ -38,6 +38,6 @@ test("[ML23] a mail pings when its day is near, and at most twice", () => {
   expect([nearer(j({ asks: "act", by: "2026-03-05" }), DAY, lead()), nearer(j({ asks: "act", by: "2026-03-10" }), DAY, lead()), nearer(j({ asks: "act", by: null }), DAY, lead())]).toEqual([true, false, false]);
 });
 
-test("[ML20] a matter's chat hears what matters, and never a bare key", () => {
-  expect([toldInChat(j({ asks: "know", chat: 1 })), toldInChat(j({ asks: "know" })), toldInChat(j({ chat: 1 })), toldInChat(j({ asks: "hold", key: true, chat: 1 }))]).toEqual([true, false, false, false]);
+test("[ML20] a matter's chat hears what matters, and nothing routine", () => {
+  expect([toldInChat(j({ asks: "know", chat: 1 })), toldInChat(j({ asks: "know" })), toldInChat(j({ chat: 1 })), toldInChat(j({ asks: "act", chat: 1 }))]).toEqual([true, false, false, true]);
 });

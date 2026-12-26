@@ -85,10 +85,10 @@ async function open(tx: SQL, m: MailRow, among = false): Promise<Choice[]> {
 
 /** A matter as the menu under a mail names it: its chat, or its folder when it has none. */
 const inMenu = (m: Matter): string => `${m.chat === null ? "" : "#"}${m.name}`.slice(0, LIMITS.discord.label);
-/** Where else a mail may belong, as a menu (ML32), on the platform that has menus; elsewhere its person says it in words. */
+/** Where else a mail may belong, as a menu from A to Z, where chats closed to mail are the first left out (ML32), on the platform that has menus; elsewhere its person says it in words. */
 async function chatsMenu(tx: SQL, person: number, chat: ChatRow): Promise<Choice[]> {
   if (chat.platform !== "discord") return [];
-  return (await mattersOf(tx, person)).filter((c) => c.chat !== Number(chat.id)).slice(0, 25).map((c) => ({ label: inMenu(c), role: "look", menu: line("menuMailChat") }));
+  return (await mattersOf(tx, person)).filter((c) => c.chat !== Number(chat.id)).sort((a, b) => Number(a.closed) - Number(b.closed)).slice(0, 25).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ label: inMenu(c), role: "look", menu: line("menuMailChat") }));
 }
 
 /** Reply was pressed, or something said in the box: the chat's agent gets it as its person's own message, which answers the mail's. A Reply comes once while one for that mail still waits for its answer (ML66 ML71). */

@@ -156,7 +156,7 @@ test("[ML32] a mail in the wrong chat goes to the one picked in its menu, and th
   await look(2);
   expect(await said(log)).toEqual(expect.arrayContaining(["The keys are ready.", `${line("mailDoubt")} Something about a course.`]));
   const menu = h.discord.messages.find((x) => x.channel_id === log.place && x.content.startsWith("The keys are ready."))!.components!.flatMap((r: any) => r.components).find((c: any) => c.type === 3);
-  expect([menu.placeholder, menu.options.map((o: any) => o.label)]).toEqual([line("menuMailChat"), ["#flat", "#bank"]]);
+  expect([menu.placeholder, menu.options.map((o: any) => o.label)]).toEqual([line("menuMailChat"), ["#bank", "#flat"]]);
   await presses(log, "The keys are ready.", "#bank");
   expect([await said(bank), (await said(log)).some((t) => t === line("mailQElsewhere", { chat: "#bank", line: "The keys are ready." }))]).toEqual([["The keys are ready."], true]);
   // Wrong once more, from there on.

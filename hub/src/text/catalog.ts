@@ -538,6 +538,7 @@ const LINES = {
   buttonApprove: board("✅ Approve"),
   boxSay: board("Say it in your own words"),
   buttonWorking: board("⏳ Working on it"),
+  buttonPressed: board("⏳"),
   buttonWithdraw: board("❌ Withdraw"),
   leadApproved: board("Approved"),
   leadUndoing: board("Undoing..."),

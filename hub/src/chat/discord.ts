@@ -272,9 +272,9 @@ export class Discord implements ChatApp {
     this.acknowledged.add(press);
   }
 
-  /** UPDATE_MESSAGE (7) edits the message in the answer itself, so the person sees the press land whatever the Hub is busy with. */
+  /** UPDATE_MESSAGE (7) edits the message in the answer itself, so the person sees the press land whatever the Hub is busy with. The pressed button gets no longer label, which would wrap its row and move the chat. */
   async takePress(press: Press): Promise<void> {
-    const rows = (press.components ?? []).map((row: any) => ({ ...row, components: (row.components ?? []).map((b: any) => ({ ...b, disabled: true, ...(b.type === 3 && (b.options ?? []).some((o: any) => o.value === press.data) ? { placeholder: line("buttonWorking") } : [press.data, BOX + press.data].includes(b.custom_id) ? { label: line("buttonWorking") } : {}) })) }));
+    const rows = (press.components ?? []).map((row: any) => ({ ...row, components: (row.components ?? []).map((b: any) => ({ ...b, disabled: true, ...(b.type === 3 && (b.options ?? []).some((o: any) => o.value === press.data) ? { placeholder: line("buttonWorking") } : [press.data, BOX + press.data].includes(b.custom_id) ? { label: line("buttonPressed") } : {}) })) }));
     if (!rows.length) { await this.answerPress(press); return; }
     await this.call("POST", `/interactions/${press.id}/${press.token}/callback`, { type: 7, data: { components: rows } });
     this.acknowledged.add(press);
