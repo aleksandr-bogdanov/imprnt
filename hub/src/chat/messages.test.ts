@@ -13,6 +13,7 @@ import { testBoard } from "../board/test-board.ts";
 import { chatHome, OPUS, type ChatHome } from "./test-chats.ts";
 import { stamp } from "./turns.ts";
 import { DEFAULT_PRESET, presetId } from "../engines/presets.ts";
+import { plugins } from "../plugins/registry.ts";
 import { line as catalogLine } from "../text/catalog.ts";
 import { lineLike } from "../test-lines.ts";
 
@@ -100,7 +101,7 @@ test("[MS05] only the Hub writes a stamp: each is written once and only after th
   expect(await stamp(h.sql, late.id, "answered", h.t.clock.now())).toBe(false);
   expect(await refused(h.sql`update messages set delivered_at = ${h.t.clock.now()} where id = ${late.id}`)).toContain("check constraint");
   // The Hub's MCP server, the one an engine is handed, has no tool that writes a stamp, and refuses one by name.
-  expect((answer({ jsonrpc: "2.0", id: 1, method: "tools/list" }) as any).result.tools.map((t: any) => t.name)).toEqual(["ask", "sync", "send_file", "chat_new", "chat_archive", "chat_reopen", "chat_rename", "chat_compact", "chat_harvest", "chat_reconnect", "chat_delete", "chat_retry", "chat_change", "hub_worker", "hub_message", "hub_council", "hub_secret", "mail"]);
+  expect((answer({ jsonrpc: "2.0", id: 1, method: "tools/list" }) as any).result.tools.map((t: any) => t.name).filter((n: string) => !plugins().some((p) => p.tools?.().some((t) => t.name === n)))).toEqual(["ask", "sync", "send_file", "chat_new", "chat_archive", "chat_reopen", "chat_rename", "chat_compact", "chat_harvest", "chat_reconnect", "chat_delete", "chat_retry", "chat_change", "hub_worker", "hub_message", "hub_council", "hub_secret"]);
   expect((answer({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "stamp", arguments: { message: late.id, stamp: "delivered" } } }) as any).error.message).toBe(catalogLine("mcpUnknownTool", { tool: "stamp" }));
   expect((await h.message("x1")).delivered_at).toBeNull();
 }, SLOW);

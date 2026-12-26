@@ -129,7 +129,8 @@ function stepOf(e: CardEvent): Step | null {
     return as(note ? line("stepVaultNote", { note }) : line("stepVaultNoteAny"), null, "vault-note");
   }
   if (server === "imprnt" && tool === "undo" && e.input?.commit) return as(line("stepVaultUndo"));
-  const own = OWN[`${server}/${tool}`] ?? (server === "hub" ? pluginStep(`${tool}:${String(e.input?.action)}`) ?? pluginStep(tool) : undefined);
+  const acting = `${tool}:${String(e.input?.action)}`;
+  const own = OWN[`${server}/${acting}`] ?? OWN[`${server}/${tool}`] ?? (server === "hub" ? pluginStep(acting) ?? pluginStep(tool) : undefined);
   if (own) return as(line(own[0]), own[1] ? given(e.input, [own[1]]) : null);
   if (!wordsOf(tool).length) return as(line("stepTool"));
   if (server === null) return as(cut(doing(tool, ""), 100), given(e.input, TELLING));

@@ -318,5 +318,5 @@ public enum Lines {
   public static let secretBackupKeyChatsName = "Chats backup key"
   public static let switchOn = "On"
   public static let switchOff = "Off"
-  public static let pluginBrokenValue = "could not start"
+  public static let pluginBrokenValue = "has an error and is off"
 }
