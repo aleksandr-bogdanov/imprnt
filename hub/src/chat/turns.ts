@@ -1,4 +1,4 @@
-import { broughtTo, holdsOutside, marked, wholeText } from "../plugins/talk.ts";
+import { broughtTo, holdsOutside, marked, saidOnce, wholeText } from "../plugins/talk.ts";
 import { engineProgram } from "../engines/installed.ts";
 import type { SQL } from "bun";
 import type { RepliedTo } from "../plugins/plugin.ts";
@@ -666,10 +666,13 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
     out.push(worker !== null ? line("agentWorkerReport", { name: worker }) : brief ? line("agentBrief", { sender: senderOf(message.sender) }) : line("agentNew", { sender: senderOf(message.sender) }));
     if (message.text) out.push(message.text);
   }
+  const parts: { lines: string[]; name: string; whole: string[] }[] = [];
   for (const f of files) {
     const read = await fileLines(r, f);
-    out.push(...read.lines, ...(f.whole && read.path ? wholeText(f.name, read.path) : []));
+    parts.push({ lines: read.lines, name: f.name, whole: f.whole && read.path ? wholeText(f.name, read.path) : [] });
   }
+  const once = saidOnce(parts.map((p) => ({ name: p.name, text: p.whole[0] ?? "" })));
+  for (const [i, p] of parts.entries()) out.push(...p.lines, ...(p.whole.length ? [once[i]!, ...p.whole.slice(1)] : []));
   return { prompt: out.join("\n"), handover, print: start ? start.print : null };
 }
 

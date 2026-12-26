@@ -84,17 +84,67 @@ export function buttons(plugin: string, name: string, all: AskButton[]): (d: Plu
 /**
  * Puts a message in a chat as its person's own, so its agent answers it, with files. A file that is `whole` is text the
  * agent gets in the message itself, so nothing of it is left to skim. `key` starts the message's name, for the plugin
- * to know it again.
+ * to know it again. Given `into`, a message of the plugin's that still waits, it goes with that one, whose words `text` replaces.
  */
-export async function tellAgent(d: { home: Home; clock: Clock }, tx: SQL, chat: ChatRow, m: { key: string; text: string; files?: { ref: string; name: string; bytes: Uint8Array; whole?: boolean }[]; replyTo?: string | null; person?: number }): Promise<number> {
+export async function tellAgent(d: { home: Home; clock: Clock }, tx: SQL, chat: ChatRow, m: { key: string; text: string; files?: { ref: string; name: string; bytes: Uint8Array; whole?: boolean }[]; replyTo?: string | null; person?: number; into?: number | null }): Promise<number> {
   const now = d.clock.now();
-  const [msg] = await tx`insert into messages (chat, platform_id, person, kind, text, sent_at, reply_to, received_at) values (${chat.id}, ${m.key + crypto.randomUUID()}, ${m.person ?? chat.person}, 'person', ${m.text}, ${now}, ${m.replyTo ?? null}, ${now}) returning id` as { id: number }[];
+  const [msg] = m.into ? await tx`update messages set text = ${m.text} where id = ${m.into} returning id` as { id: number }[] : await tx`insert into messages (chat, platform_id, person, kind, text, sent_at, reply_to, received_at) values (${chat.id}, ${m.key + crypto.randomUUID()}, ${m.person ?? chat.person}, 'person', ${m.text}, ${now}, ${m.replyTo ?? null}, ${now}) returning id` as { id: number }[];
   for (const f of m.files ?? []) {
     const path = saveBytes(d.home, { kind: "file", name: f.name, chat: Number(chat.id), person: Number(chat.person), received_at: now }, f.bytes);
     await tx`insert into files (message, ref, kind, name, size, path, saved_at, came_at, whole) values (${msg!.id}, ${f.ref}, 'file', ${f.name}, ${f.bytes.length}, ${path}, ${now}, ${now}, ${f.whole ?? false})`;
   }
   await tx`update chats set last_message_at = ${now} where id = ${chat.id}`;
   return Number(msg!.id);
+}
+
+/**
+ * A message this plugin put in a chat that nothing has taken up yet, or null. Asked in the transaction that adds to it,
+ * it is held against its turn, so what is added is read with it (VN22).
+ */
+export async function stillWaiting(tx: SQL, chat: number, key: string): Promise<number | null> {
+  const [m] = await tx`select id from messages where chat = ${chat} and starts_with(platform_id, ${key}) and not taken and held is null and outcome is null and answer is null order by id desc limit 1 for update` as { id: number }[];
+  return m ? Number(m.id) : null;
+}
+
+/** The fewest characters worth a pointer in place of the words. */
+const REPEATS = 300;
+/**
+ * Texts of one message, each with what an earlier one of them already says word for word left out, such as the mails a
+ * reply quotes under it. Only a passage that stands whole further up in this same message goes, and a line says which
+ * file it is in; marks of a quotation and spacing do not count as words. The files themselves stay whole.
+ */
+export function saidOnce(files: { name: string; text: string }[]): string[] {
+  // Every line kept so far, bare, with where it stands; an empty one parts what does not stand together.
+  const kept: { bare: string; name: string }[] = [], at = new Map<string, number[]>();
+  const bare = (l: string) => l.replace(/^[\s|>]+/, "").replace(/\s+/g, " ").trim();
+  return files.map(({ name, text }) => {
+    const lines = text.split("\n"), out: string[] = [];
+    for (let i = 0; i < lines.length;) {
+      const here = bare(lines[i]!);
+      let best = { chars: 0, end: i, name: "" };
+      for (const start of here ? at.get(here) ?? [] : []) {
+        let j = i, k = start, chars = 0, end = i;
+        for (; j < lines.length; j++) {
+          const b = bare(lines[j]!);
+          if (!b) continue;
+          if (kept[k]?.bare !== b) break;
+          chars += b.length; end = j + 1; k++;
+        }
+        if (chars > best.chars) best = { chars, end, name: kept[start]!.name };
+      }
+      if (best.chars >= REPEATS) {
+        out.push(line("agentSaidAbove", { n: best.end - i, name: best.name }));
+        kept.push({ bare: "", name });
+        i = best.end;
+        continue;
+      }
+      if (here) { at.set(here, [...(at.get(here) ?? []), kept.length]); kept.push({ bare: here, name }); }
+      out.push(lines[i]!);
+      i++;
+    }
+    kept.push({ bare: "", name });
+    return out.join("\n");
+  });
 }
 
 /** The most characters of a whole file that a message holds. */

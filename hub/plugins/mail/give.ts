@@ -1,5 +1,6 @@
 import type { SQL } from "bun";
-import { holdsOutside, line, marked, tellAgent, type ChatRow } from "imprnt-hub/plugin";
+import { readFileSync } from "node:fs";
+import { holdsOutside, line, marked, saidOnce, stillWaiting, tellAgent, type ChatRow } from "imprnt-hub/plugin";
 import { enter, mailbox, type MailDeps, type MailRow } from "./boxes.ts";
 import { attachmentBytes, contentOf, markedMail, MOST_FILE_BYTES, placeOf } from "./content.ts";
 import { MailError, type Imap } from "./imap.ts";
@@ -11,7 +12,7 @@ import { MailError, type Imap } from "./imap.ts";
 export const GIVE_MS = 60_000;
 /** How long until a mail that could not be fetched is tried again, and until its line has to do. */
 const RETRY_MS = 5 * 60_000, LOST_MS = 86_400_000;
-/** The most mails of 1 message, and the most characters of theirs. */
+/** The most mails of 1 message, and the most characters of theirs, what one repeats of another not counted. */
 const MOST = 25;
 export const MOST_GIVEN = 60_000;
 /** The most characters of a mail's own text. */
@@ -29,15 +30,25 @@ export async function giveMails(d: GiveDeps): Promise<void> {
     if (!c) { await d.sql`update mails set give_at = null where give_at is not null and (answer->>'chat')::bigint = ${chat}`; continue; }
     // One that waits for its next try holds up no other.
     const mails = await d.sql`select * from mails where give_at <= ${new Date(d.clock.now().getTime() + GIVE_MS)} and (answer->>'chat')::bigint = ${chat} order by arrived_at, id limit ${MOST}` as MailRow[];
-    const got = await wholes(d, mails);
-    if (got.length) await d.sql.begin(async (tx) => { await give(d, tx, c, got); });
+    // A message of theirs that still waits for its turn takes these too, as long as it has room.
+    const waits = await stillWaiting(d.sql, chat, GIVEN), has = waits ? await textsOf(d.sql, waits) : [];
+    const into = waits && has.length < MOST && sizeOf(has) < MOST_GIVEN ? waits : null;
+    const got = await wholes(d, mails.slice(0, into ? MOST - has.length : MOST), into ? has : []);
+    if (got.length) await d.sql.begin(async (tx) => { await give(d, tx, c, got, into); });
   }
 }
 
+type Text = { name: string; text: string };
+const sizeOf = (all: Text[]): number => saidOnce(all).reduce((n, t) => n + t.length, 0);
+/** The mails a message holds already. */
+const textsOf = async (sql: SQL, message: number): Promise<Text[]> =>
+  (await sql`select name, path from files where message = ${message} and whole order by id` as { name: string; path: string }[]).map((f) => ({ name: f.name, text: readFileSync(f.path, "utf8") }));
+
 /** Fetches mails whole. One that cannot be had now is tried again, and after a day its line is all there is. */
-async function wholes(d: GiveDeps, mails: MailRow[]): Promise<Whole[]> {
+async function wholes(d: GiveDeps, mails: MailRow[], has: Text[]): Promise<Whole[]> {
   const out: Whole[] = [], open = new Map<number, Imap | null>();
-  let size = 0;
+  const texts = [...has];
+  let size = sizeOf(texts);
   try {
     for (const m of mails) {
       if (size >= MOST_GIVEN || d.signal?.aborted) break;
@@ -55,7 +66,7 @@ async function wholes(d: GiveDeps, mails: MailRow[]): Promise<Whole[]> {
         await d.sql`update mails set give_at = ${new Date(now.getTime() + RETRY_MS)} where id = ${id} and give_at is not null`;
         continue;
       }
-      size += files?.[0]!.bytes.toString().length ?? 0;
+      if (files) { texts.push({ name: files[0]!.name, text: files[0]!.bytes.toString() }); size = sizeOf(texts); }
       out.push({ mail: id, skipped: m.ended === "skipped", files: files ?? [{ name: `mail-${id}.txt`, bytes: Buffer.from(`${m.line}\n\n${line("mailGivenLost")}`) }] });
     }
   } finally { for (const i of open.values()) await i?.close().catch(() => {}); }
@@ -74,14 +85,17 @@ async function whole(d: GiveDeps, imap: Imap, m: MailRow): Promise<Whole["files"
 }
 
 /** Puts mails in their chat as its person's own message with files. */
-async function give(d: GiveDeps, tx: SQL, chat: ChatRow, all: Whole[]): Promise<void> {
+async function give(d: GiveDeps, tx: SQL, chat: ChatRow, all: Whole[], joins: number | null): Promise<void> {
   const took = (await tx`update mails set give_at = null where id = any(${tx.array(all.map((g) => g.mail), "bigint")}) and give_at is not null returning id` as { id: number }[]).map((r) => Number(r.id));
   const mails = all.filter((g) => took.includes(g.mail));
   if (!mails.length) return;
-  const skipped = mails.filter((g) => g.skipped).map((g) => g.mail);
-  const text = [line("mailGiven", { n: mails.length }), ...(skipped.length ? [line("mailGivenSkipped", { mails: skipped.join(", ") })] : [])].join("\n");
+  // Its turn may have begun since: then these are a message of their own.
+  const into = joins !== null && await stillWaiting(tx, Number(chat.id), GIVEN) === joins ? joins : null;
+  const there = into === null ? [] : (await tx`select m.id, m.ended from files f join mails m on f.ref = 'mail-' || m.id where f.message = ${into} and f.whole order by f.id` as { id: number; ended: string | null }[]);
+  const skipped = [...there.filter((m) => m.ended === "skipped").map((m) => Number(m.id)), ...mails.filter((g) => g.skipped).map((g) => g.mail)];
+  const text = [line("mailGiven", { n: there.length + mails.length }), ...(skipped.length ? [line("mailGivenSkipped", { mails: skipped.join(", ") })] : [])].join("\n");
   // The text of each mail is whole in the message itself, so nothing of it is left to skim (ML69).
-  const msg = await tellAgent(d, tx, chat, { key: GIVEN, text, files: mails.flatMap((g) => g.files.map((f, i) => ({ ref: `mail-${g.mail}`, ...f, whole: i === 0 }))) });
+  const msg = await tellAgent(d, tx, chat, { key: GIVEN, text, into, files: mails.flatMap((g) => g.files.map((f, i) => ({ ref: `mail-${g.mail}`, ...f, whole: i === 0 }))) });
   // Its agent has them now, so its next turn brings none of them again (ML26).
   await tx`update mail_posts x set went_with = ${msg} from questions q where q.id = x.question and q.chat = ${chat.id} and x.went_with is null and x.mail = any(${tx.array(took, "bigint")})`;
   await holdsOutside(tx, Number(chat.id));

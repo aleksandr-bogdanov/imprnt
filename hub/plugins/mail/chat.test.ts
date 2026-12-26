@@ -164,6 +164,8 @@ test("[ML34] a person takes a move back in words, the mail stays in the inbox, a
   await look(2);
   expect(f.in("INBOX")).toEqual(["Lease"]);
   await use({ action: "done", mail: await id("Lease") });
+  // Closed already, it says so and is no error.
+  expect(await use({ action: "done", mail: await id("Lease") })).toMatchObject({ refused: false, text: line("mailAskClosedAlready") });
   await look();
   expect([f.in("INBOX"), f.in("Archive")]).toEqual([[], ["Lease"]]);
 });

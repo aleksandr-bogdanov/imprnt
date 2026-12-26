@@ -701,3 +701,26 @@ test("[X32] the box of Show changes holds what differs, in the note's own words:
   expect(changesBox(facts, "telegram", 4096)).not.toMatch(/[*~]/);
   expect(changesBox([], "discord", 4096)).toBeNull();
 });
+
+test("[X32] a turn's line names the problems of what the turn itself wrote, never those another chat brought into the vault meanwhile, and none when there was no check before it", async () => {
+  const m = await mara();
+  const { h, vault } = m;
+  const p = await pending(m);
+  mkdirSync(join(vault, "wiki", "life"), { recursive: true });
+  writeFileSync(join(vault, "wiki", "life", "theirs.md"), note("Theirs", "For [[household/people/mara-lind]]. See [[people/nobody-theirs]]."));
+  sh(vault, "add", "-A"); sh(vault, "commit", "-q", "-m", "Another chat's save");
+  writeFileSync(join(vault, "wiki", "life", "mine.md"), note("Mine", "For [[household/people/mara-lind]]. See [[people/nobody-mine]]."));
+  expect(await settleWrites(p.d, p)).toBe(true);
+  await tellReceipts({ ...p.d, settingsFile: h.t.home.settings });
+  await endJob(h.sql, p.job, h.t.clock.now());
+  const q = await pending(m);
+  await h.sql`update turn_records set checked = null where id = ${q.record}`;
+  writeFileSync(join(vault, "wiki", "life", "later.md"), note("Later", "For [[household/people/mara-lind]]. See [[people/nobody-later]]."));
+  expect(await settleWrites(q.d, q)).toBe(true);
+  await tellReceipts({ ...q.d, settingsFile: h.t.home.settings });
+  await endJob(h.sql, q.job, h.t.clock.now());
+  const [one, two] = (await lines(h)).map((r) => r.shows);
+  expect(one).toContain("nobody-mine");
+  expect(one).not.toContain("nobody-theirs");
+  expect(two).toBe("New note: **Later**");
+}, SLOW);

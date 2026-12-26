@@ -363,6 +363,7 @@ export const MAIL_LINES = {
   mailAskNoFolder: board("There is no such place. The places are: {folders}"),
   mailAskDone: board("Done, it is closed."),
   mailAskNotOpen: board("That mail is not open."),
+  mailAskClosedAlready: board("That mail was already closed. Nothing more to do for it."),
   mailAskNoWords: board("Nothing like that is remembered."),
   mailAskSaidOne: board("{number}: {says}"),
   mailAskNotRead: board("The Hub has not read this mail, so it may hold a code and is not given. The person can open it in their mail app."),

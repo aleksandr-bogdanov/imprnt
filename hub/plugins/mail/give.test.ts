@@ -39,3 +39,25 @@ test("[ML69] many long mails come to the agent over several messages, each with 
   expect(given.length).toBe(2);
   for (const n of all) expect(given.filter((p) => p.includes(`${n} begins.`) && p.includes(`${n} ends.`)).length).toBe(1);
 }, 60_000);
+
+test("[ML69] mails done with while the chat's last ones still wait for their turn join them, and what a mail quotes of another there stands once", async () => {
+  const { h, flat, look, comes, presses, prompts } = await mailSet("icloud", { waits: true });
+  const letter = Array.from({ length: 12 }, (_, i) => `Line ${i + 1} of the letter about the rent and the garden.`);
+  reads(h, { Rent: verdict({ matter: 1, say: "The rent goes up." }), Reply: verdict({ matter: 1, say: "They answer." }) }, "Noted.");
+  comes("Rent", multipart("mixed", [`Content-Type: text/plain\r\n\r\n${letter.join("\r\n")}`]));
+  comes("Reply", multipart("mixed", [`Content-Type: text/plain\r\n\r\nWe agree.\r\n\r\n${letter.map((l) => `> ${l}`).join("\r\n")}\r\nGoodbye.`]));
+  await look();
+  await h.sql`update chats set paused = true where id = ${flat.id}`;
+  await presses(flat, "The rent goes up.", line("buttonMailGotIt")); await look(2);
+  await presses(flat, "They answer.", line("buttonMailGotIt")); await look(2);
+  expect((await h.sql`select text from messages where chat = ${flat.id}`).map((m: { text: string }) => m.text)).toEqual([line("mailGiven", { n: 2 })]);
+  await h.sql`update chats set paused = false where id = ${flat.id}`;
+  await h.run(6);
+  const given = prompts().filter((p) => p.includes("Mails of this chat that I am done with"));
+  expect(given).toHaveLength(1);
+  expect(given[0]!.split("Line 7 of the letter")).toHaveLength(2);
+  for (const x of ["| We agree.", "| Goodbye.", "stand word for word above, in mail-"]) expect(given[0]).toContain(x);
+  // The file it names is whole.
+  const files = await h.sql`select path from files where whole order by id` as { path: string }[];
+  expect(readFileSync(files[1]!.path, "utf8")).toContain("> Line 7 of the letter");
+}, 60_000);

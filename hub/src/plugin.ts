@@ -2,7 +2,7 @@
 // parts come first, then the pieces of the Hub that a plugin with more to do is built from.
 
 export type * from "./plugins/plugin.ts";
-export { buttons, holdsOutside, marked, rewrite, say, sendFile, tellAgent, type AskButton } from "./plugins/talk.ts";
+export { buttons, holdsOutside, marked, rewrite, saidOnce, say, sendFile, stillWaiting, tellAgent, type AskButton } from "./plugins/talk.ts";
 export { askModel, modelFor, type NoAnswer } from "./plugins/model.ts";
 export { dataFolder, dropSecret, keepSecret, readSecret, settingsOf } from "./plugins/store.ts";
 

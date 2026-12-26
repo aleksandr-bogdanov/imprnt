@@ -485,6 +485,8 @@ const LINES = {
   // Page 202, the status card: each line a card is made of (PC17 PC18 PC19 PC07 PC12 PC13 PC16 MS15 MS21 MS32).
   cardWorking: board("working · {time}"),
   cardWaiting: board("waiting · {time}"),
+  cardMoreOne: board("1 more message after this one"),
+  cardMore: board("{count} more messages after this one"),
   cardStep: board("{step} · {time}"),
   cardIdle: board("idle {ago}"),
   cardThen: board("{first} · {then}"),

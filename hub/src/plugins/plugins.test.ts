@@ -9,6 +9,7 @@ import { upgradeStore } from "../install.ts";
 import { warnings } from "../store/store.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
+import { saidOnce } from "./talk.ts";
 import { brokenPlugins, dropPlugin, loadPlugins, ownFolder, pluginNamed } from "./registry.ts";
 
 afterEach(doneAll);
@@ -183,4 +184,14 @@ test("[PG02][PG07] a plugin whose tables cannot be made is left out with nothing
   dropPlugin("plants");
   expect((await h.sql`select name, part from plugin_tables where plugin in ('plants', 'moss')`).map((r: { name: string; part: string }) => [r.name, r.part])).toEqual([["plants_watered", "tables"]]);
   expect((await h.sql`select to_regclass('moss_spots') as t`)[0].t).toBeNull();
+});
+
+test("[PG10] of texts in one message only a long passage that stands whole above is left out, and never one that differs in a word", () => {
+  const long = Array.from({ length: 10 }, (_, i) => `Sentence ${i} of a letter that goes on for a while.`);
+  const [a, b, c, d] = saidOnce([{ name: "a.txt", text: long.join("\n") }, { name: "b.txt", text: ["New words.", ...long.map((l) => `>  ${l}`), "The end."].join("\n") },
+    { name: "c.txt", text: ["Short:", long[3]!].join("\n") }, { name: "d.txt", text: long.map((l, i) => i % 2 ? l : l.replace("letter", "bill")).join("\n") }]);
+  expect(a).toBe(long.join("\n"));
+  expect(b).toBe(["New words.", line("agentSaidAbove", { n: 10, name: "a.txt" }), "The end."].join("\n"));
+  expect(c).toContain(long[3]!);
+  expect(d!.split("\n")).toHaveLength(10);
 });

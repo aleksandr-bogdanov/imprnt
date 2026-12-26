@@ -82,7 +82,7 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
     case "attachment": return await attachment(d, box, m, said(a.name));
     case "remember": await addCase(sql, person, m, says, now); return { text: line("mailAskRemembered") };
     case "done":
-      if (!m.live) return { why: line("mailAskNotOpen") };
+      if (!m.live) return m.ended ? { text: line("mailAskClosedAlready") } : { why: line("mailAskNotOpen") };
       await sql.begin(async (tx) => { await endMail(tx, id, a.keep === true ? "kept" : "done", now); if (says) await addCase(tx, person, m, says, now); });
       return { text: line("mailAskDone") };
     case "undo": {

@@ -468,3 +468,21 @@ test("[PC02][PC09] a deleted Discord status card is settled once, never edited o
   expect(edits()).toBe(count);
   expect(h.discord.posts(mara.discord!.place)).toEqual(["Here is the answer."]);
 }, SLOW);
+
+test("[PC33] messages that wait for the same thing are one line, on the first of them, which says how many come after it; each gets its own card once its turn starts", async () => {
+  const h = await chatHome();
+  const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
+  const go = driven(h, [{ tool: "Bash", input: { command: "sleep 30" } }]);
+  await h.start();
+  const first = h.discord.say(dc!.place, "111", "Run the long job");
+  await runUntil(h, first.id, (r) => r.acked_at !== null);
+  const rest = ["and this", "and that", "and more"].map((t) => h.discord.say(dc!.place, "111", t));
+  const cards = async () => await Promise.all(rest.map(async (m) => (await h.card(m.id))?.text ?? null));
+  for (let i = 0; i < 90 && !(await cards())[0]?.includes(line("cardMore", { count: 2 })); i++) await h.run(1, ["turn"]);
+  expect(await cards()).toEqual([expect.stringContaining(line("cardMore", { count: 2 })), null, null]);
+  go([{ text: "Done." }]);
+  h.script({ steps: [{ text: "Fine." }] });
+  for (const m of rest) await runUntil(h, m.id, (r) => r.delivered_at !== null);
+  await h.run(3);
+  for (const t of await cards()) expect(t ?? "").not.toContain(line("cardMore", { count: 2 }));
+}, SLOW);

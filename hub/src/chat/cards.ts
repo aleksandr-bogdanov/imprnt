@@ -138,6 +138,8 @@ interface Facts {
   message: { id: number; outcome: string | null; answer: string | null; received_at: Date; acked_at: Date | null };
   /** The answer's posts: all delivered and when the last was, or how many tries the oldest undelivered one has had. */
   posts: { delivered: boolean; deliveredAt: Date | null; tries: number; any: boolean };
+  /** How many messages after this one wait for the same thing with no card of their own (PC33). */
+  behind?: number;
 }
 
 function phaseOf(f: Facts, tellAfter: number): Phase {
@@ -174,7 +176,7 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
     const buttons: Button[] = card.reason_limit === "machine" && !f.message.acked_at ? [{ id: `withdraw:${card.message}`, label: line("buttonWithdrawMessage"), kind: "no" }] : [];
     // While its media comes, the card's line is that wait with its time (VN21).
     const media = card.reason?.key === "waitDownloading" || card.reason?.key === "waitTranscribing" ? card.reason.key : null;
-    return { text: media ? line(media, { time: since(null) }) : withReason(line("cardWaiting", { time: since(null) })), buttons, state: `waiting:${card.reason?.key ?? ""}:${buttons.length}`, final: false };
+    return { text: media ? line(media, { time: since(null) }) : heading([withReason(line("cardWaiting", { time: since(null) })), ...(f.behind ? [f.behind === 1 ? line("cardMoreOne") : line("cardMore", { count: f.behind })] : [])].reduce((first, then) => line("cardThen", { first, then }))), buttons, state: `waiting:${card.reason?.key ?? ""}:${buttons.length}`, final: false };
   }
   const ended = phase === "done" ? f.posts.deliveredAt : null;
   const time = since(card.started_at) ;
@@ -301,12 +303,16 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
   const now = clock.now();
   const away = !(await inTouch(sql, chat.machine, deps.machine, now));
   // Each message by its own sender's limits (MS13).
-  const rows = await sql`select m.id, m.chat, m.platform_id, m.outcome, m.answer, m.received_at, m.acked_at, m.started_at, m.answered_at, m.delivered_at,
+  const rows = await sql`select m.id, m.chat, m.person, m.platform_id, m.outcome, m.answer, m.received_at, m.acked_at, m.started_at, m.answered_at, m.delivered_at,
                          m.held, exists (select 1 from turn_records r where r.message = m.id and r.ended = 'held') as was_held, p.ack_limit, p.start_limit, p.step_limit, p.delivery_limit, p.transcribe_limit
                          from messages m join people p on p.id = m.person left join cards k on k.message = m.id
                          where m.chat = ${chat.id} and m.kind = 'person' and ((k.message is not null and not k.settled) or (k.message is null and m.outcome is null and m.answer is null))
-                         order by m.id` as ({ id: number; chat: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null; started_at: Date | null; held: string | null; was_held: boolean; transcribe_limit: number } & PersonLimits)[];
+                         order by m.id` as ({ id: number; chat: number; person: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null; started_at: Date | null; held: string | null; was_held: boolean; transcribe_limit: number } & PersonLimits)[];
+  // Messages of one person that wait for the same thing are one line: the first says it, with how many come after it,
+  // and each other gets its own card once it is the first or its turn starts (PC33).
+  const first = new Map<string, { behind: number }>(), up: { m: (typeof rows)[number]; card: CardRow; line: { behind: number } }[] = [];
   for (const m of rows) {
+    const mine = { behind: 0 };
     let card = (await sql`select * from cards where message = ${m.id}` as CardRow[])[0] ?? null;
     if (m.outcome === null && m.answer === null) {
       let reason: Said | null = null;
@@ -332,6 +338,11 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
         reason = await reasonFor(sql, m, chat, read, false, now);
         reasonLimit = "slot";
       }
+      if (reason && !m.acked_at && reasonLimit !== "machine") {
+        const same = `${m.person} ${JSON.stringify(reason)}`, ahead = first.get(same);
+        if (ahead && !card?.platform_id) { ahead.behind++; continue; }
+        if (!ahead) first.set(same, mine);
+      }
       if (reason && !card) {
         await sql`insert into cards (message, chat) values (${m.id}, ${chat.id}) on conflict (message) do nothing`;
         card = (await sql`select * from cards where message = ${m.id}` as CardRow[])[0]!;
@@ -345,12 +356,12 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
       await sql`update cards set reason = null, reason_limit = null where message = ${m.id}`;
       card = { ...card, reason: null, reason_limit: null };
     }
-    if (!card) continue;
-    await keepCard(deps, app, chat, m, card, s, now);
+    if (card) up.push({ m, card, line: mine });
   }
+  for (const u of up) await keepCard(deps, app, chat, u.m, u.card, s, now, u.line.behind);
 }
 
-async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null }, card: CardRow, s: Settings, now: Date): Promise<void> {
+async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null }, card: CardRow, s: Settings, now: Date, behind = 0): Promise<void> {
   const { sql } = deps;
   if (card.next_try_at && new Date(card.next_try_at) > now) return;
   const posts = await sql`select count(*)::int as n, count(*) filter (where delivered_at is null)::int as open, max(delivered_at) as last,
@@ -359,7 +370,7 @@ async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_an
   // An answer that posts nothing beside its preview landed when the turn ended.
   const quiet = posts[0]!.n === 0 && m.answer === "" && m.delivered_at ? m.delivered_at : null;
   const p = quiet ? { n: 1, open: 0, last: quiet, tries: 0 } : posts[0]!;
-  const facts: Facts = { card, message: m, posts: { any: p.n > 0, delivered: p.n > 0 && p.open === 0, deliveredAt: p.last, tries: p.tries } };
+  const facts: Facts = { card, message: m, posts: { any: p.n > 0, delivered: p.n > 0 && p.open === 0, deliveredAt: p.last, tries: p.tries }, behind };
   const c = choicesOf(chat, s);
   const view = viewOf(facts, c, s, now, app.limit - 200);
   // One send of the card's, through the one way out: a failure waits for its own next try, on the card's schedule

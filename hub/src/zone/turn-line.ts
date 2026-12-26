@@ -22,6 +22,8 @@ export interface CoreChanges {
   notes: { id: string; title: string; change: "new" | "changed" | "removed"; shared: boolean; removed: number }[];
   /** `older`: a value added already replaced, as Save writes a fact said before the one the note holds. */
   facts: { note: string; fact: string | null; was: string | null; /** Null where the fact was taken out. */ now: string | null; older?: boolean }[];
+  /** The other files touched, such as raw records, by their paths in the vault. */
+  files?: string[];
 }
 
 /** A Vault Check finding as Core answers it: its kind, what tells it from another, and what it is about in a reader's words. */
@@ -166,8 +168,23 @@ function keepChecked(d: WriteDeps, folder: string, chat: number, record: number,
 const tagOf = (record: number) => `r${record}`;
 
 /**
+ * The problems a turn brought: those its vault did not have before, about a note or file the turn's own commits touched,
+ * since another chat may write the same vault meanwhile. With no check from before, nothing tells old from new, so none
+ * is told here; Vault Check's own list has them all. A file Core keeps outside git is in no commit, so what is wrong
+ * with one is told as it is found.
+ */
+async function brought(d: WriteDeps, person: number, commits: string[], findings: Problem[], before: string[] | null, signal?: AbortSignal): Promise<Problem[]> {
+  const fresh = before === null ? [] : findings.filter((f) => !before.includes(f.key));
+  if (!fresh.length) return [];
+  const c = commits.length ? await coreChanges(d, person, commits, signal) : null;
+  const touched = new Set([...(c?.notes ?? []).map((n) => n.id), ...(c?.files ?? [])].map((p) => p.replace(/\.[^./]*$/, "")));
+  // A finding's key holds its kind, then what it is about, a line each.
+  return fresh.filter((f) => f.kind.startsWith("file-") || f.key.split("\n").slice(1).some((a) => touched.has(a.replace(/\.[^./]*$/, ""))));
+}
+
+/**
  * The end of a turn's writes, however the turn ended: Vault Check commits what it wrote around Core's tools and finds
- * every problem it did not find before the turn (every one when its before is not known), once; that is kept with the
+ * the problems it brought, once; that is kept with the
  * turn's receipts, which are then taken into the Hub's home for its line, and the turn's record no longer waits for
  * it. A later try only takes what was kept, never checks again. False, with the record still waiting, while Core
  * cannot check or the receipts cannot be taken.
@@ -191,11 +208,12 @@ export async function settleWrites(d: WriteDeps, w: { person: number; chat: numb
       const after = await vaultCheck(d, w.person, w.signal).catch(() => null);
       if (!after) return false;
       const before = typeof rec?.checked === "string" ? JSON.parse(rec.checked) as string[] : rec?.checked ?? null;
-      const had = new Set(before ?? []);
       // A write turn's Undo includes its final check, just as a check requested through MCP does (IG43).
       // A check alone, with no turn writes, remains maintenance and does not invent a Saved line.
-      const wrote = held.length || after.around.length || [...receiptLines(d, folder, w.chat, w.record)].some((r) => r.commits?.length);
-      kept = { checked: w.record, commits: [...held, ...after.around, ...(wrote && after.commit ? [after.commit] : [])], problems: after.findings.filter((f) => !had.has(f.key)) };
+      const saved = [...receiptLines(d, folder, w.chat, w.record)].flatMap((r) => r.commits ?? []);
+      const wrote = held.length || after.around.length || saved.length;
+      const commits = [...held, ...after.around, ...(wrote && after.commit ? [after.commit] : [])];
+      kept = { checked: w.record, commits, problems: await brought(d, w.person, [...new Set([...saved, ...commits])], after.findings, before, w.signal) };
     }
     // Into the receipts before anything is awaited, so a store that fails next loses nothing Core committed.
     if (!inReceipts) {

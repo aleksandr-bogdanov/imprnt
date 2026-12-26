@@ -72,12 +72,12 @@ async function bySetting(d: LifeDeps): Promise<void> {
   }
 }
 
-/** A chat suggests a compact once, when its conversation passes the suggest share of its model's room (CH48). */
+/** A chat that does not compact by itself suggests one once, when its conversation passes the suggest share of its model's room (CH48). */
 async function suggest(d: LifeDeps): Promise<void> {
   const read = readSettings(d.home.settings);
   for (const chat of await d.sql`select * from chats where machine = ${d.machine} and state = 'open' and not suggested and gone_at is null` as ChatRow[]) {
     const setup = setupOf(read.agents, chat);
-    if (!setup) continue;
+    if (!setup || compactionOf(setup.preset, read.settings.compaction).mode !== "off") continue;
     if ((await sizeOf(d.sql, chat)) * 100 <= roomOf(setup.preset) * read.settings.suggestShare) continue;
     await d.sql`update chats set suggested = true where id = ${chat.id}`;
     await say(d, chat, "lineSuggestCompact", { share: read.settings.suggestShare });

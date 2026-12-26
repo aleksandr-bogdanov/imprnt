@@ -465,8 +465,11 @@ test("[CH49][CH51][HV31] by the chat's compaction setting the Hub compacts by it
   expect((await chatNamed(h, "Rent"))!.compacted_at).toBeNull();
 }, SLOW);
 
-test("[CH48] a chat suggests a compact once, when its conversation passes the suggest share of its model's room", async () => {
+test("[CH48] a chat that does not compact by itself suggests a compact once, when its conversation passes the suggest share of its model's room", async () => {
   const { h, mara } = await household();
+  const itself = await talked(h, mara.id, "Rent", 120_000);
+  await h.run(5, ["turn"]);
+  expect(read(h, itself.place).join("\n")).not.toContain(catalogLine("lineSuggestCompact", { share: "50" }));
   setting(h, { compaction: "off" });
   const chat = await talked(h, mara.id, "Budget", 120_000);
   const line = catalogLine("lineSuggestCompact", { share: "50" });

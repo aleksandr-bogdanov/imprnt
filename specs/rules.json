@@ -2745,6 +2745,12 @@
     "unit": "H4",
     "test": "auto"
   },
+  "PC33": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
   "VN01": {
     "page": "203-voice-photos.md",
     "heading": "What happens to a voice note?",

@@ -33,7 +33,7 @@ flowchart TD
 - **Tables of its own**, made when the Hub starts. It says for each which backup it goes in, or that no backup may hold it. **Files of its own**, such as a database it brings, lie in its folder in the Hub's home, which is backed up with the notes. What is large or can be made again belongs elsewhere. ✅ `PG07`
 - **Work at a time**: every so many minutes, or once a day at a time in the household's zone. A Hub that was down does today's once it is up. ✅ `PG08`
 - **Secrets**, kept like every other ([`SE`](219-secrets.md)): a file of the main machine, in no row, no log and no backup, and never shown. ✅ `PG09`
-- **Words for the agent**: what it adds to a person's message, and whole files it puts in a chat as that person. **Words from outside**, such as a mail's or a website's, reach an agent marked as data. A harvest reads none of a plugin's messages. A folder `skills` beside its code holds **Agent Skills** that every chat is told of while it is on. ✅ `PG10`
+- **Words for the agent**: what it adds to a person's message, and whole files it puts in a chat as that person, where a long passage that several of them hold stands once. **Words from outside**, such as a mail's or a website's, reach an agent marked as data. A harvest reads none of a plugin's messages. A folder `skills` beside its code holds **Agent Skills** that every chat is told of while it is on. ✅ `PG10`
 - **An answer from a model**, with no tools, on the preset of the person it is for, through the same limits as every other run. ⚠️ `PG11`
 
 A plugin **names the programs it needs**, such as `ffmpeg`. One that is missing on the machine is named on the Plugins page.

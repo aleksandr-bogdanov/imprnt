@@ -20,7 +20,7 @@ import { commitOf } from "./undo.ts";
 export interface NoteChange { id: string; title: string; change: "new" | "changed" | "removed"; shared: boolean; removed: number }
 /** `was` null where the fact is new, `now` null where it was taken out. */
 export interface FactChange { note: string; fact: string | null; was: string | null; now: string | null }
-export interface Changed { notes: NoteChange[]; facts: FactChange[] }
+export interface Changed { notes: NoteChange[]; facts: FactChange[]; /** The other files they touched, such as raw records, by their paths in the vault. */ files: string[] }
 
 /** Frontmatter fields that say what a note is and where it sits, no fact of what it is about. */
 const NOT_FACTS = new Set(["type", "kind", "tags", "summary", "updated", "source", "source_hash", "aliases", "domain", "ingested"]);
@@ -44,9 +44,12 @@ export function changedBy(folder: string, commits: string[]): Changed {
     return gitRun(dir, ["rev-list", "--topo-order", "--reverse", "HEAD"]).stdout.split("\n").filter((sha) => mine.has(sha)).map((sha) => mine.get(sha)!);
   });
   const steps = new Map<string, Step[]>();
+  const files = new Set<string>();
   for (const f of ordered) {
     const parent = gitRun(f.dir, ["rev-parse", "--verify", "-q", `${f.sha}^`]).stdout.trim() || null;
-    const paths = changedPaths(f.dir, parent, f.sha).map((p) => p.path)
+    const all = changedPaths(f.dir, parent, f.sha).map((p) => p.path);
+    for (const p of all) if (noteIdOf(f.prefix + p) === null) files.add(f.prefix + p);
+    const paths = all
       // The zone's rules, raw records and files are no notes, whatever their names (SZ22).
       .filter((p) => !(f.prefix && ZONE_TOP_SKIPPED.has(p.split("/")[0]!)) && noteIdOf(f.prefix + p) !== null);
     const before = parent ? showEach(f.dir, parent, paths) : paths.map(() => "");
@@ -76,7 +79,7 @@ export function changedBy(folder: string, commits: string[]): Changed {
   const titleOf = (target: string) => titles.get(target) ?? parseNote(readText(vault, join("wiki", `${target}.md`)) ?? "").title ?? basename(target).replace(/-/g, " ");
   const words = (v: string | null) => v === null ? null : v.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g, (_, target: string, shown?: string) =>
     shown?.trim() || titleOf(target.split("#")[0]!.trim()));
-  return { notes, facts: facts.map((f) => ({ ...f, was: words(f.was), now: words(f.now) })) };
+  return { notes, facts: facts.map((f) => ({ ...f, was: words(f.was), now: words(f.now) })), files: [...files] };
 }
 
 /**
