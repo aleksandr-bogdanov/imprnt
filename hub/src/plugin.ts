@@ -3,6 +3,7 @@
 
 export type * from "./plugins/plugin.ts";
 export { buttons, holdsOutside, marked, rewrite, saidOnce, say, sendFile, stillWaiting, tellAgent, type AskButton } from "./plugins/talk.ts";
+export { toolAccess } from "./plugins/access.ts";
 export { askModel, modelFor, type NoAnswer } from "./plugins/model.ts";
 export { dataFolder, dropSecret, keepSecret, readSecret, settingsOf } from "./plugins/store.ts";
 

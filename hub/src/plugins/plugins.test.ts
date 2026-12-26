@@ -8,7 +8,10 @@ import { ownTurn, press, questionPost, tool } from "../chat/test-lifecycle.ts";
 import { upgradeStore } from "../install.ts";
 import { warnings } from "../store/store.ts";
 import { doneAll, onDone } from "../test-home.ts";
+import { readSettings } from "../settings/settings.ts";
 import { line } from "../text/catalog.ts";
+import { saveKey, toolOf } from "../tools/logins.ts";
+import { toolAccess } from "./access.ts";
 import { saidOnce } from "./talk.ts";
 import { brokenPlugins, dropPlugin, loadPlugins, ownFolder, pluginNamed } from "./registry.ts";
 
@@ -194,4 +197,15 @@ test("[PG10] of texts in one message only a long passage that stands whole above
   expect(b).toBe(["New words.", line("agentSaidAbove", { n: 10, name: "a.txt" }), "The end."].join("\n"));
   expect(c).toContain(long[3]!);
   expect(d!.split("\n")).toHaveLength(10);
+});
+
+test("[PG09] a plugin uses the sign-in of the person it works for, and never another's", async () => {
+  const { h, person } = await plants();
+  const { id: other } = await h.person("Sam", { discord: "222" });
+  const url = "https://garden.example.test/mcp";
+  setting(h, { people: { [String(person)]: { mcp: { garden: { url, login: "key" } } } } });
+  expect(await toolAccess({ home: h.t.home }, person, "https://garden.example.test")).toBeNull();
+  saveKey(h.t.home, toolOf(readSettings(h.t.home.settings).agents, person, "garden")!, "made-up-key");
+  expect(await toolAccess({ home: h.t.home }, person, "https://garden.example.test")).toEqual({ url, bearer: "made-up-key" });
+  expect(await toolAccess({ home: h.t.home }, other, "https://garden.example.test")).toBeNull();
 });
