@@ -15,7 +15,7 @@ import { FakeImap, signedIn } from "./test-imap.ts";
 
 const NO_FACTS: Facts = { first: false, replies: null, links: [], self: false, answered: false, old: false, runs: [], unread: [], locked: [] };
 const TODAY = "2026-03-02";
-const MATTERS = [{ id: null, chat: 1, name: "flat", about: "The lease, the landlord and repairs", takes: "", folder: null, closed: false }];
+const MATTERS = [{ id: null, chat: 1, name: "flat", about: "The lease, the landlord and repairs", takes: "", folder: null }];
 
 /** The open mail a case's last earlier one makes, as the Hub would have it. */
 async function openOf(c: Case, d: ReadDeps, box: Mailbox, at: Date): Promise<MailRow | null> {

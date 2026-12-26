@@ -58,7 +58,6 @@ flowchart TD
 
 - **In words**, in any of the person's chats. A **matter** has a name, what it takes, and **a chat, a folder, or both**. Every chat of the person's is a matter from the start, by what it was made for. "Mail about the allotment goes in a folder Garden" makes a matter with a folder and no chat. A person sees, sets, changes and forgets their matters the same way. They serve **all their mailboxes** and may be said **before one is connected**. A folder is made in a mailbox when its first mail goes there, and cannot have the name of one its host uses itself, such as Trash. **Any other folder a mailbox already has** can be a matter's, by its whole name, also one inside another folder. In a mailbox whose host cannot have that name, the matter's mail rests in Seen. Forgetting a matter moves no mail that is in its folder. ✅ `ML48`
 - A matter may take **only some mail**, such as only the landlord and not the internet provider. The reader gets that rule whole. Mail near the matter but outside its rule has no matter. ✅ `ML49`
-- A chat may be **closed to mail**. The Hub posts none there by itself. It is told as mail with no chat and still rests in the matter's folder. The person brings a mail there by asking for it. ✅ `ML50`
 - The places are the **same for everyone**: Receipts, Newsletters and Seen, beside the host's own junk folder. The **first test that fits** decides:
   1. it deceives, or nobody asked for it: Seen, or the host's junk when the host found the sender false too (`ML24`);
   2. an advert: Seen;
@@ -219,7 +218,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Mail chat ✅ | Which chat tells mail that has no chat of its own (`ML21`). | a new chat called Mail | each person, Plugins page |
 | Move mail after Got it ✅ | Puts each mail away where it belongs: off, from the inbox, or from the inbox and the existing folders (`ML08` `ML72`). | off | each person, Plugins page |
 | Show debug information ✅ | Shows under each mail how it was sorted (`ML64`). | off | each person, Plugins page |
-| Matters ✅ | Each with what it takes, its chat, its folder, and whether its chat is closed to mail (`ML48`). | each open chat | each person, in words |
+| Matters ✅ | Each with what it takes, its chat and its folder (`ML48`). | each open chat | each person, in words |
 | Wishes and cases ✅ | What the person said about their mail (`ML29`). | none | each person, in words |
 | Read mail with ✅ | The preset that reads new mail. The mails' text goes to its provider. | the person's default preset | each person, Plugins page |
 
@@ -255,6 +254,7 @@ The build turns each of these into an automated test. By hand, use a test mailbo
 
 <details><summary>Retired rules</summary>
 
+- `ML50` a chat may be closed to mail → removed: mail goes to whichever chat it fits, `ML48` (26 Dec)
 - `ML55` a sign-in notice asks "Was this you?" → removed: it is told like any other mail, `ML21` (26 Dec)
 - `ML52` a copy of the whole mailbox before the first move → removed: no move deletes anything, and each can be undone, `ML33` `ML34` (24 Dec)
 - `ML61` 5 mails at random of those put away unseen → removed: no mail is put away unseen, `ML31` (24 Dec)

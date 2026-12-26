@@ -4,33 +4,33 @@ import type { Mailbox } from "./boxes.ts";
 import { folderPath, NAMED_ROLES } from "./imap.ts";
 import type { Place } from "./rules.ts";
 
-// A person's matters (ML48 to ML50): each has a name, what it takes in their words, and a chat it is told in, a folder its
+// A person's matters (ML48 ML49): each has a name, what it takes in their words, and a chat it is told in, a folder its
 // mail rests in, or both. Every chat of theirs is one from the start. They serve all their mailboxes and stand before any
 // is connected. Beside them each mailbox has the same few places for everyone (ML51), made when the first mail goes there.
 
 /** What a folder the Hub makes may be called: no sign any host uses to put one folder in another, and nothing a post would lose. */
 const FOLDER_NAME = /^[^\\/|.*%"&<>`~_#[\]\x00-\x1f]{1,40}$/;
 
-export interface Matter { /** Its row, once the person said anything about it. */ id: number | null; chat: number | null; name: string; /** What its chat was made for. */ about: string; takes: string; folder: string | null; closed: boolean }
+export interface Matter { /** Its row, once the person said anything about it. */ id: number | null; chat: number | null; name: string; /** What its chat was made for. */ about: string; takes: string; folder: string | null }
 
 /** The person's matters: their open chats but General and the Mail chat, by the name the household calls them, then their folders with no chat. */
 export async function mattersOf(sql: SQL, person: number): Promise<Matter[]> {
-  const rows = await sql`select c.id, t.id as matter, c.name, c.general, c.platform, p.name as person_name, t.folder, coalesce(t.takes, '') as takes, coalesce(t.closed, false) as closed,
+  const rows = await sql`select c.id, t.id as matter, c.name, c.general, c.platform, p.name as person_name, t.folder, coalesce(t.takes, '') as takes,
                             coalesce((select m.text from messages m where m.chat = c.id and m.kind = 'brief' order by m.id limit 1), (select m.text from messages m where m.chat = c.id and m.kind = 'person' order by m.id limit 1), '') as about
                           from chats c join people p on p.id = c.person left join mail_matters t on t.chat = c.id and t.person = c.person
                           where c.person = ${person} and c.state = 'open' and c.gone_at is null and not c.general
-                            and c.id not in (select chat from mail_people where person = ${person} and chat is not null) order by c.id` as { id: number; matter: number | null; name: string; general: boolean; platform: string; person_name: string; about: string; takes: string; folder: string | null; closed: boolean }[];
+                            and c.id not in (select chat from mail_people where person = ${person} and chat is not null) order by c.id` as { id: number; matter: number | null; name: string; general: boolean; platform: string; person_name: string; about: string; takes: string; folder: string | null }[];
   const alone = await sql`select id, folder, takes from mail_matters where person = ${person} and chat is null order by id` as { id: number; folder: string; takes: string }[];
   return [
-    ...rows.map((c): Matter => ({ id: c.matter === null ? null : Number(c.matter), chat: Number(c.id), name: householdName(c, c.person_name), about: c.about.replace(/\s+/g, " ").slice(0, 1_000), takes: c.takes, folder: c.folder, closed: c.closed })),
-    ...alone.map((t): Matter => ({ id: Number(t.id), chat: null, name: t.folder, about: "", takes: t.takes, folder: t.folder, closed: false })),
+    ...rows.map((c): Matter => ({ id: c.matter === null ? null : Number(c.matter), chat: Number(c.id), name: householdName(c, c.person_name), about: c.about.replace(/\s+/g, " ").slice(0, 1_000), takes: c.takes, folder: c.folder })),
+    ...alone.map((t): Matter => ({ id: Number(t.id), chat: null, name: t.folder, about: "", takes: t.takes, folder: t.folder })),
   ];
 }
 /** The matter an answer names, while it is there. */
 export const matterOf = (all: Matter[], a: { chat: number | null; matter: number | null }): Matter | undefined => a.chat !== null ? all.find((m) => m.chat === a.chat) : a.matter !== null ? all.find((m) => m.id === a.matter) : undefined;
 
 /** What the person said of a matter, for the reader and for their agent. */
-const takesWords = (m: Matter): string => [...(m.takes ? [line("mailTakes", { takes: m.takes })] : []), ...(m.chat === null ? [line("mailTakesNoChat")] : []), ...(m.folder ? [line("mailTakesFolder", { folder: m.folder })] : []), ...(m.closed ? [line("mailTakesClosed")] : [])].join(" ");
+const takesWords = (m: Matter): string => [...(m.takes ? [line("mailTakes", { takes: m.takes })] : []), ...(m.chat === null ? [line("mailTakesNoChat")] : []), ...(m.folder ? [line("mailTakesFolder", { folder: m.folder })] : [])].join(" ");
 
 export async function takesText(sql: SQL, person: number): Promise<string> {
   const said = (await mattersOf(sql, person)).filter((m) => m.id !== null);
@@ -46,7 +46,7 @@ async function taken(sql: SQL, person: number, name: string): Promise<boolean> {
 }
 
 /** Sets a matter, whole, by its chat, or by its folder when it has none; gives why not. */
-export async function setMatter(sql: SQL, person: number, a: { chat: string; folder: string; takes: string; closed: boolean }): Promise<Line | null> {
+export async function setMatter(sql: SQL, person: number, a: { chat: string; folder: string; takes: string }): Promise<Line | null> {
   const all = await mattersOf(sql, person);
   const there = await sql`select 1 from mail_folders f join mailboxes b on b.id = f.mailbox where b.person = ${person} and f.role is null and lower(f.name) = ${a.folder.toLowerCase()}`;
   if (a.folder && ((!there.length && !FOLDER_NAME.test(a.folder)) || await taken(sql, person, a.folder))) return line("mailBadFolder");
@@ -60,8 +60,8 @@ export async function setMatter(sql: SQL, person: number, a: { chat: string; fol
   }
   const chat = all.find((c) => c.chat !== null && c.name.toLowerCase() === a.chat.toLowerCase());
   if (!chat) return line("mailAskNoChat", { chats: all.filter((c) => c.chat !== null).map((c) => c.name).join(", ") });
-  await sql`insert into mail_matters (person, chat, folder, takes, closed) values (${person}, ${chat.chat}, ${a.folder || null}, ${a.takes}, ${a.closed})
-            on conflict (person, chat) do update set folder = excluded.folder, takes = excluded.takes, closed = excluded.closed`;
+  await sql`insert into mail_matters (person, chat, folder, takes) values (${person}, ${chat.chat}, ${a.folder || null}, ${a.takes})
+            on conflict (person, chat) do update set folder = excluded.folder, takes = excluded.takes`;
   return null;
 }
 /** Forgets what was said of a matter: its chat is one again by what it was made for alone, its folder and the mail in it stay as they are. */

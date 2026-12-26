@@ -56,7 +56,7 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
   switch (a.action) {
     case "matters": return { text: await takesText(sql, person) };
     case "matter": {
-      const why = await setMatter(sql, person, { chat: said(a.chat), folder: said(a.folder), takes: says, closed: a.closed === true });
+      const why = await setMatter(sql, person, { chat: said(a.chat), folder: said(a.folder), takes: says });
       return why ? { why } : { text: await takesText(sql, person) };
     }
     case "unmatter": return await dropMatter(sql, person, { chat: said(a.chat), folder: said(a.folder) }) ? { text: line("mailTakesDropped") } : { why: line("mailAskNoWords") };

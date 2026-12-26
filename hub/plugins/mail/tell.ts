@@ -85,10 +85,10 @@ async function open(tx: SQL, m: MailRow, among = false): Promise<Choice[]> {
 
 /** A matter as the menu under a mail names it: its chat, or its folder when it has none. */
 const inMenu = (m: Matter): string => `${m.chat === null ? "" : "#"}${m.name}`.slice(0, LIMITS.discord.label);
-/** Where else a mail may belong, as a menu from A to Z, where chats closed to mail are the first left out (ML32), on the platform that has menus; elsewhere its person says it in words. */
+/** Where else a mail may belong, as a menu from A to Z, where those the person said nothing about are the first left out (ML32), on the platform that has menus; elsewhere its person says it in words. */
 async function chatsMenu(tx: SQL, person: number, chat: ChatRow): Promise<Choice[]> {
   if (chat.platform !== "discord") return [];
-  return (await mattersOf(tx, person)).filter((c) => c.chat !== Number(chat.id)).sort((a, b) => Number(a.closed) - Number(b.closed)).slice(0, 25).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ label: inMenu(c), role: "look", menu: line("menuMailChat") }));
+  return (await mattersOf(tx, person)).filter((c) => c.chat !== Number(chat.id)).sort((a, b) => Number(a.id === null) - Number(b.id === null)).slice(0, 25).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ label: inMenu(c), role: "look", menu: line("menuMailChat") }));
 }
 
 /** Reply was pressed, or something said in the box: the chat's agent gets it as its person's own message, which answers the mail's. A Reply comes once while one for that mail still waits for its answer (ML66 ML71). */
@@ -243,7 +243,7 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
     const sounds = (m: MailRow): boolean => m.pings.some((p) => dayIn(new Date(p), s.timeZone) <= dayIn(at, s.timeZone));
     const homes = new Map<number, string>();
     for (const m of mails) {
-      const c = matters.find((x) => x.chat !== null && x.chat === m.answer!.chat && !x.closed);
+      const c = matters.find((x) => x.chat !== null && x.chat === m.answer!.chat);
       if (c && toldInChat(judgedOf(m.answer!, false)) && (await tx`select 1 from chats where id = ${c.chat} and state = 'open' and gone_at is null for share`).length) homes.set(m.id, c.name);
     }
     mails = mails.filter((m) => !(m.grouped && minor(m)));
@@ -293,7 +293,7 @@ export async function ping(d: MailDeps, person: number): Promise<void> {
     const [m] = await tx`select * from mails where id = ${id} and live is not null and pings[1] <= ${now} for update` as MailRow[];
     const general = await entryChat(tx, person);
     if (!m) return;
-    const matter = !m.answer!.chat ? undefined : (await mattersOf(tx, person)).find((c) => c.chat === m.answer!.chat && !c.closed);
+    const matter = !m.answer!.chat ? undefined : (await mattersOf(tx, person)).find((c) => c.chat === m.answer!.chat);
     const chat = matter ? (await tx`select * from chats where id = ${matter.chat}` as ChatRow[])[0]! : general;
     if (!chat) return;
     const first = m.pinged === 0;

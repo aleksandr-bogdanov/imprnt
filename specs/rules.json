@@ -7884,9 +7884,11 @@
   },
   "ML50": {
     "page": "224-mail.md",
-    "heading": "How do I say what goes where?",
-    "unit": "H17",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "ML51": {
     "page": "224-mail.md",

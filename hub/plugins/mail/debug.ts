@@ -102,7 +102,7 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
     // What matters to nobody has no message, so it is done with here.
     await tx`update mails set state = 'told', listed = true, reported_at = ${now}, live = null, pings = '{}', ended = 'done', ended_at = ${now} where id = any(${tx.array(quiet.map((m) => Number(m.id)), "bigint")})`;
     const by = (some: typeof all, key: (m: MailRow) => string) => { const n = new Map<string, number>(); for (const m of some) n.set(key(m), (n.get(key(m)) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]); };
-    const home = (m: MailRow) => m.answer && toldInChat(judgedOf(m.answer, false)) ? matters.find((c) => c.chat !== null && c.chat === m.answer!.chat && !c.closed) : undefined;
+    const home = (m: MailRow) => m.answer && toldInChat(judgedOf(m.answer, false)) ? matters.find((c) => c.chat !== null && c.chat === m.answer!.chat) : undefined;
     const day = (m: { arrived_at: Date }) => shortDay(new Date(m.arrived_at), zone, now), first = day(all[0]!), last = day(all.at(-1)!);
     const need = all.filter((m) => m.live === "act").length, unread = all.filter((m) => !m.answer).length, left = await count(tx, LEFT(tx, person));
     const facts: [string, string | number][] = [

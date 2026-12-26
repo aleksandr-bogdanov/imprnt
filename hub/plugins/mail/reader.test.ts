@@ -8,7 +8,7 @@ import { mailSet, reads, verdict } from "./test-mail.ts";
 
 afterEach(doneAll);
 
-const LISTS: Pick<Context, "matters" | "open"> = { matters: [{ id: null, chat: 7, name: "flat", about: "the lease", takes: "", folder: null, closed: false }, { id: 3, chat: null, name: "Garden", about: "", takes: "the club", folder: "Garden", closed: false }], open: [{ id: 40, line: "A claim.", arrived: "2026-01-01", by: null, matter: null }] };
+const LISTS: Pick<Context, "matters" | "open"> = { matters: [{ id: null, chat: 7, name: "flat", about: "the lease", takes: "", folder: null }, { id: 3, chat: null, name: "Garden", about: "", takes: "the club", folder: "Garden" }], open: [{ id: 40, line: "A claim.", arrived: "2026-01-01", by: null, matter: null }] };
 const answer = (said: string) => { const got = answerIn(said, LISTS, keyOut); return "wrong" in got ? null : got; };
 
 test("[ML13] the reader's answer says what happens and by when, whose matter it is, what it joins, its kind, its marks, how sure it is and 1 line", () => {

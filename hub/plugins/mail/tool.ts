@@ -21,7 +21,7 @@ export const mailToolSpec = (): HubTool => ({
       folder: text(line("mcpMailFolder")), chat: text(line("mcpMailChat")), says: text(line("mcpMailSays")), number: { type: "integer", description: line("mcpMailNumber") },
       mails: { type: "array", items: { type: "integer" }, description: line("mcpMailMails") }, order: { type: "string", enum: ["newest", "oldest"], description: line("mcpMailOrder") }, again: { type: "boolean", description: line("mcpMailAgain") }, open: { type: "boolean", description: line("mcpMailOpen") },
       text: text(line("mcpMailText")),
-      keep: { type: "boolean", description: line("mcpMailKeep") }, closed: { type: "boolean", description: line("mcpMailClosed") },
+      keep: { type: "boolean", description: line("mcpMailKeep") },
     },
     required: ["action"],
     additionalProperties: false,

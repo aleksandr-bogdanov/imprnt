@@ -173,16 +173,15 @@ export const MAIL_SCHEMA = [
      says text not null,
      at timestamptz not null)`,
   // The person's matters as they set them: what each takes, and the chat it is told in, the folder its mail rests in, or
-  // both (ML48 ML49). A chat with no row is a matter as well, by what it was made for. `closed` keeps the Hub's own posts
-  // about mail out of the chat (ML50).
+  // both (ML48 ML49). A chat with no row is a matter as well, by what it was made for.
   `create table if not exists mail_matters (
      id bigserial primary key,
      person integer not null references people(id) on delete cascade,
      chat bigint references chats(id) on delete cascade,
      folder text,
      takes text not null default '',
-     closed boolean not null default false,
      unique (person, chat))`,
+  `alter table mail_matters drop column if exists closed`,
   // `debug` shows under each line of the Mail chat how its mail was sorted (ML64). `batch` is when the batch of
   // old mail that runs was asked for, null when none does, and a mail's `backlog_at` when the one that took it was (ML65).
   `alter table mail_people add column if not exists debug boolean not null default false`,

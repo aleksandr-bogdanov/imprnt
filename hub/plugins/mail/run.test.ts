@@ -208,16 +208,6 @@ test("[ML08] while filing is off mail is told and nothing moves", async () => {
   expect(f.commands.some((c) => /^UID (COPY|MOVE|STORE)|^CREATE/.test(c))).toBe(false);
 });
 
-test("[ML50] a chat closed to mail gets none by itself, and its mail still rests in its folder", async () => {
-  const { h, f, flat, log, look, comes, said, use } = await mailSet();
-  expect((await use({ action: "matter", chat: "flat", folder: "Lease", says: "only the landlord", closed: true })).refused).toBe(false);
-  reads(h, { Rent: verdict({ matter: 1, say: "The rent goes up." }) });
-  comes("Rent");
-  await look(2);
-  expect([await said(flat), f.in("Lease")]).toEqual([[], ["Rent"]]);
-  expect(await said(log)).toContain("The rent goes up.");
-});
-
 test("[ML58] 1 pinned message lists what is open, the soonest first, and is edited in place", async () => {
   const { h, log, look, comes, said, posted, presses, general } = await mailSet();
   const by = addDays(dayIn(h.t.clock.now(), "UTC"), 30);
