@@ -102,6 +102,15 @@ import Testing
     #expect(mine.forms.first?.inputs.last?.kind == .switch && mail.people[1].settings.empty != nil)
     let connect = try #require(mine.add.first), server = try #require(connect.inputs.first { $0.name == "server" })
     #expect(!connect.asks(server) && connect.asks(server) { _ in ["other"] })
+    // The lists: a row's menu sends its pick with the rest of the form as read, and a choice that asks for more opens a form.
+    let table = try #require(mine.table), list = try #require(table.lists.first)
+    #expect(table.lists.map(\.item) == mine.items.map(\.id) && mail.people[1].settings.table == nil && list.pick?.inputs.first?.kind == .checks)
+    let row = try #require(list.rows.first { $0.line != nil }), menu = try #require(row.input), was = try #require(list.form.inputs.first { $0.name == menu }).value
+    let given = try #require(list.gives(row, ""))
+    #expect(given.fields[menu] == [""] && given.fields[menu.replacingOccurrences(of: "row", with: "was")] == was && list.gives(row, "describe") == nil)
+    let asked = list.asks(row, "describe")
+    #expect(asked.title == row.name && asked.inputs.map(\.name) == ["says-" + menu] && asked.submit?.fields[menu] == ["describe"] && asked.asks(asked.inputs[0]))
+    #expect(list.rows.last?.words != nil && list.rows.last?.remove == nil)
     #expect(sample.status.map(\.name) == ["Mail"] && sample.status[0].items.count == 2)
   }
 

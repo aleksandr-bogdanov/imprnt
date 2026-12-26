@@ -245,6 +245,8 @@ export const MAC_LINES = {
   macOpenSignIn: board("Open Sign-In Page"),
   macSignInWaits: board("Waiting for the machine to start sign-in"),
   macDone: board("Done"),
+  macSelectAll: board("Select All"),
+  macRemoveRow: board("Remove"),
 
   // People (MA24): the household's people as a table, a person in the inspector, a person added in a sheet.
   macColApp: board("App"),

@@ -84,8 +84,22 @@ struct DraftField: View {
     }
   }
 
-  private var choices: some View {
-    ForEach(input.choices, id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
+  private var choices: some View { GroupedChoices(choices: input.choices) }
+}
+
+/// A menu's choices, those of a group under its name.
+struct GroupedChoices: View {
+  let choices: [Choice]
+
+  var body: some View {
+    ForEach(choices.filter { $0.group == nil }, id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
+    ForEach(choices.compactMap(\.group).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }, id: \.self) { group in
+      Section {
+        ForEach(choices.filter { $0.group == group }, id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
+      } header: {
+        Text(verbatim: group)
+      }
+    }
   }
 }
 
@@ -211,9 +225,10 @@ struct SecretSheet: View {
 
 extension Action {
   /// The press with one field set to what was typed in a sheet.
-  func with(_ name: String, _ value: String) -> Action {
+  func with(_ name: String, _ value: String) -> Action { with(name, [value]) }
+  func with(_ name: String, _ values: [String]) -> Action {
     var a = self
-    a.fields[name] = [value]
+    a.fields[name] = values
     return a
   }
 }

@@ -101,12 +101,14 @@ public struct Choice: Codable, Sendable, Hashable {
   public var confirm: String?
   /// What a long list sorts it under, as a model's maker.
   public var group: String?
+  /// What comes with it, shown beside it once it is ticked in a table.
+  public var line: String?
   public init(value: String, label: String? = nil, confirm: String? = nil, group: String? = nil) {
     self.value = value; self.label = label; self.confirm = confirm; self.group = group
   }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
-    value = c.string("value"); label = c.optional("label"); confirm = c.optional("confirm"); group = c.optional("group")
+    value = c.string("value"); label = c.optional("label"); confirm = c.optional("confirm"); group = c.optional("group"); line = c.optional("line")
   }
   public var shown: String { label ?? value }
 }

@@ -171,13 +171,16 @@ import SwiftUI
       }
       // People: a person on each tab, and Add a person after a refused Add.
       for tab in PersonInspector.tabs.map(\.id) { shots.append(Shot(name: "people-" + tab, place: .people, person: 2, tab: tab)) }
-      // Plugins, one with settings for two people and one switched off; a form for something new, and one of an item.
+      // Plugins, one with settings for two people and one switched off; a form for something new, one of an item, and its lists.
       if let sampled = try withPlugins(), case .plugins(let view) = sampled {
         shots.append(Shot(name: "plugins", place: .plugins, plugin: "mail", height: 1500, page: sampled))
         shots.append(Shot(name: "plugins-off", place: .plugins, plugin: "plants", page: sampled))
         let model = app.page(view.base.path), settings = view.plugins.first?.people.first?.settings
         for (name, form) in [("add", settings?.add.first), ("item", settings?.items.first?.forms.first)] {
           if let form { shots.append(Shot(name: "sheet-plugin-" + name, view: AnyView(FormSheet(model: model, form: form).environment(app)), sheet: true)) }
+        }
+        if let person = view.plugins.first?.people.first, let list = settings?.table?.lists.first {
+          shots.append(Shot(name: "sheet-plugin-list", view: AnyView(ListSheet(model: model, plugin: "mail", person: person.id, shown: list.id).environment(app)), page: sampled, sheet: true))
         }
       }
       if case .personAdd(let refused) = try page("press-person-add-invalid") {

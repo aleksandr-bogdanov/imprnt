@@ -210,6 +210,8 @@ public enum Lines {
   public static let macOpenSignIn = "Open Sign-In Page"
   public static let macSignInWaits = "Waiting for the machine to start sign-in"
   public static let macDone = "Done"
+  public static let macSelectAll = "Select All"
+  public static let macRemoveRow = "Remove"
   public static let macColApp = "App"
   public static let macColRunsOn = "Setup"
   public static let macColOpenChats = "Open chats"

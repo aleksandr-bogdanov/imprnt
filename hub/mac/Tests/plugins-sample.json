@@ -262,6 +262,1138 @@
          ]
         }
        ],
+       "table": {
+        "title": "Where mail goes",
+        "symbol": "folder",
+        "columns": [
+         "Folder",
+         "What goes in"
+        ],
+        "lists": [
+         {
+          "id": "mail-list:1",
+          "tab": "sam@example.org",
+          "item": "mailbox:1",
+          "button": "Folders...",
+          "rows": [
+           {
+            "id": "folder:5",
+            "name": "Flat",
+            "input": "row-5",
+            "line": "Only the landlord and the energy supplier",
+            "remove": {
+             "id": "folder-remove",
+             "type": "press",
+             "label": "Take Flat off the list",
+             "path": "/plugins/mail/folder-remove",
+             "fields": {
+              "person": [
+               "2"
+              ],
+              "box": [
+               "1"
+              ],
+              "row": [
+               "5"
+              ]
+             },
+             "style": "default"
+            }
+           },
+           {
+            "id": "folder:11",
+            "name": "Letters",
+            "input": "row-11",
+            "remove": {
+             "id": "folder-remove",
+             "type": "press",
+             "label": "Take Letters off the list",
+             "path": "/plugins/mail/folder-remove",
+             "fields": {
+              "person": [
+               "2"
+              ],
+              "box": [
+               "1"
+              ],
+              "row": [
+               "11"
+              ]
+             },
+             "style": "default"
+            }
+           },
+           {
+            "id": "folder:2",
+            "name": "Receipts",
+            "input": "row-2",
+            "remove": {
+             "id": "folder-remove",
+             "type": "press",
+             "label": "Take Receipts off the list",
+             "path": "/plugins/mail/folder-remove",
+             "fields": {
+              "person": [
+               "2"
+              ],
+              "box": [
+               "1"
+              ],
+              "row": [
+               "2"
+              ]
+             },
+             "style": "default"
+            }
+           },
+           {
+            "id": "folder:3",
+            "name": "Seen",
+            "words": "Everything else"
+           }
+          ],
+          "form": {
+           "id": "mail-list:1",
+           "title": "Where mail goes",
+           "inputs": [
+            {
+             "id": "row-7",
+             "name": "row-7",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "chat:3"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:2",
+               "label": "flat (now in Flat)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "row-4",
+             "name": "row-4",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "chat:5"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:5",
+               "label": "car"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:2",
+               "label": "flat (now in Flat)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "row-5",
+             "name": "row-5",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "chat:2"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:2",
+               "label": "flat"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "says-row-5",
+             "name": "says-row-5",
+             "label": "What mail goes in?",
+             "kind": "text",
+             "value": [
+              ""
+             ],
+             "when": {
+              "input": "row-5",
+              "values": [
+               "describe"
+              ]
+             }
+            },
+            {
+             "id": "row-10",
+             "name": "row-10",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "matter:7"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "matter:7",
+               "label": "Mail about the allotment"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "row-6",
+             "name": "row-6",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "chat:6"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:6",
+               "label": "health"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "row-11",
+             "name": "row-11",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              ""
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "says-row-11",
+             "name": "says-row-11",
+             "label": "What mail goes in?",
+             "kind": "text",
+             "value": [
+              ""
+             ],
+             "when": {
+              "input": "row-11",
+              "values": [
+               "describe"
+              ]
+             }
+            },
+            {
+             "id": "row-8",
+             "name": "row-8",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "chat:7"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:7",
+               "label": "school"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "row-9",
+             "name": "row-9",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "chat:8"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:8",
+               "label": "trip-to-norway"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "row-1",
+             "name": "row-1",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "kind:newsletters"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "row-2",
+             "name": "row-2",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "kind:receipts"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "says-row-2",
+             "name": "says-row-2",
+             "label": "What mail goes in?",
+             "kind": "text",
+             "value": [
+              ""
+             ],
+             "when": {
+              "input": "row-2",
+              "values": [
+               "describe"
+              ]
+             }
+            }
+           ],
+           "submit": {
+            "id": "folders",
+            "type": "press",
+            "label": "Save",
+            "path": "/plugins/mail/folders",
+            "fields": {
+             "person": [
+              "2"
+             ],
+             "box": [
+              "1"
+             ],
+             "was-5": [
+              "chat:2"
+             ],
+             "was-11": [
+              ""
+             ],
+             "was-2": [
+              "kind:receipts"
+             ]
+            },
+            "style": "default"
+           }
+          },
+          "lines": [
+           "7 chats have no folder, so their mail goes to Seen."
+          ],
+          "add": {
+           "id": "mail-list:1:add",
+           "title": "New folder",
+           "about": "The folder appears in your mailbox with its first mail.",
+           "inputs": [
+            {
+             "id": "folder",
+             "name": "folder",
+             "label": "Folder name",
+             "kind": "text",
+             "value": [
+              ""
+             ]
+            },
+            {
+             "id": "goes",
+             "name": "goes",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              ""
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:10",
+               "label": "choir",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank (now in Bank)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "chat:5",
+               "label": "car (now in Car)",
+               "group": "Chats in another folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "says-goes",
+             "name": "says-goes",
+             "label": "What mail goes in?",
+             "kind": "text",
+             "value": [
+              ""
+             ],
+             "when": {
+              "input": "goes",
+              "values": [
+               "describe"
+              ]
+             }
+            }
+           ],
+           "submit": {
+            "id": "folder-add",
+            "type": "press",
+            "label": "Add folder",
+            "path": "/plugins/mail/folder-add",
+            "fields": {
+             "person": [
+              "2"
+             ],
+             "box": [
+              "1"
+             ]
+            },
+            "style": "default"
+           }
+          },
+          "pick": {
+           "id": "mail-list:1:pick",
+           "title": "Add existing folders...",
+           "about": "Tick the folders you want on the list.",
+           "inputs": [
+            {
+             "id": "folders",
+             "name": "folders",
+             "label": "Folder",
+             "kind": "checks",
+             "value": [
+              "Photos"
+             ],
+             "choices": [
+              {
+               "value": "Orders",
+               "label": "Orders",
+               "line": "Left alone, no mail in or out"
+              },
+              {
+               "value": "Photos",
+               "label": "Photos",
+               "line": "photos"
+              }
+             ]
+            }
+           ],
+           "submit": {
+            "id": "folder-pick",
+            "type": "press",
+            "label": "Add folders",
+            "path": "/plugins/mail/folder-pick",
+            "fields": {
+             "person": [
+              "2"
+             ],
+             "box": [
+              "1"
+             ]
+            },
+            "style": "default"
+           }
+          }
+         },
+         {
+          "id": "mail-list:2",
+          "tab": "band@example.com",
+          "item": "mailbox:2",
+          "button": "Folders...",
+          "lead": "This mailbox already has 8 folders. Add the ones you want to this list.",
+          "rows": [
+           {
+            "id": "folder:13",
+            "name": "Receipts",
+            "input": "row-13",
+            "remove": {
+             "id": "folder-remove",
+             "type": "press",
+             "label": "Take Receipts off the list",
+             "path": "/plugins/mail/folder-remove",
+             "fields": {
+              "person": [
+               "2"
+              ],
+              "box": [
+               "2"
+              ],
+              "row": [
+               "13"
+              ]
+             },
+             "style": "default"
+            }
+           },
+           {
+            "id": "folder:14",
+            "name": "Seen",
+            "words": "Everything else"
+           }
+          ],
+          "form": {
+           "id": "mail-list:2",
+           "title": "Where mail goes",
+           "inputs": [
+            {
+             "id": "row-12",
+             "name": "row-12",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "kind:newsletters"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "row-13",
+             "name": "row-13",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              "kind:receipts"
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "says-row-13",
+             "name": "says-row-13",
+             "label": "What mail goes in?",
+             "kind": "text",
+             "value": [
+              ""
+             ],
+             "when": {
+              "input": "row-13",
+              "values": [
+               "describe"
+              ]
+             }
+            }
+           ],
+           "submit": {
+            "id": "folders",
+            "type": "press",
+            "label": "Save",
+            "path": "/plugins/mail/folders",
+            "fields": {
+             "person": [
+              "2"
+             ],
+             "box": [
+              "2"
+             ],
+             "was-13": [
+              "kind:receipts"
+             ]
+            },
+            "style": "default"
+           }
+          },
+          "lines": [
+           "13 chats have no folder, so their mail goes to Seen."
+          ],
+          "add": {
+           "id": "mail-list:2:add",
+           "title": "New folder",
+           "about": "The folder appears in your mailbox with its first mail.",
+           "inputs": [
+            {
+             "id": "folder",
+             "name": "folder",
+             "label": "Folder name",
+             "kind": "text",
+             "value": [
+              ""
+             ]
+            },
+            {
+             "id": "goes",
+             "name": "goes",
+             "label": "What goes in",
+             "kind": "choice",
+             "value": [
+              ""
+             ],
+             "choices": [
+              {
+               "value": "",
+               "label": "Left alone, no mail in or out"
+              },
+              {
+               "value": "chat:3",
+               "label": "bank",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "chat:9",
+               "label": "bikes",
+               "group": "Chats with no folder"
+              },
+              {
+               "value": "kind:newsletters",
+               "label": "Newsletters (now in Newsletters)",
+               "group": "Other mail"
+              },
+              {
+               "value": "kind:receipts",
+               "label": "Receipts and bills (now in Receipts)",
+               "group": "Other mail"
+              },
+              {
+               "value": "describe",
+               "label": "Describe the mail...",
+               "group": "Other mail"
+              }
+             ]
+            },
+            {
+             "id": "says-goes",
+             "name": "says-goes",
+             "label": "What mail goes in?",
+             "kind": "text",
+             "value": [
+              ""
+             ],
+             "when": {
+              "input": "goes",
+              "values": [
+               "describe"
+              ]
+             }
+            }
+           ],
+           "submit": {
+            "id": "folder-add",
+            "type": "press",
+            "label": "Add folder",
+            "path": "/plugins/mail/folder-add",
+            "fields": {
+             "person": [
+              "2"
+             ],
+             "box": [
+              "2"
+             ]
+            },
+            "style": "default"
+           }
+          },
+          "pick": {
+           "id": "mail-list:2:pick",
+           "title": "Add existing folders...",
+           "about": "Tick the folders you want on the list.",
+           "inputs": [
+            {
+             "id": "folders",
+             "name": "folders",
+             "label": "Folder",
+             "kind": "checks",
+             "value": [
+              "Bikes",
+              "Choir"
+             ],
+             "choices": [
+              {
+               "value": "Bank 2019",
+               "label": "Bank 2019",
+               "line": "Left alone, no mail in or out"
+              },
+              {
+               "value": "Bikes",
+               "label": "Bikes",
+               "line": "bikes"
+              },
+              {
+               "value": "Choir",
+               "label": "Choir",
+               "line": "choir"
+              }
+             ]
+            }
+           ],
+           "submit": {
+            "id": "folder-pick",
+            "type": "press",
+            "label": "Add folders",
+            "path": "/plugins/mail/folder-pick",
+            "fields": {
+             "person": [
+              "2"
+             ],
+             "box": [
+              "2"
+             ]
+            },
+            "style": "default"
+           }
+          }
+         }
+        ]
+       },
        "add": [
         {
          "id": "mail-connect:2",
