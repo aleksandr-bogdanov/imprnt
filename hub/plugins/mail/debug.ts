@@ -1,11 +1,11 @@
 import type { SQL } from "bun";
 import { HUB_LINES, line, readSettings, type Line, type Platform } from "imprnt-hub/plugin";
-import type { MailDeps, MailRow } from "./boxes.ts";
+import { mailboxes, type MailDeps, type MailRow } from "./boxes.ts";
 import { bold, tidy, unlinked } from "./parse.ts";
 import { mailChat, type Answer } from "./reader.ts";
 import { judgedOf, needsLine, todoLine } from "./judge.ts";
-import { dayIn, shortDay, toldInChat, type Place } from "./rules.ts";
-import { matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
+import { dayIn, shortDay, toldInChat } from "./rules.ts";
+import { filingOf, matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
 import { askChat, post, takeBack } from "./tell.ts";
 
 // Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
@@ -15,9 +15,8 @@ import { askChat, post, takeBack } from "./tell.ts";
 export const debugOf = async (sql: SQL, person: number): Promise<boolean> => (await sql`select debug from mail_people where person = ${person}` as { debug: boolean }[])[0]?.debug ?? false;
 
 /** What became of a mail, or would have. */
-export interface Came { answer: Answer | null; line: string; place: Place | null; /** The chat it is told in, when that is not this one. */ home: string | null; /** The folder it stays in, when the Hub will not move it. */ stays: string | null }
+export interface Came { answer: Answer | null; line: string; /** The folder it goes to. */ goes: string | null; /** The chat it is told in, when that is not this one. */ home: string | null; /** The folder it stays in, when the Hub will not move it. */ stays: string | null }
 
-const folderOf = (matters: Matter[], m: MailRow, a: Answer, place: Place): Line | string => placeWords(place, (m.place_matter === null ? m.place_folder : null) ?? matterOf(matters, a)?.folder ?? null);
 /** One fact on a line of its own, small where the platform has small text. */
 const fact = (platform: Platform, key: string, value: string | number): string => HUB_LINES[platform](String(value), `${key}:`);
 
@@ -31,8 +30,8 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
   const today = dayIn(came, zone) === dayIn(now, zone), day = shortDay(came, zone, now);
   // The line names its sender already, but for one whose words are not shown.
   const from = bare ? [fact(platform, line("mailDebugFrom"), today ? who : `${who}, ${day}`)] : today ? [] : [fact(platform, line("mailDebugArrived"), day)];
-  if (!a || !c.place) return [todoLine(m, platform, now), bold(platform, line("mailDebugUnread")), ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
-  const place = folderOf(matters, m, a, c.place), own = matterOf(matters, a);
+  if (!a || c.goes === null) return [todoLine(m, platform, now), bold(platform, line("mailDebugUnread")), ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
+  const own = matterOf(matters, a);
   // What has a line of its own below is not said twice.
   const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${needsLine(a, now)}`, "");
   const todo = todoLine(m, platform, now);
@@ -40,7 +39,7 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
     ...(todo ? [todo] : []), words,
     ...(title ? [fact(platform, line("mailDebugTitle"), title)] : []),
     ...from,
-    c.stays === null ? fact(platform, line("mailDebugGoes"), place) : fact(platform, line("mailDebugStays"), c.stays),
+    c.stays === null ? fact(platform, line("mailDebugGoes"), c.goes) : fact(platform, line("mailDebugStays"), c.stays),
     ...(c.home ? [fact(platform, line("mailDebugToldIn"), `#${c.home}`)] : own && own.chat !== null ? [fact(platform, line("mailDebugReads"), `#${own.name}`)] : []),
     ...(m.proof === "failed" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : []),
     ...(a.sure === "mail" ? [fact(platform, line("mailDebugNotSure"), line("mailDebugDoubt"))] : []),
@@ -97,7 +96,8 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
     await tx`update mail_people set batch = null where person = ${person}`;
     const all = await tx`select m.*, b.approved_at is not null as files from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.backlog_at = ${batch} order by m.arrived_at` as (MailRow & { files: boolean })[];
     if (!all.length) return;
-    const zone = readSettings(d.home.settings).settings.timeZone, matters = await mattersOf(tx, person);
+    const zone = readSettings(d.home.settings).settings.timeZone, matters = await mattersOf(tx, person, null);
+    const filings = new Map(await Promise.all((await mailboxes(tx, person)).map(async (b) => [b.id, await filingOf(tx, b)] as const)));
     const now = d.clock.now(), quiet = all.filter((m) => m.grouped && m.state === "judged"), files = all.some((m) => m.files);
     // What matters to nobody has no message, so it is done with here.
     await tx`update mails set state = 'told', listed = true, reported_at = ${now}, live = null, pings = '{}', ended = 'done', ended_at = ${now} where id = any(${tx.array(quiet.map((m) => Number(m.id)), "bigint")})`;
@@ -107,7 +107,7 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
     const need = all.filter((m) => m.live === "act").length, unread = all.filter((m) => !m.answer).length, left = await count(tx, LEFT(tx, person));
     const facts: [string, string | number][] = [
       [line("mailOldArrived"), first === last ? first : line("mailOldDays", { from: first, to: last })],
-      ...(quiet.length ? [[line("mailOldQuiet"), `${quiet.length} (${by(quiet, (m) => files ? folderOf(matters, m, m.answer!, m.place!) : line("mailPlaceInbox")).map(([place, n]) => `${place} ${n}`).join(", ")})`] as [string, string]] : []),
+      ...(quiet.length ? [[line("mailOldQuiet"), `${quiet.length} (${by(quiet, (m) => files ? placeWords(filings.get(Number(m.mailbox))!, m) : line("mailPlaceInbox")).map(([place, n]) => `${place} ${n}`).join(", ")})`] as [string, string]] : []),
       ...by(all.filter((m) => !quiet.includes(m) && m.answer), (m) => { const c = home(m); return c ? line("mailOldToldIn", { chat: `#${c.name}` }) : line("mailOldToldHere"); }),
       ...(unread ? [[line("mailDebugNotRead"), unread] as [string, number]] : []), ...(need ? [[line("mailOldNeed"), need] as [string, number]] : []),
       [line("mailOldLeft"), left], ...(left ? [[line("mailOldMore"), line("mailOldSay", { n: all.length })] as [string, string]] : []),

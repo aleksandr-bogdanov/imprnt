@@ -13,6 +13,7 @@ import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./
 import { asWritten, draftAnswer } from "./send.ts";
 import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
 import { dayWords } from "./rules.ts";
+import { changeLists } from "./lists.ts";
 import { endMail, joinMail, post, tellIn } from "./tell.ts";
 import { addCase, addWish, dropWords, saidWords, wordsOf } from "./words.ts";
 
@@ -53,18 +54,18 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
   const now = d.clock.now();
   const says = said(a.says).replace(/\s+/g, " ").slice(0, 500);
   // What they want may be said before any mailbox is connected (ML29 ML48).
+  const boxes = await mailboxes(sql, person);
   switch (a.action) {
-    case "matters": return { text: await takesText(sql, person) };
-    case "matter": {
-      const why = await setMatter(sql, person, { chat: said(a.chat), folder: said(a.folder), takes: says });
-      return why ? { why } : { text: await takesText(sql, person) };
+    case "matters": return { text: await takesText(sql, person, boxes) };
+    case "matter": case "unmatter": {
+      const named = { chat: said(a.chat), folder: said(a.folder), mailbox: said(a.mailbox) };
+      const why = await changeLists(sql, boxes, async (tx) => await (a.action === "matter" ? setMatter(tx, person, boxes, { ...named, takes: says }) : dropMatter(tx, person, boxes, named)));
+      return why ? { why } : { text: a.action === "matter" ? await takesText(sql, person, boxes) : line("mailTakesDropped") };
     }
-    case "unmatter": return await dropMatter(sql, person, { chat: said(a.chat), folder: said(a.folder) }) ? { text: line("mailTakesDropped") } : { why: line("mailAskNoWords") };
     case "words": { const all = await wordsOf(sql, person); return { text: all.length ? [line("mailAskData"), ...all.map((s) => marked(line("mailAskSaidOne", { number: s.id, says: saidWords(s) })))].join("\n") : line("mailAskNoWords") }; }
     case "remember": if (!says) return { why: line("mailAskWhat") }; if (a.mail === undefined) { await addWish(sql, person, says, now); return { text: line("mailAskRemembered") }; } break;
     case "forget": return await dropWords(sql, person, Number(a.number) || 0) ? { text: line("mailAskForgotten") } : { why: line("mailAskNoWords") };
   }
-  const boxes = await mailboxes(sql, person);
   if (!boxes.length) return { why: line("mailAskNone") };
   if (a.action === "old") return await old(d, person, chat, boxes, a);
   if (a.action === "find") return await find(d, boxes, a);
@@ -234,11 +235,11 @@ async function attachment(d: ReadDeps, box: Mailbox, was: MailRow, name: string)
 /** Puts a mail where its person says (ML28 ML29): told in the right chat, in the right place, and what they said kept as a case. */
 async function move(d: MailDeps, person: number, box: Mailbox, m: MailRow, a: Asked, says: string): Promise<Got> {
   const { sql } = d;
-  const matters = await mattersOf(sql, person);
+  const matters = await mattersOf(sql, person, box.id);
   const chat = said(a.chat) ? matters.find((c) => c.chat !== null && c.name.toLowerCase() === said(a.chat).toLowerCase()) : null;
-  const to = said(a.folder) ? await placeNamed(sql, box, matters, said(a.folder)) : null;
+  const to = said(a.folder) ? await placeNamed(sql, box, said(a.folder)) : null;
   if (chat === undefined) return { why: line("mailAskNoChat", { chats: matters.filter((c) => c.chat !== null).map((c) => c.name).join(", ") }) };
-  if (to === undefined) return { why: line("mailAskNoFolder", { folders: (await placeNames(sql, box, matters)).join(", ") }) };
+  if (to === undefined) return { why: line("mailAskNoFolder", { folders: (await placeNames(sql, box)).join(", ") }) };
   if (!chat && !to) return { why: line("mailAskWhat") };
   if (chat && !m.answer) return { why: line("mailAskNotRead") };
   const id = Number(m.id), now = d.clock.now();
@@ -247,7 +248,7 @@ async function move(d: MailDeps, person: number, box: Mailbox, m: MailRow, a: As
     if (to) {
       await endMail(tx, id, "done", now);
       // One nobody read yet is still read and told: this says only where it lies.
-      await tx`update mails set place = ${to.place}, place_matter = ${to.matter}, place_folder = ${to.folder}, kept = true, filed_at = null, tried_at = null where id = ${id}`;
+      await tx`update mails set place = ${to.place}, place_matter = null, place_folder = ${to.folder}, kept = true, filed_at = null, tried_at = null where id = ${id}`;
     }
     if (says) await addCase(tx, person, m, says, now);
   });

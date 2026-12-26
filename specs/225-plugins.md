@@ -7,7 +7,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - A **plugin** gives the Hub something new to do, such as looking after mail. Take it out and the Hub works as before. `PG01`
 - It is **one folder**. Some come with imprnt; a household's **private ones lie in a folder of the Hub's home**, outside imprnt's code. `PG02`
 - Each has **a switch and its own settings** on the **Plugins** page, on the Board and in the Mac app. A new plugin needs no change to either. `PG03` `PG06`
-- What it can bring: its own tables, work at a time, messages with buttons, a tool for the agent, words for the agent beside a person's message, secrets, and lines on Status. `PG04` to `PG11`
+- What it can bring: its own tables, work at a time, messages with buttons, a tool for the agent, words for the agent beside a person's message, secrets, and lines on Status. `PG04` to `PG12`
 - A person's **personas and standing instructions** are no plugins: they are [`PL`](222-instructions.md).
 
 ```mermaid
@@ -35,6 +35,7 @@ flowchart TD
 - **Secrets**, kept like every other ([`SE`](219-secrets.md)): a file of the main machine, in no row, no log and no backup, and never shown. For a person it works for, a plugin may use **that person's own sign-in** to one of their tools, which the Hub renews. ✅ `PG09`
 - **Words for the agent**: what it adds to a person's message, and whole files it puts in a chat as that person, where a long passage that several of them hold stands once. **Words from outside**, such as a mail's or a website's, reach an agent marked as data. A harvest reads none of a plugin's messages. A folder `skills` beside its code holds **Agent Skills** that every chat is told of while it is on. ✅ `PG10`
 - **An answer from a model**, with no tools, on the preset of the person it is for, through the same limits as every other run. ⚠️ `PG11`
+- **Lists in its settings**: a table for each thing that has one, such as each mailbox's folders. Every row has a name and a menu that says what it gets. A person **adds a row, takes one off, or ticks what is there already**, and a choice may ask for a few words. The Hub draws them on the Board and in the Mac app from the plugin's data alone. ✅ `PG12`
 
 A plugin **names the programs it needs**, such as `ffmpeg`. One that is missing on the machine is named on the Plugins page.
 

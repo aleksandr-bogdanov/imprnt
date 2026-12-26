@@ -4,7 +4,7 @@ import { MailError, type Imap, type Made, type Spot } from "./imap.ts";
 import { look, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { placeOf } from "./content.ts";
 import { printOf } from "./parse.ts";
-import { folderOf } from "./takes.ts";
+import { filingOf, folderOf } from "./takes.ts";
 
 // Moving mail (ML31 to ML34): a mail leaves the inbox once nothing holds it there and its line has landed, to the place
 // it rests in. Each move is written down before it is made and never made twice, and nothing here deletes a mail.
@@ -108,16 +108,17 @@ const FILEABLE = (sql: SQL, box: Mailbox, after: Date) => sql`
 /** The move that puts a mail where it rests, or null when it stays where it is: while it is open and when it lies nowhere the Hub takes mail from. */
 export async function moveOf(sql: SQL, box: Mailbox, m: MailRow): Promise<{ from: Spot; to: string } | null> {
   if (m.live !== null || !m.place) return null;
-  const to = await folderOf(sql, box, m.place, m.place_matter === null ? null : Number(m.place_matter), m.place_folder);
-  const places = (await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id}` as (Spot & { role: string | null })[]).map((p) => ({ ...p, uid: Number(p.uid), validity: Number(p.validity) }));
+  const to = folderOf(await filingOf(sql, box), m);
+  const places = (await sql`select p.path, p.uid, f.validity, f.role, (select bool_and(l.matter is null and l.kind is null) from mail_lists l where l.mailbox = f.mailbox and lower(l.folder) = lower(f.name)) is true as alone
+                                from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id}` as (Spot & { role: string | null; /** On the list with nothing: no mail is taken out of it (ML73). */ alone: boolean })[]).map((p) => ({ ...p, uid: Number(p.uid), validity: Number(p.validity) }));
   // One sorted afresh for its person leaves the folder the Hub itself put it in.
   const [put] = m.backlog_at === null ? [] : await sql`select to_path as path from mail_moves where mail = ${m.id} and done_at is not null and undone_at is null order by id desc limit 1` as { path: string }[];
   // One that never was in the inbox leaves a folder its person made only where they said so (ML72).
-  const old = m.reached ? undefined : places.find((p) => p.role === null);
+  const old = m.reached ? undefined : places.find((p) => p.role === null && !p.alone);
   const own = old && (await sql`select 1 from mail_people where person = ${box.person} and old_folders`).length ? old : undefined;
   // One its person took out of the inbox stays where they put it, and so does one the host put aside, but for junk, for
   // real mail in the junk, and for its person's own word.
-  const from = places.find((p) => p.role === "inbox") ?? (put && places.find((p) => p.path === put.path)) ?? own ?? (m.reached || m.answer?.kind === "junk" && m.place !== "junk" ? undefined : places.find((p) => m.place === "junk" ? p.role !== "spam" : p.role === "spam")) ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
+  const from = places.find((p) => p.role === "inbox") ?? (put && places.find((p) => p.path === put.path && !p.alone)) ?? own ?? (m.reached || m.answer?.kind === "junk" && m.place !== "junk" ? undefined : places.find((p) => m.place === "junk" ? p.role !== "spam" : p.role === "spam")) ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
   return to && from && from.path !== to.path ? { from, to: to.path } : null;
 }
 
@@ -164,10 +165,10 @@ export async function fileMails(d: MailDeps, box: Mailbox, imap: Imap, retryAfte
   return did;
 }
 
-/** Changes the words before a fact under a mail in all its settled messages, and the fact itself when there is a new one (ML64). */
-export async function relabel(sql: SQL, mail: number, from: LineKey, to: LineKey, value?: string): Promise<void> {
+/** Changes the words before a fact under a mail in all its settled messages, and the fact itself when there is a new one (ML64); or in those that still wait for a press. */
+export async function relabel(sql: SQL, mail: number, from: LineKey, to: LineKey, value?: string, open = false): Promise<void> {
   const was = new RegExp(`${line(from)}:(\\**) ([^\\n]*)`);
-  for (const q of await sql`select id, shows from questions where kind in ('mail-open', 'mail-told') and state <> 'open' and (subject->>'mail')::bigint = ${mail}` as { id: number; shows: string }[]) {
+  for (const q of await sql`select id, shows from questions where kind in ('mail-open', 'mail-told') and (state = 'open') = ${open} and (subject->>'mail')::bigint = ${mail}` as { id: number; shows: string }[]) {
     const shows = q.shows.replace(was, (_, bold: string, old: string) => `${line(to)}:${bold} ${value ?? old}`);
     if (shows !== q.shows) await sql`update questions set shows = ${shows}, version = version + 1 where id = ${q.id}`;
   }

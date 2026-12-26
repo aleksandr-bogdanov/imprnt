@@ -2,6 +2,7 @@ import type { SQL } from "bun";
 import { entryChat, findPreset, freeName, line, ln, nameKey, personServer, presetFor, presetId, presetName, press, readSettings, STEPS, type ChatRow, type Form, type Input, type Line, type Page, type Pressed, type SettingsView } from "imprnt-hub/plugin";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, setFiling, setOldFolders, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
+import { listView, pressList } from "./lists.ts";
 
 // A person's mailboxes on the Plugins page (ML02 ML05 ML08): connect, pause and remove them, switch filing on,
 // and pick the chat that lists the mail and the preset that reads it. The Hub draws what this declares.
@@ -55,6 +56,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { id: "debug", name: "debug", label: line("mailDebugLabel"), kind: "switch", value: mine?.debug ? ["on"] : [], help: line("mailDebugAbout") },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/plugins/mail/choose", { person }) } satisfies Form],
+      table: { title: line("mailListHeading"), symbol: "folder", columns: [line("mailListFolder"), line("mailListGoes")] as [string, string], lists: await Promise.all(boxes.map((b) => listView(sql, page, b, pressed))) },
     } : { empty: ln(page, "mailNoneYet") }),
     add: [{ id: `mail-connect:${person}`, title: ln(page, "mailConnectHeading"),
       inputs: [
@@ -105,7 +107,7 @@ async function pickChat(d: MailDeps, person: number, chat: string): Promise<bool
 }
 
 /** Carries out a press; null when its mailbox is not there. */
-export async function pressMail(d: MailDeps, act: string, person: number, text: (name: string) => string): Promise<Pressed | null> {
+export async function pressMail(d: MailDeps, act: string, person: number, text: (name: string) => string, all: (name: string) => string[]): Promise<Pressed | null> {
   const { sql } = d;
   const done = (notice: Line): Pressed => ({ notice, refused: false });
   if (act === "connect") {
@@ -118,7 +120,8 @@ export async function pressMail(d: MailDeps, act: string, person: number, text: 
     const made = await connectMailbox(d, person, { host: known ?? server ?? "", port: known || port === undefined ? MAIL_PORT : Number(port), signIn: text("signIn"), addresses: text("addresses").split(/[\s,;]+/), password: text("password") });
     if ("why" in made) return refused(line("mailNotConnected", { reason: made.why }));
     const name = boxName((await mailbox(sql, made.id))!);
-    return !mine && !(await pickChat(d, person, text("chat"))) ? { notice: line("mailPickChat"), refused: true } : done(line(known === HOSTS.gmail ? "mailConnectedGmail" : "mailConnected", { mailbox: name }));
+    // Its list of folders comes next, so it opens by itself.
+    return !mine && !(await pickChat(d, person, text("chat"))) ? { notice: line("mailPickChat"), refused: true } : { ...done(line(known === HOSTS.gmail ? "mailConnectedGmail" : "mailConnected", { mailbox: name })), at: `mail-list:${made.id}` };
   }
   if (act === "choose") {
     const preset = text("preset");
@@ -141,6 +144,6 @@ export async function pressMail(d: MailDeps, act: string, person: number, text: 
     case "pause": await sql`update mailboxes set state = 'paused' where id = ${box.id}`; return done(line("mailPaused", said));
     case "resume": await sql`update mailboxes set state = 'on', tried_at = null, away_since = null, away_why = null where id = ${box.id}`; return done(line("mailResumed", said));
     case "remove": await removeMailbox(d, box); return done(line("mailRemoved", said));
-    default: return null;
+    default: return await pressList(d, act, box, text, all);
   }
 }

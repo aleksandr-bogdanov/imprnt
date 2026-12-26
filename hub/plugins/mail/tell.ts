@@ -6,9 +6,9 @@ import { moveOf, relabel } from "./file.ts";
 import { GIVE_MS } from "./give.ts";
 import { mailChat } from "./reader.ts";
 import { sendsFrom } from "./send.ts";
-import { dayIn, dayWords, minor, shortDay, toldInChat } from "./rules.ts";
+import { dayIn, dayWords, minor, placeOf, shortDay, toldInChat, type Place } from "./rules.ts";
 import { judgedOf, needsLine, stepOf, todoLine } from "./judge.ts";
-import { folderOf, mattersOf, type Matter } from "./takes.ts";
+import { filingOf, matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
 import { addCase } from "./words.ts";
 
 // Where a mail is told, how loudly, and how its stay ends (ML20 to ML25). Every mail has 1 home chat, its matter's or
@@ -53,8 +53,8 @@ async function pressed(deps: KindDeps, row: QuestionRow, index: number, words?: 
 async function toChat(d: Omit<MailDeps, "id">, q: QuestionRow, mail: number, name: string): Promise<void> {
   await d.sql.begin(async (tx) => {
     if (!(await tx`select 1 from questions where id = ${q.id} and state = 'open' for update`).length) return;
-    const matter = (await mattersOf(tx, Number(q.person))).find((c) => inMenu(c) === name), [m] = await tx`select * from mails where id = ${mail}` as MailRow[];
-    if (!matter || !m) return;
+    const [m] = await tx`select * from mails where id = ${mail}` as MailRow[], matter = m && (await mattersOf(tx, Number(q.person), Number(m.mailbox))).find((c) => inMenu(c) === name);
+    if (!matter) return;
     await tellIn(d as MailDeps, tx, Number(q.person), mail, matter);
     await addCase(tx, Number(q.person), m, line("mailCaseMatter", { matter: matter.name }), d.clock.now());
   });
@@ -79,16 +79,17 @@ async function open(tx: SQL, m: MailRow, among = false): Promise<Choice[]> {
   return [
     { label: line("buttonMailGotIt"), role: "approve" }, ...(among ? [look(m.doubted ? "buttonMailNotMarked" : "buttonMailNot")] : []),
     ...(a && await leaves(tx, box.person, m) ? [look("buttonMailLeave")] : []),
-    ...(a && a.kind !== "receipt" && await folderOf(tx, box, "junk", null) ? [look("buttonMailSpam")] : []),
+    ...(a && a.kind !== "receipt" && (await tx`select 1 from mail_folders where mailbox = ${box.id} and role = 'spam'`).length ? [look("buttonMailSpam")] : []),
   ];
 }
 
 /** A matter as the menu under a mail names it: its chat, or its folder when it has none. */
 const inMenu = (m: Matter): string => `${m.chat === null ? "" : "#"}${m.name}`.slice(0, LIMITS.discord.label);
 /** Where else a mail may belong, as a menu from A to Z, where those the person said nothing about are the first left out (ML32), on the platform that has menus; elsewhere its person says it in words. */
-async function chatsMenu(tx: SQL, person: number, chat: ChatRow): Promise<Choice[]> {
+async function chatsMenu(tx: SQL, person: number, chat: ChatRow, mail: number): Promise<Choice[]> {
   if (chat.platform !== "discord") return [];
-  return (await mattersOf(tx, person)).filter((c) => c.chat !== Number(chat.id)).sort((a, b) => Number(a.id === null) - Number(b.id === null)).slice(0, 25).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ label: inMenu(c), role: "look", menu: line("menuMailChat") }));
+  const [{ mailbox }] = await tx`select mailbox from mails where id = ${mail}` as [{ mailbox: number }];
+  return (await mattersOf(tx, person, Number(mailbox))).filter((c) => c.chat !== Number(chat.id)).sort((a, b) => Number(a.id === null) - Number(b.id === null)).slice(0, 25).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ label: inMenu(c), role: "look", menu: line("menuMailChat") }));
 }
 
 /** Reply was pressed, or something said in the box: the chat's agent gets it as its person's own message, which answers the mail's. A Reply comes once while one for that mail still waits for its answer (ML66 ML71). */
@@ -112,7 +113,7 @@ export async function post(tx: SQL, chat: ChatRow, kind: LineKey, as: "line" | "
 
 /** Asks about a mail with its buttons, in place of what was asked about it before. */
 async function asks(d: MailDeps, tx: SQL, chat: ChatRow, person: number, kind: "mail-open" | "mail-told", as: "line" | "told", mail: number, shows: string, own: Choice[], with_: number[] = []): Promise<void> {
-  const most = LIMITS[chat.platform].text - 300, buttons: Choice[] = [...own, { label: line("buttonMailShow"), role: "look" }, ...await chatsMenu(tx, person, chat)];
+  const most = LIMITS[chat.platform].text - 300, buttons: Choice[] = [...own, { label: line("buttonMailShow"), role: "look" }, ...await chatsMenu(tx, person, chat, mail)];
   const now = d.clock.now(), [m] = kind === "mail-open" ? await tx`select answer from mails where id = ${mail}` as Pick<MailRow, "answer">[] : [], step = m ? stepOf(m) : null;
   if (step !== null) {
     const todo = todoLine(m!, chat.platform, now);
@@ -165,8 +166,8 @@ export async function endMail(tx: SQL, mail: number, how: How, at: Date): Promis
                give_at = case when ${["done", "kept", "answered", "skipped"].includes(how)} and answer->>'chat' is not null then ${new Date(at.getTime() + GIVE_MS)}::timestamptz end,
                state = case when state = 'unread' then 'told' else state end, place = coalesce(place, 'seen') where (id = ${mail} or (item = ${mail} and live = 'with')) and live is not null`;
   // Kept is its person's own word, and beats every test of where it rests.
-  if (how === "kept") await tx`update mails m set place = case when t.folder is not null then 'matter' else 'seen' end, place_matter = case when t.folder is not null then t.id end
-                                 from mails x left join mail_matters t on t.chat = x.chat or (x.chat is null and t.id = (x.answer->>'matter')::bigint) where m.id = ${mail} and x.id = m.id`;
+  if (how === "kept") await tx`update mails m set place = case when l.id is not null then 'matter' else 'seen' end, place_matter = l.matter
+                                 from mails x left join mail_matters t on t.chat = x.chat or (x.chat is null and t.id = (x.answer->>'matter')::bigint) left join mail_lists l on l.matter = t.id and l.mailbox = x.mailbox where m.id = ${mail} and x.id = m.id`;
   await retire(tx, mail, how, at);
   for (const { id } of await tx`select q.id from questions q where q.kind = 'mail-all' and q.state = 'open' and exists (select 1 from questions x where x.chat = q.chat and x.id < q.id and x.kind = 'mail-open' and (x.subject->>'mail')::bigint = ${mail})` as { id: number }[])
     if (!(await above(tx, id)).some((m) => !m.doubted)) await tx`update questions set state = 'approved', decided_at = ${at}, done_at = ${at}, shows = ${line("mailChatOver")}, version = version + 1 where id = ${id}`;
@@ -235,11 +236,12 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
     let mails = (await tx`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged' order by m.backlog_rank nulls first, m.arrived_at, m.id for update of m` as MailRow[]).map((m) => ({ ...m, id: Number(m.id), item: m.item === null ? null : Number(m.item) }));
     if (!mails.length) return false;
     const at = d.clock.now();
-    const matters = await mattersOf(tx, person);
+    const matters = await mattersOf(tx, person, null);
     const debug = await debugOf(tx, person), boxes = await mailboxes(tx, person), stays = new Map<number, string | null>();
+    const filings = new Map(await Promise.all(boxes.map(async (b) => [b.id, await filingOf(tx, b)] as const)));
     if (debug) for (const m of mails) stays.set(m.id, await staysIn(tx, boxes.find((b) => b.id === Number(m.mailbox))!, m));
     // What a chat shows of a mail. A sound in General has its line alone.
-    const shown = (m: MailRow, home: string | null = null): string => debug ? detailed(m, { answer: m.answer, line: m.line!, place: m.place, home, stays: stays.get(m.id) ?? null }, matters, mine.platform, s.timeZone, at) : m.line!;
+    const shown = (m: MailRow, home: string | null = null): string => debug ? detailed(m, { answer: m.answer, line: m.line!, goes: placeWords(filings.get(Number(m.mailbox))!, m), home, stays: stays.get(m.id) ?? null }, matters, mine.platform, s.timeZone, at) : m.line!;
     const sounds = (m: MailRow): boolean => m.pings.some((p) => dayIn(new Date(p), s.timeZone) <= dayIn(at, s.timeZone));
     const homes = new Map<number, string>();
     for (const m of mails) {
@@ -293,7 +295,7 @@ export async function ping(d: MailDeps, person: number): Promise<void> {
     const [m] = await tx`select * from mails where id = ${id} and live is not null and pings[1] <= ${now} for update` as MailRow[];
     const general = await entryChat(tx, person);
     if (!m) return;
-    const matter = !m.answer!.chat ? undefined : (await mattersOf(tx, person)).find((c) => c.chat === m.answer!.chat);
+    const matter = !m.answer!.chat ? undefined : (await mattersOf(tx, person, null)).find((c) => c.chat === m.answer!.chat);
     const chat = matter ? (await tx`select * from chats where id = ${matter.chat}` as ChatRow[])[0]! : general;
     if (!chat) return;
     const first = m.pinged === 0;
@@ -317,8 +319,30 @@ async function staysIn(tx: SQL, box: Mailbox, m: MailRow): Promise<string | null
 /** A mail as a chat of its person shows it. */
 export async function shownIn(d: MailDeps, tx: SQL, chat: ChatRow, person: number, m: MailRow): Promise<string> {
   if (!(await debugOf(tx, person))) return m.line!;
-  const stays = await staysIn(tx, (await mailbox(tx, Number(m.mailbox)))!, m);
-  return detailed(m, { answer: m.answer, line: m.line!, place: m.place, home: null, stays }, await mattersOf(tx, person), chat.platform, readSettings(d.home.settings).settings.timeZone, d.clock.now());
+  const box = (await mailbox(tx, Number(m.mailbox)))!, stays = await staysIn(tx, box, m);
+  return detailed(m, { answer: m.answer, line: m.line!, goes: placeWords(await filingOf(tx, box), m), home: null, stays }, await mattersOf(tx, person, box.id), chat.platform, readSettings(d.home.settings).settings.timeZone, d.clock.now());
+}
+
+/** Has the mails that still wait in a mailbox follow its list once that changed (ML75), all but those their person gave a place themselves, and their messages say where they go now. */
+export async function resort(tx: SQL, box: Mailbox): Promise<void> {
+  const matters = await mattersOf(tx, box.person, box.id);
+  const waiting = await tx`select m.*, i.place as lead_place, i.place_matter as lead_matter from mails m left join mails i on i.id = m.item where m.mailbox = ${box.id} and m.live is not null and m.answer is not null order by m.id for update of m` as (MailRow & { lead_place: Place | null; lead_matter: number | null })[];
+  const now = new Map<number, Pick<MailRow, "place" | "place_matter">>();
+  for (const m of waiting) {
+    if (m.kept) continue;
+    const a = m.answer!, own = matterOf(matters, a), item = m.item === null ? undefined : now.get(Number(m.item));
+    const lead = m.lead_place && a.effect !== "closes" ? { place: item?.place ?? m.lead_place, matter: item ? item.place_matter : m.lead_matter } : null;
+    const place = placeOf(judgedOf(a, !!own?.folder), lead);
+    const to = { place, place_matter: place !== "matter" ? null : own?.folder ? own.id : lead!.matter };
+    now.set(Number(m.id), to);
+    await tx`update mails set place = ${to.place}, place_matter = ${to.place_matter} where id = ${m.id}`;
+  }
+  if (!(await debugOf(tx, box.person))) return;
+  const filing = await filingOf(tx, box);
+  for (const was of waiting) {
+    const m = { ...was, ...now.get(Number(was.id)) }, stays = await staysIn(tx, box, m);
+    for (const from of ["mailDebugGoes", "mailDebugStays"] as const) await relabel(tx, Number(m.id), from, stays === null ? "mailDebugGoes" : "mailDebugStays", stays ?? placeWords(filing, m), true);
+  }
 }
 
 /** Does what its person pressed (ML23 ML70). */
@@ -392,7 +416,7 @@ export async function tellUnread(d: MailDeps, person: number): Promise<void> {
     if (!mine) return;
     const zone = readSettings(d.home.settings).settings.timeZone, debug = await debugOf(tx, person);
     for (const m of mails) {
-      const text = debug ? detailed(m, { answer: null, line: "", place: null, home: null, stays: null }, [], mine.platform, zone, d.clock.now()) : line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), zone) });
+      const text = debug ? detailed(m, { answer: null, line: "", goes: null, home: null, stays: null }, [], mine.platform, zone, d.clock.now()) : line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), zone) });
       await asks(d, tx, mine, person, "mail-open", "line", Number(m.id), text, await open(tx, m));
       await tx`update mails set listed = true, live = 'hand', line = ${line("mailUnreadBoard", { address: m.sender || line("mailNoSender") })} where id = ${m.id}`;
     }

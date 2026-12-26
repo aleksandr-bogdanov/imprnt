@@ -3,6 +3,18 @@
 // of it, how long it stays and where it was told, and what a person said about their mail. Never a mail's text (ML18).
 // It runs at every start.
 
+/**
+ * Gives each mailbox that has no list one, and its person's matters the folders said before there was a mailbox. The
+ * folder for everything else can only move, never go, so a mailbox without one has no list yet, and nothing its person
+ * took off a list comes back.
+ */
+export const NEW_LISTS = [
+  `insert into mail_lists (mailbox, folder, kind) select b.id, d.folder, d.kind from mailboxes b cross join (values ('Newsletters', 'newsletters'), ('Receipts', 'receipts'), ('Seen', 'seen')) d (folder, kind)
+     where not exists (select 1 from mail_lists l where l.mailbox = b.id and l.kind = 'seen') on conflict do nothing`,
+  `insert into mail_lists (mailbox, folder, matter) select b.id, t.folder, t.id from mail_matters t join mailboxes b on b.person = t.person where t.folder is not null order by t.id on conflict do nothing`,
+  `update mail_matters t set folder = null where folder is not null and exists (select 1 from mailboxes b where b.person = t.person)`,
+];
+
 export const MAIL_SCHEMA = [
   // `state` is on or paused. `away_since` is when a mailbox was
   // last not reached, with why in the host's words, and `refused` that its password was (ML45). `prefix` is what
@@ -172,8 +184,9 @@ export const MAIL_SCHEMA = [
      about text,
      says text not null,
      at timestamptz not null)`,
-  // The person's matters as they set them: what each takes, and the chat it is told in, the folder its mail rests in, or
-  // both (ML48 ML49). A chat with no row is a matter as well, by what it was made for.
+  // The person's matters as they set them: what each takes, and the chat it is told in (ML48 ML49). A chat with no row is a
+  // matter as well, by what it was made for. `folder` is only for what was said before there was a mailbox: the first one
+  // takes it into its list.
   `create table if not exists mail_matters (
      id bigserial primary key,
      person integer not null references people(id) on delete cascade,
@@ -219,6 +232,17 @@ export const MAIL_SCHEMA = [
      sender text not null,
      at timestamptz not null,
      primary key (person, sender))`,
+  // A mailbox's list of folders with what goes in each (ML73): a matter's mail, one `kind` of all the other mail
+  // (receipts, newsletters, or seen for everything else), or nothing.
+  `create table if not exists mail_lists (
+     id bigserial primary key,
+     mailbox bigint not null references mailboxes(id) on delete cascade,
+     folder text not null,
+     matter bigint references mail_matters(id) on delete set null,
+     kind text,
+     unique (mailbox, matter),
+     unique (mailbox, kind))`,
+  ...NEW_LISTS,
   // What a chat asks of its person's mailboxes, for the main machine to answer; gone once read, since an answer may
   // hold a mail's text (ML04 ML18).
   `create table if not exists mail_requests (
@@ -231,7 +255,7 @@ export const MAIL_SCHEMA = [
 ];
 
 /** The mailboxes, and what their people said. */
-export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_words", "mail_matters", "mail_left"];
+export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_words", "mail_matters", "mail_lists", "mail_left"];
 /** What was in the mailboxes, which points at the chats' posts: with the chats in a backup, and read anew without them. */
 export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves", "mail_drafts"];
 /** What is on its way between a chat and the mailboxes, and between the Hub and a platform. It may hold a mail's text, so no backup takes its rows (ML18). */

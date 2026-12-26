@@ -56,9 +56,12 @@ flowchart TD
 
 ## How do I say what goes where?
 
-- **In words**, in any of the person's chats. A **matter** has a name, what it takes, and **a chat, a folder, or both**. Every chat of the person's is a matter from the start, by what it was made for. "Mail about the allotment goes in a folder Garden" makes a matter with a folder and no chat. A person sees, sets, changes and forgets their matters the same way. They serve **all their mailboxes** and may be said **before one is connected**. A folder is made in a mailbox when its first mail goes there, and cannot have the name of one its host uses itself, such as Trash. **Any other folder a mailbox already has** can be a matter's, by its whole name, also one inside another folder. In a mailbox whose host cannot have that name, the matter's mail rests in Seen. Forgetting a matter moves no mail that is in its folder. ✅ `ML48`
+- **In words**, in any of the person's chats. A **matter** has a name, what it takes, and **a chat, a folder, or both**. Every chat of the person's is a matter from the start, by what it was made for. "Mail about the allotment goes in a folder Garden" makes a matter with a folder and no chat. A person sees, sets, changes and forgets their matters the same way, and what they do not mention stays as it was. What a matter takes serves **all their mailboxes**. Its **folder is each mailbox's own** (`ML73`): with several, the person names one, or all, and is asked when they do not. Both may be said **before a mailbox is connected**: the first one takes the folders over. A folder is made in a mailbox when its first mail goes there, and cannot have the name of one its host uses itself, such as Trash. **Any other folder a mailbox already has** can be a matter's, by its whole name, also one inside another folder. Forgetting a matter moves no mail that is in its folder. ✅ `ML48`
 - A matter may take **only some mail**, such as only the landlord and not the internet provider. The reader gets that rule whole. Mail near the matter but outside its rule has no matter. ✅ `ML49`
-- The places are the **same for everyone**: Receipts, Newsletters and Seen, beside the host's own junk folder. The **first test that fits** decides:
+- **Each mailbox has a list of folders**, and beside each what goes in: the mail of **a chat**, mail **described in words** with no chat, **receipts and bills**, **newsletters**, **everything else**, or **nothing**. A new mailbox starts with 3: Newsletters, Receipts, and Seen for everything else. A chat, or a kind of mail, has **at most 1 folder in a mailbox**, and may have one in each. Several may share a folder. Mail that no folder of the list takes goes where everything else does. That one folder cannot be taken off, only given to another row. A folder on the list with nothing is **left alone**: no mail goes in, and none is taken out, also when mail is moved out of existing folders (`ML72`). ✅ `ML73`
+- **The list is on the Plugins page**, one for each mailbox (`PG12`). Picking a chat that has another folder there **moves it to this one**, and the menu says where it is now. **New folder** adds a name: the folder is made with its first mail. **Add existing folders** offers those the mailbox has, but for its host's own, and ticks each that is called as a chat with no folder there yet. The rest are added with nothing in them. **Taking a folder off the list deletes nothing**: the folder and its mail stay. The list of a mailbox just connected opens by itself. ✅ `ML74`
+- **When a list changes**, mail that waits for **Got it** follows it, and its messages say where it goes now. Mail that is put away already stays where it is, and so does what the person gave a place themselves. The folders of a person's last mailbox are kept for the next one they connect. ✅ `ML75`
+- The **first test that fits** decides where a mail rests, by its mailbox's list, here with the folders it starts with:
   1. it deceives, or nobody asked for it: Seen, or the host's junk when the host found the sender false too (`ML24`);
   2. an advert: Seen;
   3. a newsletter with something to read, or, when the person named which ones they read, one of those: Newsletters;
@@ -68,7 +71,7 @@ flowchart TD
   7. a mail that joins an open one, but for a letter: with that one;
   8. everything else: Seen.
 
-  **What the person says to keep beats them all**: it rests in its matter's folder. A mail keeps its other labels on Gmail. Seen is an ordinary folder that no host empties. ✅ `ML51`
+  **What the person says to keep beats them all**: it rests in its matter's folder. A mail keeps its other labels on Gmail. Seen is an ordinary folder that no host empties. In a mailbox whose host cannot have a folder's name, its mail goes with everything else. ✅ `ML51`
 
 ## What happens to the mail that is already there?
 
@@ -126,7 +129,7 @@ flowchart TD
 ## When does a mail move?
 
 - A mail leaves the inbox **once its person is done with it** (`ML23`) and every post about it has landed. That holds for **every mail**: a letter, a newsletter and an advert alike. A mail its person took out of the inbox stays where they put it. So does one the host put aside, unless it is junk, or real mail in the junk. The person's own word moves any mail, also an old one or one not read yet, which is still read and told. **If** its line went with its chat before it landed, it is told again. ✅ `ML31`
-- **A mail that lay in a folder the person made** before the Hub saw it is read and told like any other, and stays there. With **From the inbox and my existing folders** it goes where it belongs once they are done with it, and so does each one there they were done with already. The emptied folder stays. A mail they moved out of the inbox by hand stays where they put it either way. ✅ `ML72`
+- **A mail that lay in a folder the person made** before the Hub saw it is read and told like any other, and stays there. With **From the inbox and my existing folders** it goes where it belongs once they are done with it, and so does each one there they were done with already. The emptied folder stays. Only a folder that is on the list with nothing in it is left alone (`ML73`). A mail they moved out of the inbox by hand stays where they put it either way. ✅ `ML72`
 - **Nothing is deleted, ever.** Where a host cannot move, the Hub copies the mail, checks that the copy is there, and only then takes it out of the inbox. Each move is **written down before it is made and never copied twice**: the copy is known by the number the host gave it. **If** a move broke off and the person moved the mail meanwhile, the Hub takes its own copy away again. A mail another program marked as deleted is left alone. On Gmail it only ever moves, because an account may be set to delete what is taken out in another way. A host empties its own junk and trash by its own rules. ✅ `ML33`
 - Every move is **recorded and can be undone**, in words. A mail the person puts back in the inbox **stays there** until they are done with it. ✅ `ML34`
 
@@ -218,7 +221,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Mail chat ✅ | Which chat tells mail that has no chat of its own (`ML21`). | a new chat called Mail | each person, Plugins page |
 | Move mail after Got it ✅ | Puts each mail away where it belongs: off, from the inbox, or from the inbox and the existing folders (`ML08` `ML72`). | off | each person, Plugins page |
 | Show debug information ✅ | Shows under each mail how it was sorted (`ML64`). | off | each person, Plugins page |
-| Matters ✅ | Each with what it takes, its chat and its folder (`ML48`). | each open chat | each person, in words |
+| Where mail goes ✅ | The list of folders, with what goes in each (`ML73` `ML74`). | Newsletters, Receipts, Seen | each mailbox, Plugins page or in words |
+| Matters ✅ | Each with what it takes and its chat (`ML48`). | each open chat | each person, in words |
 | Wishes and cases ✅ | What the person said about their mail (`ML29`). | none | each person, in words |
 | Read mail with ✅ | The preset that reads new mail. The mails' text goes to its provider. | the person's default preset | each person, Plugins page |
 
@@ -231,6 +235,9 @@ The build turns each of these into an automated test. By hand, use a test mailbo
 - Say "next 5": 5 old mails are told in their chats and stay in the inbox, and a last entry sums them up. One has something to do: press **Got it for all** there, and they are put away, but for that one.
 - Say "next 100": what matters has its own message in its chat, and the last entry says how many adverts, receipts and newsletters were filed without one. Say "sort again what I am not done with": those messages go, and only those mails are told afresh.
 - Make a folder in words that has no chat, and send a bill about its matter: 1 line in the Mail chat, a reminder in General, and after **Got it** the bill is in that folder. Forget the matter: the mail stays there.
+- Connect a second mailbox: its list has 3 folders and offers those it has. Tick one that is called as a chat: that chat now has a folder in each mailbox, and mail goes to the one of the mailbox it came to.
+- Give a chat a folder while a mail of it waits for **Got it**: its message says the new folder, and after the press it is there.
+- Put a folder on the list with nothing, move mail out of the existing folders, and ask for old mail: that folder keeps its mail, and the others are emptied as before.
 - Give a chat a narrow rule and send a mail near its matter but outside the rule: that chat stays silent.
 - Send a mail that needs an answer: it stays in the inbox, is flagged, and has a reminder after the next look. Answer it in a mail app: it leaves the inbox and the Mail chat says so.
 - Send a mail with a day 3 weeks away: 1 line now, a reminder 7 days before and on the eve. Do nothing: it is still open 8 days after its day. Press **Got it** and it is put away.

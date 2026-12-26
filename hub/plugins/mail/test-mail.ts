@@ -7,6 +7,8 @@ import type { PluginSettingsView, PluginsView } from "../../src/board/api/types-
 import { loadPlugins } from "../../src/plugins/registry.ts";
 import { onDone } from "../../src/test-home.ts";
 import { connectMailbox, enter, FAKE_MAIL, HOSTS, look, mailbox, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
+import { changeLists } from "./lists.ts";
+import { addRow, chatMatter } from "./takes.ts";
 export { verdict } from "./test-cases.ts";
 import { FakeImap, mail, type HostKind } from "./test-imap.ts";
 import type { ChatRow } from "../../src/chat/posts.ts";
@@ -20,7 +22,7 @@ export interface MailHome extends ChatHome {
   /** Starts a host's server, for a mailbox connected later. */
   host(kind: HostKind, setUp?: (f: FakeImap) => void, name?: string): Promise<FakeImap>;
   /** Starts a host and connects a mailbox at it for a person. */
-  connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void): Promise<{ f: FakeImap; box: Mailbox }>;
+  connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void, address?: string): Promise<{ f: FakeImap; box: Mailbox }>;
   /** One look in a mailbox, on a connection of its own. */
   look(box: Mailbox): Promise<number>;
   mails(where?: string): Promise<MailRow[]>;
@@ -47,9 +49,9 @@ export async function mailHome(): Promise<MailHome> {
   };
   return Object.assign(h, {
     deps, host,
-    async connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void) {
+    async connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void, address = "me@example.org") {
       const f = await host(kind, setUp);
-      const made = await connectMailbox(deps, person, { host: hostName(kind), signIn: f.name, addresses: ["me@example.org"], password: f.password });
+      const made = await connectMailbox(deps, person, { host: hostName(kind), signIn: f.name, addresses: [address], password: f.password });
       if ("why" in made) throw new Error(made.why);
       return { f, box: (await mailbox(h.sql, made.id))! };
     },
@@ -132,5 +134,9 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
 }
 /** A message without the line that says what is to do, which has a test of its own. */
 const words = (t: string): string => t.replace(/^\*\*To do[^\n]*\*\*\n/, "");
+/** Puts a folder for a chat's mail on a mailbox's list, as its person does on the Plugins page. */
+export async function lists(h: ChatHome, box: Mailbox, chat: ChatRow, folder: string): Promise<void> {
+  await changeLists(h.sql, [(await mailbox(h.sql, box.id))!], async (tx) => { await addRow(tx, box.id, folder, { matter: await chatMatter(tx, box.person, chat.id) }); return null; });
+}
 /** What a host writes when it proved the sender of the example domain. */
 export const PROVEN = "Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=example.com";

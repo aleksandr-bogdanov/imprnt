@@ -35,7 +35,7 @@ export const addDays = (day: string, n: number): string => new Date(Date.parse(d
 const between = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
 /** Where a mail rests once it leaves the inbox: the first test that fits. Seen is for all that has no place of its own. `kept` is its person's own word and beats them all. */
-export function placeOf(j: Judged, lead: Lead | null, kept = false): Place {
+export function placeOf(j: Judged, lead: Pick<Lead, "place"> | null, kept = false): Place {
   if (kept) return j.folder ? "matter" : "seen";
   // Every host empties its own junk by itself, so what the reader alone calls junk rests where nothing is deleted.
   if (j.kind === "junk") return j.fake ? "junk" : "seen";

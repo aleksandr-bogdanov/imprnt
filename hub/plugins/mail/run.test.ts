@@ -2,14 +2,14 @@ import { afterEach, expect, test } from "bun:test";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
 import { dayIn, addDays } from "./rules.ts";
-import { mailSet, reads, verdict } from "./test-mail.ts";
+import { lists, mailSet, reads, verdict } from "./test-mail.ts";
 import { mail, type HostKind } from "./test-imap.ts";
 
 afterEach(doneAll);
 
 for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML20] [ML31] ${kind}: a mail of a chat's matter is told in that chat alone, and rests unread in that chat's folder`, async () => {
-  const { h, f, person, flat, log, look, comes, said, posted } = await mailSet(kind);
-  await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
+  const { h, f, box, person, flat, log, look, comes, said, posted } = await mailSet(kind);
+  await lists(h, box, flat, "Lease");
   reads(h, { "New rent": verdict({ matter: 1, say: "The landlord raised the rent to 900 euro." }) });
   comes("New rent");
   await look();

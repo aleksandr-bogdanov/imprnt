@@ -8024,6 +8024,24 @@
     "unit": "H17",
     "test": "auto"
   },
+  "ML73": {
+    "page": "224-mail.md",
+    "heading": "How do I say what goes where?",
+    "unit": "H17",
+    "test": "auto"
+  },
+  "ML74": {
+    "page": "224-mail.md",
+    "heading": "How do I say what goes where?",
+    "unit": "H17",
+    "test": "auto"
+  },
+  "ML75": {
+    "page": "224-mail.md",
+    "heading": "How do I say what goes where?",
+    "unit": "H17",
+    "test": "auto"
+  },
   "PG01": {
     "page": "225-plugins.md",
     "heading": "What is a plugin?",
@@ -8085,6 +8103,12 @@
     "test": "auto"
   },
   "PG11": {
+    "page": "225-plugins.md",
+    "heading": "What can it bring?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "PG12": {
     "page": "225-plugins.md",
     "heading": "What can it bring?",
     "unit": "H18",

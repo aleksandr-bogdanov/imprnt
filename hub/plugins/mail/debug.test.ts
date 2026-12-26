@@ -3,7 +3,7 @@ import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
 import type { PluginsView } from "../../src/board/api/types-accounts.ts";
 import { testBoard, type TestBoard } from "../../src/board/test-board.ts";
-import { mailSet, PROVEN, reads, settingsIn, verdict } from "./test-mail.ts";
+import { lists, mailSet, PROVEN, reads, settingsIn, verdict } from "./test-mail.ts";
 import { setFiling } from "./boxes.ts";
 import { mail, type FakeImap } from "./test-imap.ts";
 
@@ -17,8 +17,8 @@ const old = (n: number, setUp?: (f: FakeImap) => void) => (f: FakeImap) => {
 
 test("[ML64] with debug information on, each mail in the Mail chat says what it needs, who sent it, where it belongs and what is off, in every chat but General", async () => {
   const s = await mailSet();
-  const { h, f, person, flat, general, log, look, comes, said, posted, presses } = s;
-  await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
+  const { h, f, box, person, flat, general, log, look, comes, said, posted, presses } = s;
+  await lists(h, box, flat, "Lease");
   const act = (say: string) => verdict({ asks: "act", by: "2027-06-01", needs: "send", say });
   reads(h, { Early: verdict({ say: "An early one." }), Club: verdict({ say: "The club meets." }), Rent: verdict({ matter: 1, say: "The rent goes up." }), Shoes: verdict({ asks: "nothing", kind: "advert", say: "Shoes are cheap." }), Fee: verdict({ asks: "act", by: "now", needs: "pay", step: "Pay the 20 euro fee.", kind: "receipt", say: "The club wants its fee." }), Form: act("Send the form."), Odd: verdict({ sure: "mail", say: "Odd." }), Orders: verdict({ orders: true, say: "Secret words." }) });
   comes("Early");
@@ -61,8 +61,8 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
 }, 60_000);
 
 test("[ML64] once a mail is moved and its chat's agent has read it, its message says so", async () => {
-  const { h, f, person, flat, look, comes, said, presses, use, id } = await mailSet("icloud", { waits: true });
-  await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
+  const { h, f, box, person, flat, look, comes, said, presses, use, id } = await mailSet("icloud", { waits: true });
+  await lists(h, box, flat, "Lease");
   await h.sql`update mail_people set debug = true`;
   reads(h, { Rent: verdict({ matter: 1, say: "The rent goes up." }) });
   comes("Rent"); await look();
@@ -83,8 +83,8 @@ const kinds = {
 
 test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once in its chat and filed once, what needs its person stays until Got it, and the rest of the old mail does not move", async () => {
   const s = await mailSet("icloud", { files: false, setUp: old(5, (f) => { f.put("INBOX", mail({ subject: "Older", id: "older" }), new Date("2026-09-01T10:00:00Z")); f.put("Junk", mail({ subject: "Win", id: "w" })); }) });
-  const { h, f, person, flat, general, log, look, days, said, posted, prompts, use, presses } = s;
-  await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
+  const { h, f, box, person, flat, general, log, look, days, said, posted, prompts, use, presses } = s;
+  await lists(h, box, flat, "Lease");
   reads(h, kinds);
   await setFiling(h.deps, person, true);
   h.t.clock.advance(1_000);

@@ -8,6 +8,8 @@ import { cut, envelope, printOf, type Proof } from "./parse.ts";
 import type { Mask } from "./content.ts";
 import type { Answer } from "./reader.ts";
 import type { Live, Place } from "./rules.ts";
+import { NEW_LISTS } from "./schema.ts";
+import { dropAlone } from "./takes.ts";
 
 // A person's mailboxes (ML02 to ML04) and the look that finds what is new in them (ML11 ML12). Every sign-in to a
 // mailbox is made here, by the Hub's own code on the main machine.
@@ -112,6 +114,7 @@ export async function connectMailbox(d: MailDeps, person: number, n: NewMailbox)
       const files = (await tx`select 1 from mailboxes where person = ${person} and approved_at is not null`).length > 0;
       const [row] = await tx`insert into mailboxes (approved_at, person, host, port, sign_in, account, addresses, prefix, connected_at, entered_at) values (${files ? at : null}, ${person}, ${given.host}, ${port}, ${given.signIn}, ${account}, ${tx.array(given.addresses, "text")}, ${imap!.prefix}, ${at}, ${at}) returning id` as { id: number }[];
       for (const [f, s] of folders) await tx`insert into mail_folders (mailbox, path, name, role, base, validity) values (${row!.id}, ${f.path}, ${f.name}, ${f.role}, ${s.next}, ${s.validity})`;
+      for (const statement of NEW_LISTS) await tx.unsafe(statement);
       return Number(row!.id);
     });
     await keepSecret(d, person, id, given.password);
@@ -146,9 +149,13 @@ export async function setOldFolders(d: MailDeps, person: number, on: boolean): P
   });
 }
 
-/** Forgets a mailbox, its records and its password; the mailbox itself stays as it is. */
+/** Forgets a mailbox, its records and its password; the mailbox itself stays as it is. The folders of a person's last one are kept for the next they connect. */
 export async function removeMailbox(d: MailDeps, box: Mailbox): Promise<void> {
-  await dropSecret(d, box.person, box.id, async (tx) => { await tx`delete from mailboxes where id = ${box.id}`; });
+  await dropSecret(d, box.person, box.id, async (tx) => {
+    await tx`update mail_matters t set folder = l.folder from mail_lists l where l.matter = t.id and l.mailbox = ${box.id} and not exists (select 1 from mailboxes b where b.person = ${box.person} and b.id <> ${box.id})`;
+    await tx`delete from mailboxes where id = ${box.id}`;
+    await dropAlone(tx, box.person);
+  });
   await settleWarnings(d.sql, d.machine, ["mail-missed"], [], d.clock.now(), subjectOf(box));
 }
 
