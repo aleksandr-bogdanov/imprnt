@@ -50,8 +50,8 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { ...chat(kept ? String(mine!.chat) : ""), choices: [...(kept ? [] : [{ value: "", label: line("mailChatNone") }]), ...(discord ? [{ value: NEW, label: line("mailChatNew") }] : []), ...chats] },
           { id: "preset", name: "preset", label: line("mailPresetLabel"), kind: "choice", value: [mine?.preset && findPreset(agents, mine.preset) ? mine.preset : ""], help: line("mailPresetAbout"),
             choices: [{ value: "", label: own ? line("mailPresetOwn", { setup: presetName(own) }) : line("personHouseholdNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
-          { id: "file", name: "file", label: line("mailFileLabel"), kind: "switch", value: boxes.some((b) => b.approved_at !== null) ? ["on"] : [], help: line("mailFileAbout") },
-          { id: "oldFolders", name: "oldFolders", label: line("mailOldFoldersLabel"), kind: "switch", value: mine?.old_folders ? ["on"] : [], help: line("mailOldFoldersAbout") },
+          { id: "file", name: "file", label: line("mailFileLabel"), kind: "choice", value: [boxes.every((b) => b.approved_at === null) ? "" : mine?.old_folders ? "all" : "inbox"], help: line("mailFileAbout"),
+            choices: [{ value: "", label: line("mailFileOff") }, { value: "inbox", label: line("mailFileInbox") }, { value: "all", label: line("mailFileAll") }] },
           { id: "debug", name: "debug", label: line("mailDebugLabel"), kind: "switch", value: mine?.debug ? ["on"] : [], help: line("mailDebugAbout") },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/plugins/mail/choose", { person }) } satisfies Form],
@@ -126,8 +126,8 @@ export async function pressMail(d: MailDeps, act: string, person: number, text: 
     if (preset && !findPreset(readSettings(d.home.settings).agents, preset)) return { notice: line("presetGone"), refused: true };
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
     await sql`insert into mail_people (person, preset, debug) values (${person}, ${preset || null}, ${text("debug") === "on"}) on conflict (person) do update set preset = excluded.preset, debug = excluded.debug`;
-    await setFiling(d, person, text("file") === "on");
-    await setOldFolders(d, person, text("oldFolders") === "on");
+    await setFiling(d, person, text("file") !== "");
+    await setOldFolders(d, person, text("file") === "all");
     return done(line("settingsSaved"));
   }
   const box = await mailbox(sql, Number(text("box")));

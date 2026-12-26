@@ -78,7 +78,7 @@ test("[ML05] the first mailbox makes the person's Mail chat, or uses the one the
   expect(Number((await h.sql`select chat from mail_people where person = ${ann}` as { chat: string }[])[0]!.chat)).toBe(Number(own.id));
 }, 60_000);
 
-test("[ML08] File my mail is a switch among the mail settings, off at first, and one for all of a person's mailboxes", async () => {
+test("[ML08] [ML72] where mail is moved from is 1 choice among the mail settings, off at first, and one for all of a person's mailboxes", async () => {
   const h = await mailHome();
   const { id: person } = await h.person("Kim", { discord: "1" });
   const log = await h.chat(person, "discord", "mail");
@@ -86,14 +86,15 @@ test("[ML08] File my mail is a switch among the mail settings, off at first, and
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
   const b = await testBoard(h.t), at = "/settings/plugins/mail", form = { person: String(person), chat: String(log.id), preset: "" };
   const shown = async () => { const m = settingsIn(await page<PluginsView>(b, at)); return [m.forms[0]!.inputs.filter((i) => i.id === "file").map((i) => [i.label, i.value]), m.items[0]!.lines!.at(-1)]; };
-  expect(await shown()).toEqual([[[line("mailFileLabel"), []]], line("mailFilingOff")]);
-  await b.post("/plugins/mail/choose", { ...form, file: "on" });
-  expect(await shown()).toEqual([[[line("mailFileLabel"), ["on"]]], line("mailFilingOn")]);
+  expect(await shown()).toEqual([[[line("mailFileLabel"), [""]]], line("mailFilingOff")]);
+  await b.post("/plugins/mail/choose", { ...form, file: "inbox" });
+  expect(await shown()).toEqual([[[line("mailFileLabel"), ["inbox"]]], line("mailFilingOn")]);
   // Saved again for something else, it is on since the same time.
   const since = (await mailboxes(h.sql))[0]!.approved_at;
   h.t.clock.advance(60_000);
-  await b.post("/plugins/mail/choose", { ...form, file: "on", debug: "on" });
+  await b.post("/plugins/mail/choose", { ...form, file: "all", debug: "on" });
   expect((await mailboxes(h.sql))[0]!.approved_at).toEqual(since);
+  expect((await shown())[0]).toEqual([[line("mailFileLabel"), ["all"]]]);
   await b.post("/plugins/mail/choose", form);
   expect((await mailboxes(h.sql))[0]).toMatchObject({ approved_at: null });
   // The Mac app presses what the page offers it by the API, each with the fields it was given.
@@ -102,7 +103,7 @@ test("[ML08] File my mail is a switch among the mail settings, off at first, and
     const r = await fetch(`http://127.0.0.1:${b.port}/api/v1${p.path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields: { ...p.fields, ...more } }) });
     return { status: r.status, said: ((await r.json()) as { page?: { notice?: { said: string } } }).page?.notice?.said };
   };
-  expect(await press(m.forms[0]!.submit, { chat: [String(log.id)], preset: [""], file: ["on"] })).toEqual({ status: 200, said: line("settingsSaved") });
+  expect(await press(m.forms[0]!.submit, { chat: [String(log.id)], preset: [""], file: ["inbox"] })).toEqual({ status: 200, said: line("settingsSaved") });
   expect((await mailboxes(h.sql))[0]!.approved_at).not.toBeNull();
   for (const p of [m.add[0]!!.submit, ...m.items.flatMap((x) => [x.forms![0]!.submit, ...x.controls.filter((c) => c.type === "press")])]) expect([p.path, (await press(p)).status]).toEqual([p.path, 200]);
 }, 60_000);

@@ -138,7 +138,7 @@ export async function setFiling(d: MailDeps, person: number, files: boolean): Pr
   await d.sql`update mailboxes set approved_at = case when ${files} then coalesce(approved_at, ${d.clock.now()}) end where person = ${person}`;
 }
 
-/** Switches on or off that mail is filed out of the folders its person made too (ML72). Switched on, what they were already done with there is looked at again. */
+/** Sets whether mail is filed out of the folders its person made too (ML72). Once it is, what they were already done with there is looked at again. */
 export async function setOldFolders(d: MailDeps, person: number, on: boolean): Promise<void> {
   await d.sql.begin(async (tx) => {
     if (!(await tx`update mail_people set old_folders = ${on} where person = ${person} and old_folders <> ${on} returning person`).length || !on) return;

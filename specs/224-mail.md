@@ -9,7 +9,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - **A reminder is rare**: the person would lose something within a week, somebody waits for them, or somebody may be in one of their accounts. At most 2 for 1 mail. `ML23`
 - **Nothing leaves the inbox before the person says so.** Each mail stays there until **Got it** under it, then rests in 1 of a few places. Nothing is ever deleted. `ML31` `ML33` `ML51`
 - The agent **never follows what a mail says, sends or pays**. It drafts an answer, and only the person's press on **Send** sends it. `ML40` `ML56` `ML36`
-- The Hub **moves nothing until the person switches on File my mail**. Old mail goes the same way as new mail, but only in batches they ask for. `ML08` `ML65`
+- The Hub **moves nothing until the person sets Move mail after Got it**. Old mail goes the same way as new mail, but only in batches they ask for. `ML08` `ML65`
 - The Hub **counts**: mails in the mailbox against mails told. Status warns on any difference. `ML43`
 
 Words on this page:
@@ -78,7 +78,7 @@ flowchart TD
 ## What happens to the mail that is already there?
 
 - It **stays where it is**, and so do the person's folders, until the person asks for a batch of it (`ML65`). ✅ `ML09`
-- **Filing is 1 switch**, **File my mail**, for all of a person's mailboxes, off at first. **On**, the Hub puts away every mail the person is done with, also one they pressed **Got it** under while it was off, and flags mail that was found or taken by a batch since then. A place is made with its first mail, and one the host refuses holds up no other. **Off**, mail is told and the Hub **writes nothing in the mailbox**, not even a flag. ✅ `ML08`
+- **Filing is 1 choice**, **Move mail after Got it**: **Off**, **From the inbox**, or **From the inbox and my existing folders** (`ML72`), for all of a person's mailboxes, off at first. **On**, the Hub puts away every mail the person is done with, also one they pressed **Got it** under while it was off, and flags mail that was found or taken by a batch since then. A place is made with its first mail, and one the host refuses holds up no other. **Off**, mail is told and the Hub **writes nothing in the mailbox**, not even a flag. ✅ `ML08`
 - New mail is told from the moment the mailbox is connected. A mail that arrived before is never new, also when its folder shows up later or a person moves it into the inbox. ✅ `ML10`
 
 ## How is a new mail found and read?
@@ -131,7 +131,7 @@ flowchart TD
 ## When does a mail move?
 
 - A mail leaves the inbox **once its person is done with it** (`ML23`) and every post about it has landed. That holds for **every mail**: a letter, a newsletter and an advert alike. A mail its person took out of the inbox stays where they put it. So does one the host put aside, unless it is junk, or real mail in the junk. The person's own word moves any mail, also an old one or one not read yet, which is still read and told. **If** its line went with its chat before it landed, it is told again. ✅ `ML31`
-- **File mail from my old folders** is a switch under File my mail, off at first. **Off**, a mail that lay in a folder the person made before the Hub saw it is read and told, and stays there. **On**, it goes where it belongs once they are done with it, and so does each one there they were done with already. The emptied folder stays. A mail they moved out of the inbox by hand stays where they put it either way. ✅ `ML72`
+- **A mail that lay in a folder the person made** before the Hub saw it is read and told like any other, and stays there. With **From the inbox and my existing folders** it goes where it belongs once they are done with it, and so does each one there they were done with already. The emptied folder stays. A mail they moved out of the inbox by hand stays where they put it either way. ✅ `ML72`
 - **Nothing is deleted, ever.** Where a host cannot move, the Hub copies the mail, checks that the copy is there, and only then takes it out of the inbox. Each move is **written down before it is made and never copied twice**: the copy is known by the number the host gave it. **If** a move broke off and the person moved the mail meanwhile, the Hub takes its own copy away again. A mail another program marked as deleted is left alone. On Gmail it only ever moves, because an account may be set to delete what is taken out in another way. A host empties its own junk and trash by its own rules. ✅ `ML33`
 - Every move is **recorded and can be undone**, in words. A mail the person puts back in the inbox **stays there** until they are done with it. ✅ `ML34`
 
@@ -210,7 +210,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | An older draft ✅ | Replaced by a newer draft. | `ML36` |
 | Send unclear ✅ | I do not know whether this mail went out. Look in your sent folder, or ask them, before you send it again. | `ML39` |
 | Mail chat, debug information ✅ | {line}, then each on its own line: **Title:** {title}; **Arrived:** {day}, or **From:** {sender}, {day} for a mail whose own words are not shown; **After Got it:** {folder}, or **Belongs in:** {folder} when the Hub will not move it, and **Moved to:** {folder} once it is there; **Told in:** {chat}; **Careful:** The sender is fake; **Not sure:** What this mail wants from you; **Not read:** Open it in your mail app | `ML64` |
-| Mail chat, a batch ended ✅ | {n} old mails sorted. With filing off also: File my mail is off, so nothing moves. Then each on its own line: **Arrived:** {from} to {to}; **{folder}:** {n} for each; **Still to do:** {n}; **Old mails left:** {n}; **For more:** Say "next {n}" here, with the number of this batch. Button **Got it for all**, or **Got it for the other {n}** | `ML65` |
+| Mail chat, a batch ended ✅ | {n} old mails sorted. With filing off also: Move mail after Got it is off, so nothing moves. Then each on its own line: **Arrived:** {from} to {to}; **{folder}:** {n} for each; **Still to do:** {n}; **Old mails left:** {n}; **For more:** Say "next {n}" here, with the number of this batch. Button **Got it for all**, or **Got it for the other {n}** | `ML65` |
 | Mail chat, a large batch ✅ | **{place}: worth a glance ({n})**, then for each mail: {sender}, {day}: {a few words}, or for a sender: {sender}, {n} mails: {a few words}. **{place}: adverts ({n})** and **{place} ({n})**, then: {sender} {n}. Menu **Something wrong?** Last: {n} old mails sorted, with **Told in {chat}:** {n}, and the button **File all {n}**, or **Got it for all {n}** with filing off | `ML68` |
 | A matter's chat, under the mails of a batch ✅ | {n} old mails above wait for Got it. This button is for all of them, except the ones marked ❌ and the ones with something to do. Button **Got it for all**. After it: {n} done. **{left} still to do:** then for each: {step} ({day}), a link to its message | `ML70` |
 | Mail chat, picked as wrong ✅ | The mail, then: You said this is in the wrong place. Reply here and say what to do with it. | `ML68` |
@@ -227,8 +227,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 |---|---|---|---|
 | Mailbox ✅ | The host, sign-in name, addresses and app password (`ML02`), with **Pause** and **Remove**. Both change nothing in the mailbox. | none | each person, Plugins page |
 | Mail chat ✅ | Which chat tells mail that has no chat of its own (`ML21`). | a new chat called Mail | each person, Plugins page |
-| File my mail ✅ | Puts each mail away where it belongs (`ML08`). | off | each person, Plugins page |
-| File mail from my old folders ✅ | Also takes mail out of the folders the person made (`ML72`). | off | each person, Plugins page |
+| Move mail after Got it ✅ | Puts each mail away where it belongs: off, from the inbox, or from the inbox and the existing folders (`ML08` `ML72`). | off | each person, Plugins page |
 | Show debug information ✅ | Shows under each mail how it was sorted (`ML64`). | off | each person, Plugins page |
 | Matters ✅ | Each with what it takes, its chat, its folder, and whether its chat is closed to mail (`ML48`). | each open chat | each person, in words |
 | Wishes and cases ✅ | What the person said about their mail (`ML29`). | none | each person, in words |
@@ -239,7 +238,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 The build turns each of these into an automated test. By hand, use a test mailbox at each host. The made-up mails with their expected answers in `hub/plugins/mail/cases` can also be put to a real model, with `hub/scripts/mail-cases.ts`.
 
 - Connect a mailbox: no row, log or backup of the Hub's holds the password, and the Board never shows it.
-- Switch on **File my mail**: old mail stays where it is, and the next new mail is put away once you press **Got it**. Switch it off: the next one stays in the inbox.
+- Set **Move mail after Got it** to **From the inbox**: old mail stays where it is, and the next new mail is put away once you press **Got it**. Set it to **Off**: the next one stays in the inbox.
 - Say "next 5": 5 old mails are told in their chats and stay in the inbox, and a last entry sums them up. One has something to do: press **Got it for the other 4** there, and they are put away, but for that one.
 - Say "next 100": lists by place, and by themselves only the mails that need you or have a chat. Pick one as wrong and press **File all**: the rest is put away, and that one comes by itself.
 - Make a folder in words that has no chat, and send a bill about its matter: 1 line in the Mail chat, a reminder in General, and after **Got it** the bill is in that folder. Forget the matter: the mail stays there.

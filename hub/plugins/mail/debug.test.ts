@@ -29,7 +29,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   const b = await testBoard(h.t), form = { person: String(person), chat: String(log.id), preset: "" };
   const shown = async () => settingsIn(await page<PluginsView>(b, "/settings/plugins/mail")).forms[0]!.inputs.find((i) => i.id === "debug");
   expect(await shown()).toMatchObject({ kind: "switch", value: [], label: line("mailDebugLabel") });
-  await b.post("/plugins/mail/choose", { ...form, file: "on", debug: "on" });
+  await b.post("/plugins/mail/choose", { ...form, file: "inbox", debug: "on" });
   expect(await shown()).toMatchObject({ value: ["on"] });
   // One its person's own rule at the host put in a folder stays there, so nothing says that it was moved.
   f.folder("Clubs"); f.put("Clubs", mail({ subject: "Club", id: "club", lines: [PROVEN] }), h.t.clock.now());
@@ -54,7 +54,7 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   await look();
   expect(f.in("Lease")).toEqual(["Rent"]);
   // Off again, a mail has its line alone.
-  await b.post("/plugins/mail/choose", { ...form, file: "on" });
+  await b.post("/plugins/mail/choose", { ...form, file: "inbox" });
   reads(h, { Late: verdict({ say: "A late one." }) });
   comes("Late");
   await look();
