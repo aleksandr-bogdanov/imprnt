@@ -5,21 +5,20 @@ import { board, type Entry } from "./entry.ts";
 
 export const CUTOFF_LINES = {
   cutCarriesOn: board("{agent} was cut off ({broke}) after only reading and talking, so it carries on by itself."),
-  cutAsks: board("{agent} stopped part way: {broke}. {effects} It may have changed files or sent something, so it asks before it carries on."),
-  cutAsksStopped: board("{agent} was stopped part way, on request. {effects}"),
+  cutAsks: board("{agent} did not finish because {broke}. {effects}"),
+  cutAsksStopped: board("You stopped {agent} before it finished. {effects}"),
   cutRetired: board("{machine} was retired. Archived with history: {chats}. You can open a new chat or reopen one."),
   cutRetiredGone: board("{machine} was retired as lost, so the cut-off answers there count as over. Archived with history: {chats}. You can open a new chat."),
-  cutMayRun: board("{agent} stopped part way: {broke}, and it is not known whether it is still running, so nothing else of it starts. {effects} Carry on waits until it is shown over."),
-  cutNoAction: board("No tool action was observed before it stopped. That does not prove it changed nothing."),
-  cutAction: board("1 tool action was started before it stopped: {action}. Whether it finished is unknown, and none of it was undone."),
-  cutActions: board("{n} tool actions were started before it stopped, the last of them {action}. Whether each finished is unknown, and none of it was undone."),
-  cutCarriedOn: board("recorded: {agent} carries on with \"{what}\"."),
-  cutLeft: board("recorded: \"{what}\" is left as it is, and {agent} takes new messages."),
-  cutFresh: board("recorded: {agent} starts fresh. New messages run; \"{what}\" is not continued and nothing was undone."),
+  cutMayRun: board("{agent} did not finish because {broke}. {effects} It may still be running, so nothing else starts here until it has ended."),
+  cutNoAction: board("No steps were recorded, but it may still have changed something."),
+  cutAction: board("The last thing it started was {action}. That may not have finished."),
+  cutCarriedOn: board("{agent} is carrying on with \"{what}\"."),
+  cutLeft: board("{agent} won't carry on with \"{what}\". It is ready for new messages."),
+  cutFresh: board("{agent} starts fresh and won't carry on with \"{what}\". Nothing was undone."),
   cutCannotResume: board("{agent} cannot pick this conversation up yet: {why}. Until it can, neither a new message nor the cut-off work starts. It is tried again every {seconds} s. Or press Start fresh: {agent} drops its memory of this conversation, and the cut-off work is not continued."),
   cutWhyUnknown: board("its conversation could not be found"),
   // The cause on a cut-off turn's stopped card (CT09, PC16's "Turn stopped").
-  causeCutOff: board("It was cut off: {broke}"),
+  causeCutOff: board("because {broke}. Choose below."),
   // Each machine's Send again after on the Board's Status page (CT02).
   machineSendAgain: board("Retry after"),
   machineSendAgainValue: board("{seconds} s"),
@@ -40,8 +39,8 @@ export const CUTOFF_LINES = {
   actionSearch: board("a search for {target}"),
   actionSearchAny: board("a search"),
   actionPlan: board("an update of its plan"),
-  actionChange: board("a step that may change something: {target}"),
-  actionChangeAny: board("a step that may change something"),
+  actionChange: board("a step that could make changes: {target}"),
+  actionChangeAny: board("a step that could make changes"),
 
   // What the agent reads when a cut-off turn carries on: the original, inside the Hub's words (CT03 CT04 CT11).
   agentCarryOn: board("This message was cut off before it was answered ({broke}). Check the current state before you repeat anything you may already have done. The message was:\n{text}"),

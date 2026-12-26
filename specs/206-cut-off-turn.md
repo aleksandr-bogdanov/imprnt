@@ -23,9 +23,10 @@ flowchart TD
   CT17 -- no --> CT23{"`Was the turn's machine **retired as gone**?`"}
   CT23 -- yes --> CT23b["`The turn **counts as over**. One line says so, and the chat is **archived with its history**`"] --> CT06
   CT23 -- no --> CT17b["`**Nothing else** of the chat starts. The chat says why`"] --> CT17
-  CT17 -- yes --> CT06{"`Was the turn **stopped by user**, or is the chat being **archived**?`"}
-  CT06 -- yes --> CT09
-  CT06 -- no --> CT04{"`Does a **complete record** show only **reads, searches or plans**?`"}
+  CT17 -- yes --> CT06{"`Was the turn **stopped by user**, or by its chat's **archive**?`"}
+  CT06 -- by user --> CT09
+  CT06 -- by the archive --> CT06b["`It **ends there**. Nothing is asked`"]
+  CT06 -- neither --> CT04{"`Does a **complete record** show only **reads, searches or plans**?`"}
   CT04 -- yes --> CT05{"`Did it **already carry on by itself** once in a row?`"}
   CT05 -- no --> CT04b["`**Carries on by itself**. One line says what broke`"]
   CT05 -- yes --> CT09
@@ -60,13 +61,13 @@ flowchart TD
 ## When does it carry on by itself?
 
 - **If** a complete record shows only **reads, searches or plans**, the turn **carries on by itself**. One chat line says what broke. ⚠️ `CT04`
-- A turn the person **stopped**, or one cut off while its chat is being **archived**, **never carries on by itself**: the chat asks (`CT09`). ⚠️ `CT04` ⚠️ `CT06`
+- A turn the person **stopped** never carries on by itself: the chat asks (`CT09`). One stopped by its chat's **archive** ends there, and nothing is asked. ⚠️ `CT04` ⚠️ `CT06`
 - It carries on by itself **at most once in a row**. A turn cut off again asks. ✅ `CT05`
 - The new message **keeps the original's place** in the chat's queue. Later messages wait behind it. ✅ `CT08`
 
 ## When does it ask?
 
-- **If** a tool action may have **changed a file or sent something**, or the turn has no complete record, the chat **asks, with the two buttons**. The question says **what broke**, **how many tool actions** started, and names the last one in plain words. ⚠️ `CT09`
+- **If** a tool action may have **changed a file or sent something**, or the turn has no complete record, the chat **asks, with the two buttons**. The question says **what broke** and names the **last thing started** in plain words. ⚠️ `CT09`
 - **When** the person presses **Carry on**, the turn carries on **once**. ⚠️ `CT11`
 - **When** the person presses **Leave it**, nothing runs again and the chat takes new messages. ⚠️ `CT12`
 - **While** nobody answers, the question waits with **no time limit**. New messages still run beside it. ✅ `CT16`
@@ -79,16 +80,15 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | Carries on by itself | {agent} was cut off ({broke}) after only reading and talking, so it carries on by itself. | `CT04` |
-| Asks | {agent} stopped part way: {broke}. {effects} It may have changed files or sent something, so it asks before it carries on. | `CT09` |
-| Asks, stopped on request | {agent} was stopped part way, on request. {effects} | `CT09` |
+| Asks | {agent} did not finish because {broke}. {effects} | `CT09` |
+| Asks, stopped on request | You stopped {agent} before it finished. {effects} | `CT09` |
 | Machine retired as gone ✅ | {machine} was retired as lost, so the cut-off answers there count as over. Archived with history: {chats}. You can open a new chat. | `CT23` |
-| Asks, may still run | {agent} stopped part way: {broke}, and it is not known whether it is still running, so nothing else of it starts. {effects} Carry on waits until it is shown over. | `CT17` |
-| {effects}, no action | No tool action was observed before it stopped. That does not prove it changed nothing. | `CT09` |
-| {effects}, one action | 1 tool action was started before it stopped: {action}. Whether it finished is unknown, and none of it was undone. | `CT09` |
-| {effects}, actions ⚠️ | {n} tool actions were started before it stopped, the last of them {action}. Whether each finished is unknown, and none of it was undone. | `CT09` |
-| After Carry on | recorded: {agent} carries on with "{what}". | `CT11` |
-| After Leave it | recorded: "{what}" is left as it is, and {agent} takes new messages. | `CT12` |
-| After Start fresh | recorded: {agent} starts fresh. New messages run; "{what}" is not continued and nothing was undone. | `CT13` |
+| Asks, may still run | {agent} did not finish because {broke}. {effects} It may still be running, so nothing else starts here until it has ended. | `CT17` |
+| {effects}, no action | No steps were recorded, but it may still have changed something. | `CT09` |
+| {effects}, the last action | The last thing it started was {action}. That may not have finished. | `CT09` |
+| After Carry on | {agent} is carrying on with "{what}". | `CT11` |
+| After Leave it | {agent} won't carry on with "{what}". It is ready for new messages. | `CT12` |
+| After Start fresh | {agent} starts fresh and won't carry on with "{what}". Nothing was undone. | `CT13` |
 | Cannot pick it up | {agent} cannot pick this conversation up yet: {why}. Until it can, neither a new message nor the cut-off work starts. ... Or press Start fresh ... | `CT18` |
 | Status card on the message | the "Turn stopped" card line of [`PC`](202-progress.md) | `CT09` |
 

@@ -149,11 +149,10 @@ function actionWords(a: Action): Line {
   return target ? line("actionChange", { target }) : line("actionChangeAny");
 }
 
-/** What the record shows the turn started: how many tool actions and the last one, or that none was observed (CT09). */
+/** The last thing the record shows the turn started, or that none was observed (CT09). */
 function effectsOf(rec: RecordRow): Line {
-  const actions = actionsOf(rec.events);
-  const last = actions.at(-1);
-  return last ? line(actions.length === 1 ? "cutAction" : "cutActions", { n: actions.length, action: actionWords(last) }) : line("cutNoAction");
+  const last = actionsOf(rec.events).at(-1);
+  return last ? line("cutAction", { action: actionWords(last) }) : line("cutNoAction");
 }
 
 /** Each machine's Send again after, in seconds (CT02). */
@@ -318,6 +317,8 @@ registerOwner("message", {
       if (!rec.stopped || m.carry_of !== null) {
         await tx`update cards set stop_cause = ${broke}, settled = false where message = ${m.carry_of ?? m.id} and (stop_cause is null or ${m.carry_of !== null})`;
       }
+      // Its person put the chat away, and nobody can answer in a read-only channel (CT06).
+      if (archived && !mayRun) return void await mark(tx, rec, "over");
       await askAbout(tx, d, rec, chat, m, mayRun ? "may-run" : rec.stopped ? "stopped" : "ask");
       await mark(tx, rec, "asked");
     });

@@ -193,7 +193,7 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const whole = (text: string, detail = c.detail) => { const head = heading(text); return [head, ...body(steps, detail, room - head.length, true)].join("\n"); };
   if (phase === "stopped") {
     const cause = card.stop_cause === "archived" ? line("causeArchived") : card.stop_cause?.startsWith("broke") ? line("causeCutOff", { broke: line(card.stop_cause as LineKey) }) : line("causeStopPressed");
-    return { lead: line("leadStopped"), text: whole(line("cardStopped", { cause })), buttons: [], state: phase, final: true };
+    return { lead: line(card.stop_cause === "archived" || card.stop_cause?.startsWith("broke") ? "leadStoppedBy" : "leadStopped"), text: whole(cause), buttons: [], state: phase, final: true };
   }
   if (phase === "undelivered") return { lead: line("leadNotDelivered"), text: whole(line("cardNotDelivered", { time })), buttons: [], state: phase, final: false };
   if (phase === "failed") {

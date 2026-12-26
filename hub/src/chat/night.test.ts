@@ -427,7 +427,7 @@ for (const kept of [false, true]) for (const [state, wait] of [["failed", undefi
   expect(await until(h, async () => (await h.said("discord", chat.place)).join("\n").includes(expected))).toBe(true);
   await h.run(3);
   const said = (await h.said("discord", chat.place)).join("\n");
-  expect(said).not.toContain("stopped part way");
+  expect(said).not.toContain("did not finish");
   expect(said).not.toContain("model provider");
   // Nothing is held on the key: the provider was never asked.
   expect(await h.sql`select state from logins where state <> 'works'`).toHaveLength(0);

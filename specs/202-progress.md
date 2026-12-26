@@ -101,7 +101,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Done, one line | done · 1m 10s · 3 tool calls | `PC13` |
 | While the turn runs | button **Stop** | `PC30` |
 | Done, Every step after the reply | done · 1m 10s · 3 tool calls, and under it one line a step: • reading a file: garden.md | `PC12` |
-| Turn stopped ([`CT`](206-cut-off-turn.md)) | **Interrupted.** {cause}. Pick what to do next below. | `PC16` |
+| Turn stopped ([`CT`](206-cut-off-turn.md)) | **Stopped.** Choose below. Or **Stopped** because {broke}. Choose below. Or **Stopped** because the chat was archived. | `PC16` |
 | Turn over, outcome unknown ([`CT`](206-cut-off-turn.md)) | **No longer active.** The outcome is not confirmed here · {time} | `PC16` |
 | Session gone ([`CT`](206-cut-off-turn.md)) | **not running right now** · waiting to be picked up again · {time} | `PC16` |
 | Carrying on ([`CT`](206-cut-off-turn.md)) | continuation authorized · starts when it can | `PC02` |

@@ -61,13 +61,32 @@ test("[CH17][CH15] an archive stops the agent and every job the chat started, a 
   expect(await until(h, () => asked)).toBe(true);
   await h.run(12, ["turn"]);
   expect((await chatNamed(h, "Recipes"))!.state).toBe("archiving");
-  expect(read(h, mara.discord!.place)).toContain("Recipes is not archived yet: the worker Plan meals have not stopped yet.");
+  expect(read(h, mara.discord!.place)).toContain("Recipes is not archived yet: waiting for the worker Plan meals to stop.");
   letGo();
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived")).toBe(true);
   expect(await until(h, () => read(h, mara.discord!.place).includes(line("lineArchived", { chat: "Recipes", jobs: " Stopped with it: the worker Plan meals." })))).toBe(true);
   expect((await h.sql`select kind from jobs where stopped_at is null`)).toEqual([]);
   expect((await h.message(m.id)).outcome).toBe("stopped");
   expect(await until(h, async () => ((await h.card(m.id))?.text ?? "").includes(line("causeArchived")))).toBe(true);
+  // Nothing is asked about the turn the archive stopped.
+  expect(await h.sql`select id from questions where kind = 'cut-off'`).toEqual([]);
+}, SLOW);
+
+test("[CH10] a chat asked to archive itself lets the turn that asked finish: its answer comes first, and nothing says it was stopped", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const go = driven(h, [{ tool: "Bash", input: { command: "true" } }]);
+  const m = h.discord.say(recipes.place, "111", "archive this chat");
+  expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length > 0)).toBe(true);
+  await request(h.sql, { chat: recipes.id, kind: "archive", person: mara.id, from: recipes.id, at: h.t.clock.now() });
+  await h.run(15, ["turn"]);
+  expect((await chatNamed(h, "Recipes"))!.state).toBe("open");
+  expect(read(h, recipes.place).join("\n")).not.toContain("not archived yet");
+  go([{ text: "Archiving it now." }]);
+  expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived")).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).includes("Archiving it now."))).toBe(true);
+  expect((await h.message(m.id)).outcome).not.toBe("stopped");
+  expect(await h.sql`select id from questions where kind = 'cut-off'`).toEqual([]);
 }, SLOW);
 
 test("[CH14] a channel moved into Archive by hand archives the chat; moved out again, to any folder or none, it reopens and stays where it was put", async () => {

@@ -142,7 +142,7 @@ test("[PC30] press Stop on the card of a turn that runs a command for an hour: t
   expect(alive(sleeper)).toBe(false);
   await h.run(2);
   const stopped = (await h.card(m.id))!;
-  expect(stopped.text).toStartWith(`-# **Interrupted.** ${line("causeStopPressed")}.`);
+  expect(stopped.text).toStartWith(`-# **Stopped.** ${line("causeStopPressed")}`);
   expect(stopped.buttons).toEqual([]);
   expect((await h.sql`select ended from turns order by id desc limit 1`)[0].ended).toBe("stopped");
   // Telegram: the press is a callback query.

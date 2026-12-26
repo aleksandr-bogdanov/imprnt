@@ -305,8 +305,8 @@ test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card 
   await cardUntil(h, m.id, (t) => t.includes(line("stepShell")));
   await h.sql`update cards set stop_asked = true`;
   await runUntil(h, m.id, (r) => r.outcome === "stopped");
-  const stopped = await cardUntil(h, m.id, (t) => t.includes("Interrupted"));
-  expect(stopped).toMatch(/^-# \*\*Interrupted\.\*\* Stop was pressed\. Pick what to do next below\.\n-# last: running a command$/);
+  const stopped = await cardUntil(h, m.id, (t) => t.includes("Stopped"));
+  expect(stopped).toMatch(/^-# \*\*Stopped\.\*\* Choose below\.\n-# last: running a command$/);
   // An answer Telegram does not take after 5 tries: the card says so with its lead, in italics, its lead in bold.
   h.script({ steps: [{ tool: "Read", input: { file_path: "x" } }, { text: "The answer." }] });
   h.telegram.onPost = (_c, text) => { if (text === "The answer.") h.telegram.failing = { code: 502, times: 1 }; };
@@ -345,7 +345,7 @@ test("[PC11][PC12][PC16] a ⏳ Telegram no longer lets the bot delete, 48 hours 
   h.t.clock.advance(49 * 3_600_000);
   await h.sql`update cards set stop_asked = true where not settled`;
   await runUntil(h, s, (r) => r.outcome === "stopped");
-  expect(await cardUntil(h, s, (x) => x.includes("Interrupted"))).toMatch(/^Interrupted\. Stop was pressed\. Pick what to do next below\.\nlast: running a command$/);
+  expect(await cardUntil(h, s, (x) => x.includes("Stopped"))).toMatch(/^Stopped\. Choose below\.\nlast: running a command$/);
   expect((await h.sql`select settled, hourglass from cards where stop_asked`)[0]).toEqual({ settled: true, hourglass: null });
 }, SLOW);
 

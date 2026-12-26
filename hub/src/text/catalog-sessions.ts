@@ -32,7 +32,7 @@ export const SESSION_LINES = {
   // EN33: a session that keeps ending, on the Board after its third end in a row.
   sessionEndsWhat: board("The active agent for {chat} on {machine} stopped unexpectedly {count} times in a row. It restarts automatically with a longer delay each time."),
   // A session's life as a job of its chat (CH17), named as an archive waiting for it names it.
-  jobSession: board("the agent kept running"),
+  jobSession: board("the agent"),
   // Why a kept-running chat's agent did not start for a message.
   sessionWaits: board("its agent kept stopping, so it is waiting briefly before restarting"),
   sessionNotAdmitted: board("this chat is not accepting messages right now"),

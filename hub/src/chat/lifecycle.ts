@@ -724,9 +724,11 @@ async function archive(d: LifeDeps, r: RequestRow): Promise<void> {
   if (chat.general) { await done(d.sql, r, at); await say(d, whereTo(r), "chatGeneralStays", { chat: chat.name }); return; }
   if (making) await d.sql`update chat_steps set state = 'done', cause = null where chat = ${chat.id} and state <> 'done'`;
   if (r.step === null) {
+    // The turn that asked for its own chat's archive answers first: stopped by it, it would look cut off (CH10).
+    if (Number(r.from_chat) === Number(chat.id) && (await runningJobs(d.sql, chat.id)).some((j) => j.kind === "turn" && new Date(j.started_at) <= new Date(r.asked_at))) return;
     const jobs = await closeChat(d.sql, chat.id, "archiving", at, d.apps);
     await d.sql`update cards set stop_cause = 'archived' where chat = ${chat.id} and not settled`;
-    await stepTo(d.sql, r, "stopping", { jobs: [...new Set(jobs.filter((j) => !HUB_OWN.includes(j.kind)).map((j) => j.label))] });
+    await stepTo(d.sql, r, "stopping", { closed: at.toISOString(), jobs: [...new Set(jobs.filter((j) => !HUB_OWN.includes(j.kind)).map((j) => j.label))] });
     return;
   }
   // A job on a machine retired as gone ends with it: the Hub archives without the chat's agent (CT23).
@@ -758,7 +760,7 @@ async function archive(d: LifeDeps, r: RequestRow): Promise<void> {
     }
   }
   if (reason) {
-    if (at.getTime() - new Date(r.asked_at).getTime() >= 10_000 && await toldOnce(d.sql, r, "notDone")) await say(d, whereTo(r), "lineArchiveNotDone", { chat: chat.name, reason });
+    if (at.getTime() - new Date(r.args.closed ?? r.asked_at).getTime() >= 10_000 && await toldOnce(d.sql, r, "notDone")) await say(d, whereTo(r), "lineArchiveNotDone", { chat: chat.name, reason });
     return;
   }
   const jobs = (r.args.jobs as string[] | undefined) ?? [];

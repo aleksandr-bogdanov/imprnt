@@ -204,12 +204,12 @@ test("[CT09][CT11] a chat asked to write a file, its Hub restarted half way, ask
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
   const q = (await cutQuestions(h))[0];
   const shown = questionPost(h, q.platform_id);
-  expect(shown.text).toBe(catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeHubStopped"), effects: catalogLine("cutActions", { n: "2", action: catalogLine("actionChange", { target: "plan.md" }) }) }));
+  expect(shown.text).toBe(catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeHubStopped"), effects: catalogLine("cutAction", { action: catalogLine("actionChange", { target: "plan.md" }) }) }));
   expect(shown.buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it"]);
   // The message's card: PC's "Turn stopped" line with what broke.
   expect(await until(h, async () => !!(await h.card(m.id)))).toBe(true);
-  expect((await h.card(m.id))!.text).toContain(catalogLine("leadStopped"));
-  expect((await h.card(m.id))!.text).toContain(catalogLine("cardStopped", { cause: catalogLine("causeCutOff", { broke: catalogLine("brokeHubStopped") }) }));
+  expect((await h.card(m.id))!.text).toContain(catalogLine("leadStoppedBy"));
+  expect((await h.card(m.id))!.text).toContain(catalogLine("causeCutOff", { broke: catalogLine("brokeHubStopped") }));
   // Nothing runs until a press.
   await h.run(10);
   expect(prompts(h).length).toBe(1);
@@ -255,7 +255,7 @@ test("[CT12][CT16] the question waits with no time limit while new messages run 
   expect(await carryOns(h)).toBe(0);
 }, SLOW);
 
-test("[CT04][CT06] a turn that only read, stopped on request, does not carry on by itself: the chat asks and nothing runs until a press or a new message; one cut off by its chat's archive asks too", async () => {
+test("[CT04][CT06] a turn that only read, stopped on request, does not carry on by itself: the chat asks and nothing runs until a press or a new message; one stopped by its chat's archive asks nothing", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   driven(h, [{ tool: "Read", input: { file_path: "a.md" } }, { tool: "Glob", input: { pattern: "*.md" } }]);
@@ -265,7 +265,7 @@ test("[CT04][CT06] a turn that only read, stopped on request, does not carry on 
   const card = (await h.card(m.id))!;
   await h.discord.press(card.id, "111", card.buttons[0]!.id);
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
-  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe(catalogLine("cutAsksStopped", { agent: "Claude Code", effects: catalogLine("cutActions", { n: "2", action: catalogLine("actionSearch", { target: "*.md" }) }) }));
+  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe(catalogLine("cutAsksStopped", { agent: "Claude Code", effects: catalogLine("cutAction", { action: catalogLine("actionSearch", { target: "*.md" }) }) }));
   await h.run(10);
   expect(prompts(h).length).toBe(1);
   expect(await carryOns(h)).toBe(0);
@@ -274,14 +274,14 @@ test("[CT04][CT06] a turn that only read, stopped on request, does not carry on 
   const n = h.discord.say(recipes.place, "111", "Still there?");
   expect(await until(h, async () => (await h.message(n.id))?.delivered_at != null)).toBe(true);
   expect(prompts(h).length).toBe(2);
-  // A turn that only read, cut off as its chat is archived, asks as well (CT06).
+  // A turn that only read, stopped by its chat's archive, ends there (CT06).
   const plans = await h.chat(mara.id, "discord", "Plans");
   driven(h, [{ tool: "Read", input: { file_path: "b.md" } }]);
   const p = h.discord.say(plans.place, "111", "Read the plans");
   expect(await until(h, async () => (await actionsOf(h, p.id)).length === 1)).toBe(true);
   await request(h.sql, { chat: plans.id, kind: "archive", at: h.t.clock.now() });
-  expect(await until(h, async () => (await cutQuestions(h)).some((q) => Number(q.chat) === Number(plans.id) && q.platform_id))).toBe(true);
   expect(await until(h, async () => (await h.sql`select state from chats where id = ${plans.id}`)[0].state === "archived")).toBe(true);
+  expect((await cutQuestions(h)).some((q) => Number(q.chat) === Number(plans.id))).toBe(false);
   expect(await carryOns(h)).toBe(0);
 }, SLOW);
 
@@ -306,8 +306,8 @@ test("[CT05][CT09] a turn carries on by itself at most once in a row: cut off ag
   expect(prompts(h).length).toBe(2);
   // The carry-on has no card of its own: the person's message's card says the turn stopped, and why (CT09).
   expect(await until(h, async () => !!(await h.card(m.id)))).toBe(true);
-  expect((await h.card(m.id))!.text).toContain(catalogLine("leadStopped"));
-  expect((await h.card(m.id))!.text).toContain(catalogLine("causeCutOff", { broke: `${catalogLine("brokeHubStopped")}.` }));
+  expect((await h.card(m.id))!.text).toContain(catalogLine("leadStoppedBy"));
+  expect((await h.card(m.id))!.text).toContain(catalogLine("causeCutOff", { broke: catalogLine("brokeHubStopped") }));
 }, SLOW);
 
 test("[CT01] an answer the engine gave before the cut is delivered, and the model is not asked again", async () => {
@@ -730,19 +730,19 @@ test("[CT09] one table judges every engine's tool calls the same: each engine's 
   expect([actionOf("Read", { file_path: "a.md" }), actionOf("read", { filePath: "a.md" })].map((a) => a.kind)).toEqual(["read", "read"]);
   expect([actionOf("TodoWrite"), actionOf("update_plan"), actionOf("todowrite")].map((a) => a.kind)).toEqual(["plan", "plan", "plan"]);
   expect([actionOf("mcp__imprnt__search"), actionOf("imprnt_search"), actionOf("mcp__hub__ask"), actionOf("apply_patch"), actionOf("Write")].map((a) => a.kind)).toEqual(["search", "search", "change", "change", "change"]);
-  const asks = (n: number, last: string) => `stopped part way: ${catalogLine("brokeHubStopped")}. ${n === 1 ? "1 tool action was started before it stopped:" : `${n} tool actions were started before it stopped, the last of them`} ${last}. Whether ${n === 1 ? "it" : "each"} finished is unknown, and none of it was undone. It may have changed files or sent something, so it asks before it carries on.`;
+  const asks = (last: string) => `did not finish because ${catalogLine("brokeHubStopped")}. The last thing it started was ${last}. That may not have finished.`;
   // Claude Code names a tool as it asks for it, before it runs.
   expect(await cutPartWay({ engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan" }, [{ start: "Write", input: { file_path: "plan.md" } }]))
-    .toEqual({ text: `Claude Code ${asks(1, catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
+    .toEqual({ text: `Claude Code ${asks(catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
   // Codex starts a file change before it applies it; a read through its shell asks too.
   expect(await cutPartWay(CODEX, [{ tool: "shell", input: { command: "cat notes.md" } }, { start: "edit", input: { path: "plan.md" } }]))
-    .toEqual({ text: `Codex ${asks(2, catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
+    .toEqual({ text: `Codex ${asks(catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
   // Codex's plan: its first version starts a to-do list, a plan step.
   expect(await cutPartWay(CODEX, [{ tool: "shell", input: { command: "cat notes.md" } }, { tool: "update_plan", input: { step: "Write it" } }, { hang: true }]))
-    .toEqual({ text: `Codex ${asks(2, catalogLine("actionPlan"))}`, carryOns: 0 });
+    .toEqual({ text: `Codex ${asks(catalogLine("actionPlan"))}`, carryOns: 0 });
   // OpenCode ACP reports the tool before it runs, so a stopped edit is recorded too.
   expect(await cutPartWay(OPENCODE, [{ tool: "read", input: { filePath: "a.md" } }, { start: "edit", input: { filePath: "plan.md" } }]))
-    .toEqual({ text: `OpenCode ${asks(2, catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
+    .toEqual({ text: `OpenCode ${asks(catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
 }, 600_000);
 
 test("[CT09] an engine that ends with its own error after a tool action is a cut-off turn and asks; one that fails before any is a message with no answer; one that dies with no end after only reads asks too", async () => {
@@ -793,7 +793,7 @@ test("[CT11][CT09] each decision lands with what it decides: a question the stor
   expect(await until(h, async () => (await h.sql`select 1 from messages where kind = 'carry-on' and delivered_at is not null`).length > 0)).toBe(true);
   await h.run(3);
   expect(await carryOns(h)).toBe(1);
-  expect((await said(h, recipes.place)).filter((l) => l.startsWith("recorded: Claude Code carries on")).length).toBe(1);
+  expect((await said(h, recipes.place)).filter((l) => l.startsWith("Claude Code is carrying on")).length).toBe(1);
 }, SLOW);
 
 test("[CT11] a record of another owner, a worker's or a council seat's, has its question built and its press taken by that owner's handler alone: asked through the questions, pressed on the platform, its one effect runs once", async () => {
@@ -859,7 +859,7 @@ test("[CT06][CT18] a turn's end is written once with its cause, and a restart fo
   await startLife(h);
   expect(await until(h, async () => (await cutQuestions(h)).filter((q) => q.platform_id).length === 2)).toBe(true);
   const asked = async (chat: number) => questionPost(h, (await cutQuestions(h)).find((q) => Number(q.chat) === Number(chat)).platform_id);
-  expect((await asked(recipes.id)).text).toStartWith("Claude Code was stopped part way, on request.");
+  expect((await asked(recipes.id)).text).toStartWith("You stopped Claude Code before it finished.");
   expect((await asked(recipes.id)).buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it"]);
   expect((await asked(plans.id)).text).toStartWith("Claude Code cannot pick this conversation up yet");
   expect((await asked(plans.id)).buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it", catalogLine("buttonStartFresh")]);
@@ -1230,6 +1230,5 @@ test("[CT03][CT09] a plan refused after the turn's first tool action is a cut-of
 
 for (const field of ["command", "cmd"]) test(`[CT09][PC30] OpenCode pending shell cwd does not consume its later ${field} (M5 N5)`, async () => {
   const notice = await cutPartWay(OPENCODE, [{ start: "shell", input: { [field]: "perl -e 'sleep 45'; echo finished", cwd: "/work" } }]);
-  expect(notice.text).toContain(`1 tool action was started before it stopped: ${catalogLine("actionChange", { target: "perl -e 'sleep 45'; echo finished" })}.`);
-  expect(notice.text).not.toContain("1 tool actions");
+  expect(notice.text).toContain(catalogLine("cutAction", { action: catalogLine("actionChange", { target: "perl -e 'sleep 45'; echo finished" }) }));
 }, 180_000);
