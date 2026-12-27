@@ -212,22 +212,44 @@ private struct RowText: View {
     .accessibilityLabel(Text(verbatim: input.label))
     .accessibilityValue(Text(verbatim: text))
     .popover(isPresented: $open, arrowEdge: .bottom) {
-      VStack(alignment: .leading, spacing: 8) {
-        Text(verbatim: title.isEmpty ? input.label : title).font(.headline)
-        TextField(text: Binding(get: { model.drafts.value(input, in: form).first ?? "" }, set: { model.drafts.set(input, in: form, to: [$0]) }), prompt: input.placeholder.map { Text(verbatim: $0) }, axis: .vertical) { Text(verbatim: input.label) }
-          .labelsHidden()
-          .lineLimit(4...10)
-          .textFieldStyle(.roundedBorder)
-          .onSubmit { open = false }
-          .onExitCommand { kept = false; open = false }
+      RowTextEditor(title: title.isEmpty ? input.label : title, label: input.label, text: Binding(get: { model.drafts.value(input, in: form).first ?? "" }, set: { model.drafts.set(input, in: form, to: [$0]) })) { keep in
+        kept = keep; open = false
       }
-      .padding(14)
-      .frame(width: 380)
     }
     .onChange(of: open) { _, now in
       if now { return }
       if kept { save() } else if before == input.value { model.drafts.discard(input, in: form) } else { model.drafts.set(input, in: form, to: before) }
     }
+  }
+}
+
+/// The whole of a row's text, wrapped, and scrolled when it is longer than the box. Return and Escape close it.
+struct RowTextEditor: View {
+  let title: String
+  let label: String
+  @Binding var text: String
+  /// Whether what was typed is kept.
+  let close: (Bool) -> Void
+  @FocusState private var focused: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(verbatim: title).font(.headline)
+      TextEditor(text: $text)
+        .font(.body)
+        .focused($focused)
+        .onKeyPress(.return) { close(true); return .handled }
+        .onKeyPress(.escape) { close(false); return .handled }
+        .scrollContentBackground(.hidden)
+        .padding(6)
+        .background(Color(nsColor: .textBackgroundColor))
+        .overlay { Rectangle().stroke(Color(nsColor: .separatorColor)) }
+        .frame(height: 130)
+        .accessibilityLabel(Text(verbatim: label))
+    }
+    .padding(14)
+    .frame(width: 380)
+    .onAppear { focused = true }
   }
 }
 

@@ -7,10 +7,10 @@ import { domainOf } from "./facts.ts";
 // case with the mail it was about. Both are evidence the reader weighs. No code reads them, so none can make a mail pass
 // unread, and the guards on accounts, bank details and unproven senders never see them.
 
-export interface Said { id: number; sender: string | null; about: string | null; says: string }
+export interface Said { id: number; sender: string | null; about: string | null; says: string; at: Date }
 
-export const wordsOf = async (sql: SQL, person: number): Promise<Said[]> => (await sql`select id, sender, about, says from mail_words where person = ${person} order by id desc` as Said[]).map((r) => ({ ...r, id: Number(r.id) }));
-export const saidWords = (s: Said): string => s.about === null ? s.says : line("mailCase", { about: s.about, says: s.says });
+export const wordsOf = async (sql: SQL, person: number): Promise<Said[]> => (await sql`select id, sender, about, says, at from mail_words where person = ${person} order by id desc` as Said[]).map((r) => ({ ...r, id: Number(r.id) }));
+export const saidWords = (s: Said): string => s.about === null ? s.says : line("mailCase", { about: s.about, says: s.says, day: s.at.toISOString().slice(0, 10) });
 
 export async function addWish(sql: SQL, person: number, says: string, at: Date): Promise<void> { await sql`insert into mail_words (person, says, at) values (${person}, ${says.slice(0, 500)}, ${at})`; }
 /** Puts other words in the place of a wish; false when it is none. */

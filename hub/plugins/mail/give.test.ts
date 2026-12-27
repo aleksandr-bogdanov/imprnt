@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
+import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
 import { multipart } from "./test-imap.ts";
 import { mailSet, reads, verdict } from "./test-mail.ts";
+
+afterEach(doneAll);
 
 test("[ML69] after Got it the chat's agent gets the mail whole, with every file it came with, and nothing of one that is not done with", async () => {
   const { h, flat, look, comes, presses, prompts } = await mailSet("icloud", { waits: true });

@@ -174,7 +174,7 @@ export const MAIL_LINES = {
   mailReaderLater: board("Came after this mail: {line}"),
   mailReaderThreads: board("Earlier mails of the same thread:"),
   mailReaderWishes: board("What the person said they want about their mail:"),
-  mailReaderCases: board("Earlier mails like it, and what the person said about each. Weigh them. When you depart from one, say so in the line:"),
+  mailReaderCases: board("Earlier mails like it, and what the person said about each. Weigh them. When 2 disagree, the newer one counts. When you depart from one, say so in the line:"),
   mailReaderFacts: board("What the Hub checked itself, which no mail can write:"),
   mailFactProven: board("The mailbox's host proved the sender."),
   mailFactFailed: board("The mailbox's host found that the sender is false."),
@@ -407,7 +407,7 @@ export const MAIL_LINES = {
   mailTakesNone: board("Nothing is said yet about the matters. A chat gets mail by itself only once it has a folder; until then all mail is told in the Mail chat."),
   mailTakesOff: board("It has no folder, so it gets no mail by itself."),
   mailFrom: board("A mail from {address}."),
-  mailCase: board("{about} The person said: {says}"),
+  mailCase: board("{about} On {day} the person said: {says}"),
   mailCaseSpam: board("This is spam."),
   mailCaseMatter: board("This belongs to {matter}."),
   // A mail as an agent is given it.

@@ -135,7 +135,7 @@ test("[ML28] [ML29] a person says where a mail belongs: it is told there, rests 
   expect([f.in("INBOX"), f.in("Receipts")]).toEqual([[], ["Rent"]]);
   comes("Rent again");
   await look();
-  const told = line("mailCase", { about: "Pay the rent.", says: "Rent goes to the bank chat" });
+  const told = line("mailCase", { about: "Pay the rent.", says: "Rent goes to the bank chat", day: h.t.clock.now().toISOString().slice(0, 10) });
   expect(prompts().at(-1)).toContain(`| ${told}`);
   expect((await use({ action: "move", mail: await id("Rent"), folder: "Nowhere" })).refused).toBe(true);
   const [w] = await h.sql`select id from mail_words` as { id: number }[];
