@@ -156,7 +156,7 @@ test("[ML32] a mail in the wrong chat goes to the one picked in its menu, and th
   await look(2);
   expect(await said(log)).toEqual(expect.arrayContaining(["The keys are ready.", `${line("mailDoubt")} Something about a course.`]));
   const menu = h.discord.messages.find((x) => x.channel_id === log.place && x.content.startsWith("The keys are ready."))!.components!.flatMap((r: any) => r.components).find((c: any) => c.type === 3);
-  expect([menu.placeholder, menu.options.map((o: any) => o.label)]).toEqual([line("menuMailChat"), ["#bank", "#flat"]]);
+  expect([menu.placeholder, menu.options.map((o: any) => o.label)]).toEqual([line("menuMailChat"), ["#bank", "#flat", "Newsletters", "Receipts", "Seen"]]);
   await presses(log, "The keys are ready.", "#bank");
   expect([await said(bank), (await said(log)).some((t) => t === line("mailQElsewhere", { chat: "#bank", line: "The keys are ready." }))]).toEqual([["The keys are ready."], true]);
   // Wrong once more, from there on.
@@ -168,6 +168,23 @@ test("[ML32] a mail in the wrong chat goes to the one picked in its menu, and th
   expect(prompts().filter((p) => p.includes("Subject: Keys again")).at(-1)).toContain(says);
   expect((await use({ action: "words" })).text).toContain(says);
 });
+
+test("[ML32] a mail with no chat goes to the folder picked in its menu once it is done with, in the message it has, and one told in a chat leaves that chat", async () => {
+  const { h, f, flat, log, look, comes, said, presses, prompts } = await mailSet("icloud", { waits: true });
+  reads(h, { Letter: verdict({ asks: "nothing", kind: "advert", say: "A letter about soil." }), Wrong: verdict({ matter: 1, say: "Wrongly here." }), "Letter two": verdict({ say: "Another." }) });
+  comes("Letter"); comes("Wrong"); await look(2);
+  await presses(log, "A letter about soil.", "Newsletters"); await look();
+  const own = h.discord.messages.filter((x) => x.channel_id === log.place && x.content.startsWith("A letter about soil.")), menu = own.at(-1)!.components!.flatMap((r: any) => r.components).find((c: any) => c.type === 3);
+  expect([own.length, menu.placeholder, f.in("INBOX").length]).toEqual([1, line("menuMailMoves", { folder: "Newsletters" }), 2]);
+  await presses(log, "A letter about soil.", line("buttonMailDone"));
+  await presses(flat, "Wrongly here.", "Receipts"); await look();
+  expect([f.in("Newsletters"), f.in("INBOX")]).toEqual([["Letter"], ["Wrong"]]);
+  expect((await said(flat)).at(-1)).toBe(line("mailQElsewhere", { chat: "Receipts", line: "Wrongly here." }));
+  await presses(log, "Wrongly here.", line("buttonMailDone")); await look();
+  expect(f.in("Receipts")).toEqual(["Wrong"]);
+  comes("Letter two"); await look();
+  expect(prompts().at(-1)).toContain(line("mailCaseNewsletters"));
+}, 60_000);
 
 test("[ML16] an answer in no form is asked for once more, read again after the next look, then the mail is told as not read, with its sender and title, and stays", async () => {
   const { h, f, log, look, comes, said, prompts } = await mailSet();

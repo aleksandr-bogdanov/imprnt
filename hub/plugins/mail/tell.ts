@@ -8,7 +8,7 @@ import { mailChat } from "./reader.ts";
 import { sendsFrom } from "./send.ts";
 import { dayIn, dayWords, placeOf, shortDay, type Place } from "./rules.ts";
 import { judgedOf, needsLine, stepOf, todoLine } from "./judge.ts";
-import { filingOf, matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
+import { filingOf, listOf, matterOf, mattersOf, placeWords, type Kind, type Matter } from "./takes.ts";
 import { addCase } from "./words.ts";
 
 // Where a mail is told, how loudly, and how its stay ends (ML20 to ML25). Every mail has 1 home chat, its matter's or
@@ -54,13 +54,31 @@ async function toChat(d: Omit<MailDeps, "id">, q: QuestionRow, mail: number, nam
   await d.sql.begin(async (tx) => {
     if (!(await tx`select 1 from questions where id = ${q.id} and state = 'open' for update`).length) return;
     const [m] = await tx`select * from mails where id = ${mail}` as MailRow[], matter = m && (await mattersOf(tx, Number(q.person), Number(m.mailbox))).find((c) => inMenu(c) === name);
+    const row = m && !matter ? (await listOf(tx, Number(m.mailbox))).find((l) => l.kind !== null && l.folder === name) : undefined;
+    if (row) return await toFolder(d as MailDeps, tx, q, m!, row.kind!, row.folder);
     if (!matter) return;
     await tellIn(d as MailDeps, tx, Number(q.person), mail, matter);
     await addCase(tx, Number(q.person), m, line("mailCaseMatter", { matter: matter.name }), d.clock.now());
   });
 }
 
-/** Not this one was pressed: the 1 press for all leaves this mail out, or, pressed again, does not (ML70). */
+const KIND_CASES = { newsletters: "mailCaseNewsletters", receipts: "mailCaseReceipts", seen: "mailCaseSeen" } as const satisfies Record<Kind, LineKey>;
+/** A folder for mail of no chat was picked: it goes there once its person is done with it, and belongs to no chat. In the Mail chat its message stays where it is and says so (ML32). */
+async function toFolder(d: MailDeps, tx: SQL, q: QuestionRow, m: MailRow, kind: Kind, folder: string): Promise<void> {
+  const mail = Number(m.id), person = Number(q.person), box = (await mailbox(tx, Number(m.mailbox)))!;
+  const [now] = await tx`update mails set place = ${kind}, place_matter = null, place_folder = null, kept = true, filed_at = null, tried_at = null where id = ${mail} returning *` as MailRow[];
+  if (m.live !== null && Number((await mailChat(tx, person))?.id) === Number(q.chat)) {
+    await tx`update mails set chat = null, answer = answer || '{"chat": null, "matter": null}'::jsonb where id = ${mail}`;
+    const stays = await staysIn(tx, box, now!);
+    for (const from of ["mailDebugGoes", "mailDebugStays"] as const) await relabel(tx, mail, from, stays === null ? "mailDebugGoes" : "mailDebugStays", stays ?? folder, true);
+    // The same choices in the same order, so a press on the message as it was still means the same.
+    const menu = box.approved_at === null ? folder : line("menuMailMoves", { folder });
+    await tx`update questions set buttons = ${JSON.stringify(q.buttons.map((b) => b.menu ? { ...b, menu } : b))}::text::jsonb, version = version + 1 where id = ${q.id}`;
+  } else await tellIn(d, tx, person, mail, { id: null, chat: null, name: folder, about: "", takes: "", folder: null });
+  await addCase(tx, person, m, line(KIND_CASES[kind]), d.clock.now());
+}
+
+/** Leave out was pressed: the 1 press for all leaves this mail out, or, pressed again, does not (ML70). */
 async function notThis(sql: SQL, q: QuestionRow): Promise<void> {
   await sql.begin(async (tx) => {
     const [m] = await tx`update mails set doubted = not doubted where id = ${(q.subject as MailSubject).mail!} and live = 'read' and exists (select 1 from questions where id = ${q.id} and state = 'open') returning doubted` as { doubted: boolean }[];
@@ -85,11 +103,13 @@ async function open(tx: SQL, m: MailRow, among = false): Promise<Choice[]> {
 
 /** A matter as the menu under a mail names it: its chat, or its folder when it has none. */
 const inMenu = (m: Matter): string => `${m.chat === null ? "" : "#"}${m.name}`.slice(0, LIMITS.discord.label);
-/** Where else a mail may belong, as a menu from A to Z, where those the person said nothing about are the first left out (ML32), on the platform that has menus; elsewhere its person says it in words. */
+/** Where else a mail may belong, as a menu: the chats from A to Z and then the folders for mail of no chat, where those the person said nothing about are the first left out (ML32), on the platform that has menus; elsewhere its person says it in words. */
 async function chatsMenu(tx: SQL, person: number, chat: ChatRow, mail: number): Promise<Choice[]> {
   if (chat.platform !== "discord") return [];
   const [{ mailbox }] = await tx`select mailbox from mails where id = ${mail}` as [{ mailbox: number }];
-  return (await mattersOf(tx, person, Number(mailbox))).filter((c) => c.chat !== Number(chat.id)).sort((a, b) => Number(a.id === null) - Number(b.id === null)).slice(0, 25).sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ label: inMenu(c), role: "look", menu: line("menuMailChat") }));
+  const kinds = (await listOf(tx, Number(mailbox))).filter((l) => l.kind !== null).map((l) => l.folder);
+  const matters = (await mattersOf(tx, person, Number(mailbox))).filter((c) => c.chat !== Number(chat.id)).sort((a, b) => Number(a.id === null) - Number(b.id === null)).slice(0, 25 - kinds.length).sort((a, b) => a.name.localeCompare(b.name)).map(inMenu);
+  return [...new Set([...matters, ...kinds])].map((label) => ({ label, role: "look", menu: line("menuMailChat") }));
 }
 
 /** Reply was pressed, or something said in the box: the chat's agent gets it as its person's own message, which answers the mail's. A Reply comes once while one for that mail still waits for its answer (ML66 ML71). */

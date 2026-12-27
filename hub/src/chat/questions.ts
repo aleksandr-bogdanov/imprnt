@@ -398,8 +398,10 @@ export async function keepQuestions(deps: QuestionDeps, chatId: number): Promise
   if (!chat || !app || !chat.place || chat.gone_at || (await blocked(sql, chat.platform, chat.place))) return;
   const place = chat.place;
   const zone = readSettings(deps.settingsFile).settings.timeZone;
+  // One a person pressed comes first: its buttons are off until it is edited, and many others may wait to be.
   const rows = await sql.unsafe(`select q.*, p.name as by_name from questions q left join people p on p.id = q.by_person
-                         where q.chat = $1 and ${questionDeliveryPending("q")} order by q.id`, [chatId]) as (QuestionRow & { by_name: string | null })[];
+                         where q.chat = $1 and ${questionDeliveryPending("q")}
+                         order by q.platform_id is not null and (q.shown is null or q.by_person is not null) desc, q.id`, [chatId]) as (QuestionRow & { by_name: string | null })[];
   for (const q of rows) {
     // The buttons of a long write report wait for every preceding part (MS22).
     if (q.kind === "zone-undo" && typeof q.subject?.after === "number" && (await sql`select 1 from posts where chat = ${chatId} and id <= ${q.subject.after} and delivered_at is null and refused_at is null limit 1`).length) continue;
