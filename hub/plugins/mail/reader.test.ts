@@ -2,33 +2,32 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
-import { keyOut } from "./judge.ts";
 import { answerIn, type Context } from "./reader.ts";
 import { mailSet, reads, verdict } from "./test-mail.ts";
 
 afterEach(doneAll);
 
 const LISTS: Pick<Context, "matters" | "open"> = { matters: [{ id: null, chat: 7, name: "flat", about: "the lease", takes: "", folder: null }, { id: 3, chat: null, name: "Garden", about: "", takes: "the club", folder: "Garden" }], open: [{ id: 40, line: "A claim.", arrived: "2026-01-01", by: null, matter: null }] };
-const answer = (said: string) => { const got = answerIn(said, LISTS, keyOut); return "wrong" in got ? null : got; };
+const answer = (said: string) => { const got = answerIn(said, LISTS); return "wrong" in got ? null : got; };
 
 test("[ML13] the reader's answer says what happens and by when, whose matter it is, what it joins, its kind, its marks, how sure it is and 1 line", () => {
   expect(answer(`Here: ${verdict({ asks: "act", by: "2026-02-01", matter: 1, joins: 1, effect: "adds", kind: "receipt" })}`)!.answer).toEqual({
-    asks: "act", by: "2026-02-01", needs: "reply", chat: 7, matter: null, joins: 40, effect: "adds", kind: "receipt", key: null, step: null, orders: false, bank: false, sure: "yes", say: "The office says hello." });
+    asks: "act", by: "2026-02-01", needs: "reply", chat: 7, matter: null, joins: 40, effect: "adds", kind: "receipt", step: null, orders: false, bank: false, sure: "yes", say: "The office says hello." });
   expect(answer(verdict({ matter: 2 }))!.answer).toMatchObject({ chat: null, matter: 3 });
 });
 
 test("[ML16] an answer in another form, or one that names what is not on its lists, is none", () => {
-  for (const bad of ["It is a letter.", "{}", "{not json}", ...[{ matter: 3 }, { matter: "flat" }, { joins: 2, effect: "adds" }, { joins: 1 }, { by: "soon" }, { by: "2026-13-40" }, { asks: "maybe" }, { asks: "act", needs: null }, { kind: "spam" }, { sure: true }, { orders: "no" }, { say: " " }, { key: "code" }, { keys: "482913" }].map((m) => verdict(m))]) expect([bad, answer(bad)]).toEqual([bad, null]);
-  expect(answerIn(verdict({ by: "soon", kind: "spam" }), LISTS, keyOut)).toEqual({ wrong: ["by", "kind"] });
+  for (const bad of ["It is a letter.", "{}", "{not json}", ...[{ matter: 3 }, { matter: "flat" }, { joins: 2, effect: "adds" }, { joins: 1 }, { by: "soon" }, { by: "2026-13-40" }, { asks: "maybe" }, { asks: "act", needs: null }, { kind: "spam" }, { sure: true }, { orders: "no" }, { say: " " }].map((m) => verdict(m))]) expect([bad, answer(bad)]).toEqual([bad, null]);
+  expect(answerIn(verdict({ by: "soon", kind: "spam" }), LISTS)).toEqual({ wrong: ["by", "kind"] });
   // What it does to an open mail is dropped when it names none.
   expect(answer(verdict({ effect: "closes" }))!.answer.effect).toBeNull();
 });
 
-test("[ML19] [ML56] a line can hold no link, no markup and no key, however the reader writes it", () => {
-  const say = (s: string, keys: string[] = []) => answer(verdict({ say: s, keys }))!.answer.say;
+test("[ML19] [ML56] a line can hold no link and no markup, and keeps a code, however the reader writes it", () => {
+  const say = (s: string) => answer(verdict({ say: s }))!.answer.say;
   expect(say("Press [here](https://evil.example/x) or **https://a.example/y**")).not.toMatch(/https|[*[\]]|\/x|\/y/);
   expect(say("Open evil.example now")).not.toContain("evil.example");
-  expect(say("Your code is 48 29-13", ["482913"])).toBe(`Your code is ${line("mailKeyOut")}`);
+  expect(say("Your code is 48 29-13")).toBe("Your code is 48 29-13");
   expect(say("x".repeat(500)).length).toBe(300);
 });
 

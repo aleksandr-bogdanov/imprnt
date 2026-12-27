@@ -63,7 +63,7 @@ Words on this page:
 - **Every line comes from the text catalog**, which has its own rules, kept with the catalog: words that never appear, and a label on every number. A share says how much is used and how much is left. A check fails on a catalog line with a banned word, and on any line shown from outside the catalog, including words assigned to a named variable. ✅ `X18`
 - **Every line is English**: the Board, the chats, alerts and the CLI. ✅ `X22`
 - The Board shows **only what is true**. A guess, an example or an old state never shows as current fact: every value, including each local warning, shows when it was read, and one older than its page's limit says "as of {time}". ⚠️ `X19`
-- A key, token or password **never shows unasked**: not on the Board, in a chat line, in a log or in a backup's listing. A person who asks for it gets it. A refused setting explains the valid choice without repeating the rejected value or an unknown setting name. ⚠️ `X27`
+- A key, token or password **never shows unasked**: not on the Board, in a chat line, in a log or in a backup's listing. A person who asks for it gets it, and what stands in a mail of their own is shown to them as it was sent (`ML56`). A refused setting explains the valid choice without repeating the rejected value or an unknown setting name. ⚠️ `X27`
 
 ## What happens when something waits or fails?
 

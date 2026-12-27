@@ -1,12 +1,12 @@
 import type { SQL } from "bun";
 import { LIMITS, ask, entryChat, inQuiet, line, listed, readSettings, registerKind, said, tellAgent, type ChatApp, type ChatRow, type Choice, type KindDeps, type Line, type LineKey, type Platform, type QuestionRow, type Said, type Subject } from "imprnt-hub/plugin";
 import { LOOK_MS, mailbox, mailboxes, type Mailbox, type MailDeps, type MailRow } from "./boxes.ts";
-import { debugOf, detailed } from "./debug.ts";
+import { debugOf, detailed, titleOf } from "./debug.ts";
 import { moveOf, relabel } from "./file.ts";
 import { GIVE_MS } from "./give.ts";
 import { mailChat } from "./reader.ts";
 import { sendsFrom } from "./send.ts";
-import { dayIn, dayWords, placeOf, shortDay, toldInChat, type Place } from "./rules.ts";
+import { dayIn, dayWords, placeOf, shortDay, type Place } from "./rules.ts";
 import { judgedOf, needsLine, stepOf, todoLine } from "./judge.ts";
 import { filingOf, matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
 import { addCase } from "./words.ts";
@@ -251,7 +251,7 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
     const homes = new Map<number, string>();
     for (const m of mails) {
       const c = matters.find((x) => x.chat !== null && x.chat === m.answer!.chat);
-      if (c && toldInChat(judgedOf(m.answer!, false)) && (await tx`select 1 from chats where id = ${c.chat} and state = 'open' and gone_at is null for share`).length) homes.set(m.id, c.name);
+      if (c && (await tx`select 1 from chats where id = ${c.chat} and state = 'open' and gone_at is null for share`).length) homes.set(m.id, c.name);
     }
     for (const m of mails) {
       const a = m.answer!;
@@ -378,7 +378,7 @@ export async function tellIn(d: MailDeps, tx: SQL, person: number, mail: number,
   await endAll(tx, mail, now);
   const waits = m.live !== null && m.live !== "with";
   const to = matter.chat !== null ? (await tx`select * from chats where id = ${matter.chat}` as ChatRow[])[0]! : waits ? await mailChat(tx, person) : null;
-  const place = m.answer.kind === "advert" || m.answer.kind === "junk" || m.place === "newsletters" ? null : matter.folder ? "matter" : m.place === "matter" ? "seen" : null;
+  const place = m.answer.kind === "junk" || m.place === "newsletters" ? null : matter.folder ? "matter" : m.place === "matter" ? "seen" : null;
   const placed = { ...m, chat: matter.chat, answer: { ...m.answer, chat: matter.chat, matter: matter.id }, ...(place ? { place, place_matter: place === "matter" ? matter.id : null } : {}) } as MailRow;
   const words = to ? await shownIn(d, tx, to, person, placed) : "", among = m.backlog_at !== null && m.live === "read";
   if (to && waits) await asks(d, tx, to, person, "mail-open", "told", mail, words, await open(tx, m, among));
@@ -422,7 +422,7 @@ export async function tellUnread(d: MailDeps, person: number): Promise<void> {
     if (!mine) return;
     const zone = readSettings(d.home.settings).settings.timeZone, debug = await debugOf(tx, person);
     for (const m of mails) {
-      const text = debug ? detailed(m, { answer: null, line: "", goes: null, home: null, stays: null }, [], mine.platform, zone, d.clock.now()) : line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), zone) });
+      const text = debug ? detailed(m, { answer: null, line: "", goes: null, home: null, stays: null }, [], mine.platform, zone, d.clock.now()) : line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), zone) }) + (m.subject ? `\n${titleOf(m, mine.platform)}` : "");
       await asks(d, tx, mine, person, "mail-open", "line", Number(m.id), text, await open(tx, m));
       await tx`update mails set listed = true, live = 'hand', line = ${line("mailUnreadBoard", { address: m.sender || line("mailNoSender") })} where id = ${m.id}`;
     }

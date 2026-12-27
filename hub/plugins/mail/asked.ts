@@ -2,11 +2,11 @@ import { LIMITS, line, marked, readSettings, splitAnswer, type ChatRow, type Lin
 import type { Asked, Got } from "./ask.ts";
 import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { MOST_GIVEN } from "./give.ts";
-import { attachmentBytes, contentOf, markedMail, masked, maskOf, MOST_FILE_BYTES, MOST_TEXT, placeOf, type Content } from "./content.ts";
+import { attachmentBytes, contentOf, markedMail, MOST_FILE_BYTES, MOST_TEXT, placeOf, type Content } from "./content.ts";
 import { publicHost } from "./facts.ts";
 import { moveNamed, undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
-import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
+import { contextOf, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { nextOld } from "./debug.ts";
 import { envelope, tidy } from "./parse.ts";
 import { isText, setText, standard, TEXT_NAMES, instructionsOf } from "./goes-by.ts";
@@ -178,7 +178,7 @@ const mayRead = (m: MailRow): boolean => m.state === "old" || m.state === "own" 
 
 /**
  * Has a mail from before its mailbox was connected read, the first time it is needed, so it is known whether it gives
- * orders (ML40) and which keys stay out of what a chat shows (ML56). One that was listed as not read is then told like any other (ML16). Null when that gave no answer.
+ * orders (ML40). One that was listed as not read is then told like any other (ML16). Null when that gave no answer.
  */
 async function readFirst(d: ReadDeps, box: Mailbox, m: MailRow, imap: Imap): Promise<MailRow | null> {
   const chat = await mailChat(d.sql, box.person), reader = await readerOf(d, box.person), place = await placeOf(d.sql, m.id);
@@ -187,17 +187,15 @@ async function readFirst(d: ReadDeps, box: Mailbox, m: MailRow, imap: Imap): Pro
   const now = d.clock.now(), late = m.state === "unread";
   const head = late ? await imap.part(place, "HEADER", 1024 * 1024) : null, open = late ? await openMails(d.sql, box.person) : [];
   const x = await contextOf(d, box, m, c, head, openFor(d, open));
-  // Its subject was dropped when nobody could read it.
-  if (head) m = { ...m, subject: envelope(head, box.addresses, box.host).subject };
-  const got = await asked(d, chat, reader, promptOf({ x, m, c }), (a) => answerIn(a, x, keyOut));
+  const got = await asked(d, chat, reader, promptOf({ x, m, c }), (a) => answerIn(a, x));
   if (!("is" in got)) return null;
-  const { answer, keys } = got.is;
+  const { answer } = got.is;
   if (late) {
     const o = await outcomeOf(d, box, m, c, x, answer, async (id) => open.find((b) => Number(b.id) === id) ?? null);
-    await settle(d, box, m, c, o, keys, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, now));
+    await settle(d, box, m, o, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, now));
     return (await d.sql`select * from mails where id = ${m.id}` as MailRow[])[0] ?? null;
   }
-  return (await d.sql`update mails set answer = ${answer}, mask = ${keys.length ? maskOf(c, keys) : null}, subject = ${keyOut(m.subject, keys)} where id = ${m.id} returning *` as MailRow[])[0] ?? null;
+  return (await d.sql`update mails set answer = ${answer} where id = ${m.id} returning *` as MailRow[])[0] ?? null;
 }
 
 /** Mails' texts, fetched fresh, together at most `MOST_GIVEN` characters; the first named come first. Of one that gives orders only its line (ML40). */
@@ -301,7 +299,7 @@ const MOST_SHOWN = 3;
 /** The least room worth a box under a message. */
 const SMALL = 500;
 
-/** Shows a mail's text under the message its person pressed, and what does not fit there in messages after it: with no key and no link in full, since a chat keeps what it shows (ML56 ML67). */
+/** Shows a mail's text under the message its person pressed, and what does not fit there in messages after it: with each link cut to its host, which says where it leads (ML67). */
 async function show(d: ReadDeps, chat: number, box: Mailbox, was: MailRow, question: number): Promise<Got> {
   const [to] = await d.sql`select * from chats where id = ${chat} and state = 'open' and gone_at is null` as ChatRow[];
   if (!to) return { text: "" };
@@ -309,8 +307,7 @@ async function show(d: ReadDeps, chat: number, box: Mailbox, was: MailRow, quest
     const m = unseen(was) && mayRead(was) ? await readFirst(d, box, was, imap) : was;
     if (!m || unseen(m)) return { why: line("mailShowNot") };
     if (m.answer!.orders) return { why: line("mailShowOrders") };
-    const place = await placeOf(d.sql, m.id), whole = place && await contentOf(imap, place, MOST_TEXT, d.sees ?? null);
-    const c = whole && m.mask ? masked(whole, m.mask) : whole;
+    const place = await placeOf(d.sql, m.id), c = place && await contentOf(imap, place, MOST_TEXT, d.sees ?? null);
     return c ? { m, c } : { why: line("mailShowNot") };
   });
   await d.sql.begin(async (tx) => {

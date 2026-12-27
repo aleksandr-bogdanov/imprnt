@@ -26,7 +26,7 @@ test("[ML16] a mail that breaks the line, or whose structure never comes, is tol
     await look(3);
     expect((await said(log)).filter((t) => t === "Good one.").length).toBe(1);
     expect((await said(log)).filter((t) => t.startsWith("I could not read a mail from office@example.com")).length).toBe(1);
-    expect([await row(h, ""), f.in("Seen"), await warned(h)]).toMatchObject([{ state: "unread", told: true }, ["Good"], []]);
+    expect([await row(h, "Bad"), f.in("Seen"), await warned(h)]).toMatchObject([{ state: "unread", told: true }, ["Good"], []]);
   }
 }, 60_000);
 
@@ -239,7 +239,7 @@ test("[ML23] a mail its person put away before its sound makes none, and a day a
 test("[ML56] an agent finds a mail by any word in it, also a code, and one nobody read yet is given whole", async () => {
   const { h, look, use, id, comes } = await mailSet("icloud", { setUp: (f) => { f.put("INBOX", mail({ subject: "Your code is 777123", id: "o1", from: "Bank <no-reply@bank.example>", body: "Recovery code 777123." })); } });
   const files = multipart("mixed", ["Content-Type: text/plain\r\n\r\nReset: https://a.example/r?t=Zk83", 'Content-Type: text/plain; name="link.txt"\r\nContent-Disposition: attachment; filename="link.txt"\r\n\r\nhttps://a.example/r?t=Zk83']);
-  reads(h, { Code: verdict({ asks: "hold", kind: "notice", key: "code", keys: ["482913"], say: "A code." }), Link: verdict({ asks: "hold", kind: "notice", key: "link", say: "A reset link." }), "Your code is 777123": verdict({ key: "code", keys: ["777123"], say: "A code, 777123." }) });
+  reads(h, { Code: verdict({ asks: "hold", kind: "notice", say: "A code." }), Link: verdict({ asks: "hold", kind: "notice", say: "A reset link." }), "Your code is 777123": verdict({ say: "A code, 777123." }) });
   comes("Code", { body: "Your code: 482913" }); comes("Link", files);
   await look(2);
   expect((await use({ action: "find", words: "482913" })).text).toContain("A code.");

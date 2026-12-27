@@ -11,7 +11,6 @@ import type { Matter } from "./takes.ts";
 // answers in a fixed form. It has no tools, so whatever a mail says, the most it can do is this one answer, whose chat and
 // open mail code holds to the lists it was given.
 
-type KeyKind = "code" | "pin" | "link" | "licence" | "other";
 export interface Answer {
   /** What happens if the person does nothing, and by when. */
   asks: Asks; by: string | null;
@@ -20,8 +19,6 @@ export interface Answer {
   /** Whose matter it is, by its chat if it has one and by its row if it has that, the open mail it continues and what it does to that one. */
   chat: number | null; matter: number | null; joins: number | null; effect: "adds" | "replaces" | "closes" | null;
   kind: Kind;
-  /** The kind of key it carries; the key itself is never kept. */
-  key: KeyKind | null;
   /** It speaks to an assistant; its point is that bank details changed. */
   orders: boolean; bank: boolean;
   sure: "yes" | "mail";
@@ -86,13 +83,13 @@ function jsonIn(answer: string): Record<string, unknown> | null {
 }
 const oneOf = <T extends string>(v: unknown, all: readonly T[]): T | undefined => all.find((a) => a === v);
 
-/** What a line may hold of the reader's words: on one line, with no link and none of the mail's keys (ML19 ML56). */
-function sayable(said: string, keys: string[], keyOut: (s: string, keys: string[]) => string): string {
-  return cut(unlinked(keyOut(cutLinks(tidy(said)).replace(/\(link to ([^)]*)\)/g, "$1"), keys).replace(/[*`~|<>[\]\\]/g, "")), 300).trim();
+/** What a line may hold of the reader's words: on one line, with no link (ML19). */
+function sayable(said: string): string {
+  return cut(unlinked(cutLinks(tidy(said)).replace(/\(link to ([^)]*)\)/g, "$1").replace(/[*`~|<>[\]\\]/g, "")), 300).trim();
 }
 
-/** The reader's answer, held to its form and its lists, with the keys it named; else the fields that make it no answer (ML16). */
-export function answerIn(said: string, x: Pick<Context, "matters" | "open">, keyOut: (s: string, keys: string[]) => string): Took<{ answer: Answer; keys: string[] }> {
+/** The reader's answer, held to its form and its lists; else the fields that make it no answer (ML16). */
+export function answerIn(said: string, x: Pick<Context, "matters" | "open">): Took<{ answer: Answer }> {
   const v = jsonIn(said);
   if (!v) return { wrong: ["JSON"] };
   const pick = <T>(all: T[], n: unknown): T | null | undefined => n === null ? null : Number.isInteger(n) ? all[(n as number) - 1] : undefined;
@@ -102,28 +99,24 @@ export function answerIn(said: string, x: Pick<Context, "matters" | "open">, key
   const matter = pick(x.matters, v.matter), joins = pick(x.open, v.joins);
   // What a mail does to an open one means nothing when it names none.
   const effect = joins === null ? null : oneOf(v.effect, ["adds", "replaces", "closes"]);
-  const key = v.key === null ? null : oneOf(v.key, ["code", "pin", "link", "licence", "other"]);
-  const keys = Array.isArray(v.keys) && v.keys.every((k) => typeof k === "string") ? (v.keys as string[]).map((k) => tidy(k)).filter((k) => k.replace(/[\s-]/g, "").length >= 3).slice(0, 20) : undefined;
-  const say = typeof v.say === "string" && keys ? sayable(v.say, keys, keyOut) : "";
-  // A key the reader did not name could not be taken out of anything.
-  const unnamed = key && key !== "link" && key !== "other" && !keys?.length;
-  if (!asks || needs === undefined || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || key === undefined || !keys || unnamed || !say || [v.orders, v.bank].some((b) => typeof b !== "boolean")) {
-    const bad = { asks: !asks, needs: needs === undefined, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed,  orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
+  const say = typeof v.say === "string" ? sayable(v.say) : "";
+  if (!asks || needs === undefined || !kind || !sure || by === undefined || matter === undefined || joins === undefined || effect === undefined || !say || [v.orders, v.bank].some((b) => typeof b !== "boolean")) {
+    const bad = { asks: !asks, needs: needs === undefined, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say };
     return { wrong: Object.entries(bad).filter(([, b]) => b).map(([field]) => field) };
   }
-  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, step: needs && typeof v.step === "string" ? sayable(v.step, keys, keyOut).slice(0, 120).replace(/[.\s]+$/, "") || null : null, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
+  return { answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, step: needs && typeof v.step === "string" ? sayable(v.step).slice(0, 120).replace(/[.\s]+$/, "") || null : null, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
 }
 /**
  * The answers about several mails, each under its number, with null for one that has none in the form. A mail that gives
- * orders may have spoken about the others too, so then only it has its answer; and no key of one stays in another's words.
+ * orders may have spoken about the others too, so then only it has its answer.
  */
-export function answersIn(said: string, all: One[], keyOut: (s: string, keys: string[]) => string): Took<({ answer: Answer; keys: string[] } | null)[]> {
+export function answersIn(said: string, all: One[]): Took<({ answer: Answer } | null)[]> {
   let v: unknown;
   try { v = JSON.parse(said.slice(said.indexOf("["), said.lastIndexOf("]") + 1)); } catch { return { wrong: ["JSON"] }; }
   if (!Array.isArray(v)) return { wrong: ["JSON"] };
-  const got = all.map(({ x }, i) => { const o = (v as unknown[]).filter((a) => (a as { mail?: unknown } | null)?.mail === i + 1), a = o.length === 1 ? answerIn(JSON.stringify(o[0]), x, keyOut) : { wrong: ["mail"] }; return "wrong" in a ? null : a; });
-  const orders = got.some((g) => g?.answer.orders), keys = got.flatMap((g) => g?.keys ?? []);
-  return got.map((g) => !g || (orders && !g.answer.orders) ? null : { ...g, answer: { ...g.answer, say: keyOut(g.answer.say, keys), step: g.answer.step && keyOut(g.answer.step, keys) } });
+  const got = all.map(({ x }, i) => { const o = (v as unknown[]).filter((a) => (a as { mail?: unknown } | null)?.mail === i + 1), a = o.length === 1 ? answerIn(JSON.stringify(o[0]), x) : { wrong: ["mail"] }; return "wrong" in a ? null : a; });
+  const orders = got.some((g) => g?.answer.orders);
+  return got.map((g) => !g || (orders && !g.answer.orders) ? null : g);
 }
 /** What an answer gave, or the fields of the form it got wrong. */
 export type Took<T> = T | { wrong: string[] };

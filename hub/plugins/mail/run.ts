@@ -7,7 +7,7 @@ import { giveMails } from "./give.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
 import { endBatch } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
-import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
+import { contextOf, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, answersIn, asked, mailChat, promptOf, readerOf, type Context } from "./reader.ts";
 import { drawBoard, endMail, endTold, joinMail, landed, ping, readNoted, takeAway, taps, tellAll, tellUnread, waits } from "./tell.ts";
 import { sendDrafts } from "./send.ts";
@@ -181,10 +181,10 @@ export class MailRuns {
     return batch ? "batch" : "new";
   }
 
-  /** Counts a reading that failed on its mail: it is tried once more after the next look, then listed as not read (ML16). The subject of one nobody read may hold a key, so it is kept no longer (ML56). */
+  /** Counts a reading that failed on its mail: it is tried once more after the next look, then listed as not read (ML16). */
   private async failed(m: MailRow, reason: string): Promise<void> {
     this.d.log.write("error", "logMailFailed", { reason });
-    await this.d.sql`update mails set tries = tries + 1, tried_at = ${this.d.clock.now()}, state = case when tries > 0 then 'unread' else state end, subject = case when tries > 0 then '' else subject end where id = ${m.id} and state = 'new'`;
+    await this.d.sql`update mails set tries = tries + 1, tried_at = ${this.d.clock.now()}, state = case when tries > 0 then 'unread' else state end where id = ${m.id} and state = 'new'`;
   }
 
   /** Fetches a mail with all its reader is told; null when it could not be fetched now. */
@@ -209,7 +209,7 @@ export class MailRuns {
     const { d } = this, one = all.length === 1, { x, box } = all[0]!, now = d.clock.now();
     // The open mails as they were when the first was fetched are what all their numbers mean.
     for (const o of all) { o.x.open = x.open; o.open = all[0]!.open; }
-    const got = await asked(d, chat, setup, promptOf(...all as [Fetched]), (a) => { if (!one) return answersIn(a, all, keyOut); const g = answerIn(a, x, keyOut); return "wrong" in g ? g : [g]; });
+    const got = await asked(d, chat, setup, promptOf(...all as [Fetched]), (a) => { if (!one) return answersIn(a, all); const g = answerIn(a, x); return "wrong" in g ? g : [g]; });
     if ("waits" in got) {
       this.held.set(box.person, { until: now.getTime() + HELD_MS, why: got.waits });
       if (got.waits) await waits(d, box.person, got.waits);
@@ -225,7 +225,7 @@ export class MailRuns {
       if (!g) { if (!(await this.read([all[i]!], chat, setup))) return true; continue; }
       const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id && (m.backlog_at === null || new Date(o.arrived_at) <= new Date(m.arrived_at))) ?? null;
       const o = await outcomeOf(d, box, m, c, x, g.answer, row);
-      await settle(d, box, m, c, o, g.keys, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, d.clock.now()));
+      await settle(d, box, m, o, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, d.clock.now()));
     }
     return true;
   }

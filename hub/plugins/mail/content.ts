@@ -2,7 +2,6 @@ import type { SQL } from "bun";
 import { wordsOf } from "./apart.ts";
 import type { Imap, Spot } from "./imap.ts";
 import type { MailRow } from "./boxes.ts";
-import { createHash } from "node:crypto";
 import { line, marked, type Line } from "imprnt-hub/plugin";
 import { canRun } from "./files.ts";
 import { cut as cutTo, cutLinks, decodePart, partsOf, textParts, type Part } from "./parse.ts";
@@ -12,23 +11,6 @@ import { cut as cutTo, cutLinks, decodePart, partsOf, textParts, type Part } fro
 
 export interface Attachment { name: string; size: number; section: string; type: string; encoding: string; /** False when nothing of it was read. */ read: boolean; /** It opens only with a password. */ locked: boolean; /** It can only be run, so it is named and never opened. */ runs: boolean }
 export interface Content { text: string; cut: boolean; attachments: Attachment[]; /** The text of each attachment that has one. */ files: { name: string; text: string; cut: boolean }[]; /** The hosts its links lead to. */ links: string[] }
-
-/** Where a mail's keys stand, by their places in each of its texts, the mail's own first (ML56). `print` tells whether the texts are still the ones it was made for. */
-export interface Mask { print: string; at: [number, number][][] }
-const textsOf = (c: Content): string[] => [c.text, ...c.files.map((f) => f.text)];
-const printOf = (c: Content): string => createHash("sha256").update(textsOf(c).map((t) => t.slice(0, 1_000)).join("\n")).digest("hex");
-
-/** Finds keys as the reader named them, also with spaces or hyphens a person reads over. */
-export const keyPattern = (key: string): RegExp => new RegExp([...key.replace(/[\s-]/g, "")].map((c) => c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")).join("[\\s-]?"), "gi");
-export function maskOf(c: Content, keys: string[]): Mask {
-  return { print: printOf(c), at: textsOf(c).map((t) => keys.flatMap((k) => [...t.matchAll(keyPattern(k))].map((m): [number, number] => [m.index, m[0].length]))) };
-}
-/** A mail's texts with its keys taken out; null when they changed since, so nobody can tell where the keys are now. */
-export function masked(c: Content, mask: Mask): Content | null {
-  if (printOf(c) !== mask.print) return null;
-  const out = (t: string, at: [number, number][]) => [...at].sort((a, b) => b[0] - a[0]).reduce((s, [from, n]) => s.slice(0, from) + line("mailKeyOut") + s.slice(from + n), t);
-  return { ...c, text: out(c.text, mask.at[0] ?? []), files: c.files.map((f, i) => ({ ...f, text: out(f.text, mask.at[i + 1] ?? []) })) };
-}
 
 /** The most characters of 1 mail's text a model gets (ML17). */
 export const MOST_TEXT = 20_000;

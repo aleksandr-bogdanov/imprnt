@@ -5,7 +5,6 @@ import { dropSecret, keepSecret, line, readSecret, settleWarnings, type Home, ty
 import { Imap, MailError, type Folder, type Head, type Numbered, type Server } from "./imap.ts";
 import { clearCopies, settleMoves } from "./file.ts";
 import { cut, envelope, printOf, type Proof } from "./parse.ts";
-import type { Mask } from "./content.ts";
 import type { Answer } from "./reader.ts";
 import type { Live, Place } from "./rules.ts";
 import { NEW_LISTS } from "./schema.ts";
@@ -290,7 +289,7 @@ async function record(d: MailDeps, box: Mailbox, f: Numbered & Pick<Folder, "rol
 /** A mail as its records hold it. */
 export interface MailRow {
   id: number; mailbox: number; print: string; sender_name: string; sender: string; subject: string; message_id: string | null; refs: string[]; proof: Proof; leaves: boolean;
-  arrived_at: Date; found_at: Date; state: "old" | "own" | "new" | "unread" | "judged" | "told"; answer: Answer | null; mask: Mask | null; line: string | null;
+  arrived_at: Date; found_at: Date; state: "old" | "own" | "new" | "unread" | "judged" | "told"; answer: Answer | null; line: string | null;
   item: number | null; chat: number | null; place: Place | null; place_matter: number | null; /** The folder its person named for it, when that is no matter's. */ place_folder: string | null; live: Live | null; ended: string | null; ended_at: Date | null; pings: Date[]; pinged: number; /** When the batch that took it was asked for; null for a new mail (ML65). */ backlog_at: Date | null; backlog_rank: number | null; /** One of a large batch, told in a list; its person said there that its place is wrong (ML68). */ grouped: boolean; doubted: boolean;
   listed: boolean; reported_at: Date | null; waits_told: boolean; tries: number; tried_at: Date | null; left_why: string | null; flagged: boolean; flag_ours: boolean; bare: boolean; reached: boolean; kept: boolean; inboxed: boolean; filed_at: Date | null; gone_at: Date | null;
 }

@@ -8,7 +8,7 @@ import { contentOf } from "./content.ts";
 import type { Imap } from "./imap.ts";
 import { HOSTS, type Mailbox, type MailRow } from "./boxes.ts";
 import type { Facts } from "./facts.ts";
-import { keyOut, outcomeOf, rowOf } from "./judge.ts";
+import { outcomeOf, rowOf } from "./judge.ts";
 import { envelope } from "./parse.ts";
 import { answerIn, promptOf, type Context, type ReadDeps, type Answer } from "./reader.ts";
 import { cases, verdict, type Case } from "./test-cases.ts";
@@ -24,7 +24,7 @@ async function openOf(c: Case, d: ReadDeps, box: Mailbox, at: Date): Promise<Mai
   if (!b) return null;
   const x = { matters: [], open: [], facts: NO_FACTS };
   const m = { id: 1, sender: b.from.slice(b.from.indexOf("<") + 1, -1), subject: b.subject, arrived_at: at, proof: "proven" } as unknown as MailRow;
-  const o = await outcomeOf(d, box, m, { text: b.body, cut: false, attachments: [], files: [], links: [] }, x as unknown as Context, (answerIn(verdict(b.fake), x, keyOut) as { answer: Answer }).answer, async () => null);
+  const o = await outcomeOf(d, box, m, { text: b.body, cut: false, attachments: [], files: [], links: [] }, x as unknown as Context, (answerIn(verdict(b.fake), x) as { answer: Answer }).answer, async () => null);
   return { ...m, state: "told", answer: o.answer, line: o.line, ...rowOf(o, at, at, "UTC", 0) } as MailRow;
 }
 
@@ -50,13 +50,13 @@ export async function tryCases(ask: (prompt: string, cwd: string) => Promise<str
       };
       const m = { sender_name: e.sender.name, sender: e.sender.address, subject: e.subject, arrived_at: e.date!, proof: e.proof } as MailRow;
       const prompt = promptOf({ x, m, c: content });
-      let said = await ask(prompt, cwd), took = answerIn(said, x, keyOut);
+      let said = await ask(prompt, cwd), took = answerIn(said, x);
       // Asked once more, as the Hub does (ML16).
       if ("wrong" in took) {
         const fields = took.wrong.join(", ");
         say(`again ${c.name}: ${fields}`);
         said = await ask(`${prompt}\n\n${line("mailReaderAgain", { fields })}`, cwd);
-        took = answerIn(said, x, keyOut);
+        took = answerIn(said, x);
       }
       const got = "wrong" in took ? null : took;
       const is = (k: string, v: unknown, wanted: unknown) => [wanted].flat().includes(v) ? [] : [`${k} is ${JSON.stringify(v)}, expected ${JSON.stringify(wanted)}`];

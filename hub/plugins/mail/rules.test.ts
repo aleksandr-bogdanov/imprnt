@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { nearer, pingsOf, placeOf, staysOf, toldInChat, type Judged, type Lead } from "./rules.ts";
+import { nearer, pingsOf, placeOf, staysOf, type Judged, type Lead } from "./rules.ts";
 
 const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, sure: true, fake: false, bank: false, ...more });
 const lead = (more: Partial<Lead> = {}): Lead => ({ ...j({ asks: "act", by: "2026-03-10" }), arrived: "2026-03-01", live: "act", place: "receipts", ...more });
@@ -8,8 +8,8 @@ const DAY = "2026-03-02";
 test("[ML51] a mail rests where the first test that fits says, and its person's keep beats them all", () => {
   const own = { chat: 1, folder: true };
   const all: [Partial<Judged>, Lead | null, string][] = [
-    [{ kind: "junk", fake: true, ...own }, null, "junk"], [{ kind: "junk", ...own }, null, "seen"], [{ kind: "advert", ...own }, null, "seen"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "matter"],
-    [{ asks: "know", ...own }, null, "matter"], [{ asks: "know", folder: true }, null, "matter"], [{ kind: "receipt", folder: true }, null, "matter"], [{ kind: "advert", folder: true }, null, "seen"], [{ kind: "receipt", ...own }, null, "matter"], [{ kind: "receipt", chat: 1 }, null, "receipts"], [{ kind: "letter" }, null, "seen"],
+    [{ kind: "junk", fake: true, ...own }, null, "junk"], [{ kind: "junk", ...own }, null, "seen"], [{ kind: "advert", ...own }, null, "matter"], [{ kind: "advert", chat: 1 }, lead(), "seen"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "matter"],
+    [{ asks: "know", ...own }, null, "matter"], [{ asks: "know", folder: true }, null, "matter"], [{ kind: "receipt", folder: true }, null, "matter"], [{ kind: "advert", folder: true }, null, "matter"], [{ kind: "receipt", ...own }, null, "matter"], [{ kind: "receipt", chat: 1 }, null, "receipts"], [{ kind: "letter" }, null, "seen"],
     [{ asks: "know" }, lead(), "receipts"], [{}, lead(), "receipts"], [{ asks: "know", chat: 1 }, null, "seen"], [{ asks: "act", by: "now" }, null, "seen"],
   ];
   for (const [a, l, place] of all) expect([a, placeOf(j(a), l)]).toEqual([a, place as never]);
@@ -36,9 +36,4 @@ test("[ML23] a mail pings when its day is near, and at most twice", () => {
   // Told as part of another, it is silent unless it brings a nearer day.
   expect(pingsOf(j({ asks: "act", by: "2026-03-10" }), DAY, false)).toEqual([]);
   expect([nearer(j({ asks: "act", by: "2026-03-05" }), DAY, lead()), nearer(j({ asks: "act", by: "2026-03-10" }), DAY, lead()), nearer(j({ asks: "act", by: null }), DAY, lead())]).toEqual([true, false, false]);
-});
-
-test("[ML20] a matter's chat hears of all its mail, a routine notice too, but of no advert or newsletter that says nothing for its person", () => {
-  expect([toldInChat(j({ asks: "know", chat: 1 })), toldInChat(j({ asks: "know" })), toldInChat(j({ chat: 1 })), toldInChat(j({ asks: "act", chat: 1 }))]).toEqual([true, false, true, true]);
-  for (const kind of ["advert", "junk", "reading"] as const) expect([toldInChat(j({ kind, chat: 1 })), toldInChat(j({ kind, asks: "know", chat: 1 }))]).toEqual([false, true]);
 });

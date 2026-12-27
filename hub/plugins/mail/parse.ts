@@ -331,7 +331,7 @@ export function htmlText(html: string): string {
 export function linkHosts(text: string): string[] {
   return [...new Set([...text.slice(0, 500_000).matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})(?=[/:?#\s"'<>)]|$)/gi)].map((m) => m[1]!.toLowerCase()))];
 }
-/** A text with each link cut to its host: the rest of one may be a key, and no model needs it (ML56). */
+/** A text with each link cut to its host: that says where it leads, and the rest of one only takes room. */
 export const cutLinks = (s: string): string => s.replace(/[a-z][a-z0-9+.-]{0,20}:\/\/([^\s/?#<>"')\]]*)[^\s<>"')\]]*/gi, (_, host: string) => `(link to ${host.replace(/^.*@/, "")})`)
   // One with no scheme, which mail programs open all the same.
   .replace(/(?<![\w@.:/-])((?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24})(?::\d+)?[/?][^\s<>"')\]]+/gi, "(link to $1)");

@@ -169,7 +169,7 @@ test("[ML32] a mail in the wrong chat goes to the one picked in its menu, and th
   expect((await use({ action: "words" })).text).toContain(says);
 });
 
-test("[ML16] an answer in no form is asked for once more, read again after the next look, then the mail is told as not read by its sender alone, and stays", async () => {
+test("[ML16] an answer in no form is asked for once more, read again after the next look, then the mail is told as not read, with its sender and title, and stays", async () => {
   const { h, f, log, look, comes, said, prompts } = await mailSet();
   reads(h, { "Your code 482913": "I would rather not.", Fine: verdict({ say: "All fine." }) });
   comes("Your code 482913"); comes("Fine");
@@ -178,7 +178,7 @@ test("[ML16] an answer in no form is asked for once more, read again after the n
   const told = (await said(log)).join("\n");
   expect(told).toContain(line("mailUnread", { address: "office@example.com", date: "" }).split(",")[0]!);
   expect(told).toContain("All fine.");
-  expect(told).not.toContain("482913");
+  expect(told).toContain("**Title:** Your code 482913");
   expect([f.in("INBOX"), prompts().length]).toEqual([["Your code 482913"], 5]);
   expect(prompts().filter((p) => p.includes(line("mailReaderAgain", { fields: "JSON" }))).length).toBe(2);
 });

@@ -67,7 +67,7 @@ export const MAIL_SCHEMA = [
      primary key (mailbox, path))`,
   // One mail of one mailbox, known by its whole header's hash (ML12). `state`: old, there before the mailbox was connected;
   // own, written by its person; new, not read yet; unread, read twice with no answer; judged, read; told, its line stored.
-  // `answer` is what the reader said, with no key in it, `mask` where in the mail's text its keys stand (ML56), `line` what
+  // `answer` is what the reader said, `line` what
   // the person reads. `item` is the open mail it joins. `chat` is its matter's, `place` where it rests, a matter's folder
   // being `place_matter`'s, or `place_folder` when the person named another folder of the mailbox. `live` is why it is in the inbox, and `ended` how that ended; `pings` the times it
   // may still ping. `reported_at` is when its line landed, kept here since a post may go with its chat. `filed_at` is when
@@ -89,7 +89,6 @@ export const MAIL_SCHEMA = [
      found_at timestamptz not null,
      state text not null,
      answer jsonb,
-     mask jsonb,
      line text,
      item bigint,
      chat bigint,
@@ -212,7 +211,7 @@ export const MAIL_SCHEMA = [
   `alter table mails add column if not exists give_at timestamptz`,
   `create index if not exists mails_give on mails (give_at) where give_at is not null`,
   `alter table mails add column if not exists grouped boolean not null default false, add column if not exists doubted boolean not null default false`,
-  `alter table mails add column if not exists place_folder text, drop column if exists seen`,
+  `alter table mails add column if not exists place_folder text, drop column if exists seen, drop column if exists mask`,
   `alter table mail_people add column if not exists batch timestamptz`,
   `alter table mailboxes drop column if exists saves, drop column if exists wait_until`,
   `drop table if exists mail_saves`,

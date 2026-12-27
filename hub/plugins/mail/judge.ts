@@ -1,7 +1,7 @@
 import type { SQL } from "bun";
 import { line, readSettings, type Line, type LineKey, type Platform } from "imprnt-hub/plugin";
 import { LOOK_MS, type Mailbox, type MailRow } from "./boxes.ts";
-import { keyPattern, maskOf, type Content } from "./content.ts";
+import { type Content } from "./content.ts";
 import { factsOf, type Facts } from "./facts.ts";
 import { bold, envelope, unlinked } from "./parse.ts";
 import { instructionsOf } from "./goes-by.ts";
@@ -13,8 +13,6 @@ import { closest } from "./words.ts";
 // What becomes of a mail once it is read (ML13): the reader's answers, what no answer may pass, and the rules, stored at
 // once. The guards are here, where nothing a mail or a person said can reach them: a sender the host disproved, an order
 // to an assistant, changed bank details, and a mail that would close what it may not.
-
-export const keyOut = (s: string, keys: string[]): string => keys.reduce((t, k) => t.replace(keyPattern(k), line("mailKeyOut")), s);
 
 /** The mails that are open now, as the reader is shown them and may name; not those that only wait to be seen. */
 export async function openMails(sql: SQL, person: number): Promise<(MailRow & { matter_name: string | null })[]> {
@@ -74,6 +72,8 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   if (a.asks !== "act" || a.bank) a.step = null;
   if (a.step) after.unshift(needsLine(a, d.clock.now()));
   if (a.sure === "mail") before.push(line("mailDoubt"));
+  // Junk is nobody's matter, so no chat is told of it and no agent reads it.
+  if (a.kind === "junk") Object.assign(a, { chat: null, matter: null } satisfies Partial<Answer>);
   let lead: Outcome["lead"] = null;
   if (a.joins !== null) {
     const t = await row(a.joins);
@@ -121,7 +121,7 @@ export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look
 }
 
 /** Stores what a mail came to, and what it does to the one it joins. Told later, with all of the same look (ML21). */
-export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, o: Outcome, keys: string[], end: (tx: SQL, mail: number, how: "closed" | "replaced") => Promise<void>): Promise<void> {
+export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, o: Outcome, end: (tx: SQL, mail: number, how: "closed" | "replaced") => Promise<void>): Promise<void> {
   const s = readSettings(d.home.settings).settings;
   const now = d.clock.now();
   const r = rowOf(o, new Date(m.arrived_at), now, s.timeZone, LOOK_MS, m.backlog_at !== null);
@@ -131,7 +131,7 @@ export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, 
     const matter = r.place === "matter" ? r.place_matter ?? (await tx`select place_matter from mails where id = ${r.item}` as { place_matter: number | null }[])[0]?.place_matter ?? null : null;
     // The one it would wait with may have ended while this one was read.
     const live = r.live === "with" && !(await tx`select 1 from mails where id = ${r.item} and live is not null`).length ? "read" : r.live;
-    await tx`update mails set state = 'judged', answer = ${o.answer}, mask = ${keys.length ? maskOf(c, keys) : null}, line = ${o.line}, subject = ${keyOut(m.subject, keys)}, item = ${r.item}, chat = ${o.answer.chat}, place = case when kept then place else ${r.place} end, place_matter = case when kept then place_matter else ${matter}::bigint end,
+    await tx`update mails set state = 'judged', answer = ${o.answer}, line = ${o.line}, item = ${r.item}, chat = ${o.answer.chat}, place = case when kept then place else ${r.place} end, place_matter = case when kept then place_matter else ${matter}::bigint end,
                live = ${live}, inboxed = exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id} and f.role = 'inbox'), pings = ${tx.array(r.pings.map((p) => p.toISOString()), "timestamptz")} where id = ${m.id}`;
     if (o.lead && o.answer.effect === "closes") await end(tx, o.lead.id, "closed");
     if (o.lead && o.answer.effect === "replaces") await end(tx, o.lead.id, "replaced");

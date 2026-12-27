@@ -6,9 +6,6 @@
     ],
     "needs": [
       "check"
-    ],
-    "key": [
-      null
     ]
   },
   "told": {

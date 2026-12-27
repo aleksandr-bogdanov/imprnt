@@ -95,21 +95,20 @@ test("[ML18] a mail stays unread and is never kept: found by any word in it, ope
   for (const table of ["mails", "mail_requests", "mail_posts", "posts", "questions", "mail_moves"]) expect(JSON.stringify(await h.sql.unsafe(`select * from ${table}`))).not.toContain("Kaution");
 });
 
-test("[ML56] a code is in no line and no row the Hub writes by itself, and the agent gets the mail whole, with its code, its links and its files", async () => {
+test("[ML56] a code stays in the line, the title and what the mail shows, and the agent gets the mail whole, with its code, its links and its files", async () => {
   const s = await mailSet();
-  const { h, look, use, id, log } = s;
+  const { h, look, use, id, log, said } = s;
   const mail = multipart("mixed", ["Content-Type: text/plain\r\n\r\nYour code: 482 913. Or https://parcel.example/in?t=Zk83hdQ1", `Content-Type: text/plain; name="code.txt"\r\nContent-Disposition: attachment; filename="code.txt"\r\n\r\nAgain: 482913`]);
-  reads(h, { "Code 482913": verdict({ asks: "hold", kind: "notice", key: "code", keys: ["482 913"], say: "Parcel Point: a code, 482-913." }), Unread: "no" });
+  reads(h, { "Code 482913": verdict({ asks: "hold", kind: "notice", say: "Parcel Point: a code, 482-913." }), Unread: "no" });
   s.comes("Code 482913", { ...mail, id: "c" });
   s.comes("Unread", { body: "Your code: 777888" });
   await look(2);
-  const [n, un] = [await id(`Code ${line("mailKeyOut")}`), Number((await h.sql`select id from mails where state = 'unread'` as { id: number }[])[0]!.id)];
+  const [n, un] = [await id("Code 482913"), Number((await h.sql`select id from mails where state = 'unread'` as { id: number }[])[0]!.id)];
   const given = [(await use({ action: "open", mail: n })).text, (await use({ action: "find", words: "code" })).text, (await use({ action: "open", mail: un })).text, await asks(s, log, "read me the code")];
   for (const words of ["482 913", "https://parcel.example/in?t=Zk83hdQ1", "Again: 482913"]) expect(given[0]).toContain(words);
   expect((await use({ action: "attachment", mail: n, name: "code.txt" })).refused).toBe(false);
   expect((await use({ action: "attachment", mail: un, name: "x" })).refused).toBe(true);
-  const rows = await Promise.all(["mails", "mail_requests", "posts", "questions"].map(async (t) => JSON.stringify(await h.sql.unsafe(`select * from ${t}`))));
-  for (const all of [...rows, ...h.discord.messages.map((m) => m.content)]) for (const key of ["482913", "482 913", "482-913", "Zk83hdQ1", "777888"]) expect(all).not.toContain(key);
+  expect((await said(log)).some((t) => t.includes("a code, 482-913."))).toBe(true);
 });
 
 test("[ML40] of a mail that gives orders an agent gets its line alone", async () => {
@@ -207,9 +206,9 @@ test("[ML30] a harvest reads neither a line nor a question about mail nor its te
   for (const never of ["lease signed", "Heating news", "Sign by Friday."]) expect(talk).not.toContain(never);
 });
 
-test("[ML67] Show mail opens the mail's own text under its message, with its key taken out, goes on below when it is long, and one that gives orders is not shown", async () => {
+test("[ML67] Show mail opens the mail's own text under its message, a code too, goes on below when it is long, and one that gives orders is not shown", async () => {
   const { h, log, look, comes, presses, said } = await mailSet("icloud", { waits: true });
-  reads(h, { Hello: verdict({ say: "A hello." }), Code: verdict({ key: "code", keys: ["482913"], say: "A code came." }), Long: verdict({ say: "A long one." }), Orders: verdict({ orders: true, say: "Orders." }) });
+  reads(h, { Hello: verdict({ say: "A hello." }), Code: verdict({ say: "A code came." }), Long: verdict({ say: "A long one." }), Orders: verdict({ orders: true, say: "Orders." }) });
   comes("Hello", { body: "Dear Kim,\r\n\r\nThe *garden* opens on Friday." });
   comes("Code", { body: "Your code is 482913." });
   comes("Long", { body: "All of this is one long line of words.\r\n".repeat(400) });
@@ -226,7 +225,7 @@ test("[ML67] Show mail opens the mail's own text under its message, with its key
   await presses(log, "A hello.", line("buttonMailGotIt"));
   expect([message("A hello.").content, message("A hello.").embeds]).toEqual([line("mailQDone", { line: "A hello." }), []]);
   await shown("A code came.", () => box("A code came."));
-  expect([box("A code came.")!.includes("482913"), box("A code came.")!.includes("Your code is")]).toEqual([false, true]);
+  expect([box("A code came.")]).toEqual([expect.stringContaining("Your code is 482913.")]);
   const long = await shown("A long one.", async () => (await said(log)).at(-1) === line("mailShowRest"));
   expect([long.length, long.at(-1), box("A long one.")!.length > 3000]).toEqual([3, line("mailShowRest"), true]);
   const orders = h.discord.messages.filter((m) => m.channel_id === log.place).map((m) => m.content).find((t) => t.includes("assistant") || t.includes("orders"))!;

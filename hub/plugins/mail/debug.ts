@@ -3,9 +3,9 @@ import { HUB_LINES, line, readSettings, type Line, type Platform } from "imprnt-
 import { mailboxes, type MailDeps, type MailRow } from "./boxes.ts";
 import { bold, tidy, unlinked } from "./parse.ts";
 import { mailChat, type Answer } from "./reader.ts";
-import { judgedOf, needsLine, todoLine } from "./judge.ts";
-import { dayIn, shortDay, toldInChat } from "./rules.ts";
-import { filingOf, matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
+import { needsLine, todoLine } from "./judge.ts";
+import { dayIn, shortDay } from "./rules.ts";
+import { matterOf, mattersOf, type Matter } from "./takes.ts";
 import { askChat, post, takeBack } from "./tell.ts";
 
 // Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
@@ -20,24 +20,28 @@ export interface Came { answer: Answer | null; line: string; /** The folder it g
 /** One fact on a line of its own, small where the platform has small text. */
 const fact = (platform: Platform, key: string, value: string | number): string => HUB_LINES[platform](String(value), `${key}:`);
 
+/** One line of a stranger's words, with nothing a chat makes a link or a mark of. */
+const bareOf = (s: string, most: number): string => unlinked(tidy(s).slice(0, most)).replace(/[*`~|<>[\]\\]/g, "").trim();
+/** The title a mail came with, as a fact of its own. */
+export const titleOf = (m: MailRow, platform: Platform): string => fact(platform, line("mailDebugTitle"), bareOf(m.subject, 150));
+
 /** A mail's line with its debug information. */
 export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platform, zone: string, now: Date): string {
   const a = c.answer, address = m.sender || line("mailNoSender"), came = new Date(m.arrived_at);
-  // Of a mail that deceives, gives orders or was not read only its address is shown: the rest is its sender's words (ML40 ML53).
-  const bare = !a || m.proof === "failed" || a.orders || a.kind === "junk";
-  const bareOf = (s: string, most: number): string => unlinked(tidy(s).slice(0, most)).replace(/[*`~|<>[\]\\]/g, "").trim();
-  const who = (!bare && bareOf(m.sender_name, 60)) || address, title = bare ? "" : bareOf(m.subject, 150);
+  // Of a mail whose sender is false or that gives orders only its address is shown: the rest is there to deceive (ML40 ML53).
+  const bare = m.proof === "failed" || a?.orders || (a?.kind === "junk" && m.proof !== "proven");
+  const who = (!bare && bareOf(m.sender_name, 60)) || address, title = bare || !bareOf(m.subject, 150) ? [] : [titleOf(m, platform)];
   const today = dayIn(came, zone) === dayIn(now, zone), day = shortDay(came, zone, now);
   // The line names its sender already, but for one whose words are not shown.
-  const from = bare ? [fact(platform, line("mailDebugFrom"), today ? who : `${who}, ${day}`)] : today ? [] : [fact(platform, line("mailDebugArrived"), day)];
-  if (!a || c.goes === null) return [todoLine(m, platform, now), bold(platform, line("mailDebugUnread")), ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
+  const from = bare || !a ? [fact(platform, line("mailDebugFrom"), today ? who : `${who}, ${day}`)] : today ? [] : [fact(platform, line("mailDebugArrived"), day)];
+  if (!a || c.goes === null) return [todoLine(m, platform, now), bold(platform, line("mailDebugUnread")), ...title, ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
   const own = matterOf(matters, a);
   // What has a line of its own below is not said twice.
   const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${needsLine(a, now)}`, "");
   const todo = todoLine(m, platform, now);
   return [
     ...(todo ? [todo] : []), words,
-    ...(title ? [fact(platform, line("mailDebugTitle"), title)] : []),
+    ...title,
     ...from,
     c.stays === null ? fact(platform, line("mailDebugGoes"), c.goes) : fact(platform, line("mailDebugStays"), c.stays),
     ...(c.home ? [fact(platform, line("mailDebugToldIn"), `#${c.home}`)] : own && own.chat !== null ? [fact(platform, line("mailDebugReads"), `#${own.name}`)] : []),
@@ -98,7 +102,7 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
     const zone = readSettings(d.home.settings).settings.timeZone, matters = await mattersOf(tx, person, null);
     const now = d.clock.now(), files = all.some((m) => m.files);
     const by = (some: typeof all, key: (m: MailRow) => string) => { const n = new Map<string, number>(); for (const m of some) n.set(key(m), (n.get(key(m)) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]); };
-    const home = (m: MailRow) => m.answer && toldInChat(judgedOf(m.answer, false)) ? matters.find((c) => c.chat !== null && c.chat === m.answer!.chat) : undefined;
+    const home = (m: MailRow) => m.answer ? matters.find((c) => c.chat !== null && c.chat === m.answer!.chat) : undefined;
     const day = (m: { arrived_at: Date }) => shortDay(new Date(m.arrived_at), zone, now), first = day(all[0]!), last = day(all.at(-1)!);
     const need = all.filter((m) => m.live === "act").length, unread = all.filter((m) => !m.answer).length, left = await count(tx, LEFT(tx, person));
     const facts: [string, string | number][] = [
