@@ -80,13 +80,13 @@ test("[ML75] the folders of a person's last mailbox are kept for the next one, a
   expect(await rows(h, again.id)).toEqual([["Flat", "flat"], ...DEFAULTS]);
 }, 60_000);
 
-test("[ML74] [PG12] on the page a chat is given a folder from its row's menu, which moves it, a kind of mail moves the same way, and words describe mail with no chat", async () => {
+test("[ML74] [PG12] on the page a chat is given a folder from its row's menu, which moves it, a kind of mail moves the same way, and a folder may have no chat", async () => {
   const { h, box, person, flat, bank } = await mailSet("icloud", { unlisted: true, setUp: (f) => { f.folder("Flat"); f.folder("Old"); } });
   const b = await testBoard(h.t), at = "/settings/plugins/mail", fields = { person: String(person), box: String(box.id) };
-  const list = async () => settingsIn(((await (await fetch(`http://127.0.0.1:${b.port}/api/v1${at}`)).json()) as { page: PluginsView }).page).table!.lists[0]!;
+  const list = async () => settingsIn(((await (await fetch(`http://127.0.0.1:${b.port}/api/v1${at}`)).json()) as { page: PluginsView }).page).tables![0]!.lists[0]!;
   const save = async (picks: Record<string, string>, more: Record<string, string> = {}) => {
-    const l = await list(), form: Record<string, string> = Object.fromEntries(Object.entries(l.form.submit.fields).map(([k, v]) => [k, v[0]!]));
-    for (const i of l.form.inputs) form[i.name] = i.value[0]!;
+    const l = await list(), form: Record<string, string> = Object.fromEntries(Object.entries(l.form!.submit.fields).map(([k, v]) => [k, v[0]!]));
+    for (const i of l.form!.inputs) form[i.name] = i.value[0]!;
     for (const [folder, value] of Object.entries(picks)) form[l.rows.find((r) => r.name === folder)!.input!] = value;
     return await b.post("/plugins/mail/folders", { ...form, ...more });
   };
@@ -97,7 +97,7 @@ test("[ML74] [PG12] on the page a chat is given a folder from its row's menu, wh
   const ticked = await fetch(`http://127.0.0.1:${b.port}/api/v1/plugins/mail/folder-pick`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields: { person: [fields.person], box: [fields.box], folders: ["Flat", "Old"] } }) });
   expect(ticked.status).toBe(200);
   expect(await rows(h, box.id)).toEqual([["Flat", "flat"], ["Old", ""], ...DEFAULTS]);
-  const menu = (await list()).form.inputs.find((i) => i.kind === "choice" && i.value[0] === "")!.choices!;
+  const menu = (await list()).form!.inputs.find((i) => i.kind === "choice" && i.value[0] === "")!.choices!;
   expect(menu.map((c) => c.label)).toContain(line("mailGoesNow", { what: "flat", folder: "Flat" }));
   expect(menu[0]!.label).toBe(line("mailGoesNothing"));
 
@@ -108,9 +108,8 @@ test("[ML74] [PG12] on the page a chat is given a folder from its row's menu, wh
   expect(await rows(h, box.id)).toEqual([["Flat", "bank"], ["Seen", ""], ["Newsletters", "newsletters"], ["Receipts", "receipts"], ["Old", "seen"]]);
   expect((await list()).rows.at(-1)).toEqual({ id: expect.any(String), name: "Old", words: line("mailGoesRest") } as never);
 
-  const seen = (await list()).rows.find((r) => r.name === "Seen")!.input!;
-  expect((await save({ Seen: "describe" })).text).toContain(line("mailGoesWords"));
-  await save({ Seen: "describe" }, { [`says-${seen}`]: "the allotment" });
+  await save({ Seen: "alone" });
+  await save({}, { [(await list()).rows.find((r) => r.name === "Seen")!.text!]: "the allotment" });
   expect((await rows(h, box.id))[1]).toEqual(["Seen", "the allotment"]);
   await save({ Seen: "" });
   expect((await h.sql`select 1 from mail_matters where chat is null`)).toHaveLength(0);
@@ -121,6 +120,33 @@ test("[ML74] [PG12] on the page a chat is given a folder from its row's menu, wh
   const off = await b.post(trip.path, Object.fromEntries(Object.entries(trip.fields).map(([k, v]) => [k, v[0]!])));
   expect(off.text).toContain(line("mailListTaken", { folder: "Trip" }));
   expect((await rows(h, box.id)).map(([folder]) => folder)).not.toContain("Trip");
+}, 60_000);
+
+test("[ML49] [ML74] [PG12] the text beside a chat's folder is the one its agent sets, and one changed meanwhile is refused with what was typed", async () => {
+  const { h, box, person, flat, use } = await mailSet("icloud", { unlisted: true });
+  await lists(h, box, flat, "Flat");
+  const b = await testBoard(h.t), url = `http://127.0.0.1:${b.port}/api/v1`;
+  const pageOf = async (r: Response) => ((await r.json()) as { page: PluginsView }).page;
+  const read = async () => pageOf(await fetch(`${url}/settings/plugins/mail`));
+  const save = async (page: PluginsView, says: string) => {
+    const { form, rows } = settingsIn(page).tables![0]!.lists[0]!, fields = { ...form!.submit.fields, ...Object.fromEntries(form!.inputs.map((i) => [i.name, i.value])), [rows[0]!.text!]: [says] };
+    return pageOf(await fetch(`${url}/plugins/mail/folders`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields }) }));
+  };
+  const text = (page: PluginsView) => { const { form, rows } = settingsIn(page).tables![0]!.lists[0]!; return form!.inputs.find((i) => i.name === rows[0]!.text)!; };
+  const kept = async () => (await h.sql`select takes from mail_matters where person = ${person}` as { takes: string }[])[0]!.takes;
+  const page = await read();
+  expect(text(page)).toMatchObject({ value: [""], placeholder: line("mailWhichChat") });
+  await use({ action: "matter", chat: "flat", says: "the landlord" });
+  const refused = await save(page, "only repairs");
+  // A program gets what is stored and keeps what was typed itself; the Board's page holds it.
+  expect([refused.notice!.code, text(refused).value, await kept()]).toEqual(["stale", ["the landlord"], "the landlord"]);
+  const { form } = settingsIn(page).tables![0]!.lists[0]!, one = (f: Record<string, string[]>) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v[0]!]));
+  expect((await b.post("/plugins/mail/folders", { ...one(form!.submit.fields), ...one(Object.fromEntries(form!.inputs.map((i) => [i.name, i.value]))), [text(page).name]: "only repairs" })).html).toMatch(/data-unsaved>[^]*only repairs<\/textarea>/);
+  // Pressed again, now that they were told.
+  await save(refused, "only repairs");
+  expect([await kept(), (await use({ action: "matters" })).text.includes("only repairs")]).toEqual(["only repairs", true]);
+  const long = await save(await read(), "x".repeat(501));
+  expect([long.notice!.code, await kept()]).toEqual(["invalid", "only repairs"]);
 }, 60_000);
 
 test("[ML75] mail that waits for Got it follows a change of the list, and what its person put somewhere themselves does not", async () => {

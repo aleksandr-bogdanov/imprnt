@@ -2,6 +2,7 @@ import type { SQL } from "bun";
 import { entryChat, findPreset, freeName, line, ln, nameKey, personServer, presetFor, presetId, presetName, press, readSettings, STEPS, type ChatRow, type Form, type Input, type Line, type Page, type Pressed, type SettingsView } from "imprnt-hub/plugin";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, setFiling, setOldFolders, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
+import { goesByView, pressGoesBy } from "./goes-by.ts";
 import { listView, pressList } from "./lists.ts";
 
 // A person's mailboxes on the Plugins page (ML02 ML05 ML08): connect, pause and remove them, switch filing on,
@@ -68,7 +69,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { id: "debug", name: "debug", label: line("mailDebugLabel"), kind: "switch", value: mine?.debug ? ["on"] : [], help: line("mailDebugAbout") },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/plugins/mail/choose", { person }) } satisfies Form],
-      table: { title: line("mailListHeading"), symbol: "folder", columns: [line("mailListFolder"), line("mailListGoes")] as [string, string], lists: await Promise.all(boxes.map((b) => listView(sql, page, b, pressed))) },
+      tables: [{ title: line("mailListHeading"), symbol: "folder", lists: await Promise.all(boxes.map((b) => listView(sql, page, b, pressed))) }, await goesByView(sql, page, person, pressed)],
     } : { empty: ln(page, "mailNoneYet") }),
     add: [{ id: `mail-connect:${person}`, title: ln(page, "mailConnectHeading"),
       inputs: [
@@ -151,6 +152,8 @@ export async function pressMail(d: MailDeps, act: string, person: number, text: 
     await setOldFolders(d, person, text("file") === "all");
     return done(line("settingsSaved"));
   }
+  const own = await pressGoesBy(d, act, person, text);
+  if (own) return own;
   const box = await mailbox(sql, Number(text("box")));
   if (!box || box.person !== person) return null;
   const said = { mailbox: boxName(box) };

@@ -39,6 +39,7 @@ export const BOARD_RAIL_LINES = {
   settingDefaultIs: board("Default: {value}"),
   settingChanged: board("Changed"),
   settingRestore: board("Reset"),
+  settingResetToDefault: board("Reset to default"),
   compactionModeSize: board("At a set size"),
   compactionModeShare: board("At a share of what the model holds"),
   compactionModeQuiet: board("After a quiet time"),

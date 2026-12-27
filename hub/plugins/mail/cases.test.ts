@@ -37,7 +37,7 @@ for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () =>
 /** What the runner prints about 1 case when its reader answers this. */
 async function tried(name: string, answer: string): Promise<{ wrong: number; out: string }> {
   const out: string[] = [];
-  const wrong = await tryCases(async () => answer, [name], (l) => out.push(l));
+  const wrong = await tryCases(async () => answer, [name], (l) => out.push(l), { sorting: "", summaries: "" });
   return { wrong, out: out.join("\n") };
 }
 

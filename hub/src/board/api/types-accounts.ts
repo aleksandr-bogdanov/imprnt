@@ -120,19 +120,26 @@ export interface PersonView extends ViewBase {
   instructions: { title: string; about: string; over?: string; old?: string; empty?: string; unread?: string; items: InstructionItem[]; add?: Form };
 }
 
-/** A row of a settings list: its name, and beside it the menu of `form` called `input`, or fixed `words`; a line under that, and what takes it off the list. */
-export interface SettingsRow { id: string; name: string; input?: string; words?: string; line?: string; remove?: Action }
+/** A row of a settings list: its name, and beside it the menu of `form` called `input`, or fixed `words`, with a `line` under that; the input of `form` called `text`, which holds its text; and what takes it off the list. */
+export interface SettingsRow { id: string; name: string; input?: string; words?: string; line?: string; text?: string; remove?: Action }
 /**
- * One list (PG12). `form` holds the menu of each row, and an input that shows only for one of its choices; it is sent whole
- * after any of them. `add` is the form for a new row, `pick` one of ticks for things that are there already. `item` is
- * the thing of the settings it belongs to, which a program opens it from with `button`; `open`: it opens by itself.
+ * One list (PG12). `form` holds the menu and the text of each row, and is sent whole after a change of any of them. An
+ * input with a `when` belongs to that value of its row's menu. A list that is 1 long text has no rows, and `text` names
+ * its input. `columns`: the heading over the names, over what each gets, and over the texts; a list with 1 has only
+ * texts. `empty` stands in the place of no rows. `add` is the form for a new row, `pick` one of ticks for things that are
+ * there already. `item` is the thing of the settings it belongs to, which a program opens it from with `button`;
+ * `open`: it opens by itself.
  */
-export interface SettingsList { id: string; tab: string; item: string; button: string; open?: boolean; lead?: string; rows: SettingsRow[]; form: Form; lines: string[]; add: Form; pick?: Form }
-/** Lists under one heading, one shown at a time, with a heading over the names and one over the menus. `symbol`: the system's picture a program draws before each name. */
-export interface SettingsTable { title: string; symbol?: string; columns: [string, string]; lists: SettingsList[] }
+export interface SettingsList {
+  id: string; tab: string; item?: string; button?: string; open?: boolean; lead?: string; columns: string[]; rows: SettingsRow[]; text?: string;
+  empty?: { title: string; line: string; /** The system's picture a program draws over it. */ symbol?: string };
+  form?: Form; lines: string[]; add?: Form; pick?: Form;
+}
+/** Lists under one heading, one shown at a time. `symbol`: the system's picture a program draws before each name. One that belongs to no item is opened with `button` after the form called `form`, with `about` under it. */
+export interface SettingsTable { title: string; symbol?: string; lists: SettingsList[]; form?: string; button?: string; about?: string }
 
-/** A plugin's settings for one person, as it declares them (PG06): things with a state and their forms, forms shown open, lists, and forms for something new behind a button. */
-export interface PluginSettingsView { about?: string; empty?: string; items: (Item & { forms?: Form[] })[]; forms: Form[]; table?: SettingsTable; add: Form[] }
+/** A plugin's settings for one person, as it declares them (PG06): things with a state and their forms, forms shown open, lists, and forms for something new behind a button. `table`: the first of `tables` for a program that knows only one, with a heading over the names and one over the menus. */
+export interface PluginSettingsView { about?: string; empty?: string; items: (Item & { forms?: Form[] })[]; forms: Form[]; tables?: SettingsTable[]; table?: SettingsTable & { columns: string[] }; add: Form[] }
 
 /**
  * One plugin (PG02 PG03 PG06): its switch, sent as it changes; `line` what it says while it is off or broken; `source`

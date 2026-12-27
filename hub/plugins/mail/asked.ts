@@ -9,13 +9,14 @@ import { MailError, type Imap, type Numbered } from "./imap.ts";
 import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { nextOld } from "./debug.ts";
 import { envelope, tidy } from "./parse.ts";
+import { isText, setText, standard, TEXT_NAMES, instructionsOf } from "./goes-by.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
 import { asWritten, draftAnswer } from "./send.ts";
 import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
 import { dayWords } from "./rules.ts";
 import { changeLists } from "./lists.ts";
 import { endMail, joinMail, post, tellIn } from "./tell.ts";
-import { addCase, addWish, dropWords, saidWords, wordsOf } from "./words.ts";
+import { addCase, addWish, dropWords, saidWords, setWish, wordsOf } from "./words.ts";
 
 // What a chat asks of its person's mailboxes (ML04 ML26 ML28 ML29 ML34): a row the chat's machine writes, and the main
 // machine, which alone signs in to a mailbox, answers. A row goes as soon as its answer is read, since it may hold a
@@ -63,7 +64,14 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
       return why ? { why } : { text: a.action === "matter" ? await takesText(sql, person, boxes) : line("mailTakesDropped") };
     }
     case "words": { const all = await wordsOf(sql, person); return { text: all.length ? [line("mailAskData"), ...all.map((s) => marked(line("mailAskSaidOne", { number: s.id, says: saidWords(s) })))].join("\n") : line("mailAskNoWords") }; }
-    case "remember": if (!says) return { why: line("mailAskWhat") }; if (a.mail === undefined) { await addWish(sql, person, says, now); return { text: line("mailAskRemembered") }; } break;
+    case "remember": if (!says) return { why: line("mailAskWhat") }; if (a.number !== undefined) return await setWish(sql, person, Number(a.number) || 0, says) ? { text: line("mailAskRemembered") } : { why: line("mailAskNoWords") }; if (a.mail === undefined) { await addWish(sql, person, says, now); return { text: line("mailAskRemembered") }; } break;
+    case "instructions": {
+      const now = await instructionsOf(sql, person), name = said(a.name), text = said(a.text), shown = (t: string) => t || line("mailAskTextEmpty");
+      if (!name) return { text: TEXT_NAMES.map((n) => line("mailAskText", { name: n, state: line(now[n] === standard(n) ? "mailAskTextStandard" : "mailAskTextChanged"), text: shown(now[n]) })).join("\n\n") };
+      if (!isText(name) || a.text === undefined) return { why: line("mailAskWhat") };
+      const why = await setText(sql, person, name, text.toLowerCase() === "default" ? standard(name) : text);
+      return why ? { why } : { text: [line("mailAskTextWas", { name, text: shown(now[name]) }), line("mailAskTextNow", { text: shown((await instructionsOf(sql, person))[name]) })].join("\n\n") };
+    }
     case "forget": return await dropWords(sql, person, Number(a.number) || 0) ? { text: line("mailAskForgotten") } : { why: line("mailAskNoWords") };
   }
   if (!boxes.length) return { why: line("mailAskNone") };

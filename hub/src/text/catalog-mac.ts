@@ -300,6 +300,8 @@ export const MAC_LINES = {
   macIncludeFine: board("Include fine-tuning settings"),
   macIncludeFineAbout: board("Timers, limits and a few switches. The Hub works well without touching them."),
   macResetToDefault: board("Reset to Default"),
+  macResetAsk: board("Replace your text with the standard text?"),
+  macChanged: board("Changed"),
 
   // Progress in chat, shown as pictures of the chat: the example its pictures play, the words around them, and the
   // platforms' own typing line. What the card says in them is the Hub's own card, written by scripts/progress.ts.

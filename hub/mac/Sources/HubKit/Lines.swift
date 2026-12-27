@@ -250,6 +250,8 @@ public enum Lines {
   public static let macIncludeFine = "Include fine-tuning settings"
   public static let macIncludeFineAbout = "Timers, limits and a few switches. The Hub works well without touching them."
   public static let macResetToDefault = "Reset to Default"
+  public static let macResetAsk = "Replace your text with the standard text?"
+  public static let macChanged = "Changed"
   public static let macSampleAsk = "Will it rain in Lisbon on Saturday?"
   public static let macSampleReply = "Light rain until noon, then sun. Take a jacket."
   public static let macSampleVault = "Lisbon dates"

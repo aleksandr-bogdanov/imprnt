@@ -50,12 +50,23 @@ struct PluginInspector: View {
     ForEach(s.items) { entry in
       ItemSection(item: entry.item, model: model) {
         ForEach(entry.forms) { opens($0) }
-        ForEach((s.table?.lists ?? []).filter { $0.item == entry.id }) { list in
-          Button { listing = Listing(person: person, list: list.id) } label: { Text(verbatim: list.button) }
+        ForEach(s.tables.flatMap(\.lists).filter { $0.item == entry.id }) { list in
+          Button { listing = Listing(person: person, list: list.id) } label: { Text(verbatim: list.button ?? list.tab) }
         }
       }
     }
-    ForEach(s.forms) { SaveSection(model: model, form: $0) }
+    ForEach(s.forms) { form in
+      SaveSection(model: model, form: form)
+      ForEach(s.tables.filter { $0.form == form.id }, id: \.self) { table in
+        if let first = table.lists.first {
+          Section {
+            Button { listing = Listing(person: person, list: first.id) } label: { Text(verbatim: table.button ?? table.title) }
+          } footer: {
+            QuietLine(text: table.about)
+          }
+        }
+      }
+    }
   }
 
   private func opens(_ form: BoardForm) -> some View {
@@ -64,7 +75,7 @@ struct PluginInspector: View {
 
   /// A list the Board opened with its answer to the form just sent, such as a new mailbox's.
   private func opened() {
-    for person in plugin.people { if let list = person.settings.table?.lists.first(where: \.open) { listing = Listing(person: person.id, list: list.id) } }
+    for person in plugin.people { if let list = person.settings.tables.flatMap(\.lists).first(where: \.open) { listing = Listing(person: person.id, list: list.id) } }
   }
 
   private struct Listing: Identifiable {

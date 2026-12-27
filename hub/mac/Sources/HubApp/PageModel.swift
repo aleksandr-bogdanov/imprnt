@@ -179,6 +179,9 @@ struct Reveal: Equatable {
     }
   }
 
+  /// Waits until every setting applied so far is answered.
+  func settled() async { await applying?.value }
+
   private func take(_ answer: Answer, from source: String?, form: String? = nil, revision: Int? = nil, applied: [(name: String, sent: [String]?)] = []) {
     switch answer {
     case .page(let next):

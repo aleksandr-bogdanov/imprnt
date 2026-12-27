@@ -349,76 +349,82 @@ public struct PluginSettings: Decodable, Sendable, Hashable {
   public var empty: String?
   public var items: [Entry]
   public var forms: [BoardForm]
-  public var table: SettingsTable?
+  public var tables: [SettingsTable]
   public var add: [BoardForm]
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
-    about = c.optional("about"); empty = c.optional("empty"); items = c.list("items"); forms = c.list("forms"); table = c.optional("table"); add = c.list("add")
+    about = c.optional("about"); empty = c.optional("empty"); items = c.list("items"); forms = c.list("forms"); add = c.list("add")
+    tables = c.list("tables")
+    // A Board that has 1 table at most.
+    if tables.isEmpty, let one: SettingsTable = c.optional("table") { tables = [one] }
   }
 }
 
-/// Lists under one title, one shown at a time, whose rows a person adds, takes off, and gives a value from a menu (PG12).
+/// Lists under one title, one shown at a time, whose rows a person adds, takes off, and gives a value from a menu or a
+/// text (PG12). One that belongs to none of the settings' things is opened with `button` after the form named.
 public struct SettingsTable: Decodable, Sendable, Hashable {
   public var title: String
   /// The system's picture before each name.
   public var symbol: String?
-  /// The heading over the names, and the one over the menus.
-  public var columns: [String]
   public var lists: [SettingsList]
+  public var form: String?
+  public var button: String?
+  public var about: String?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
-    title = c.string("title"); symbol = c.optional("symbol"); columns = c.list("columns"); lists = c.list("lists")
+    title = c.string("title"); symbol = c.optional("symbol"); form = c.optional("form"); button = c.optional("button"); about = c.optional("about"); lists = c.list("lists")
+    // A Board that has the headings once for all lists.
+    let columns: [String] = c.list("columns")
+    for i in lists.indices where lists[i].columns.isEmpty && lists[i].text == nil { lists[i].columns = columns }
   }
 }
 
 /// One list: opened with `button` from the thing of the settings it belongs to, or by itself once a press says so.
-/// `form` holds each row's menu; `add` asks for a new row, and `pick` offers what is there already.
+/// `form` holds each row's menu and text, or the 1 long `text` of a list with no rows; `add` asks for a new row, and `pick`
+/// offers what is there already.
 public struct SettingsList: Decodable, Sendable, Hashable, Identifiable {
   public struct Row: Decodable, Sendable, Hashable, Identifiable {
     public var id: String; public var name: String
-    /// The input of the list's form that is its menu, or the words in its place.
-    public var input: String?; public var words: String?
+    /// The input of the list's form that is its menu, or the words in its place, and the one that is its text.
+    public var input: String?; public var words: String?; public var text: String?
     public var line: String?; public var remove: Action?
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
-      id = c.string("id"); name = c.string("name"); input = c.optional("input"); words = c.optional("words"); line = c.optional("line")
+      id = c.string("id"); name = c.string("name"); input = c.optional("input"); words = c.optional("words"); text = c.optional("text"); line = c.optional("line")
       remove = (c.optional("remove") as Control?)?.action
     }
   }
+  /// What stands in the place of no rows.
+  public struct Empty: Decodable, Sendable, Hashable { public var title: String; public var line: String; public var symbol: String? }
   public var id: String
   public var tab: String
-  public var item: String
-  public var button: String
+  public var item: String?
+  public var button: String?
   public var open: Bool
   public var lead: String?
+  /// The heading over the names, over what each gets and over the texts; a list with 1 has texts alone.
+  public var columns: [String]
   public var rows: [Row]
-  public var form: BoardForm
+  public var text: String?
+  public var empty: Empty?
+  public var form: BoardForm?
   public var lines: [String]
-  public var add: BoardForm
+  public var add: BoardForm?
   public var pick: BoardForm?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
-    id = c.string("id"); tab = c.string("tab"); item = c.string("item"); button = c.string("button"); open = c.value("open", false); lead = c.optional("lead")
-    rows = c.list("rows"); lines = c.list("lines"); pick = c.optional("pick")
-    form = try c.decode(BoardForm.self, forKey: AnyKey("form")); add = try c.decode(BoardForm.self, forKey: AnyKey("add"))
+    id = c.string("id"); tab = c.string("tab"); item = c.optional("item"); button = c.optional("button"); open = c.value("open", false); lead = c.optional("lead")
+    columns = c.list("columns"); rows = c.list("rows"); text = c.optional("text"); empty = c.optional("empty"); lines = c.list("lines")
+    form = c.optional("form"); add = c.optional("add"); pick = c.optional("pick")
   }
 
-  /// The press that gives a row what was picked in its menu, or nil when that choice asks for more first.
+  public func input(_ name: String?) -> Input? { form?.inputs.first { $0.name == name } }
+  /// The press that gives a row what was picked in its menu, with all else as it was read.
   public func gives(_ row: Row, _ value: String) -> Action? {
-    guard let input = row.input, var action = form.submit, !form.inputs.contains(where: { $0.when?.input == input && $0.when!.values.contains(value) }) else { return nil }
+    guard let input = row.input, let form, var action = form.submit else { return nil }
     for i in form.inputs { action.fields[i.name] = i.value }
     action.fields[input] = [value]
     return action
-  }
-  /// What that choice asks: a form of its own, named as the row, that sends the choice with it.
-  public func asks(_ row: Row, _ value: String) -> BoardForm {
-    var f = form
-    f.id = form.id + "/" + row.id
-    f.title = row.name
-    for i in form.inputs { f.submit?.fields[i.name] = i.value }
-    if let input = row.input { f.submit?.fields[input] = [value] }
-    f.inputs = form.inputs.filter { $0.when?.input == row.input }.map { var i = $0; i.when = nil; return i }
-    return f
   }
 }
 

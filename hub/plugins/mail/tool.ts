@@ -6,7 +6,7 @@ import { askMail } from "./ask.ts";
 // The Hub's mail tool, `mail`: a chat's agent uses its person's mailboxes, only while it answers that person (ML04). The
 // person comes from the turn the call belongs to, never from the agent, and the main machine does the work.
 
-const ACTIONS = ["find", "open", "attachment", "done", "move", "undo", "words", "remember", "forget", "matters", "matter", "unmatter", "old", "draft"];
+const ACTIONS = ["find", "open", "attachment", "done", "move", "undo", "words", "remember", "forget", "instructions", "matters", "matter", "unmatter", "old", "draft"];
 const text = (about: string) => ({ type: "string", description: about });
 
 export const mailToolSpec = (): HubTool => ({

@@ -4,6 +4,7 @@ import { LOOK_MS, type Mailbox, type MailRow } from "./boxes.ts";
 import { keyPattern, maskOf, type Content } from "./content.ts";
 import { factsOf, type Facts } from "./facts.ts";
 import { bold, envelope, unlinked } from "./parse.ts";
+import { instructionsOf } from "./goes-by.ts";
 import type { Answer, Context, Open, ReadDeps } from "./reader.ts";
 import { dayIn, nearer, pingAt, pingsOf, placeOf, shortDay, staysOf, type Judged, type Lead, type Needs } from "./rules.ts";
 import { matterOf, mattersOf } from "./takes.ts";
@@ -41,7 +42,7 @@ export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
     runs: c.attachments.filter((a) => a.runs).map((a) => a.name.slice(0, 80)), locked: c.attachments.filter((a) => a.locked).map((a) => a.name.slice(0, 80)), unread: c.attachments.filter((a) => !a.read && !a.runs && !a.locked).map((a) => a.name.slice(0, 80)),
   };
   // Only what is on the mailbox's list gets mail by itself (ML73).
-  return { person: name, today: dayIn(d.clock.now(), zoneOf(d)), own, matters: (await mattersOf(sql, box.person, box.id)).filter((t) => t.folder !== null), open, thread, ...await closest(sql, box.person, m), facts };
+  return { person: name, today: dayIn(d.clock.now(), zoneOf(d)), own, matters: (await mattersOf(sql, box.person, box.id)).filter((t) => t.folder !== null), open, thread, ...await closest(sql, box.person, m), facts, ...await instructionsOf(sql, box.person) };
 }
 
 export interface Outcome { answer: Answer; judged: Judged; /** Its matter, when that has a row. */ matter: number | null; lead: (Lead & { id: number }) | null; line: string }

@@ -13,7 +13,11 @@ export const wordsOf = async (sql: SQL, person: number): Promise<Said[]> => (awa
 export const saidWords = (s: Said): string => s.about === null ? s.says : line("mailCase", { about: s.about, says: s.says });
 
 export async function addWish(sql: SQL, person: number, says: string, at: Date): Promise<void> { await sql`insert into mail_words (person, says, at) values (${person}, ${says.slice(0, 500)}, ${at})`; }
+/** Puts other words in the place of a wish; false when it is none. */
+export const setWish = async (sql: SQL, person: number, id: number, says: string): Promise<boolean> => (await sql`update mail_words set says = ${says.slice(0, 500)} where person = ${person} and id = ${id} and about is null returning id`).length > 0;
+/** The same words about the same sender are 1 case, the newest, so the few a reader gets are all different. */
 export async function addCase(sql: SQL, person: number, m: MailRow, says: string, at: Date): Promise<void> {
+  await sql`delete from mail_words where person = ${person} and sender = ${m.sender.toLowerCase()} and says = ${says.slice(0, 500)} and about is not null`;
   await sql`insert into mail_words (person, sender, about, says, at) values (${person}, ${m.sender.toLowerCase()}, ${m.line ?? line("mailFrom", { address: m.sender })}, ${says.slice(0, 500)}, ${at})`;
 }
 export const dropWords = async (sql: SQL, person: number, id: number): Promise<boolean> => (await sql`delete from mail_words where person = ${person} and id = ${id} returning id`).length > 0;

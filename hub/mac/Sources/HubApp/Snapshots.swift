@@ -179,8 +179,11 @@ import SwiftUI
         for (name, form) in [("add", settings?.add.first), ("item", settings?.items.first?.forms.first)] {
           if let form { shots.append(Shot(name: "sheet-plugin-" + name, view: AnyView(FormSheet(model: model, form: form).environment(app)), sheet: true)) }
         }
-        if let person = view.plugins.first?.people.first, let list = settings?.table?.lists.first {
-          shots.append(Shot(name: "sheet-plugin-list", view: AnyView(ListSheet(model: model, plugin: "mail", person: person.id, shown: list.id).environment(app)), page: sampled, sheet: true))
+        if let person = view.plugins.first?.people.first, let tables = settings?.tables {
+          // The first of each table, and the first long text.
+          for (name, list) in [("list", tables.first?.lists.first), ("texts", tables.last?.lists.first), ("text", tables.last?.lists.first { $0.text != nil })] {
+            if let list { shots.append(Shot(name: "sheet-plugin-" + name, view: AnyView(ListSheet(model: model, plugin: "mail", person: person.id, shown: list.id).environment(app)), page: sampled, sheet: true)) }
+          }
         }
       }
       if case .personAdd(let refused) = try page("press-person-add-invalid") {

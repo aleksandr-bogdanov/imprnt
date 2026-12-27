@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { holdsOutside, line, marked, saidOnce, stillWaiting, tellAgent, type ChatRow } from "imprnt-hub/plugin";
 import { enter, mailbox, type MailDeps, type MailRow } from "./boxes.ts";
 import { attachmentBytes, contentOf, markedMail, MOST_FILE_BYTES, placeOf } from "./content.ts";
+import { instructionsOf } from "./goes-by.ts";
 import { MailError, type Imap } from "./imap.ts";
 
 // Once its person is done with a mail told in its matter's chat, that chat's agent gets it whole, as if they had dropped
@@ -93,7 +94,7 @@ async function give(d: GiveDeps, tx: SQL, chat: ChatRow, all: Whole[], joins: nu
   const into = joins !== null && await stillWaiting(tx, Number(chat.id), GIVEN) === joins ? joins : null;
   const there = into === null ? [] : (await tx`select m.id, m.ended from files f join mails m on f.ref = 'mail-' || m.id where f.message = ${into} and f.whole order by f.id` as { id: number; ended: string | null }[]);
   const skipped = [...there.filter((m) => m.ended === "skipped").map((m) => Number(m.id)), ...mails.filter((g) => g.skipped).map((g) => g.mail)];
-  const text = [line("mailGiven", { n: there.length + mails.length }), ...(skipped.length ? [line("mailGivenSkipped", { mails: skipped.join(", ") })] : [])].join("\n");
+  const text = [line("mailGiven", { n: there.length + mails.length }), ...(skipped.length ? [line("mailGivenSkipped", { mails: skipped.join(", ") })] : []), ...[(await instructionsOf(tx, Number(chat.person))).after_got].filter(Boolean)].join("\n\n");
   // The text of each mail is whole in the message itself, so nothing of it is left to skim (ML69).
   const msg = await tellAgent(d, tx, chat, { key: GIVEN, text, into, files: mails.flatMap((g) => g.files.map((f, i) => ({ ref: `mail-${g.mail}`, ...f, whole: i === 0 }))) });
   await tx`update mails set given_in = ${msg} where id = any(${tx.array(took, "bigint")})`;

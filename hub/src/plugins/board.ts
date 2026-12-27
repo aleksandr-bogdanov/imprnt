@@ -43,7 +43,11 @@ export async function pluginsData(d: Deps, page: Page, pressed?: PluginPressed):
 
 async function settingsView(d: Deps, p: Loaded, s: SettingsPart, page: Page, person: number, pressed?: Pressed): Promise<PluginSettingsView> {
   const deps = { ...d, id: p.id };
-  if ("view" in s) { const v = await s.view(deps, page, person, pressed); return { items: [], forms: [], add: [], ...v }; }
+  if ("view" in s) {
+    const v = await s.view(deps, page, person, pressed), first = v.tables?.[0];
+    // An app that knows one table shows the first, without its texts.
+    return { items: [], forms: [], add: [], ...v, ...(first ? { table: { ...first, columns: first.lists[0]!.columns.slice(0, 2) } } : {}) };
+  }
   const now = await settingsOf(deps, person);
   const inputs = s.fields.map((f): Input => {
     const value = f.kind === "secret" ? "" : pressed?.typed?.[f.name] ?? now[f.name] ?? (f.kind === "choice" ? f.choices[0]?.value ?? "" : "");
@@ -120,6 +124,7 @@ function settingsHtml(page: Page, id: string, v: PluginSettingsView, typed?: str
     const drawn = `<div class="f"><label for="${at}">${esc(i.label)}</label>${control}${i.help || i.link ? `<p class="hint">${esc(i.help ?? "")}${i.link ? ` <a href="${esc(i.link.url)}" target="_blank" rel="noreferrer">${esc(i.link.label)}</a>` : ""}</p>` : ""}</div>`;
     return i.when ? `<div class="sub" data-when="${esc(i.when.input)}=${esc(i.when.values[0]!)}">${drawn}</div>` : drawn;
   };
+  const words = (form: Form, i: Input, long = false) => `<textarea id="${esc(form.id)}-${esc(i.id)}" name="${esc(i.name)}" class="${long ? "long" : "words"}" rows="1" aria-label="${esc(i.label)}"${i.placeholder ? ` placeholder="${esc(i.placeholder)}"` : ""}>\n${esc(i.value[0] ?? "")}</textarea>`;
   const hidden = (a: Action) => Object.entries(a.fields).flatMap(([k, all]) => all.map((x) => `<input type="hidden" name="${esc(k)}" value="${esc(x)}">`)).join("");
   const form = (f: Form) => `<form method="post" action="${esc(f.submit.path)}" class="form">${hidden(f.submit)}${f.about ? `<p class="hint">${esc(f.about)}</p>` : ""}` +
     `${f.inputs.map((i) => input(f, i)).join("")}<div class="actions"><button type="submit"${f.submit.style === "primary" ? ` class="pri"` : ""} formaction="${esc(f.submit.path)}#${esc(id)}">${esc(f.submit.label)}</button></div></form>`;
@@ -127,17 +132,27 @@ function settingsHtml(page: Page, id: string, v: PluginSettingsView, typed?: str
   const items = v.items.map((b) => `<li><p><strong>${esc(b.title)}</strong></p>${b.subtitle ? `<p class="hint">${esc(b.subtitle)}</p>` : ""}${(b.lines ?? []).map((l) => `<p>${esc(l)}</p>`).join("")}<div class="actions">${b.controls.map(controlHtml).join("")}</div>${(b.forms ?? []).map((f) => fold(f, false)).join("")}</li>`).join("");
   // Each row's press has a form of its own beside the list's, which its button names.
   const rowHtml = (l: SettingsList, r: SettingsRow) => {
-    const menu = l.form.inputs.find((i) => i.name === r.input);
-    return `<div class="srow pick"><div class="srow-t"><span class="srow-l">${esc(r.name)}</span></div><div class="srow-c">${menu ? choice(l.form, menu) : `<span class="fixed">${esc(r.words ?? "")}</span>`}${r.line ? `<p class="hint">${esc(r.line)}</p>` : ""}` +
-      `${l.form.inputs.filter((i) => menu && i.when?.input === menu.name).map((i) => input(l.form, i)).join("")}</div>${r.remove ? `<button type="submit" class="quiet minus" form="${esc(r.id)}" aria-label="${esc(r.remove.label)}" title="${esc(r.remove.label)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>` : ""}</div>`;
+    const of = (name?: string) => l.form?.inputs.find((i) => i.name === name), menu = of(r.input), text = of(r.text);
+    const name = `<div class="srow-t"><span class="srow-l">${esc(r.name)}</span></div>`, gets = `<div class="srow-c">${menu ? choice(l.form!, menu) : `<span class="fixed">${esc(r.words ?? "")}</span>`}${r.line ? `<p class="hint">${esc(r.line)}</p>` : ""}</div>`;
+    return `<div class="${rowClass(l)}">${l.columns.length > 1 ? name + gets : ""}${text ? `<div class="srow-w"${text.when ? ` data-when="${esc(text.when.input)}=${esc(text.when.values[0]!)}"` : ""}>${words(l.form!, text)}</div>` : ""}` +
+      `${r.remove ? `<button type="submit" class="quiet minus" form="${esc(r.id)}" aria-label="${esc(r.remove.label)}" title="${esc(r.remove.label)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>` : ""}</div>`;
+  };
+  /** A row's columns: a name and what it gets, those and a text, or a text alone. */
+  const rowClass = (l: SettingsList) => `srow pick${l.columns.length === 1 ? " words" : l.columns.length > 2 ? " text" : l.form ? "" : " said"}`;
+  const rowsHtml = (l: SettingsList) => l.rows.length
+    ? `${l.columns.length > 1 ? `<div class="${rowClass(l)} head">${l.columns.map((c) => `<span>${esc(c)}</span>`).join("")}</div>` : ""}<div class="sgrp-b">${l.rows.map((r) => rowHtml(l, r)).join("")}</div>`
+    : l.empty ? `<p class="none"><strong>${esc(l.empty.title)}</strong> ${esc(l.empty.line)}</p>` : "";
+  const longHtml = (l: SettingsList) => {
+    const i = l.form!.inputs.find((x) => x.name === l.text)!, changed = i.default !== undefined && i.value[0] !== i.default;
+    return `${words(l.form!, i, true)}<p class="adv-meta">${changed ? `<span class="mark-changed">${t(page, "settingChanged")}</span><button type="button" class="lnk js-only" data-restore="${esc(i.default!)}" data-for="${esc(i.name)}">${t(page, "settingResetToDefault")}</button>` : t(page, "settingEmptyDefault")}</p>`;
   };
   const table = (all: SettingsTable) => {
-    const l = all.lists.find((x) => x.id === shown) ?? all.lists[0]!;
-    return `<div class="sgrp list"><h3>${esc(all.title)}</h3>${all.lists.length > 1 ? `<div class="chips">${all.lists.map((x) => `<a href="/settings/plugins/${esc(id)}?list=${encodeURIComponent(x.id)}"${x === l ? ` aria-current="page"` : ""}>${esc(x.tab)}</a>`).join("")}</div>` : ""}` +
-      `${l.lead ? `<p>${esc(l.lead)}</p>` : ""}<form method="post" action="${esc(l.form.submit.path)}#${esc(id)}" class="form" data-group>${hidden(l.form.submit)}<div class="srow pick head"><span>${esc(all.columns[0])}</span><span>${esc(all.columns[1])}</span></div><div class="sgrp-b">${l.rows.map((r) => rowHtml(l, r)).join("")}</div>` +
-      `${l.lines.map((x) => `<p class="hint">${esc(x)}</p>`).join("")}<div class="actions group-save"><button type="submit">${esc(l.form.submit.label)}</button></div></form>` +
+    const l = all.lists.find((x) => x.id === shown) ?? all.lists[0]!, at = esc(all.lists[0]!.id);
+    const body = (l.text ? longHtml(l) : rowsHtml(l)) + l.lines.map((x) => `<p class="hint">${esc(x)}</p>`).join("");
+    return `<div class="sgrp list" id="${at}"><h3>${esc(all.title)}</h3>${all.lists.length > 1 ? `<div class="chips">${all.lists.map((x) => `<a href="/settings/plugins/${esc(id)}?list=${encodeURIComponent(x.id)}#${at}"${x === l ? ` aria-current="page"` : ""}>${esc(x.tab)}</a>`).join("")}</div>` : ""}` +
+      `${l.lead ? `<p>${esc(l.lead)}</p>` : ""}${l.form ? `<form method="post" action="${esc(l.form.submit.path)}#${esc(id)}" class="form" data-group${typed === l.id ? " data-unsaved" : ""}>${hidden(l.form.submit)}${body}<div class="actions group-save"><button type="submit">${esc(l.form.submit.label)}</button></div></form>` : body}` +
       l.rows.flatMap((r) => r.remove ? [`<form id="${esc(r.id)}" method="post" action="${esc(r.remove.path)}#${esc(id)}" hidden>${hidden(r.remove)}</form>`] : []).join("") +
-      `${fold(l.add, typed === l.id)}${l.pick ? fold(l.pick, l.open === true && typed !== l.id && !!l.lead) : ""}</div>`;
+      `${l.add ? fold(l.add, typed === l.id && l.add.inputs.some((i) => i.value[0])) : ""}${l.pick ? fold(l.pick, l.open === true && typed !== l.id && !!l.lead) : ""}</div>`;
   };
-  return (v.about ? `<p class="hint">${esc(v.about)}</p>` : "") + (items ? `<ul class="cards">${items}</ul>` : v.empty ? `<p class="empty">${esc(v.empty)}</p>` : "") + v.forms.map(form).join("") + (v.table ? table(v.table) : "") + v.add.map((f) => fold(f, !v.items.length || typed === ADD)).join("");
+  return (v.about ? `<p class="hint">${esc(v.about)}</p>` : "") + (items ? `<ul class="cards">${items}</ul>` : v.empty ? `<p class="empty">${esc(v.empty)}</p>` : "") + v.forms.map(form).join("") + (v.tables ?? []).map(table).join("") + v.add.map((f) => fold(f, !v.items.length || typed === ADD)).join("");
 }

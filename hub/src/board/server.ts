@@ -415,8 +415,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (api.apiCall.getStore()) {
       if (extra.tab === "machines" || extra.press?.action.startsWith("/machines/")) return await machinesData(extra, pressed);
       if (extra.tab === "plugins") {
+        // A program keeps what was typed itself and gets what is stored, so it can tell the two apart.
         const page = pageOf();
-        const rows = await read((q) => pluginsData({ sql: q, home, clock, machine, log }, page, part.plugins));
+        const rows = await read((q) => pluginsData({ sql: q, home, clock, machine, log }, page, part.plugins && { ...part.plugins, typed: undefined }));
         return json({ type: "page", page: { ...api.pluginsView(page, rows), ...(part.plugins ? { notice: api.noticeOf(part.plugins.notice, part.plugins.refused === true) } : {}) } }, page);
       }
       const formTab = api.FORM_TABS.find((tab) => tab === extra.tab);

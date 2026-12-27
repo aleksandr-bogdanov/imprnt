@@ -1063,7 +1063,7 @@ public enum Page: Decodable, Sendable, Hashable {
     case .settings(let v): v.groups
     case .machines(let v): v.machines.flatMap { [$0.rename, $0.slots?.form] }
     case .person(let v): [v.rename, v.quiet?.form, v.harvest]
-    case .plugins(let v): v.plugins.map(\.switch)
+    case .plugins(let v): v.plugins.flatMap { [$0.switch] + $0.people.flatMap(\.settings.tables).flatMap(\.lists).map(\.form) }
     case .agents(let v): [v.machine]
     case .backup(let v): [v.settings]
     default: []

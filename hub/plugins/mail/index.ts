@@ -21,7 +21,7 @@ export default {
   steps: {
     "mail:find": ["stepMailFind", "words"], "mail:open": ["stepMailOpen"], "mail:attachment": ["stepMailFile", "name"], "mail:done": ["stepMailDone"], "mail:drop": ["stepMailDrop"],
     "mail:move": ["stepMailMove", "folder"], "mail:undo": ["stepMailUndo"], "mail:words": ["stepMailWords"],
-    "mail:remember": ["stepMailRemember"], "mail:forget": ["stepMailForget"], "mail:matters": ["stepMailMatters"], "mail:matter": ["stepMailMatter"], "mail:unmatter": ["stepMailUnmatter"],
+    "mail:remember": ["stepMailRemember"], "mail:forget": ["stepMailForget"], "mail:instructions": ["stepMailInstructions"], "mail:matters": ["stepMailMatters"], "mail:matter": ["stepMailMatter"], "mail:unmatter": ["stepMailUnmatter"],
     "mail:old": ["stepMailOld"], "mail:draft": ["stepMailDraft"],
   },
   lineTypes: [["typeMailLine", "typeMailLine"], ["typeMailTold", "typeMailTold"], ["mailRefusedLine", "typeMailRefused"]],

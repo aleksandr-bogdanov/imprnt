@@ -394,7 +394,7 @@ struct Stale: View {
       }
       .font(.callout)
       HStack {
-        Text(verbatim: Lines.macNowValue(value: now)).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+        Text(verbatim: Lines.macNowValue(value: now)).font(.caption).foregroundStyle(.secondary).lineLimit(3).help(now).textSelection(.enabled)
         Spacer()
         Button(action: again) { Text(verbatim: Lines.macSaveAgain) }
           .controlSize(.small)

@@ -74,6 +74,8 @@ export interface Input {
   note?: { line: string; set?: Form };
   /** The word beside the number, and the one beside 1. */
   unit?: string; unitOne?: string; min?: number; max?: number; placeholder?: string; help?: string;
+  /** The value a person can go back to, as it is stored. */
+  default?: string;
   /** The page of another site where its value is made, opened in the browser. */
   link?: { label: string; url: string };
   /** Its help belongs under its name, which alone is misread. */
@@ -350,7 +352,7 @@ export interface MachinesView extends ViewBase {
  * program shows only when asked to; `fine`: a timer or limit the Hub settles well by itself, shown only when asked for
  * those.
  */
-export interface SettingInput extends Input { key?: string; default?: string; advanced?: true; fine?: true }
+export interface SettingInput extends Input { key?: string; advanced?: true; fine?: true }
 /**
  * Settings' Chats or Household tab (BD43 BD68 BD69): each group of the page as a form a program applies as it
  * changes, saved with its tab, its group and the settings version it was read with. `readOnly`: a copy on an added

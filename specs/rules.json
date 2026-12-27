@@ -8048,6 +8048,12 @@
     "unit": "H17",
     "test": "auto"
   },
+  "ML76": {
+    "page": "224-mail.md",
+    "heading": "How do I carry on in a chat?",
+    "unit": "H17",
+    "test": "auto"
+  },
   "PG01": {
     "page": "225-plugins.md",
     "heading": "What is a plugin?",

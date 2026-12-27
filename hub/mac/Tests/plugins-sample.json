@@ -1,1906 +1,2689 @@
 {
- "page": {
-  "type": "plugins",
-  "path": "/settings/plugins",
-  "title": "Plugins",
-  "zoneLine": "Times in Europe/Berlin",
-  "complete": true,
-  "about": "Extras that give the Hub something new to do. Each has a switch and its own settings",
-  "noSettings": "Nothing to set",
-  "plugins": [
-   {
-    "id": "mail",
-    "name": "Mail",
-    "about": "Reads mailboxes and tells of the mail that needs an answer",
-    "on": true,
-    "own": false,
-    "state": "on",
-    "line": null,
-    "switch": {
-     "id": "plugin:mail:switch",
-     "title": "Mail",
-     "apply": true,
-     "inputs": [
+  "page": {
+    "type": "plugins",
+    "path": "/settings/plugins",
+    "title": "Plugins",
+    "zoneLine": "Times in Europe/Berlin",
+    "complete": true,
+    "about": "Extras that give the Hub something new to do. Each has a switch and its own settings",
+    "noSettings": "Nothing to set",
+    "plugins": [
       {
-       "id": "on",
-       "name": "on",
-       "label": "On",
-       "kind": "switch",
-       "value": [
-        "on"
-       ]
-      }
-     ],
-     "submit": {
-      "type": "press",
-      "id": "switch",
-      "label": "Switch off",
-      "path": "/plugins/mail/switch",
-      "fields": {},
-      "style": "default"
-     }
-    },
-    "people": [
-     {
-      "personId": 2,
-      "person": "Sam",
-      "settings": {
-       "about": "The Hub reads the mail and tells of what needs an answer.",
-       "items": [
-        {
-         "id": "mailbox:1",
-         "title": "sam@example.org",
-         "subtitle": "On imap.example.org as sam",
-         "state": "on",
-         "lines": [
-          "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
-         ],
-         "controls": [
+        "id": "mail",
+        "name": "Mail",
+        "about": "Reads mailboxes and tells of the mail that needs an answer",
+        "on": true,
+        "own": false,
+        "state": "on",
+        "line": null,
+        "switch": {
+          "id": "plugin:mail:switch",
+          "title": "Mail",
+          "apply": true,
+          "inputs": [
+            {
+              "id": "on",
+              "name": "on",
+              "label": "On",
+              "kind": "switch",
+              "value": [
+                "on"
+              ]
+            }
+          ],
+          "submit": {
+            "type": "press",
+            "id": "switch",
+            "label": "Switch off",
+            "path": "/plugins/mail/switch",
+            "fields": {},
+            "style": "default"
+          }
+        },
+        "people": [
           {
-           "type": "press",
-           "id": "pause",
-           "label": "Pause",
-           "path": "/plugins/mail/pause",
-           "fields": {
-            "person": [
-             "2"
-            ],
-            "box": [
-             "1"
-            ]
-           },
-           "style": "default"
+            "personId": 2,
+            "person": "Sam",
+            "settings": {
+              "about": "The Hub reads the mail and tells of what needs an answer.",
+              "items": [
+                {
+                  "id": "mailbox:1",
+                  "title": "sam@example.org",
+                  "subtitle": "On imap.example.org as sam",
+                  "state": "on",
+                  "lines": [
+                    "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
+                  ],
+                  "controls": [
+                    {
+                      "type": "press",
+                      "id": "pause",
+                      "label": "Pause",
+                      "path": "/plugins/mail/pause",
+                      "fields": {
+                        "person": [
+                          "2"
+                        ],
+                        "box": [
+                          "1"
+                        ]
+                      },
+                      "style": "default"
+                    },
+                    {
+                      "type": "press",
+                      "id": "remove",
+                      "label": "Remove",
+                      "path": "/plugins/mail/remove",
+                      "fields": {
+                        "person": [
+                          "2"
+                        ],
+                        "box": [
+                          "1"
+                        ]
+                      },
+                      "style": "danger",
+                      "confirm": "Remove sam@example.org?"
+                    }
+                  ],
+                  "forms": [
+                    {
+                      "id": "mail-password:1",
+                      "title": "Change the app password",
+                      "inputs": [
+                        {
+                          "id": "password",
+                          "name": "password",
+                          "label": "App password",
+                          "kind": "secret",
+                          "value": [
+                            ""
+                          ],
+                          "help": "Made in the account's security settings at the host. It is not the password of the account."
+                        }
+                      ],
+                      "submit": {
+                        "type": "press",
+                        "id": "password",
+                        "label": "Save",
+                        "path": "/plugins/mail/password",
+                        "fields": {
+                          "person": [
+                            "2"
+                          ],
+                          "box": [
+                            "1"
+                          ]
+                        },
+                        "style": "default"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "mailbox:2",
+                  "title": "band@example.com",
+                  "subtitle": "On imap.example.com as sam",
+                  "state": "bad",
+                  "lines": [
+                    "band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10.",
+                    "Not reached now: the host closed the line"
+                  ],
+                  "controls": [
+                    {
+                      "type": "press",
+                      "id": "resume",
+                      "label": "Resume",
+                      "path": "/plugins/mail/resume",
+                      "fields": {
+                        "person": [
+                          "2"
+                        ],
+                        "box": [
+                          "2"
+                        ]
+                      },
+                      "style": "default"
+                    },
+                    {
+                      "type": "press",
+                      "id": "remove",
+                      "label": "Remove",
+                      "path": "/plugins/mail/remove",
+                      "fields": {
+                        "person": [
+                          "2"
+                        ],
+                        "box": [
+                          "2"
+                        ]
+                      },
+                      "style": "danger",
+                      "confirm": "Remove band@example.com?"
+                    }
+                  ],
+                  "forms": [
+                    {
+                      "id": "mail-password:2",
+                      "title": "Change the app password",
+                      "inputs": [
+                        {
+                          "id": "password",
+                          "name": "password",
+                          "label": "App password",
+                          "kind": "secret",
+                          "value": [
+                            ""
+                          ],
+                          "help": "Made in the account's security settings at the host. It is not the password of the account."
+                        }
+                      ],
+                      "submit": {
+                        "type": "press",
+                        "id": "password",
+                        "label": "Save",
+                        "path": "/plugins/mail/password",
+                        "fields": {
+                          "person": [
+                            "2"
+                          ],
+                          "box": [
+                            "2"
+                          ]
+                        },
+                        "style": "default"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "forms": [
+                {
+                  "id": "mail-choose:2",
+                  "title": "How mail is read",
+                  "submit": {
+                    "type": "press",
+                    "id": "choose",
+                    "label": "Save",
+                    "path": "/plugins/mail/choose",
+                    "fields": {
+                      "person": [
+                        "2"
+                      ],
+                      "box": [
+                        "1"
+                      ]
+                    },
+                    "style": "default"
+                  },
+                  "inputs": [
+                    {
+                      "id": "chat",
+                      "name": "chat",
+                      "label": "Chat for mail with no chat of its own",
+                      "kind": "choice",
+                      "value": [
+                        "7"
+                      ],
+                      "choices": [
+                        {
+                          "value": "7",
+                          "label": "mail"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "preset",
+                      "name": "preset",
+                      "label": "Read mail with",
+                      "kind": "choice",
+                      "value": [
+                        ""
+                      ],
+                      "choices": [
+                        {
+                          "value": "",
+                          "label": "Their default: Claude Opus"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "debug",
+                      "name": "debug",
+                      "label": "Show debug information",
+                      "kind": "switch",
+                      "value": [
+                        "on"
+                      ],
+                      "help": "Under each mail in that chat: what it needs from you, who sent it and where it belongs."
+                    }
+                  ]
+                }
+              ],
+              "tables": [
+                {
+                  "title": "Where mail goes",
+                  "symbol": "folder",
+                  "lists": [
+                    {
+                      "id": "mail-list:1",
+                      "tab": "sam@example.org",
+                      "item": "mailbox:1",
+                      "button": "Folders...",
+                      "columns": [
+                        "Folder",
+                        "What goes in",
+                        "Which mail"
+                      ],
+                      "rows": [
+                        {
+                          "id": "folder:7",
+                          "name": "Car",
+                          "input": "row-7",
+                          "text": "takes-7",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Car off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "7"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:8",
+                          "name": "Flat",
+                          "input": "row-8",
+                          "text": "takes-8",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Flat off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "8"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:9",
+                          "name": "Garden",
+                          "input": "row-9",
+                          "text": "takes-9",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Garden off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "9"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:10",
+                          "name": "Health",
+                          "input": "row-10",
+                          "text": "takes-10",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Health off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "10"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:11",
+                          "name": "Letters",
+                          "input": "row-11",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Letters off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "11"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:12",
+                          "name": "School",
+                          "input": "row-12",
+                          "text": "takes-12",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take School off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "12"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:13",
+                          "name": "Travel",
+                          "input": "row-13",
+                          "text": "takes-13",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Travel off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "13"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:1",
+                          "name": "Newsletters",
+                          "input": "row-1",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Newsletters off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "1"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:2",
+                          "name": "Receipts",
+                          "input": "row-2",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Receipts off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "1"
+                              ],
+                              "row": [
+                                "2"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:3",
+                          "name": "Seen",
+                          "words": "Everything else"
+                        }
+                      ],
+                      "form": {
+                        "id": "mail-list:1",
+                        "title": "Where mail goes",
+                        "inputs": [
+                          {
+                            "id": "row-7",
+                            "name": "row-7",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "chat:5"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "takes-7",
+                            "name": "takes-7",
+                            "label": "Which mail",
+                            "kind": "textarea",
+                            "value": [
+                              ""
+                            ],
+                            "placeholder": "By the chat's name and purpose",
+                            "when": {
+                              "input": "row-7",
+                              "values": [
+                                "chat:5"
+                              ]
+                            }
+                          },
+                          {
+                            "id": "row-8",
+                            "name": "row-8",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "chat:2"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "takes-8",
+                            "name": "takes-8",
+                            "label": "Which mail",
+                            "kind": "textarea",
+                            "value": [
+                              "Only the landlord, the agency and the energy supplier. Also letters about repairs and the yearly heating bill. Not the internet provider, not adverts from removal firms, and nothing about the flat we saw in spring."
+                            ],
+                            "placeholder": "By the chat's name and purpose",
+                            "when": {
+                              "input": "row-8",
+                              "values": [
+                                "chat:2"
+                              ]
+                            }
+                          },
+                          {
+                            "id": "row-9",
+                            "name": "row-9",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "matter:3"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "matter:3",
+                                "label": "No chat"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "takes-9",
+                            "name": "takes-9",
+                            "label": "Which mail",
+                            "kind": "textarea",
+                            "value": [
+                              "Mail about the allotment, but no seed shops"
+                            ],
+                            "placeholder": "By the folder's name",
+                            "when": {
+                              "input": "row-9",
+                              "values": [
+                                "matter:3"
+                              ]
+                            }
+                          },
+                          {
+                            "id": "row-10",
+                            "name": "row-10",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "chat:6"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "takes-10",
+                            "name": "takes-10",
+                            "label": "Which mail",
+                            "kind": "textarea",
+                            "value": [
+                              ""
+                            ],
+                            "placeholder": "By the chat's name and purpose",
+                            "when": {
+                              "input": "row-10",
+                              "values": [
+                                "chat:6"
+                              ]
+                            }
+                          },
+                          {
+                            "id": "row-11",
+                            "name": "row-11",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              ""
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "row-12",
+                            "name": "row-12",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "chat:7"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "takes-12",
+                            "name": "takes-12",
+                            "label": "Which mail",
+                            "kind": "textarea",
+                            "value": [
+                              "The class teacher and the parents' council"
+                            ],
+                            "placeholder": "By the chat's name and purpose",
+                            "when": {
+                              "input": "row-12",
+                              "values": [
+                                "chat:7"
+                              ]
+                            }
+                          },
+                          {
+                            "id": "row-13",
+                            "name": "row-13",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "chat:8"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "takes-13",
+                            "name": "takes-13",
+                            "label": "Which mail",
+                            "kind": "textarea",
+                            "value": [
+                              ""
+                            ],
+                            "placeholder": "By the chat's name and purpose",
+                            "when": {
+                              "input": "row-13",
+                              "values": [
+                                "chat:8"
+                              ]
+                            }
+                          },
+                          {
+                            "id": "row-1",
+                            "name": "row-1",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "kind:newsletters"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "row-2",
+                            "name": "row-2",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "kind:receipts"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          }
+                        ],
+                        "submit": {
+                          "id": "folders",
+                          "type": "press",
+                          "label": "Save",
+                          "path": "/plugins/mail/folders",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "box": [
+                              "1"
+                            ],
+                            "was-7": [
+                              "chat:5"
+                            ],
+                            "was-takes-7": [
+                              ""
+                            ],
+                            "was-8": [
+                              "chat:2"
+                            ],
+                            "was-takes-8": [
+                              "Only the landlord, the agency and the energy supplier. Also letters about repairs and the yearly heating bill. Not the internet provider, not adverts from removal firms, and nothing about the flat we saw in spring."
+                            ],
+                            "was-9": [
+                              "matter:3"
+                            ],
+                            "was-takes-9": [
+                              "Mail about the allotment, but no seed shops"
+                            ],
+                            "was-10": [
+                              "chat:6"
+                            ],
+                            "was-takes-10": [
+                              ""
+                            ],
+                            "was-11": [
+                              ""
+                            ],
+                            "was-12": [
+                              "chat:7"
+                            ],
+                            "was-takes-12": [
+                              "The class teacher and the parents' council"
+                            ],
+                            "was-13": [
+                              "chat:8"
+                            ],
+                            "was-takes-13": [
+                              ""
+                            ],
+                            "was-1": [
+                              "kind:newsletters"
+                            ],
+                            "was-2": [
+                              "kind:receipts"
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      },
+                      "lines": [
+                        "Only chats on this list get mail. All other mail is shown in the chat mail.",
+                        "The text of a chat is the same in every mailbox."
+                      ],
+                      "add": {
+                        "id": "mail-list:1:add",
+                        "title": "New folder",
+                        "about": "The folder appears in your mailbox with its first mail.",
+                        "inputs": [
+                          {
+                            "id": "folder",
+                            "name": "folder",
+                            "label": "Folder name",
+                            "kind": "text",
+                            "value": [
+                              ""
+                            ]
+                          },
+                          {
+                            "id": "goes",
+                            "name": "goes",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              ""
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car (now in Car)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat (now in Flat)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health (now in Health)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school (now in School)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway (now in Travel)",
+                                "group": "Chats in another folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          }
+                        ],
+                        "submit": {
+                          "id": "folder-add",
+                          "type": "press",
+                          "label": "Add folder",
+                          "path": "/plugins/mail/folder-add",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "box": [
+                              "1"
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      },
+                      "pick": {
+                        "id": "mail-list:1:pick",
+                        "title": "Add existing folders...",
+                        "about": "Tick the folders you want on the list.",
+                        "inputs": [
+                          {
+                            "id": "folders",
+                            "name": "folders",
+                            "label": "Folder",
+                            "kind": "checks",
+                            "value": [
+                              "Photos"
+                            ],
+                            "choices": [
+                              {
+                                "value": "Orders",
+                                "label": "Orders",
+                                "line": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "Photos",
+                                "label": "Photos",
+                                "line": "photos"
+                              }
+                            ]
+                          }
+                        ],
+                        "submit": {
+                          "id": "folder-pick",
+                          "type": "press",
+                          "label": "Add folders",
+                          "path": "/plugins/mail/folder-pick",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "box": [
+                              "1"
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      }
+                    },
+                    {
+                      "id": "mail-list:2",
+                      "tab": "sam@example.com",
+                      "item": "mailbox:2",
+                      "button": "Folders...",
+                      "columns": [
+                        "Folder",
+                        "What goes in",
+                        "Which mail"
+                      ],
+                      "rows": [
+                        {
+                          "id": "folder:4",
+                          "name": "Newsletters",
+                          "input": "row-4",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Newsletters off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "2"
+                              ],
+                              "row": [
+                                "4"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:5",
+                          "name": "Receipts",
+                          "input": "row-5",
+                          "remove": {
+                            "id": "folder-remove",
+                            "type": "press",
+                            "label": "Take Receipts off the list",
+                            "path": "/plugins/mail/folder-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "box": [
+                                "2"
+                              ],
+                              "row": [
+                                "5"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "folder:6",
+                          "name": "Seen",
+                          "words": "Everything else"
+                        }
+                      ],
+                      "form": {
+                        "id": "mail-list:2",
+                        "title": "Where mail goes",
+                        "inputs": [
+                          {
+                            "id": "row-4",
+                            "name": "row-4",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "kind:newsletters"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "matter:3",
+                                "label": "Garden",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "row-5",
+                            "name": "row-5",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              "kind:receipts"
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "matter:3",
+                                "label": "Garden",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          }
+                        ],
+                        "submit": {
+                          "id": "folders",
+                          "type": "press",
+                          "label": "Save",
+                          "path": "/plugins/mail/folders",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "box": [
+                              "2"
+                            ],
+                            "was-4": [
+                              "kind:newsletters"
+                            ],
+                            "was-5": [
+                              "kind:receipts"
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      },
+                      "lines": [
+                        "Only chats on this list get mail. All other mail is shown in the chat mail.",
+                        "The text of a chat is the same in every mailbox."
+                      ],
+                      "add": {
+                        "id": "mail-list:2:add",
+                        "title": "New folder",
+                        "about": "The folder appears in your mailbox with its first mail.",
+                        "inputs": [
+                          {
+                            "id": "folder",
+                            "name": "folder",
+                            "label": "Folder name",
+                            "kind": "text",
+                            "value": [
+                              ""
+                            ]
+                          },
+                          {
+                            "id": "goes",
+                            "name": "goes",
+                            "label": "What goes in",
+                            "kind": "choice",
+                            "value": [
+                              ""
+                            ],
+                            "choices": [
+                              {
+                                "value": "",
+                                "label": "Left alone, no mail in or out"
+                              },
+                              {
+                                "value": "chat:3",
+                                "label": "bank",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:5",
+                                "label": "car",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:2",
+                                "label": "flat",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:6",
+                                "label": "health",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:7",
+                                "label": "school",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "chat:8",
+                                "label": "trip to norway",
+                                "group": "Chats with no folder"
+                              },
+                              {
+                                "value": "kind:newsletters",
+                                "label": "Newsletters (now in Newsletters)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:receipts",
+                                "label": "Receipts and bills (now in Receipts)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "kind:seen",
+                                "label": "Everything else (now in Seen)",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "matter:3",
+                                "label": "Garden",
+                                "group": "Other mail"
+                              },
+                              {
+                                "value": "alone",
+                                "label": "No chat",
+                                "group": "Other mail"
+                              }
+                            ]
+                          }
+                        ],
+                        "submit": {
+                          "id": "folder-add",
+                          "type": "press",
+                          "label": "Add folder",
+                          "path": "/plugins/mail/folder-add",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "box": [
+                              "2"
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "title": "What the AI goes by",
+                  "form": "mail-choose:2",
+                  "button": "What the AI goes by...",
+                  "about": "Your rules, corrections and the AI's instructions",
+                  "lists": [
+                    {
+                      "id": "mail-by-rules:2",
+                      "tab": "Your rules",
+                      "columns": [
+                        "Your rules for all mail"
+                      ],
+                      "empty": {
+                        "title": "No rules yet",
+                        "line": "You can leave this empty, or write a rule such as \"Never tell me about sales\".",
+                        "symbol": "text.badge.plus"
+                      },
+                      "rows": [
+                        {
+                          "id": "rule:4",
+                          "name": "",
+                          "text": "rule-4",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this rule",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "4"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "rule:3",
+                          "name": "",
+                          "text": "rule-3",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this rule",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "3"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "rule:2",
+                          "name": "",
+                          "text": "rule-2",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this rule",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "2"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "rule:1",
+                          "name": "",
+                          "text": "rule-1",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this rule",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "1"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        }
+                      ],
+                      "lines": [
+                        "Changes count from the next mail. To sort waiting mail again, say \"sort again\" in the chat mail."
+                      ],
+                      "form": {
+                        "id": "mail-by-rules:2",
+                        "title": "Your rules",
+                        "inputs": [
+                          {
+                            "id": "rule-4",
+                            "name": "rule-4",
+                            "label": "Rule",
+                            "kind": "textarea",
+                            "value": [
+                              "Never tell me about sales, whoever they are from."
+                            ]
+                          },
+                          {
+                            "id": "rule-3",
+                            "name": "rule-3",
+                            "label": "Rule",
+                            "kind": "textarea",
+                            "value": [
+                              "I read the Tuesday Letter. It goes to Newsletters."
+                            ]
+                          },
+                          {
+                            "id": "rule-2",
+                            "name": "rule-2",
+                            "label": "Rule",
+                            "kind": "textarea",
+                            "value": [
+                              "Anything from the tax office is urgent, also when it only says that something waits in the portal."
+                            ]
+                          },
+                          {
+                            "id": "rule-1",
+                            "name": "rule-1",
+                            "label": "Rule",
+                            "kind": "textarea",
+                            "value": [
+                              "Tickets for a concert count as a booking."
+                            ]
+                          }
+                        ],
+                        "submit": {
+                          "id": "rules",
+                          "type": "press",
+                          "label": "Save",
+                          "path": "/plugins/mail/rules",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "was-rule-4": [
+                              "Never tell me about sales, whoever they are from."
+                            ],
+                            "was-rule-3": [
+                              "I read the Tuesday Letter. It goes to Newsletters."
+                            ],
+                            "was-rule-2": [
+                              "Anything from the tax office is urgent, also when it only says that something waits in the portal."
+                            ],
+                            "was-rule-1": [
+                              "Tickets for a concert count as a booking."
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      },
+                      "add": {
+                        "id": "mail-by-rules:2:add",
+                        "title": "New rule",
+                        "inputs": [
+                          {
+                            "id": "says",
+                            "name": "says",
+                            "label": "Rule",
+                            "kind": "text",
+                            "value": [
+                              ""
+                            ]
+                          }
+                        ],
+                        "submit": {
+                          "id": "rule-add",
+                          "type": "press",
+                          "label": "Save",
+                          "path": "/plugins/mail/rule-add",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      }
+                    },
+                    {
+                      "id": "mail-by-corrections:2",
+                      "tab": "Corrections",
+                      "columns": [
+                        "From",
+                        "What you said"
+                      ],
+                      "empty": {
+                        "title": "No corrections yet",
+                        "line": "When you move a mail to another chat, a correction appears here by itself.",
+                        "symbol": "arrow.uturn.backward"
+                      },
+                      "rows": [
+                        {
+                          "id": "case:9",
+                          "name": "office@greenfield-school.example",
+                          "words": "This belongs to school.",
+                          "line": "The parents' evening moves to 14 May.",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this correction",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "9"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "case:8",
+                          "name": "jobs@northwind.example",
+                          "words": "This belongs to career.",
+                          "line": "Northwind invites you to a second talk on Monday.",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this correction",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "8"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "case:7",
+                          "name": "jobs@northwind.example",
+                          "words": "The weekly job list is an advert.",
+                          "line": "12 new jobs that match your search.",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this correction",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "7"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "case:6",
+                          "name": "news@fabrikam.example",
+                          "words": "This is spam.",
+                          "line": "Fabrikam promises a prize for a survey.",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this correction",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "6"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        },
+                        {
+                          "id": "case:5",
+                          "name": "service@citybikes.example",
+                          "words": "Not urgent, I cancelled that long ago.",
+                          "line": "Your yearly pass renews on 1 June.",
+                          "remove": {
+                            "id": "word-remove",
+                            "type": "press",
+                            "label": "Remove this correction",
+                            "path": "/plugins/mail/word-remove",
+                            "fields": {
+                              "person": [
+                                "2"
+                              ],
+                              "word": [
+                                "5"
+                              ]
+                            },
+                            "style": "default"
+                          }
+                        }
+                      ],
+                      "lines": [
+                        "Changes count from the next mail. To sort waiting mail again, say \"sort again\" in the chat mail."
+                      ]
+                    },
+                    {
+                      "id": "mail-by-sorting:2",
+                      "tab": "Sorting",
+                      "lead": "The AI gets this text. The Hub adds the safety rules and the form of the answer.",
+                      "columns": [],
+                      "rows": [],
+                      "text": "text",
+                      "lines": [
+                        "Changes count from the next mail. To sort waiting mail again, say \"sort again\" in the chat mail."
+                      ],
+                      "form": {
+                        "id": "mail-by-sorting:2",
+                        "title": "Sorting",
+                        "inputs": [
+                          {
+                            "id": "text",
+                            "name": "text",
+                            "label": "Sorting",
+                            "kind": "textarea",
+                            "value": [
+                              "These ask nothing: an advert, new terms, a survey, a code I asked for, or what a machine reports as a matter of course, such as a published package, an alert that is over or a parcel on its way.\n\nThese can wait: a booking I made, or a trial that ends by itself without a charge, or concert tickets that go on sale.\n\nThese need me: a charge that starts by itself, and an error or an outage in something I run. Mail from the school always needs me.\n\nWhen a mail only says that something waits in a portal or an app and not what, judge it by the worst it could plausibly be from that sender. From an authority or a court, that needs me now. When it names what waits, judge that.\n\nWhen I named which newsletters I read, only those are newsletters. Any other is an advert, and so is an offer from a firm I use.\n\nOld mail: judge what it asks by what still matters today. When its day is long over and nothing can be done any more, it no longer needs me: tell it as something past when a person or an office wrote it, or when I may want it again, such as for work, money, papers, a contract or a home. Else it asks nothing: an old sign-in notice, a reminder that is over, a program's report of an error weeks ago, unless the mail shows that it still goes on."
+                            ],
+                            "default": "These ask nothing: an advert, new terms, a survey, a code I asked for, or what a machine reports as a matter of course, such as a published package, an alert that is over or a parcel on its way.\n\nThese can wait: a booking I made, or a trial that ends by itself without a charge.\n\nThese need me: a charge that starts by itself, and an error or an outage in something I run.\n\nWhen a mail only says that something waits in a portal or an app and not what, judge it by the worst it could plausibly be from that sender. From an authority or a court, that needs me now. When it names what waits, judge that.\n\nWhen I named which newsletters I read, only those are newsletters. Any other is an advert, and so is an offer from a firm I use.\n\nOld mail: judge what it asks by what still matters today. When its day is long over and nothing can be done any more, it no longer needs me: tell it as something past when a person or an office wrote it, or when I may want it again, such as for work, money, papers, a contract or a home. Else it asks nothing: an old sign-in notice, a reminder that is over, a program's report of an error weeks ago, unless the mail shows that it still goes on."
+                          }
+                        ],
+                        "submit": {
+                          "id": "instruction",
+                          "type": "press",
+                          "label": "Save",
+                          "path": "/plugins/mail/instruction",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "name": [
+                              "sorting"
+                            ],
+                            "was-text": [
+                              "These ask nothing: an advert, new terms, a survey, a code I asked for, or what a machine reports as a matter of course, such as a published package, an alert that is over or a parcel on its way.\n\nThese can wait: a booking I made, or a trial that ends by itself without a charge, or concert tickets that go on sale.\n\nThese need me: a charge that starts by itself, and an error or an outage in something I run. Mail from the school always needs me.\n\nWhen a mail only says that something waits in a portal or an app and not what, judge it by the worst it could plausibly be from that sender. From an authority or a court, that needs me now. When it names what waits, judge that.\n\nWhen I named which newsletters I read, only those are newsletters. Any other is an advert, and so is an offer from a firm I use.\n\nOld mail: judge what it asks by what still matters today. When its day is long over and nothing can be done any more, it no longer needs me: tell it as something past when a person or an office wrote it, or when I may want it again, such as for work, money, papers, a contract or a home. Else it asks nothing: an old sign-in notice, a reminder that is over, a program's report of an error weeks ago, unless the mail shows that it still goes on."
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      }
+                    },
+                    {
+                      "id": "mail-by-summaries:2",
+                      "tab": "Summaries",
+                      "lead": "The AI gets this text. The Hub adds the safety rules and the form of the answer.",
+                      "columns": [],
+                      "rows": [],
+                      "text": "text",
+                      "lines": [
+                        "Changes count from the next mail. To sort waiting mail again, say \"sort again\" in the chat mail."
+                      ],
+                      "form": {
+                        "id": "mail-by-summaries:2",
+                        "title": "Summaries",
+                        "inputs": [
+                          {
+                            "id": "text",
+                            "name": "text",
+                            "label": "Summaries",
+                            "kind": "textarea",
+                            "value": [
+                              "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €0.99, however the mail writes it. Name another person of my household when it is addressed to them.\n\nNo advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount, such as: Export your saved playlists to another app."
+                            ],
+                            "default": "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €0.99, however the mail writes it. Name another person of my household when it is addressed to them.\n\nNo advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount, such as: Export your saved playlists to another app."
+                          }
+                        ],
+                        "submit": {
+                          "id": "instruction",
+                          "type": "press",
+                          "label": "Save",
+                          "path": "/plugins/mail/instruction",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "name": [
+                              "summaries"
+                            ],
+                            "was-text": [
+                              "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €0.99, however the mail writes it. Name another person of my household when it is addressed to them.\n\nNo advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount, such as: Export your saved playlists to another app."
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      }
+                    },
+                    {
+                      "id": "mail-by-after_got:2",
+                      "tab": "After Got it",
+                      "lead": "The chat's own AI gets this text with the mail. The Hub adds the safety rules.",
+                      "columns": [],
+                      "rows": [],
+                      "text": "text",
+                      "lines": [
+                        "Changes count from the next Got it."
+                      ],
+                      "form": {
+                        "id": "mail-by-after_got:2",
+                        "title": "After Got it",
+                        "inputs": [
+                          {
+                            "id": "text",
+                            "name": "text",
+                            "label": "After Got it",
+                            "kind": "textarea",
+                            "value": [
+                              "Take in what matters for this chat, as if I had put the mails here myself.\n\nRead every mail to its end, with what it quotes. An attachment whose words are in the text is read with it. Open the file of every other one and read that too, pictures and scans as well.\n\nWhat does not open, try another way: another program, or a password that another mail or my notes give. When that fails too, ask me for exactly what you need, such as its password or what it is about, and name the mail, its day and the file. Never pass over anything in silence.\n\nThen answer with 1 short line on what you took in, and under it each thing you need from me, 1 line each."
+                            ],
+                            "default": "Take in what matters for this chat, as if I had put the mails here myself.\n\nRead every mail to its end, with what it quotes. An attachment whose words are in the text is read with it. Open the file of every other one and read that too, pictures and scans as well.\n\nWhat does not open, try another way: another program, or a password that another mail or my notes give. When that fails too, ask me for exactly what you need, such as its password or what it is about, and name the mail, its day and the file. Never pass over anything in silence.\n\nThen answer with 1 short line on what you took in, and under it each thing you need from me, 1 line each."
+                          }
+                        ],
+                        "submit": {
+                          "id": "instruction",
+                          "type": "press",
+                          "label": "Save",
+                          "path": "/plugins/mail/instruction",
+                          "fields": {
+                            "person": [
+                              "2"
+                            ],
+                            "name": [
+                              "after_got"
+                            ],
+                            "was-text": [
+                              "Take in what matters for this chat, as if I had put the mails here myself.\n\nRead every mail to its end, with what it quotes. An attachment whose words are in the text is read with it. Open the file of every other one and read that too, pictures and scans as well.\n\nWhat does not open, try another way: another program, or a password that another mail or my notes give. When that fails too, ask me for exactly what you need, such as its password or what it is about, and name the mail, its day and the file. Never pass over anything in silence.\n\nThen answer with 1 short line on what you took in, and under it each thing you need from me, 1 line each."
+                            ]
+                          },
+                          "style": "default"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "add": [
+                {
+                  "id": "mail-connect:2",
+                  "title": "Connect a mailbox",
+                  "inputs": [
+                    {
+                      "id": "host",
+                      "name": "host",
+                      "label": "Host",
+                      "kind": "choice",
+                      "value": [
+                        "gmail"
+                      ],
+                      "choices": [
+                        {
+                          "value": "icloud",
+                          "label": "iCloud"
+                        },
+                        {
+                          "value": "gmail",
+                          "label": "Gmail"
+                        },
+                        {
+                          "value": "yandex",
+                          "label": "Yandex"
+                        },
+                        {
+                          "value": "other",
+                          "label": "Another host"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "server",
+                      "name": "server",
+                      "label": "Mail server",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "other"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "signIn-icloud",
+                      "name": "signIn-icloud",
+                      "label": "iCloud address",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "help": "The one that ends in @icloud.com. If your mail comes to an address of your own domain, add that one below.",
+                      "placeholder": "name@icloud.com",
+                      "explained": true,
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "icloud"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "password-icloud",
+                      "name": "password-icloud",
+                      "label": "App-specific password",
+                      "kind": "secret",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Not your usual password. Apple makes it under Sign-In and Security.",
+                      "placeholder": "abcd-efgh-ijkl-mnop",
+                      "link": {
+                        "label": "Create an app-specific password",
+                        "url": "https://account.apple.com/account/manage"
+                      },
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "icloud"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "signIn-gmail",
+                      "name": "signIn-gmail",
+                      "label": "Gmail address",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "placeholder": "name@gmail.com",
+                      "explained": true,
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "gmail"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "password-gmail",
+                      "name": "password-gmail",
+                      "label": "App password",
+                      "kind": "secret",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Not your usual password. Google needs 2-Step Verification on to make one.",
+                      "placeholder": "abcd efgh ijkl mnop",
+                      "link": {
+                        "label": "Create an app password",
+                        "url": "https://myaccount.google.com/apppasswords"
+                      },
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "gmail"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "signIn-yandex",
+                      "name": "signIn-yandex",
+                      "label": "Yandex address",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "placeholder": "name@yandex.com",
+                      "explained": true,
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "yandex"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "password-yandex",
+                      "name": "password-yandex",
+                      "label": "App password",
+                      "kind": "secret",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Not your usual password. Yandex makes it under App passwords, and it can take 3 hours to work.",
+                      "link": {
+                        "label": "Create an app password",
+                        "url": "https://id.yandex.com/security"
+                      },
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "yandex"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "signIn-other",
+                      "name": "signIn-other",
+                      "label": "Sign-in name",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "other"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "password-other",
+                      "name": "password-other",
+                      "label": "App password",
+                      "kind": "secret",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine.",
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "other"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "addresses",
+                      "name": "addresses",
+                      "label": "Other addresses (optional)",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Other addresses whose mail comes to this mailbox, with a comma between them."
+                    }
+                  ],
+                  "submit": {
+                    "type": "press",
+                    "id": "connect",
+                    "label": "Connect",
+                    "path": "/plugins/mail/connect",
+                    "fields": {
+                      "person": [
+                        "2"
+                      ]
+                    },
+                    "style": "primary"
+                  }
+                }
+              ]
+            }
           },
           {
-           "type": "press",
-           "id": "remove",
-           "label": "Remove",
-           "path": "/plugins/mail/remove",
-           "fields": {
-            "person": [
-             "2"
-            ],
-            "box": [
-             "1"
-            ]
-           },
-           "style": "danger",
-           "confirm": "Remove sam@example.org?"
-          }
-         ],
-         "forms": [
-          {
-           "id": "mail-password:1",
-           "title": "Change the app password",
-           "inputs": [
-            {
-             "id": "password",
-             "name": "password",
-             "label": "App password",
-             "kind": "secret",
-             "value": [
-              ""
-             ],
-             "help": "Made in the account's security settings at the host. It is not the password of the account."
+            "personId": 1,
+            "person": "Robin",
+            "settings": {
+              "about": "The Hub reads the mail and tells of what needs an answer.",
+              "empty": "No mailboxes yet",
+              "items": [],
+              "forms": [],
+              "add": [
+                {
+                  "id": "mail-connect:1",
+                  "title": "Connect a mailbox",
+                  "inputs": [
+                    {
+                      "id": "host",
+                      "name": "host",
+                      "label": "Host",
+                      "kind": "choice",
+                      "value": [
+                        "gmail"
+                      ],
+                      "choices": [
+                        {
+                          "value": "icloud",
+                          "label": "iCloud"
+                        },
+                        {
+                          "value": "gmail",
+                          "label": "Gmail"
+                        },
+                        {
+                          "value": "yandex",
+                          "label": "Yandex"
+                        },
+                        {
+                          "value": "other",
+                          "label": "Another host"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "server",
+                      "name": "server",
+                      "label": "Mail server",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "other"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "signIn-icloud",
+                      "name": "signIn-icloud",
+                      "label": "iCloud address",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "help": "The one that ends in @icloud.com. If your mail comes to an address of your own domain, add that one below.",
+                      "placeholder": "name@icloud.com",
+                      "explained": true,
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "icloud"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "password-icloud",
+                      "name": "password-icloud",
+                      "label": "App-specific password",
+                      "kind": "secret",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Not your usual password. Apple makes it under Sign-In and Security.",
+                      "placeholder": "abcd-efgh-ijkl-mnop",
+                      "link": {
+                        "label": "Create an app-specific password",
+                        "url": "https://account.apple.com/account/manage"
+                      },
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "icloud"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "signIn-gmail",
+                      "name": "signIn-gmail",
+                      "label": "Gmail address",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "placeholder": "name@gmail.com",
+                      "explained": true,
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "gmail"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "password-gmail",
+                      "name": "password-gmail",
+                      "label": "App password",
+                      "kind": "secret",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Not your usual password. Google needs 2-Step Verification on to make one.",
+                      "placeholder": "abcd efgh ijkl mnop",
+                      "link": {
+                        "label": "Create an app password",
+                        "url": "https://myaccount.google.com/apppasswords"
+                      },
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "gmail"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "signIn-yandex",
+                      "name": "signIn-yandex",
+                      "label": "Yandex address",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "placeholder": "name@yandex.com",
+                      "explained": true,
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "yandex"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "password-yandex",
+                      "name": "password-yandex",
+                      "label": "App password",
+                      "kind": "secret",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Not your usual password. Yandex makes it under App passwords, and it can take 3 hours to work.",
+                      "link": {
+                        "label": "Create an app password",
+                        "url": "https://id.yandex.com/security"
+                      },
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "yandex"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "signIn-other",
+                      "name": "signIn-other",
+                      "label": "Sign-in name",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "other"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "password-other",
+                      "name": "password-other",
+                      "label": "App password",
+                      "kind": "secret",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine.",
+                      "when": {
+                        "input": "host",
+                        "values": [
+                          "other"
+                        ]
+                      }
+                    },
+                    {
+                      "id": "addresses",
+                      "name": "addresses",
+                      "label": "Other addresses (optional)",
+                      "kind": "text",
+                      "value": [
+                        ""
+                      ],
+                      "help": "Other addresses whose mail comes to this mailbox, with a comma between them."
+                    }
+                  ],
+                  "submit": {
+                    "type": "press",
+                    "id": "connect",
+                    "label": "Connect",
+                    "path": "/plugins/mail/connect",
+                    "fields": {
+                      "person": [
+                        "1"
+                      ]
+                    },
+                    "style": "primary"
+                  }
+                }
+              ]
             }
-           ],
-           "submit": {
-            "type": "press",
-            "id": "password",
-            "label": "Save",
-            "path": "/plugins/mail/password",
-            "fields": {
-             "person": [
-              "2"
-             ],
-             "box": [
-              "1"
-             ]
-            },
-            "style": "default"
-           }
           }
-         ]
+        ]
+      },
+      {
+        "id": "plants",
+        "name": "Plants",
+        "about": "Says when a plant needs water",
+        "on": false,
+        "own": true,
+        "state": "idle",
+        "line": "Off. Nothing runs, and its data is kept",
+        "source": "From your own folder, not included with imprnt",
+        "switch": {
+          "id": "plugin:plants:switch",
+          "title": "Plants",
+          "apply": true,
+          "inputs": [
+            {
+              "id": "on",
+              "name": "on",
+              "label": "On",
+              "kind": "switch",
+              "value": []
+            }
+          ],
+          "submit": {
+            "type": "press",
+            "id": "switch",
+            "label": "Switch on",
+            "path": "/plugins/plants/switch",
+            "fields": {},
+            "style": "default"
+          }
+        },
+        "people": []
+      }
+    ]
+  },
+  "status": [
+    {
+      "id": "mail",
+      "name": "Mail",
+      "items": [
+        {
+          "id": "mailbox:1",
+          "title": "sam@example.org",
+          "lines": [
+            "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
+          ],
+          "controls": []
         },
         {
-         "id": "mailbox:2",
-         "title": "band@example.com",
-         "subtitle": "On imap.example.com as sam",
-         "state": "bad",
-         "lines": [
-          "band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10.",
-          "Not reached now: the host closed the line"
-         ],
-         "controls": [
-          {
-           "type": "press",
-           "id": "resume",
-           "label": "Resume",
-           "path": "/plugins/mail/resume",
-           "fields": {
-            "person": [
-             "2"
-            ],
-            "box": [
-             "2"
-            ]
-           },
-           "style": "default"
-          },
-          {
-           "type": "press",
-           "id": "remove",
-           "label": "Remove",
-           "path": "/plugins/mail/remove",
-           "fields": {
-            "person": [
-             "2"
-            ],
-            "box": [
-             "2"
-            ]
-           },
-           "style": "danger",
-           "confirm": "Remove band@example.com?"
-          }
-         ],
-         "forms": [
-          {
-           "id": "mail-password:2",
-           "title": "Change the app password",
-           "inputs": [
-            {
-             "id": "password",
-             "name": "password",
-             "label": "App password",
-             "kind": "secret",
-             "value": [
-              ""
-             ],
-             "help": "Made in the account's security settings at the host. It is not the password of the account."
-            }
-           ],
-           "submit": {
-            "type": "press",
-            "id": "password",
-            "label": "Save",
-            "path": "/plugins/mail/password",
-            "fields": {
-             "person": [
-              "2"
-             ],
-             "box": [
-              "2"
-             ]
-            },
-            "style": "default"
-           }
-          }
-         ]
-        }
-       ],
-       "forms": [
-        {
-         "id": "mail-choose:2",
-         "title": "How mail is read",
-         "submit": {
-          "type": "press",
-          "id": "choose",
-          "label": "Save",
-          "path": "/plugins/mail/choose",
-          "fields": {
-           "person": [
-            "2"
-           ],
-           "box": [
-            "1"
-           ]
-          },
-          "style": "default"
-         },
-         "inputs": [
-          {
-           "id": "chat",
-           "name": "chat",
-           "label": "Chat for mail with no chat of its own",
-           "kind": "choice",
-           "value": [
-            "7"
-           ],
-           "choices": [
-            {
-             "value": "7",
-             "label": "mail"
-            }
-           ]
-          },
-          {
-           "id": "preset",
-           "name": "preset",
-           "label": "Read mail with",
-           "kind": "choice",
-           "value": [
-            ""
-           ],
-           "choices": [
-            {
-             "value": "",
-             "label": "Their default: Claude Opus"
-            }
-           ]
-          },
-          {
-           "id": "debug",
-           "name": "debug",
-           "label": "Show debug information",
-           "kind": "switch",
-           "value": [
-            "on"
-           ],
-           "help": "Under each mail in that chat: what it needs from you, who sent it and where it belongs."
-          }
-         ]
-        }
-       ],
-       "table": {
-        "title": "Where mail goes",
-        "symbol": "folder",
-        "columns": [
-         "Folder",
-         "What goes in"
-        ],
-        "lists": [
-         {
-          "id": "mail-list:1",
-          "tab": "sam@example.org",
-          "item": "mailbox:1",
-          "button": "Folders...",
-          "rows": [
-           {
-            "id": "folder:5",
-            "name": "Flat",
-            "input": "row-5",
-            "line": "Only the landlord and the energy supplier",
-            "remove": {
-             "id": "folder-remove",
-             "type": "press",
-             "label": "Take Flat off the list",
-             "path": "/plugins/mail/folder-remove",
-             "fields": {
-              "person": [
-               "2"
-              ],
-              "box": [
-               "1"
-              ],
-              "row": [
-               "5"
-              ]
-             },
-             "style": "default"
-            }
-           },
-           {
-            "id": "folder:11",
-            "name": "Letters",
-            "input": "row-11",
-            "remove": {
-             "id": "folder-remove",
-             "type": "press",
-             "label": "Take Letters off the list",
-             "path": "/plugins/mail/folder-remove",
-             "fields": {
-              "person": [
-               "2"
-              ],
-              "box": [
-               "1"
-              ],
-              "row": [
-               "11"
-              ]
-             },
-             "style": "default"
-            }
-           },
-           {
-            "id": "folder:2",
-            "name": "Receipts",
-            "input": "row-2",
-            "remove": {
-             "id": "folder-remove",
-             "type": "press",
-             "label": "Take Receipts off the list",
-             "path": "/plugins/mail/folder-remove",
-             "fields": {
-              "person": [
-               "2"
-              ],
-              "box": [
-               "1"
-              ],
-              "row": [
-               "2"
-              ]
-             },
-             "style": "default"
-            }
-           },
-           {
-            "id": "folder:3",
-            "name": "Seen",
-            "words": "Everything else"
-           }
-          ],
-          "form": {
-           "id": "mail-list:1",
-           "title": "Where mail goes",
-           "inputs": [
-            {
-             "id": "row-7",
-             "name": "row-7",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "chat:3"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:2",
-               "label": "flat (now in Flat)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "row-4",
-             "name": "row-4",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "chat:5"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:5",
-               "label": "car"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:2",
-               "label": "flat (now in Flat)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "row-5",
-             "name": "row-5",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "chat:2"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:2",
-               "label": "flat"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "says-row-5",
-             "name": "says-row-5",
-             "label": "What mail goes in?",
-             "kind": "text",
-             "value": [
-              ""
-             ],
-             "when": {
-              "input": "row-5",
-              "values": [
-               "describe"
-              ]
-             }
-            },
-            {
-             "id": "row-10",
-             "name": "row-10",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "matter:7"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "matter:7",
-               "label": "Mail about the allotment"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "row-6",
-             "name": "row-6",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "chat:6"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:6",
-               "label": "health"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "row-11",
-             "name": "row-11",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              ""
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "says-row-11",
-             "name": "says-row-11",
-             "label": "What mail goes in?",
-             "kind": "text",
-             "value": [
-              ""
-             ],
-             "when": {
-              "input": "row-11",
-              "values": [
-               "describe"
-              ]
-             }
-            },
-            {
-             "id": "row-8",
-             "name": "row-8",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "chat:7"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:7",
-               "label": "school"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "row-9",
-             "name": "row-9",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "chat:8"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:8",
-               "label": "trip-to-norway"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "row-1",
-             "name": "row-1",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "kind:newsletters"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "row-2",
-             "name": "row-2",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "kind:receipts"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "says-row-2",
-             "name": "says-row-2",
-             "label": "What mail goes in?",
-             "kind": "text",
-             "value": [
-              ""
-             ],
-             "when": {
-              "input": "row-2",
-              "values": [
-               "describe"
-              ]
-             }
-            }
-           ],
-           "submit": {
-            "id": "folders",
-            "type": "press",
-            "label": "Save",
-            "path": "/plugins/mail/folders",
-            "fields": {
-             "person": [
-              "2"
-             ],
-             "box": [
-              "1"
-             ],
-             "was-5": [
-              "chat:2"
-             ],
-             "was-11": [
-              ""
-             ],
-             "was-2": [
-              "kind:receipts"
-             ]
-            },
-            "style": "default"
-           }
-          },
+          "id": "mailbox:2",
+          "title": "band@example.com",
           "lines": [
-           "Only chats on this list get mail. All other mail is shown in mail."
+            "band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10."
           ],
-          "add": {
-           "id": "mail-list:1:add",
-           "title": "New folder",
-           "about": "The folder appears in your mailbox with its first mail.",
-           "inputs": [
-            {
-             "id": "folder",
-             "name": "folder",
-             "label": "Folder name",
-             "kind": "text",
-             "value": [
-              ""
-             ]
-            },
-            {
-             "id": "goes",
-             "name": "goes",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              ""
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:10",
-               "label": "choir",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank (now in Bank)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "chat:5",
-               "label": "car (now in Car)",
-               "group": "Chats in another folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "says-goes",
-             "name": "says-goes",
-             "label": "What mail goes in?",
-             "kind": "text",
-             "value": [
-              ""
-             ],
-             "when": {
-              "input": "goes",
-              "values": [
-               "describe"
-              ]
-             }
-            }
-           ],
-           "submit": {
-            "id": "folder-add",
-            "type": "press",
-            "label": "Add folder",
-            "path": "/plugins/mail/folder-add",
-            "fields": {
-             "person": [
-              "2"
-             ],
-             "box": [
-              "1"
-             ]
-            },
-            "style": "default"
-           }
-          },
-          "pick": {
-           "id": "mail-list:1:pick",
-           "title": "Add existing folders...",
-           "about": "Tick the folders you want on the list.",
-           "inputs": [
-            {
-             "id": "folders",
-             "name": "folders",
-             "label": "Folder",
-             "kind": "checks",
-             "value": [
-              "Photos"
-             ],
-             "choices": [
-              {
-               "value": "Orders",
-               "label": "Orders",
-               "line": "Left alone, no mail in or out"
-              },
-              {
-               "value": "Photos",
-               "label": "Photos",
-               "line": "photos"
-              }
-             ]
-            }
-           ],
-           "submit": {
-            "id": "folder-pick",
-            "type": "press",
-            "label": "Add folders",
-            "path": "/plugins/mail/folder-pick",
-            "fields": {
-             "person": [
-              "2"
-             ],
-             "box": [
-              "1"
-             ]
-            },
-            "style": "default"
-           }
-          }
-         },
-         {
-          "id": "mail-list:2",
-          "tab": "band@example.com",
-          "item": "mailbox:2",
-          "button": "Folders...",
-          "lead": "This mailbox already has 8 folders. Add the ones you want to this list.",
-          "rows": [
-           {
-            "id": "folder:13",
-            "name": "Receipts",
-            "input": "row-13",
-            "remove": {
-             "id": "folder-remove",
-             "type": "press",
-             "label": "Take Receipts off the list",
-             "path": "/plugins/mail/folder-remove",
-             "fields": {
-              "person": [
-               "2"
-              ],
-              "box": [
-               "2"
-              ],
-              "row": [
-               "13"
-              ]
-             },
-             "style": "default"
-            }
-           },
-           {
-            "id": "folder:14",
-            "name": "Seen",
-            "words": "Everything else"
-           }
-          ],
-          "form": {
-           "id": "mail-list:2",
-           "title": "Where mail goes",
-           "inputs": [
-            {
-             "id": "row-12",
-             "name": "row-12",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "kind:newsletters"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "row-13",
-             "name": "row-13",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              "kind:receipts"
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "says-row-13",
-             "name": "says-row-13",
-             "label": "What mail goes in?",
-             "kind": "text",
-             "value": [
-              ""
-             ],
-             "when": {
-              "input": "row-13",
-              "values": [
-               "describe"
-              ]
-             }
-            }
-           ],
-           "submit": {
-            "id": "folders",
-            "type": "press",
-            "label": "Save",
-            "path": "/plugins/mail/folders",
-            "fields": {
-             "person": [
-              "2"
-             ],
-             "box": [
-              "2"
-             ],
-             "was-13": [
-              "kind:receipts"
-             ]
-            },
-            "style": "default"
-           }
-          },
-          "lines": [
-           "Only chats on this list get mail. All other mail is shown in mail."
-          ],
-          "add": {
-           "id": "mail-list:2:add",
-           "title": "New folder",
-           "about": "The folder appears in your mailbox with its first mail.",
-           "inputs": [
-            {
-             "id": "folder",
-             "name": "folder",
-             "label": "Folder name",
-             "kind": "text",
-             "value": [
-              ""
-             ]
-            },
-            {
-             "id": "goes",
-             "name": "goes",
-             "label": "What goes in",
-             "kind": "choice",
-             "value": [
-              ""
-             ],
-             "choices": [
-              {
-               "value": "",
-               "label": "Left alone, no mail in or out"
-              },
-              {
-               "value": "chat:3",
-               "label": "bank",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "chat:9",
-               "label": "bikes",
-               "group": "Chats with no folder"
-              },
-              {
-               "value": "kind:newsletters",
-               "label": "Newsletters (now in Newsletters)",
-               "group": "Other mail"
-              },
-              {
-               "value": "kind:receipts",
-               "label": "Receipts and bills (now in Receipts)",
-               "group": "Other mail"
-              },
-              {
-               "value": "describe",
-               "label": "Describe the mail...",
-               "group": "Other mail"
-              }
-             ]
-            },
-            {
-             "id": "says-goes",
-             "name": "says-goes",
-             "label": "What mail goes in?",
-             "kind": "text",
-             "value": [
-              ""
-             ],
-             "when": {
-              "input": "goes",
-              "values": [
-               "describe"
-              ]
-             }
-            }
-           ],
-           "submit": {
-            "id": "folder-add",
-            "type": "press",
-            "label": "Add folder",
-            "path": "/plugins/mail/folder-add",
-            "fields": {
-             "person": [
-              "2"
-             ],
-             "box": [
-              "2"
-             ]
-            },
-            "style": "default"
-           }
-          },
-          "pick": {
-           "id": "mail-list:2:pick",
-           "title": "Add existing folders...",
-           "about": "Tick the folders you want on the list.",
-           "inputs": [
-            {
-             "id": "folders",
-             "name": "folders",
-             "label": "Folder",
-             "kind": "checks",
-             "value": [
-              "Bikes",
-              "Choir"
-             ],
-             "choices": [
-              {
-               "value": "Bank 2019",
-               "label": "Bank 2019",
-               "line": "Left alone, no mail in or out"
-              },
-              {
-               "value": "Bikes",
-               "label": "Bikes",
-               "line": "bikes"
-              },
-              {
-               "value": "Choir",
-               "label": "Choir",
-               "line": "choir"
-              }
-             ]
-            }
-           ],
-           "submit": {
-            "id": "folder-pick",
-            "type": "press",
-            "label": "Add folders",
-            "path": "/plugins/mail/folder-pick",
-            "fields": {
-             "person": [
-              "2"
-             ],
-             "box": [
-              "2"
-             ]
-            },
-            "style": "default"
-           }
-          }
-         }
-        ]
-       },
-       "add": [
-        {
-         "id": "mail-connect:2",
-         "title": "Connect a mailbox",
-         "inputs": [
-          {
-           "id": "host",
-           "name": "host",
-           "label": "Host",
-           "kind": "choice",
-           "value": [
-            "gmail"
-           ],
-           "choices": [
-            {
-             "value": "icloud",
-             "label": "iCloud"
-            },
-            {
-             "value": "gmail",
-             "label": "Gmail"
-            },
-            {
-             "value": "yandex",
-             "label": "Yandex"
-            },
-            {
-             "value": "other",
-             "label": "Another host"
-            }
-           ]
-          },
-          {
-           "id": "server",
-           "name": "server",
-           "label": "Mail server",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
-           "when": {
-            "input": "host",
-            "values": [
-             "other"
-            ]
-           }
-          },
-          {
-           "id": "signIn-icloud",
-           "name": "signIn-icloud",
-           "label": "iCloud address",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "help": "The one that ends in @icloud.com. If your mail comes to an address of your own domain, add that one below.",
-           "placeholder": "name@icloud.com",
-           "explained": true,
-           "when": {
-            "input": "host",
-            "values": [
-             "icloud"
-            ]
-           }
-          },
-          {
-           "id": "password-icloud",
-           "name": "password-icloud",
-           "label": "App-specific password",
-           "kind": "secret",
-           "value": [
-            ""
-           ],
-           "help": "Not your usual password. Apple makes it under Sign-In and Security.",
-           "placeholder": "abcd-efgh-ijkl-mnop",
-           "link": {
-            "label": "Create an app-specific password",
-            "url": "https://account.apple.com/account/manage"
-           },
-           "when": {
-            "input": "host",
-            "values": [
-             "icloud"
-            ]
-           }
-          },
-          {
-           "id": "signIn-gmail",
-           "name": "signIn-gmail",
-           "label": "Gmail address",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "placeholder": "name@gmail.com",
-           "explained": true,
-           "when": {
-            "input": "host",
-            "values": [
-             "gmail"
-            ]
-           }
-          },
-          {
-           "id": "password-gmail",
-           "name": "password-gmail",
-           "label": "App password",
-           "kind": "secret",
-           "value": [
-            ""
-           ],
-           "help": "Not your usual password. Google needs 2-Step Verification on to make one.",
-           "placeholder": "abcd efgh ijkl mnop",
-           "link": {
-            "label": "Create an app password",
-            "url": "https://myaccount.google.com/apppasswords"
-           },
-           "when": {
-            "input": "host",
-            "values": [
-             "gmail"
-            ]
-           }
-          },
-          {
-           "id": "signIn-yandex",
-           "name": "signIn-yandex",
-           "label": "Yandex address",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "placeholder": "name@yandex.com",
-           "explained": true,
-           "when": {
-            "input": "host",
-            "values": [
-             "yandex"
-            ]
-           }
-          },
-          {
-           "id": "password-yandex",
-           "name": "password-yandex",
-           "label": "App password",
-           "kind": "secret",
-           "value": [
-            ""
-           ],
-           "help": "Not your usual password. Yandex makes it under App passwords, and it can take 3 hours to work.",
-           "link": {
-            "label": "Create an app password",
-            "url": "https://id.yandex.com/security"
-           },
-           "when": {
-            "input": "host",
-            "values": [
-             "yandex"
-            ]
-           }
-          },
-          {
-           "id": "signIn-other",
-           "name": "signIn-other",
-           "label": "Sign-in name",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "when": {
-            "input": "host",
-            "values": [
-             "other"
-            ]
-           }
-          },
-          {
-           "id": "password-other",
-           "name": "password-other",
-           "label": "App password",
-           "kind": "secret",
-           "value": [
-            ""
-           ],
-           "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine.",
-           "when": {
-            "input": "host",
-            "values": [
-             "other"
-            ]
-           }
-          },
-          {
-           "id": "addresses",
-           "name": "addresses",
-           "label": "Other addresses (optional)",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "help": "Other addresses whose mail comes to this mailbox, with a comma between them."
-          }
-         ],
-         "submit": {
-          "type": "press",
-          "id": "connect",
-          "label": "Connect",
-          "path": "/plugins/mail/connect",
-          "fields": {
-           "person": [
-            "2"
-           ]
-          },
-          "style": "primary"
-         }
+          "controls": []
         }
-       ]
-      }
-     },
-     {
-      "personId": 1,
-      "person": "Robin",
-      "settings": {
-       "about": "The Hub reads the mail and tells of what needs an answer.",
-       "empty": "No mailboxes yet",
-       "items": [],
-       "forms": [],
-       "add": [
-        {
-         "id": "mail-connect:1",
-         "title": "Connect a mailbox",
-         "inputs": [
-          {
-           "id": "host",
-           "name": "host",
-           "label": "Host",
-           "kind": "choice",
-           "value": [
-            "gmail"
-           ],
-           "choices": [
-            {
-             "value": "icloud",
-             "label": "iCloud"
-            },
-            {
-             "value": "gmail",
-             "label": "Gmail"
-            },
-            {
-             "value": "yandex",
-             "label": "Yandex"
-            },
-            {
-             "value": "other",
-             "label": "Another host"
-            }
-           ]
-          },
-          {
-           "id": "server",
-           "name": "server",
-           "label": "Mail server",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port. Outlook.com and Hotmail cannot be connected, because Microsoft lets no program sign in there with an app password.",
-           "when": {
-            "input": "host",
-            "values": [
-             "other"
-            ]
-           }
-          },
-          {
-           "id": "signIn-icloud",
-           "name": "signIn-icloud",
-           "label": "iCloud address",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "help": "The one that ends in @icloud.com. If your mail comes to an address of your own domain, add that one below.",
-           "placeholder": "name@icloud.com",
-           "explained": true,
-           "when": {
-            "input": "host",
-            "values": [
-             "icloud"
-            ]
-           }
-          },
-          {
-           "id": "password-icloud",
-           "name": "password-icloud",
-           "label": "App-specific password",
-           "kind": "secret",
-           "value": [
-            ""
-           ],
-           "help": "Not your usual password. Apple makes it under Sign-In and Security.",
-           "placeholder": "abcd-efgh-ijkl-mnop",
-           "link": {
-            "label": "Create an app-specific password",
-            "url": "https://account.apple.com/account/manage"
-           },
-           "when": {
-            "input": "host",
-            "values": [
-             "icloud"
-            ]
-           }
-          },
-          {
-           "id": "signIn-gmail",
-           "name": "signIn-gmail",
-           "label": "Gmail address",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "placeholder": "name@gmail.com",
-           "explained": true,
-           "when": {
-            "input": "host",
-            "values": [
-             "gmail"
-            ]
-           }
-          },
-          {
-           "id": "password-gmail",
-           "name": "password-gmail",
-           "label": "App password",
-           "kind": "secret",
-           "value": [
-            ""
-           ],
-           "help": "Not your usual password. Google needs 2-Step Verification on to make one.",
-           "placeholder": "abcd efgh ijkl mnop",
-           "link": {
-            "label": "Create an app password",
-            "url": "https://myaccount.google.com/apppasswords"
-           },
-           "when": {
-            "input": "host",
-            "values": [
-             "gmail"
-            ]
-           }
-          },
-          {
-           "id": "signIn-yandex",
-           "name": "signIn-yandex",
-           "label": "Yandex address",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "placeholder": "name@yandex.com",
-           "explained": true,
-           "when": {
-            "input": "host",
-            "values": [
-             "yandex"
-            ]
-           }
-          },
-          {
-           "id": "password-yandex",
-           "name": "password-yandex",
-           "label": "App password",
-           "kind": "secret",
-           "value": [
-            ""
-           ],
-           "help": "Not your usual password. Yandex makes it under App passwords, and it can take 3 hours to work.",
-           "link": {
-            "label": "Create an app password",
-            "url": "https://id.yandex.com/security"
-           },
-           "when": {
-            "input": "host",
-            "values": [
-             "yandex"
-            ]
-           }
-          },
-          {
-           "id": "signIn-other",
-           "name": "signIn-other",
-           "label": "Sign-in name",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "when": {
-            "input": "host",
-            "values": [
-             "other"
-            ]
-           }
-          },
-          {
-           "id": "password-other",
-           "name": "password-other",
-           "label": "App password",
-           "kind": "secret",
-           "value": [
-            ""
-           ],
-           "help": "Made in the account's security settings at the host. It is not the password of the account. It is kept with the Hub's other secrets on the main machine.",
-           "when": {
-            "input": "host",
-            "values": [
-             "other"
-            ]
-           }
-          },
-          {
-           "id": "addresses",
-           "name": "addresses",
-           "label": "Other addresses (optional)",
-           "kind": "text",
-           "value": [
-            ""
-           ],
-           "help": "Other addresses whose mail comes to this mailbox, with a comma between them."
-          }
-         ],
-         "submit": {
-          "type": "press",
-          "id": "connect",
-          "label": "Connect",
-          "path": "/plugins/mail/connect",
-          "fields": {
-           "person": [
-            "1"
-           ]
-          },
-          "style": "primary"
-         }
-        }
-       ]
-      }
-     }
-    ]
-   },
-   {
-    "id": "plants",
-    "name": "Plants",
-    "about": "Says when a plant needs water",
-    "on": false,
-    "own": true,
-    "state": "idle",
-    "line": "Off. Nothing runs, and its data is kept",
-    "source": "From your own folder, not included with imprnt",
-    "switch": {
-     "id": "plugin:plants:switch",
-     "title": "Plants",
-     "apply": true,
-     "inputs": [
-      {
-       "id": "on",
-       "name": "on",
-       "label": "On",
-       "kind": "switch",
-       "value": []
-      }
-     ],
-     "submit": {
-      "type": "press",
-      "id": "switch",
-      "label": "Switch on",
-      "path": "/plugins/plants/switch",
-      "fields": {},
-      "style": "default"
-     }
-    },
-    "people": []
-   }
-  ]
- },
- "status": [
-  {
-   "id": "mail",
-   "name": "Mail",
-   "items": [
-    {
-     "id": "mailbox:1",
-     "title": "sam@example.org",
-     "lines": [
-      "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
-     ],
-     "controls": []
-    },
-    {
-     "id": "mailbox:2",
-     "title": "band@example.com",
-     "lines": [
-      "band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10."
-     ],
-     "controls": []
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

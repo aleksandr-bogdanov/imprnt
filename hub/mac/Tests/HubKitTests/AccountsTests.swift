@@ -102,16 +102,30 @@ import Testing
     #expect(mine.forms.first?.inputs.last?.kind == .switch && mail.people[1].settings.empty != nil)
     let connect = try #require(mine.add.first), server = try #require(connect.inputs.first { $0.name == "server" })
     #expect(!connect.asks(server) && connect.asks(server) { _ in ["other"] })
-    // The lists: a row's menu sends its pick with the rest of the form as read, and a choice that asks for more opens a form.
-    let table = try #require(mine.table), list = try #require(table.lists.first)
-    #expect(table.lists.map(\.item) == mine.items.map(\.id) && mail.people[1].settings.table == nil && list.pick?.inputs.first?.kind == .checks)
-    let row = try #require(list.rows.first { $0.line != nil }), menu = try #require(row.input), was = try #require(list.form.inputs.first { $0.name == menu }).value
+    // The lists: a row's menu sends its pick, and a text what was typed, each with the rest of the form as read.
+    let folders = try #require(mine.tables.first), list = try #require(folders.lists.first), form = try #require(list.form)
+    #expect(folders.lists.map(\.item) == mine.items.map(\.id) && mail.people[1].settings.tables.isEmpty && list.pick?.inputs.first?.kind == .checks && list.columns.count == 3)
+    let row = try #require(list.rows.first { $0.text != nil }), menu = try #require(row.input), was = try #require(list.input(menu)).value, text = try #require(list.input(row.text))
     let given = try #require(list.gives(row, ""))
-    #expect(given.fields[menu] == [""] && given.fields[menu.replacingOccurrences(of: "row", with: "was")] == was && list.gives(row, "describe") == nil)
-    let asked = list.asks(row, "describe")
-    #expect(asked.title == row.name && asked.inputs.map(\.name) == ["says-" + menu] && asked.submit?.fields[menu] == ["describe"] && asked.asks(asked.inputs[0]))
-    #expect(list.rows.last?.words != nil && list.rows.last?.remove == nil)
+    #expect(given.fields[menu] == [""] && given.fields[menu.replacingOccurrences(of: "row", with: "was")] == was && given.fields[text.name] == text.value)
+    #expect(sample.page.form(form.id) == form && list.rows.last?.words != nil && list.rows.last?.remove == nil && list.rows.last?.text == nil)
+    var drafts = Drafts(path: v.base.path)
+    drafts.set(text, in: form, to: ["the landlord"])
+    let sent = try #require(drafts.submit(form, only: [text]))
+    #expect(sent.fields[text.name] == ["the landlord"] && sent.fields["was-" + text.name] == text.value && sent.fields[menu] == was)
+    // The texts the person and the AI share: opened from a form, rules as rows, corrections with no form, and long texts with a default.
+    let texts = try #require(mine.tables.last)
+    #expect(mine.forms.map(\.id).contains(texts.form ?? "") && texts.button != nil && texts.lists.map(\.columns.count) == [1, 2, 0, 0, 0])
+    #expect(texts.lists[1].form == nil && texts.lists[1].rows.allSatisfy { $0.line != nil && $0.words != nil } && texts.lists[1].empty != nil)
+    #expect(texts.lists[2].input(texts.lists[2].text)?.differs == true && texts.lists[4].input(texts.lists[4].text)?.differs == false)
     #expect(sample.status.map(\.name) == ["Mail"] && sample.status[0].items.count == 2)
+  }
+
+  // A Board of before gives 1 table, with its headings beside its lists.
+  @Test func oneTable() throws {
+    let old = #"{"items":[],"forms":[],"add":[],"table":{"title":"Where mail goes","columns":["Folder","What goes in"],"lists":[{"id":"l","tab":"t","item":"i","button":"b","rows":[],"lines":[]}]}}"#
+    let s = try JSONDecoder().decode(PluginSettings.self, from: Data(old.utf8))
+    #expect(s.tables.count == 1 && s.tables[0].lists[0].columns == ["Folder", "What goes in"])
   }
 
   // None ticked posts the empty value after the boxes, as the page's form does, so it reads as none.

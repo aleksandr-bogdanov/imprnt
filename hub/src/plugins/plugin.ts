@@ -44,8 +44,8 @@ export interface SettingsView {
   items?: (Item & { forms?: Form[] })[];
   /** Forms shown open, saved with their button. */
   forms?: Form[];
-  /** Lists whose rows a person adds, takes off, and gives a value from a menu. */
-  table?: SettingsTable;
+  /** Lists whose rows a person adds, takes off, and gives a value from a menu or a text. */
+  tables?: SettingsTable[];
   /** Forms behind a button, for something new. */
   add?: Form[];
 }

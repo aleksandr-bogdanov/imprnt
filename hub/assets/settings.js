@@ -54,7 +54,8 @@
   const update = (form) => {
     shown(form);
     const n = changes(form, first.get(form));
-    form.classList.toggle("dirty", n > 0);
+    // What a refused save typed is not saved, though nothing on this page changed yet.
+    form.classList.toggle("dirty", n > 0 || form.hasAttribute("data-unsaved"));
     const count = form.querySelector("[data-count]");
     if (count) count.textContent = n === 1 ? count.getAttribute("data-one") : count.getAttribute("data-many").replace("{n}", String(n));
   };

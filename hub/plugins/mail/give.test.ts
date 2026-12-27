@@ -15,7 +15,7 @@ test("[ML69] after Got it the chat's agent gets the mail whole, with every file 
   await presses(flat, "The rent goes up.", line("buttonMailGotIt"));
   await look(); await h.run(4);
   const [m] = await h.sql`select id, text from messages where chat = ${flat.id}` as { id: number; text: string }[];
-  expect(m!.text).toBe(line("mailGiven", { n: 1 }));
+  expect(m!.text).toStartWith(line("mailGiven", { n: 1 }));
   const files = await h.sql`select name, path from files where message = ${m!.id} order by id` as { name: string; path: string }[];
   expect(files.map((x) => x.name.replace(/\d+/, "N"))).toEqual(["mail-N.txt", "mail-N-lease.csv"]);
   expect(readFileSync(files[0]!.path, "utf8")).toContain("The end.");
@@ -50,7 +50,7 @@ test("[ML69] mails done with while the chat's last ones still wait for their tur
   await h.sql`update chats set paused = true where id = ${flat.id}`;
   await presses(flat, "The rent goes up.", line("buttonMailGotIt")); await look(2);
   await presses(flat, "They answer.", line("buttonMailGotIt")); await look(2);
-  expect((await h.sql`select text from messages where chat = ${flat.id}`).map((m: { text: string }) => m.text)).toEqual([line("mailGiven", { n: 2 })]);
+  expect((await h.sql`select text from messages where chat = ${flat.id}`).map((m: { text: string }) => m.text)).toEqual([`${line("mailGiven", { n: 2 })}\n\n${line("mailTextAfterGot")}`]);
   await h.sql`update chats set paused = false where id = ${flat.id}`;
   await h.run(6);
   const given = prompts().filter((p) => p.includes("Mails of this chat that I am done with"));

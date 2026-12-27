@@ -117,7 +117,6 @@ export async function setMatter(tx: SQL, person: number, all: Mailbox[], a: { ch
     id = await chatMatter(tx, person, chat.chat!);
   } else {
     const there = (await inFolder(tx, person, a.folder)).find((m) => m.chat === null);
-    if (!there && !a.takes) return line("mailTakesNeeded");
     if (!boxes && !(there && a.takes)) return whichBox(all);
     id = there?.id ?? Number((await tx`insert into mail_matters (person) values (${person}) returning id` as { id: number }[])[0]!.id);
   }

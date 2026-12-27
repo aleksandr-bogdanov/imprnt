@@ -184,6 +184,10 @@ export const MAIL_SCHEMA = [
      about text,
      says text not null,
      at timestamptz not null)`,
+  // Of cases with the very same words about the same sender only the newest counts.
+  `delete from mail_words w using mail_words n where n.id > w.id and n.person = w.person and n.sender = w.sender and n.says = w.says and n.about is not null and w.about is not null`,
+  // The person's own instructions for the reader and for the agent of a chat, null for the standard text (ML76).
+  `alter table mail_people add column if not exists sorting text, add column if not exists summaries text, add column if not exists after_got text`,
   // The person's matters as they set them: what each takes, and the chat it is told in (ML48 ML49). A chat with no row is a
   // matter as well, by what it was made for. `folder` is only for what was said before there was a mailbox: the first one
   // takes it into its list.

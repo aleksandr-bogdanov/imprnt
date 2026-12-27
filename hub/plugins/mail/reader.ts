@@ -25,8 +25,6 @@ export interface Answer {
   /** It speaks to an assistant; its point is that bank details changed. */
   orders: boolean; bank: boolean;
   sure: "yes" | "mail";
-  /** What it says in a few words, for a list of many mails; an answer without it is one all the same. */
-  gist?: string | null;
   /** Its host found the sender false and the reader calls it junk. */
   fake?: boolean;
   say: string;
@@ -37,6 +35,8 @@ export interface Open { id: number; line: string; arrived: string; by: string | 
 export interface Context {
   person: string; today: string; own: string[]; matters: Matter[];
   open: Open[]; thread: string[]; wishes: string[]; cases: string[]; facts: Facts;
+  /** The person's own instructions; an empty one says nothing. */
+  sorting: string; summaries: string;
 }
 
 export interface ReadDeps extends MailDeps { turn: TurnDeps; signal?: AbortSignal; /** The program that reads the words in a picture, if this machine has it. */ sees?: string | null }
@@ -71,7 +71,7 @@ export function promptOf(...mails: One[]): string {
   const [{ x }] = mails as [One], many = mails.length > 1;
   const matters = x.matters.map((c, i) => [line(c.about ? "mailReaderMatter" : "mailReaderMatterBare", { number: i + 1, matter: c.name, about: c.about }), ...(c.takes ? [line("mailTakes", { takes: c.takes })] : [])].join(" "));
   return [
-    line("mailReaderTask", { person: x.person, today: x.today, addresses: x.own.join(", ") }), "", line("mailReaderAsks"), "", line("mailReaderKinds"), "", line("mailReaderMarks"), "", line("mailReaderSay"), "", line("mailReaderStep"), "", line("mailReaderGist"), "", line(many ? "mailReaderFormMany" : "mailReaderForm", { form: line("mailReaderFields") }),
+    line("mailReaderTask", { person: x.person, today: x.today, addresses: x.own.join(", ") }), "", line("mailReaderAsks"), "", line("mailReaderKinds"), "", line("mailReaderMarks"), "", line("mailReaderSay"), "", line("mailReaderStep"), ...list(line("mailReaderOwn", { person: x.person }), [x.sorting, x.summaries].filter(Boolean)), "", line(many ? "mailReaderFormMany" : "mailReaderForm", { form: line("mailReaderFields") }),
     "", line("mailReaderMatters"), ...(matters.length ? matters.map(marked) : [line("mailReaderNone")]),
     ...list(line("mailReaderOpen"), x.open.map((o, i) => line("mailReaderOpenOne", { number: i + 1, date: o.arrived, line: o.line, by: o.by ?? line("mailReaderNone"), matter: o.matter ?? line("mailReaderNone") }))),
     ...list(line("mailReaderWishes"), x.wishes),
@@ -111,7 +111,7 @@ export function answerIn(said: string, x: Pick<Context, "matters" | "open">, key
     const bad = { asks: !asks, needs: needs === undefined, by: by === undefined, kind: !kind, matter: matter === undefined, joins: joins === undefined, effect: joins !== undefined && effect === undefined, key: key === undefined, keys: !keys || unnamed,  orders: typeof v.orders !== "boolean", bank: typeof v.bank !== "boolean", sure: !sure, say: !say && !!keys };
     return { wrong: Object.entries(bad).filter(([, b]) => b).map(([field]) => field) };
   }
-  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, gist: typeof v.gist === "string" ? sayable(v.gist, keys, keyOut).slice(0, 100).replace(/[.\s]+$/, "") || null : null, step: needs && typeof v.step === "string" ? sayable(v.step, keys, keyOut).slice(0, 120).replace(/[.\s]+$/, "") || null : null, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
+  return { keys, answer: { asks, by, needs, chat: matter?.chat ?? null, matter: matter?.id ?? null, joins: joins?.id ?? null, effect, kind, key, step: needs && typeof v.step === "string" ? sayable(v.step, keys, keyOut).slice(0, 120).replace(/[.\s]+$/, "") || null : null, orders: v.orders as boolean, bank: v.bank as boolean, sure, say } };
 }
 /**
  * The answers about several mails, each under its number, with null for one that has none in the form. A mail that gives
@@ -123,7 +123,7 @@ export function answersIn(said: string, all: One[], keyOut: (s: string, keys: st
   if (!Array.isArray(v)) return { wrong: ["JSON"] };
   const got = all.map(({ x }, i) => { const o = (v as unknown[]).filter((a) => (a as { mail?: unknown } | null)?.mail === i + 1), a = o.length === 1 ? answerIn(JSON.stringify(o[0]), x, keyOut) : { wrong: ["mail"] }; return "wrong" in a ? null : a; });
   const orders = got.some((g) => g?.answer.orders), keys = got.flatMap((g) => g?.keys ?? []);
-  return got.map((g) => !g || (orders && !g.answer.orders) ? null : { ...g, answer: { ...g.answer, say: keyOut(g.answer.say, keys), step: g.answer.step && keyOut(g.answer.step, keys), gist: g.answer.gist && keyOut(g.answer.gist, keys) } });
+  return got.map((g) => !g || (orders && !g.answer.orders) ? null : { ...g, answer: { ...g.answer, say: keyOut(g.answer.say, keys), step: g.answer.step && keyOut(g.answer.step, keys) } });
 }
 /** What an answer gave, or the fields of the form it got wrong. */
 export type Took<T> = T | { wrong: string[] };

@@ -551,6 +551,21 @@ body:has(#show-advanced:not(:checked)) :is(.srow.adv, .sgrp.adv-only) { display:
 .srow.pick .srow-c > .hint, .srow.pick .fixed { padding-left: 13px; }
 .srow.pick .fixed { line-height: 38px; }
 .srow.pick.head { border-top: 0; color: var(--soft); font-size: 13px; font-weight: 600; padding: 12px 0 2px; }
+/* One with a text has it under the row on a phone. */
+.srow.pick.text > .minus, .srow.pick.said > .minus { grid-column: -2; grid-row: 1; }
+.srow.pick.text > .srow-w { grid-column: 1 / -1; }
+.srow.pick.text.head > :nth-child(3) { display: none; }
+.srow.pick.words, .srow.pick.said { grid-template-columns: minmax(0, 1fr) 36px; }
+.srow.pick.words:first-child { margin-top: 12px; }
+.srow.pick.said > :not(.minus) { grid-column: 1; }
+.srow.pick.said .srow-l { overflow-wrap: anywhere; }
+.srow.pick.said .fixed { line-height: inherit; }
+.srow.pick.said .srow-c > * { padding: 0; }
+.srow.pick.said.head > :nth-child(2) { display: none; }
+.pane textarea.words { display: block; field-sizing: content; min-height: 38px; padding: 6px 9px; resize: none; }
+.pane textarea.long { field-sizing: content; margin-top: 10px; min-height: 16rem; }
+.sgrp.list .none { color: var(--soft); margin-top: 12px; }
+.sgrp.list .none strong { color: var(--ink); display: block; }
 .minus { min-height: 38px; padding: 0; width: 100%; }
 .minus svg { fill: none; height: 16px; stroke: currentColor; stroke-linecap: round; stroke-width: 1.6; width: 16px; }
 .sgrp.list { border-bottom: 0; }
@@ -602,6 +617,12 @@ body.settings .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .person-row { align-items: center; grid-template-columns: minmax(0, 1fr) auto; }
   .srow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
   .srow.pick { gap: 8px 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 38px; }
+  .srow.pick.text { grid-template-columns: minmax(0, .58fr) minmax(0, 1.25fr) minmax(0, 1.45fr) 38px; }
+  .srow.pick.text > .srow-w { grid-column: 3; }
+  .srow.pick.text.head > :nth-child(3), .srow.pick.said.head > :nth-child(2) { display: block; }
+  .srow.pick.words { grid-template-columns: minmax(0, 1fr) 38px; }
+  .srow.pick.said { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) 38px; }
+  .srow.pick.said > :not(.minus) { grid-column: auto; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .about div { grid-template-columns: 12rem minmax(0, 1fr); }
 }
