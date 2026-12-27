@@ -1,11 +1,11 @@
 import type { SQL } from "bun";
 import { entryChat, findPreset, freeName, line, ln, nameKey, personServer, presetFor, presetId, presetName, press, readSettings, STEPS, type ChatRow, type Form, type Input, type Line, type Page, type Pressed, type SettingsView } from "imprnt-hub/plugin";
-import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, setFiling, setOldFolders, type MailDeps, type Mailbox } from "./boxes.ts";
+import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, setFiling, setMarkRead, setOldFolders, type MailDeps, type Mailbox } from "./boxes.ts";
 import { mailLine, statusOf } from "./check.ts";
 import { goesByView, pressGoesBy } from "./goes-by.ts";
 import { listView, pressList } from "./lists.ts";
 
-// A person's mailboxes on the Plugins page (ML02 ML05 ML08): connect, pause and remove them, switch filing on,
+// A person's mailboxes on the Plugins page (ML02 ML05 ML08): connect, pause and remove them, say what is done to mail that is done,
 // and pick the chat that lists the mail and the preset that reads it. The Hub draws what this declares.
 
 const OTHER = "other";
@@ -30,7 +30,7 @@ const mayList = async (sql: SQL, person: number): Promise<ChatRow[]> =>
 export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page: Page, person: number, pressed?: Pressed): Promise<SettingsView> {
   const { sql } = d;
   const agents = readSettings(d.home.settings).agents;
-  const [mine] = await sql`select chat, preset, debug, old_folders from mail_people where person = ${person}` as { chat: string | null; preset: string | null; debug: boolean; old_folders: boolean }[];
+  const [mine] = await sql`select chat, preset, debug, old_folders, mark_read from mail_people where person = ${person}` as { chat: string | null; preset: string | null; debug: boolean; old_folders: boolean; mark_read: boolean }[];
   const discord = await onDiscord(sql, person);
   const chats = (await mayList(sql, person)).map((c) => ({ value: String(c.id), label: c.name }));
   const own = presetFor(agents, String(person))?.preset;
@@ -50,7 +50,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
       const fields = { person, box: b.id };
       return {
         id: `mailbox:${b.id}`, title: boxName(b), subtitle: ln(page, "mailBoxServer", { host: b.host, name: b.sign_in }), state: b.away_since ? "bad" as const : b.state === "paused" ? "idle" as const : "on" as const,
-        lines: [mailLine(page, statusOf(b)), ...(b.away_why ? [ln(page, "mailAwayNow", { reason: b.away_why })] : []), line(b.approved_at === null ? "mailFilingOff" : "mailFilingOn")],
+        lines: [mailLine(page, statusOf(b)), ...(b.away_why ? [ln(page, "mailAwayNow", { reason: b.away_why })] : []), line(b.approved_at === null ? mine?.mark_read ? "mailBoxRead" : "mailBoxLeft" : mine?.mark_read ? "mailBoxBoth" : "mailBoxMoves")],
         controls: [
           b.state === "paused" ? press("resume", ln(page, "buttonMailResume"), "/plugins/mail/resume", fields) : press("pause", ln(page, "buttonMailPause"), "/plugins/mail/pause", fields),
           press("remove", ln(page, "settingRemove"), "/plugins/mail/remove", fields, "danger", { confirm: await leaves(sql, page, b) }),
@@ -64,8 +64,9 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
           { ...chat(kept ? String(mine!.chat) : ""), choices: [...(kept ? [] : [{ value: "", label: line("mailChatNone") }]), ...(discord ? [{ value: NEW, label: line("mailChatNew") }] : []), ...chats] },
           { id: "preset", name: "preset", label: line("mailPresetLabel"), kind: "choice", value: [mine?.preset && findPreset(agents, mine.preset) ? mine.preset : ""], help: line("mailPresetAbout"),
             choices: [{ value: "", label: own ? line("mailPresetOwn", { setup: presetName(own) }) : line("personHouseholdNone") }, ...agents.presets.map((p) => ({ value: presetId(p), label: presetName(p) }))] },
-          { id: "file", name: "file", label: line("mailFileLabel"), kind: "choice", value: [boxes.every((b) => b.approved_at === null) ? "" : mine?.old_folders ? "all" : "inbox"], help: line("mailFileAbout"),
-            choices: [{ value: "", label: line("mailFileOff") }, { value: "inbox", label: line("mailFileInbox") }, { value: "all", label: line("mailFileAll") }] },
+          { id: "read", name: "read", label: line("mailReadLabel"), kind: "switch", value: mine?.mark_read ? ["on"] : [], help: line("mailReadAbout") },
+          { id: "move", name: "move", label: line("mailMoveLabel"), kind: "switch", value: boxes.some((b) => b.approved_at !== null) ? ["on"] : [], help: line("mailMoveAbout") },
+          { id: "old", name: "old", label: line("mailMoveOldLabel"), kind: "switch", value: mine?.old_folders ? ["on"] : [], help: line("mailMoveOldAbout"), when: { input: "move", values: ["on"] } },
           { id: "debug", name: "debug", label: line("mailDebugLabel"), kind: "switch", value: mine?.debug ? ["on"] : [], help: line("mailDebugAbout") },
         ],
         submit: press("choose", ln(page, "settingsSave"), "/plugins/mail/choose", { person }) } satisfies Form],
@@ -148,8 +149,9 @@ export async function pressMail(d: MailDeps, act: string, person: number, text: 
     if (preset && !findPreset(readSettings(d.home.settings).agents, preset)) return { notice: line("presetGone"), refused: true };
     if (text("chat") !== String(mine?.chat ?? "") && !(await pickChat(d, person, text("chat")))) return { notice: line("mailPickChat"), refused: true };
     await sql`insert into mail_people (person, preset, debug) values (${person}, ${preset || null}, ${text("debug") === "on"}) on conflict (person) do update set preset = excluded.preset, debug = excluded.debug`;
-    await setFiling(d, person, text("file") !== "");
-    await setOldFolders(d, person, text("file") === "all");
+    await setMarkRead(d, person, text("read") === "on");
+    await setFiling(d, person, text("move") === "on");
+    await setOldFolders(d, person, text("move") === "on" && text("old") === "on");
     return done(line("settingsSaved"));
   }
   const own = await pressGoesBy(d, act, person, text);

@@ -12,7 +12,7 @@ import { mailTool, mailToolSpec } from "./tool.ts";
 
 export default {
   name: "Mail",
-  about: "Tells you about each new mail in the chat it belongs to, and puts it away once you press Got it",
+  about: "Tells you about each new mail in the chat it belongs to, and moves it to its folder once you press Done",
   lines: MAIL_LINES,
   warnings: MAIL_WARNINGS,
   store: { schema: MAIL_SCHEMA, tables: MAILBOX_TABLES, chatTables: MAIL_TABLES, never: MAIL_PASSING },

@@ -12,7 +12,7 @@ import { addWish, dropWords, setWish, wordsOf } from "./words.ts";
 const TEXTS = {
   sorting: { tab: "mailSorting", standard: "mailTextSorting", gets: "mailReaderGets", saved: "mailTextSaved" },
   summaries: { tab: "mailSummaries", standard: "mailTextSummaries", gets: "mailReaderGets", saved: "mailTextSaved" },
-  after_got: { tab: "mailAfterGot", standard: "mailTextAfterGot", gets: "mailAgentGets", saved: "mailTextSavedGot" },
+  after_got: { tab: "mailWhenDone", standard: "mailTextAfterGot", gets: "mailAgentGets", saved: "mailTextSavedDone" },
 } as const;
 export type TextName = keyof typeof TEXTS;
 export const TEXT_NAMES = Object.keys(TEXTS) as TextName[];
@@ -58,7 +58,7 @@ export async function goesByView(sql: SQL, page: Page, person: number, pressed?:
   const rules = words.filter((w) => w.about === null), cases = words.filter((w) => w.about !== null), ruled = at("rules", person), said = at("corrections", person);
   const text = (name: TextName): SettingsList => {
     const id = at(name, person), w = TEXTS[name];
-    return { id, tab: line(w.tab), lead: line(w.gets), columns: [], rows: [], text: "text", lines: [name === "after_got" ? line("mailCountsGot") : next],
+    return { id, tab: line(w.tab), lead: line(w.gets), columns: [], rows: [], text: "text", lines: [name === "after_got" ? line("mailCountsDone") : next],
       form: form(id, line(w.tab), "instruction", { name, "was-text": texts[name] }, [{ id: "text", name: "text", label: line(w.tab), kind: "textarea", value: [typed(id)?.text ?? texts[name]], default: standard(name) }]) };
   };
   return {

@@ -92,7 +92,7 @@ export async function settleMoves(sql: SQL, box: number, at: Date): Promise<void
 export const lookAgain = async (sql: SQL, box: number, path: string): Promise<void> => { await sql`update mail_folders set messages = -1 where mailbox = ${box} and path = ${path}`; };
 
 /** What the Hub may file and mark: mail its person is done with, whenever that was, and mail found or taken by a batch since filing was switched on. Any other old mail stays where it is (ML08 ML09). */
-const OURS = (sql: SQL, box: Mailbox) => sql`(m.ended in ('done', 'answered') or greatest(m.found_at, m.backlog_at, m.ended_at) > ${box.approved_at})`;
+const OURS = (sql: SQL, box: Mailbox) => sql`(m.ended in ('done', 'skipped', 'answered') or greatest(m.found_at, m.backlog_at, m.ended_at) > ${box.approved_at})`;
 
 /**
  * The mails nothing keeps in the inbox any more, whose every post landed, and those their person gave a place, not tried
@@ -126,6 +126,11 @@ export async function moveOf(sql: SQL, box: Mailbox, m: MailRow): Promise<{ from
 const MARKS = (sql: SQL, box: Mailbox, after: Date) => sql`select m.* from mails m where m.mailbox = ${box.id} and ${box.approved_at !== null} and m.gone_at is null and m.state = 'told' and ${OURS(sql, box)}
   and m.flagged <> (m.live is not null and m.live = 'act') and (m.tried_at is null or m.tried_at <= ${after}) order by m.id`;
 
+/** The mails a person is done with that were not marked as read yet, folder by folder (ML77). */
+const TO_READ = (sql: SQL, box: Mailbox, after: Date) => sql`select m.* from mails m where m.mailbox = ${box.id} and exists (select 1 from mail_people where person = ${box.person} and mark_read)
+  and m.ended is not null and m.live is null and not m.read_set and not m.bare and m.gone_at is null and (m.tried_at is null or m.tried_at <= ${after})
+  order by (select min(p.path) from mail_places p where p.mail = m.id), m.id`;
+
 /** Files what may leave the inbox and sets the marks, until `stop` says so. */
 export async function fileMails(d: MailDeps, box: Mailbox, imap: Imap, retryAfter: Date, stop: () => boolean): Promise<boolean> {
   const { sql } = d;
@@ -144,6 +149,17 @@ export async function fileMails(d: MailDeps, box: Mailbox, imap: Imap, retryAfte
       const at = await placeOf(sql, m.id), on = m.live === "act";
       const ours = at !== null && (on || m.flag_ours) && await imap.flag(at, on);
       await sql`update mails set flagged = ${on}, flag_ours = ${on && ours} where id = ${m.id}`;
+      return true;
+    });
+  }
+  for (const m of await TO_READ(sql, box, retryAfter) as MailRow[]) {
+    if (stop()) return did;
+    await each(m, async () => {
+      // A mail may lie in several folders. On Gmail what it says in one it says in All Mail too.
+      const places = await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id}` as (Spot & { role: string | null })[];
+      const own = places.filter((p) => p.role !== "all");
+      for (const p of own.length ? own : places) await imap.read({ path: p.path, uid: Number(p.uid), validity: Number(p.validity) });
+      await sql`update mails set read_set = true where id = ${m.id}`;
       return true;
     });
   }
@@ -186,8 +202,8 @@ export async function moveNamed(d: MailDeps, box: Mailbox, imap: Imap, mail: num
   await moved(d.sql, box, mail, go.to);
 }
 
-/** Whether a mailbox has a mail to file or to mark now. */
-export const toFile = async (sql: SQL, box: Mailbox, retryAfter: Date): Promise<boolean> => (await FILEABLE(sql, box, retryAfter) as unknown[]).length > 0 || (await MARKS(sql, box, retryAfter) as unknown[]).length > 0;
+/** Whether a mailbox has a mail to move or to mark now. */
+export const toFile = async (sql: SQL, box: Mailbox, retryAfter: Date): Promise<boolean> => (await FILEABLE(sql, box, retryAfter) as unknown[]).length > 0 || (await MARKS(sql, box, retryAfter) as unknown[]).length > 0 || (await TO_READ(sql, box, retryAfter) as unknown[]).length > 0;
 
 /** Undoes a mail's last move (ML34): back to where it was, where it stays. Gives the folder, or null when there is none to undo. */
 export async function undoMove(d: MailDeps, box: Mailbox, imap: Imap, mail: number): Promise<string | null> {

@@ -89,7 +89,7 @@ export interface MailSet {
   presses(c: ChatRow, words: string, label: string): Promise<void>;
   prompts(): string[];
 }
-/** Ends what only waits to be seen, as Got it does, and leaves its message as it was told. */
+/** Ends what only waits to be seen, as Done does, and leaves its message as it was told. */
 export const seen = async (h: MailHome): Promise<void> => { 
   await h.sql`update mails set live = null, ended = 'done', ended_at = ${h.t.clock.now()} where live = 'read' and state = 'told' and reported_at is not null`;
   await h.sql`update mails m set live = null, ended = 'done', ended_at = ${h.t.clock.now()} from mails i where m.live = 'with' and i.id = m.item and i.live is null`;

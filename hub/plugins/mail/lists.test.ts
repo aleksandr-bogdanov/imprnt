@@ -48,7 +48,7 @@ test("[ML73] [ML75] a store from before there were lists gives each mailbox one 
   const [m] = await h.mails();
   expect(m).toMatchObject({ place: "matter", live: "read" });
   expect([Number(m!.place_matter), placeWords(await filingOf(h.sql, box), m!)]).toEqual([Number(before[0]!.id), "Folder 0"]);
-  await presses(chats[0]!, "The car is ready.", line("buttonMailGotIt"));
+  await presses(chats[0]!, "The car is ready.", line("buttonMailDone"));
   await look();
   expect([f.in("INBOX"), f.in("Folder 0")]).toEqual([[], ["Repair"]]);
 }, 60_000);
@@ -149,7 +149,7 @@ test("[ML49] [ML74] [PG12] the text beside a chat's folder is the one its agent 
   expect([long.notice!.code, await kept()]).toEqual(["invalid", "only repairs"]);
 }, 60_000);
 
-test("[ML75] mail that waits for Got it follows a change of the list, and what its person put somewhere themselves does not", async () => {
+test("[ML75] mail that waits for Done follows a change of the list, and what its person put somewhere themselves does not", async () => {
   const s = await mailSet("icloud", { waits: true });
   const { h, f, box, flat, look, comes, presses, said, id, use } = s;
   await h.sql`update mail_people set debug = true`;
@@ -162,7 +162,7 @@ test("[ML75] mail that waits for Got it follows a change of the list, and what i
   await h.run(3);
   expect([await goes("Lease"), await goes("Rent"), await goes("Notes")]).toEqual(["Flat", "Flat", "Newsletters"]);
   expect((await said(flat)).find((t) => t.includes("The lease."))).toContain(`**Will move to:** Flat`);
-  await presses(flat, "The lease.", line("buttonMailGotIt"));
+  await presses(flat, "The lease.", line("buttonMailDone"));
   await look();
   expect(f.in("Flat")).toEqual(["Lease"]);
   // Its folder goes off the list, and Receipts too: the rest goes with everything else.

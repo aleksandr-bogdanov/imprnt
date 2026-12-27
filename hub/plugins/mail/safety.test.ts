@@ -4,7 +4,7 @@ import { ADMIN_LOGIN } from "../../src/home.ts";
 import { connect } from "../../src/store/postgres.ts";
 import { line } from "../../src/text/catalog.ts";
 import { mailView } from "./board.ts";
-import { accountOf, connectMailbox, HOSTS, setFiling } from "./boxes.ts";
+import { accountOf, connectMailbox, HOSTS, setFiling, setMarkRead } from "./boxes.ts";
 import { MAIL_SCHEMA } from "./schema.ts";
 import { mail, multipart } from "./test-imap.ts";
 import { mailSet, PROVEN, reads, verdict, type MailHome, type MailSet } from "./test-mail.ts";
@@ -115,6 +115,24 @@ test("[ML08] while filing is off nothing is written in the mailbox; switched on,
   comes("After"); await look(3);
   expect(writes(s).length).toBe(n);
 });
+
+test("[ML77] mail that is done is marked as read once, also what was done before, with or without moving it, and no other mail is", async () => {
+  for (const kind of ["icloud", "gmail"] as const) {
+    const { h, f, person, general, look, comes, presses } = await mailSet(kind, { files: false });
+    reads(h, { Before: verdict({ say: "Before." }), Pay: verdict({ asks: "act", by: "now", say: "Pay." }), Waits: verdict({ asks: "act", by: "now", say: "Waits." }) });
+    const read = () => ["Before", "Pay", "Waits"].filter((s) => f.find(s).flags.has("\\Seen"));
+    comes("Before"); comes("Pay"); comes("Waits"); await look(3);
+    expect(read()).toEqual([]);
+    await setMarkRead(h.deps, person, true); await look();
+    expect(read()).toEqual(["Before"]);
+    await presses(general, "Pay.", line("buttonMailSkip")); await look();
+    expect([read(), f.in("INBOX").length]).toEqual([["Before", "Pay"], 3]);
+    // One its person marked as unread again stays so, also when it is moved.
+    f.find("Before").flags.delete("\\Seen");
+    await setFiling(h.deps, person, true); await look(2);
+    expect([read(), f.in("INBOX")]).toEqual([["Pay"], ["Waits"]]);
+  }
+}, 60_000);
 
 test("[ML31] a mail its person took out of the inbox stays where they put it, junk or not", async () => {
   const { h, f, log, look, comes } = await mailSet();

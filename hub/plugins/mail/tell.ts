@@ -77,7 +77,7 @@ async function open(tx: SQL, m: MailRow, among = false): Promise<Choice[]> {
   if (stepOf(m) !== null) return [a?.needs === "reply" && sendsFrom(box.host) ? { label: line("buttonMailReply"), role: "look" } : { label: line("buttonMailTell"), role: "look", box: true }, { label: line("buttonMailSkip"), role: "approve" }];
   const look = (key: "buttonMailNot" | "buttonMailNotMarked" | "buttonMailLeave" | "buttonMailSpam"): Choice => ({ label: line(key), role: "look" });
   return [
-    { label: line("buttonMailGotIt"), role: "approve" }, ...(among ? [look(m.doubted ? "buttonMailNotMarked" : "buttonMailNot")] : []),
+    { label: line("buttonMailDone"), role: "approve" }, ...(among ? [look(m.doubted ? "buttonMailNotMarked" : "buttonMailNot")] : []),
     ...(a && await leaves(tx, box.person, m) ? [look("buttonMailLeave")] : []),
     ...(a && a.kind !== "receipt" && (await tx`select 1 from mail_folders where mailbox = ${box.id} and role = 'spam'`).length ? [look("buttonMailSpam")] : []),
   ];
@@ -162,7 +162,7 @@ export async function readNoted(sql: SQL): Promise<void> {
 
 /** Ends a mail's stay, with that of each mail that stays for it. */
 export async function endMail(tx: SQL, mail: number, how: How, at: Date): Promise<void> {
-  await tx`update mails set live = null, pings = '{}', ended = ${how}, ended_at = ${at}, tried_at = null, kept = kept or ${how === "kept"}, filed_at = null,
+  await tx`update mails set live = null, pings = '{}', ended = ${how}, ended_at = ${at}, tried_at = null, kept = kept or ${how === "kept"}, filed_at = null, read_set = false,
                give_at = case when ${["done", "kept", "answered", "skipped"].includes(how)} and answer->>'chat' is not null then ${new Date(at.getTime() + GIVE_MS)}::timestamptz end,
                state = case when state = 'unread' then 'told' else state end, place = coalesce(place, 'seen') where (id = ${mail} or (item = ${mail} and live = 'with')) and live is not null`;
   // Kept is its person's own word, and beats every test of where it rests.
@@ -206,14 +206,14 @@ export async function askChat(d: MailDeps, tx: SQL, chat: number, person: number
   if (!c) return false;
   const button: Choice[] = [{ label: line("buttonMailAll"), role: "approve" }];
   const id = await ask(kindDeps(d, tx), { chat, person, kind: "mail-all", shows: line("mailChatWaits", { n: 0 }), buttons: button }, now), n = (await above(tx, id)).length;
-  // One mail has its own Got it.
+  // One mail has its own Done.
   if (n < 2) { await tx`delete from questions where id = ${id}`; return false; }
   await tx`with gone as (delete from questions where kind = 'mail-all' and state = 'open' and chat = ${chat} and id <> ${id} returning chat, platform_id) insert into mail_gone (chat, message) select chat, platform_id from gone where platform_id is not null`;
   await tx`update questions set shows = ${[...(words ? [words, ""] : []), line("mailChatWaits", { n })].join("\n")}, subject = ${{ what: line("mailWhat") } satisfies MailSubject}, buttons = ${JSON.stringify(button)}::text::jsonb where id = ${id}`;
   return true;
 }
 
-/** Has an open mail that a later one settled or replaced wait with that one, whose Got it is for both (ML22). */
+/** Has an open mail that a later one settled or replaced wait with that one, whose Done is for both (ML22). */
 export async function joinMail(tx: SQL, mail: number, into: number, how: "closed" | "replaced", at: Date): Promise<void> {
   await tx`update mails set live = 'with', item = ${into}, pings = '{}' where (id = ${mail} or (item = ${mail} and live = 'with')) and live is not null`;
   await retire(tx, mail, how, at);
@@ -259,7 +259,7 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
       // Told inside the message of the mail it adds to, when both came with this look.
       const lead = m.item !== null && a.effect === "adds" ? mails.find((x) => x.id === m.item) : undefined;
       const waits = m.live !== null && m.live !== "with";
-      // One that waits by itself has a message and a Got it of its own, whatever it adds to.
+      // One that waits by itself has a message and a Done of its own, whatever it adds to.
       const same = mails.filter((x) => x.item === m.id && x.answer!.effect === "adds" && x.live === "with");
       const words = [shown(m), ...same.map((x) => x.line!)].join("\n"), among = m.backlog_at !== null && m.live === "read";
       const loud = sounds(m);

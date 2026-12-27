@@ -152,6 +152,11 @@ export async function setOldFolders(d: MailDeps, person: number, on: boolean): P
   });
 }
 
+/** Sets whether mail a person is done with is marked as read (ML77). */
+export async function setMarkRead(d: MailDeps, person: number, on: boolean): Promise<void> {
+  await d.sql`update mail_people set mark_read = ${on} where person = ${person}`;
+}
+
 /** Forgets a mailbox, its records and its password; the mailbox itself stays as it is. The folders of a person's last one are kept for the next they connect. */
 export async function removeMailbox(d: MailDeps, box: Mailbox): Promise<void> {
   await dropSecret(d, box.person, box.id, async (tx) => {

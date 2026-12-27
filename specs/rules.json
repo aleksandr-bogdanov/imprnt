@@ -8054,6 +8054,12 @@
     "unit": "H17",
     "test": "auto"
   },
+  "ML77": {
+    "page": "224-mail.md",
+    "heading": "What happens to the mail that is already there?",
+    "unit": "H17",
+    "test": "auto"
+  },
   "PG01": {
     "page": "225-plugins.md",
     "heading": "What is a plugin?",

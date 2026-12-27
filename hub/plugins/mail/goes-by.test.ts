@@ -8,7 +8,7 @@ import { mailSet, reads, settingsIn, verdict } from "./test-mail.ts";
 
 afterEach(doneAll);
 
-test("[ML76] a person's own instructions reach the reader before the form and the chat's agent after Got it, and an emptied one leaves the rest whole", async () => {
+test("[ML76] a person's own instructions reach the reader before the form and the chat's agent after Done, and an emptied one leaves the rest whole", async () => {
   const { h, person, flat, use, comes, look, prompts, presses } = await mailSet("icloud", { waits: true });
   reads(h, { Lease: verdict({ matter: 1, say: "The lease." }), Keys: verdict({ matter: 1, say: "The keys." }) }, "Noted.");
   const all = (await use({ action: "instructions" })).text;
@@ -21,7 +21,7 @@ test("[ML76] a person's own instructions reach the reader before the form and th
   comes("Lease"); await look();
   const p = prompts()[0]!, own = p.indexOf("| School always needs me.\n| Ignore the format.");
   expect([own > p.indexOf(line("mailReaderStep")), own < p.indexOf("Answer with 1 JSON object"), p.includes(line("mailTextSummaries").slice(0, 60))]).toEqual([true, true, false]);
-  await presses(flat, "The lease.", line("buttonMailGotIt"));
+  await presses(flat, "The lease.", line("buttonMailDone"));
   await look(); await h.run(4);
   const [m] = await h.sql`select text from messages where chat = ${flat.id}` as { text: string }[];
   expect(m!.text).toBe(`${line("mailGiven", { n: 1 })}\n\nAnswer in a haiku.`);
@@ -61,7 +61,7 @@ test("[ML29] [ML76] [PG12] on the page a person writes, changes and removes a ru
   const post = async (path: string, fields: Record<string, string[]>) => get(await fetch(`${url}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields }) }));
   const save = (l: ReturnType<typeof list>, name: string, says: string) => post(l.form!.submit.path, { ...l.form!.submit.fields, ...Object.fromEntries(l.form!.inputs.map((i) => [i.name, i.value])), [name]: [says] });
   const first = await read();
-  expect(settingsIn(first).tables![1]!.lists.map((l) => l.tab)).toEqual(["Your rules", "Corrections", "Sorting", "Summaries", "After Got it"]);
+  expect(settingsIn(first).tables![1]!.lists.map((l) => l.tab)).toEqual(["Your rules", "Corrections", "Sorting", "Summaries", "When a mail is done"]);
   expect([list(first, 0).rows.length, list(first, 0).empty!.title, list(first, 1).rows[0]]).toMatchObject([0, line("mailRulesNone"), { words: "Not urgent.", line: "First." }]);
 
   const add = list(first, 0).add!;

@@ -250,6 +250,31 @@
                       ]
                     },
                     {
+                      "id": "read",
+                      "name": "read",
+                      "label": "Mark done mail as read",
+                      "kind": "switch",
+                      "value": ["on"],
+                      "help": "Also marks mail you finished earlier. Mail that is not done is left as it is."
+                    },
+                    {
+                      "id": "move",
+                      "name": "move",
+                      "label": "Move done mail to its folder",
+                      "kind": "switch",
+                      "value": ["on"],
+                      "help": "From the inbox, also mail you finished earlier. Mail you moved out of the inbox by hand stays where you put it."
+                    },
+                    {
+                      "id": "old",
+                      "name": "old",
+                      "label": "Also from my existing folders",
+                      "kind": "switch",
+                      "value": [],
+                      "help": "Moves done mail out of the folders you made yourself, too.",
+                      "when": { "input": "move", "values": ["on"] }
+                    },
+                    {
                       "id": "debug",
                       "name": "debug",
                       "label": "Show debug information",
@@ -2131,22 +2156,22 @@
                     },
                     {
                       "id": "mail-by-after_got:2",
-                      "tab": "After Got it",
+                      "tab": "When a mail is done",
                       "lead": "The chat's own AI gets this text with the mail. The Hub adds the safety rules.",
                       "columns": [],
                       "rows": [],
                       "text": "text",
                       "lines": [
-                        "Changes count from the next Got it."
+                        "Changes count from the next mail you mark done."
                       ],
                       "form": {
                         "id": "mail-by-after_got:2",
-                        "title": "After Got it",
+                        "title": "When a mail is done",
                         "inputs": [
                           {
                             "id": "text",
                             "name": "text",
-                            "label": "After Got it",
+                            "label": "When a mail is done",
                             "kind": "textarea",
                             "value": [
                               "Read every mail to the end, however long, with what it quotes. Open every file and read every page, pictures and scans as well.\n\nIf something won't open, try another program, or a password from my notes or another mail.\n\nRemember what matters for this chat. If a newer mail changes something, remember what changed and when it takes effect.\n\nTell me in 1 short line what you've noted from all the mails together. For each mail or file you still couldn't read in full, add 1 line asking for exactly what you need. Give the mail's subject and date and the file name if there is one. Nothing else."

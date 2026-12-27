@@ -220,9 +220,9 @@ test("[ML67] Show mail opens the mail's own text under its message, a code too, 
   expect(await shown("A hello.", () => box("A hello."))).toEqual([]);
   expect(box("A hello.")).toMatch(/^Hello\nFrom Office .office@example\.com., /);
   expect(box("A hello.")).toContain("\n\nDear Kim,\n\nThe \\*garden\\* opens on Friday.");
-  // It is open now, and Got it closes it.
-  expect(message("A hello.").components!.flatMap((r: any) => r.components).map((b: any) => b.label)).toEqual([line("buttonMailGotIt"), line("buttonMailSpam")]);
-  await presses(log, "A hello.", line("buttonMailGotIt"));
+  // It is open now, and Done closes it.
+  expect(message("A hello.").components!.flatMap((r: any) => r.components).map((b: any) => b.label)).toEqual([line("buttonMailDone"), line("buttonMailSpam")]);
+  await presses(log, "A hello.", line("buttonMailDone"));
   expect([message("A hello.").content, message("A hello.").embeds]).toEqual([line("mailQDone", { line: "A hello." }), []]);
   await shown("A code came.", () => box("A code came."));
   expect([box("A code came.")]).toEqual([expect.stringContaining("Your code is 482913.")]);

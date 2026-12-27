@@ -203,6 +203,9 @@ export const MAIL_SCHEMA = [
   `alter table mail_people add column if not exists debug boolean not null default false`,
   // `old_folders` has mail filed also out of the folders its person made (ML72).
   `alter table mail_people add column if not exists old_folders boolean not null default false`,
+  // `mark_read` has mail its person is done with marked as read, and a mail's `read_set` is that it was, so it is done once (ML77).
+  `alter table mail_people add column if not exists mark_read boolean not null default false`,
+  `alter table mails add column if not exists read_set boolean not null default false`,
   // `backlog_rank` is its place in the order the person asked for.
   `alter table mails add column if not exists backlog_at timestamptz`,
   `alter table mails add column if not exists backlog_rank int`,

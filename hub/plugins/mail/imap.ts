@@ -4,7 +4,7 @@ import { line } from "imprnt-hub/plugin";
 
 // The connector to a mailbox (ML02 ML11 ML18 ML33): the few IMAP commands mail needs (RFC 3501, with MOVE from RFC 6851,
 // UIDPLUS from RFC 4315 and special folders from RFC 6154), on one connection that does one thing after another. It
-// reads with BODY.PEEK, so no mail is marked read, and no command here can remove a mail without its copy checked.
+// reads with BODY.PEEK, so reading marks no mail as read, and no command here can remove a mail without its copy checked.
 // An answer that is OK may still leave something out, so this is the one place that establishes that it is whole (ML63):
 // a list has the inbox, a search has as many mails as its folder, and each mail asked for is given, gone, or named as
 // not given.
@@ -394,6 +394,12 @@ export class Imap {
     if (on && ((await this.given(at, "FLAGS", "FLAGS"))?.get("FLAGS") as Value[] | undefined)?.some((f) => words(f).toLowerCase() === "\\flagged")) return false;
     await this.run(`UID STORE ${at.uid} ${on ? "+" : "-"}FLAGS.SILENT (\\Flagged)`);
     return true;
+  }
+
+  /** Marks a mail as read (ML77). */
+  async read(at: Spot): Promise<void> {
+    if (!(await this.holds(at, true))) throw new MailError("no", "the folder was numbered afresh");
+    await this.run(`UID STORE ${at.uid} +FLAGS.SILENT (\\Seen)`);
   }
 
   /** Takes one mail out of its folder, and no other: only ever one whose other copy was just seen (ML33). */
