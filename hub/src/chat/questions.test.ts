@@ -207,18 +207,18 @@ test("[AP15] a decided question whose message was deleted is let go at the first
   expect(h.discord.messages).toHaveLength(left);
 }, SLOW);
 
-test("[AP15] a message a person pressed on is edited before the others that wait to be", async () => {
+test("[AP15] a message a person pressed on is edited before the others that wait to be, and those from the newest up", async () => {
   const { h, mara } = await household();
   const at = h.t.clock.now(), ids: number[] = [];
   for (const n of [1, 2, 3]) ids.push(await ask(kinds(h), { chat: mara.discord!.id, person: mara.id, kind: "test", shows: `Question ${n}.`, buttons: [{ label: "Yes", role: "approve" }] }, at));
   await h.run(3);
   const messages = await Promise.all(ids.map(async (id) => (await shown(h, id)).id));
   await h.sql`update questions set version = version + 1`;
-  await h.sql`update questions set shown = null where id = ${ids[2]!}`;
+  await h.sql`update questions set shown = null where id = ${ids[0]!}`;
   const edited: string[] = [];
   const app: any = { edit: async (_: string, id: string) => { edited.push(id); return { ok: true, id }; } };
   await keepQuestions({ sql: h.sql, settingsFile: h.t.home.settings, clock: h.t.clock, apps: { discord: app } } as any, mara.discord!.id);
-  expect(edited).toEqual([messages[2]!, messages[0]!, messages[1]!]);
+  expect(edited).toEqual([messages[0]!, messages[2]!, messages[1]!]);
 }, SLOW);
 
 test("[AP14][AP07] a corrected request edits the same message, never a second one; a press on the older version approves nothing", async () => {

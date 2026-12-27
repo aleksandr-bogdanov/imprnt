@@ -204,7 +204,7 @@ test("[ML31] [ML65] nothing leaves the inbox before Done: 1 press ends a mail, a
   await presses(log, "5 old mails", line("buttonMailAll")); await look();
   expect([f.in("INBOX"), f.in("Newsletters"), f.in("Receipts")]).toEqual([["Old 1"], ["Old 2"], ["Old 3"]]);
   expect((await said(log)).filter((t) => t.startsWith("Done: ")).length).toBe(4);
-  expect((await said(log)).at(-1)).toStartWith(line("mailChatLeft", { n: 3, left: 1 }));
+  expect((await said(log)).at(-1)).toStartWith(`${line("mailChatDone", { n: 3 })}\n${line("mailChatLeft", { left: 1 })}`);
 }, 60_000);
 
 test("[ML22] [ML65] a mail that needs its person has a Done of its own, also when it adds to another that came with it", async () => {
@@ -232,15 +232,23 @@ test("[ML68] [ML70] each mail of a large batch, read many at a time, has its own
   expect(["A fee is due.", "Your data leaked.", "Cheap.", "Paid."].map((w) => all.filter((t) => t.startsWith(w)).length)).toEqual([3, 3, 12, 3]);
   for (const words of ["**Told in #flat:** 3", "**Told here:** 21", line("mailChatWaits", { n: 18 })]) expect(last).toContain(words);
   expect([f.in("INBOX").length, f.in("Seen").length, f.in("Receipts").length]).toEqual([24, 0, 0]);
+  // The platform takes no edit of the mails' messages for a while.
+  await h.sql`update questions set next_try_at = ${new Date(h.t.clock.now().getTime() + 86_400_000)} where kind = 'mail-open' and chat = ${log.id}`;
   await presses(log, "24 old mails", line("buttonMailAll")); await look();
   expect([f.in("INBOX").length, f.in("Seen").length, f.in("Receipts").length]).toEqual([6, 15, 3]);
+  // It says so until the last button above is gone.
+  const under = async () => (await said(log)).at(-1);
+  expect(await under()).toStartWith(`${line("mailChatDone", { n: 18 })}\n${line("mailChatSlow", { minutes: 2 })}\n${line("mailChatLeft", { left: 3 })}`);
+  await h.sql`update questions set next_try_at = null`;
+  await look(2);
+  expect(await under()).toStartWith(`${line("mailChatDone", { n: 18 })}\n${line("mailChatLeft", { left: 3 })}`);
   // In the chat of a matter 1 press is for all its old mails but the marked one, which stays with its buttons.
   await presses(flat, "The landlord writes.", line("buttonMailNot"));
   await presses(flat, "This button marks all", line("buttonMailAll")); await look();
   expect((await said(flat)).filter((t) => t.startsWith("Done: ")).length).toBe(2);
   // What is left is named, leads to its message, and is counted out once it is done.
   const sums = async () => (await said(flat)).filter((t) => / done\./.test(t));
-  expect((await sums())[0]).toMatch(/^2 done\. \*\*1 still to do:\*\*\n- \[The landlord writes\.\]\(https:\/\/discord\.com\/channels\/\d+\/\d+\/\d+\) \(\d+ Sept?\)$/);
+  expect((await sums())[0]).toMatch(/^2 done\.\n\*\*1 still to do:\*\*\n- \[The landlord writes\.\]\(https:\/\/discord\.com\/channels\/\d+\/\d+\/\d+\) \(\d+ Sept?\)$/);
   await presses(flat, "The landlord writes.", line("buttonMailNotMarked"));
   await presses(flat, "The landlord writes.", line("buttonMailDone")); await look();
   expect(await sums()).toEqual([line("mailChatDone", { n: 3 })]);

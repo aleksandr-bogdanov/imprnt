@@ -19,7 +19,7 @@ type Apps = Partial<Record<Platform, ChatApp>>;
 export type How = "done" | "kept" | "answered" | "moved" | "closed" | "replaced" | "again" | "elsewhere" | "spam" | "skipped";
 
 /** What a question about mail holds: its mail, and once it is over, how that came. */
-type MailSubject = Subject & { mail?: number; ended?: How; /** The chat it was moved to. */ to?: string; /** What it waits for its person to say or do. */ step?: string; /** After the press for all above: how many it ended, and the mails that stayed. */ done?: number; left?: number[] };
+type MailSubject = Subject & { mail?: number; ended?: How; /** The chat it was moved to. */ to?: string; /** What it waits for its person to say or do. */ step?: string; /** After the press for all above: how many it ended, and the mails that stayed. */ done?: number; left?: number[]; /** Its message says that the buttons above are still to go. */ slow?: boolean };
 const ENDED: Record<How, LineKey> = {
   done: "mailQDone", kept: "mailQKept", answered: "mailQAnswered", moved: "mailQMoved", closed: "mailQClosed", replaced: "mailQReplaced", spam: "mailQSpam", again: "mailQAgain", elsewhere: "mailQElsewhere", skipped: "mailQSkipped",
 };
@@ -205,9 +205,14 @@ const above = async (tx: SQL, question: number): Promise<MailRow[]> => await tx`
 /** The most mails that the press for all lists as still to do. */
 const MOST_LEFT = 10;
 
+/** How many old messages a platform lets the Hub edit in 1 minute: Discord takes about 1 in 6 seconds. */
+const EDITS_A_MINUTE = 10;
+/** The messages of a chat's mails that still show the buttons they had. */
+const stale = (tx: SQL) => tx`select count(*)::int from questions x where x.chat = q.chat and x.id < q.id and x.kind = 'mail-open' and x.state <> 'open' and x.platform_id is not null and x.shown is distinct from x.state || ':' || x.version`;
+
 /** Says under the press for all in a chat how many are done, and names what is still to do there, each leading to its message (ML70). */
 async function drawLeft(d: MailDeps, tx: SQL, question: number): Promise<void> {
-  const [q] = await tx`select q.subject, c.platform, c.server, c.place from questions q join chats c on c.id = q.chat where q.id = ${question} for update of q` as { subject: MailSubject; platform: Platform; server: string | null; place: string }[];
+  const [q] = await tx`select q.subject, c.platform, c.server, c.place, (${stale(tx)}) as stale from questions q join chats c on c.id = q.chat where q.id = ${question} for update of q` as { subject: MailSubject; platform: Platform; server: string | null; place: string; stale: number }[];
   const ids = q!.subject.left!, zone = readSettings(d.home.settings).settings.timeZone;
   const open = await tx`select m.*, (select x.platform_id from questions x where x.kind = 'mail-open' and x.state = 'open' and (x.subject->>'mail')::bigint = m.id and x.chat = (select chat from questions where id = ${question}) order by x.id desc limit 1) as message
                         from mails m where m.id = any(${tx.array(ids, "bigint")}) and m.live is not null order by m.arrived_at desc, m.id desc` as (MailRow & { message: string | null })[];
@@ -216,8 +221,11 @@ async function drawLeft(d: MailDeps, tx: SQL, question: number): Promise<void> {
     return line("mailLeftOne", { what: q!.platform === "discord" && q!.server && m.message ? `[${what}](https://discord.com/channels/${q!.server}/${q!.place}/${m.message})` : what, day: shortDay(new Date(m.arrived_at), zone, d.clock.now()) });
   });
   const n = q!.subject.done! + ids.length - open.length, more = open.length - rows.length;
-  const shows = open.length ? [line("mailChatLeft", { n, left: open.length }), ...rows, ...(more ? [line("mailBoardMore", { n: more })] : [])].join("\n") : line("mailChatDone", { n });
-  await tx`update questions set shows = ${shows}, subject = ${{ ...q!.subject, done: n, left: open.map((m) => Number(m.id)) }}, version = version + 1 where id = ${question}`;
+  // Said while those edits take longer than a minute, since a button still there reads as a mail that is not done.
+  const slow = q!.stale > EDITS_A_MINUTE;
+  const shows = [line("mailChatDone", { n }), ...(slow ? [line("mailChatSlow", { minutes: Math.ceil(q!.stale / EDITS_A_MINUTE) })] : []),
+    ...(open.length ? [line("mailChatLeft", { left: open.length }), ...rows, ...(more ? [line("mailBoardMore", { n: more })] : [])] : [])].join("\n");
+  await tx`update questions set shows = ${shows}, subject = ${{ ...q!.subject, done: n, slow, left: open.map((m) => Number(m.id)) }}, version = version + 1 where id = ${question}`;
 }
 
 /** Asks in a chat, under its old mails, for the 1 press that ends those that only wait to be seen (ML70), below `words` when there are some. It takes the place of the one before. False when too few wait for it. */
@@ -386,7 +394,8 @@ export async function taps(d: MailDeps): Promise<void> {
     if (!(await tx`select 1 from mails where id = ${mail}`).length) return;
     await endMail(tx, mail, (q.subject as MailSubject).step ? "skipped" : "done", now);
   });
-  for (const { id } of await d.sql`select q.id from questions q where q.kind = 'mail-all' and q.state = 'approved' and exists (select 1 from jsonb_array_elements_text(q.subject->'left') l join mails m on m.id = l::bigint where m.live is null)` as { id: number }[]) await d.sql.begin((tx) => drawLeft(d, tx, Number(id)));
+  for (const { id } of await d.sql`select q.id from questions q where q.kind = 'mail-all' and q.state = 'approved' and exists (select 1 from jsonb_array_elements_text(q.subject->'left') l join mails m on m.id = l::bigint where m.live is null)
+                                or q.kind = 'mail-all' and q.state = 'approved' and q.subject->>'slow' = 'true' and (${stale(d.sql)}) = 0` as { id: number }[]) await d.sql.begin((tx) => drawLeft(d, tx, Number(id)));
 }
 
 /** Gives a mail the matter its person says it belongs to: told in that chat, and where it was told before says so (ML28). A matter with no chat only says where it rests. */
