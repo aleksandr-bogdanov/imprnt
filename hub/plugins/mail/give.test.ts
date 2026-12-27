@@ -26,7 +26,7 @@ test("[ML69] after Got it the chat's agent gets the mail whole, with every file 
   const turn = prompts().at(-1)!;
   for (const x of files) expect(turn).toContain(x.path);
   // Every word stands in the message itself, and it says to ask for what does not open.
-  for (const x of ["| The rent goes up. All of the letter.", "The end.", "| May,900", "ask me for exactly what you need"]) expect(turn).toContain(x);
+  for (const x of ["| The rent goes up. All of the letter.", "The end.", "| May,900", "asking for exactly what you need"]) expect(turn).toContain(x);
   expect(turn).not.toContain("New keys come.");
 }, 60_000);
 
