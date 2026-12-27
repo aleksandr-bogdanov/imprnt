@@ -41,9 +41,7 @@ export function placeOf(j: Judged, lead: Pick<Lead, "place"> | null, kept = fals
   if (j.kind === "junk") return j.fake ? "junk" : "seen";
   if (j.kind === "advert") return "seen";
   if (j.kind === "reading") return "newsletters";
-  const routine = j.kind === "notice" && j.asks === "nothing";
-  if (routine && !lead) return "seen";
-  if (j.folder && !routine) return "matter";
+  if (j.folder) return "matter";
   if (j.kind === "receipt") return "receipts";
   return j.kind !== "letter" && lead ? lead.place : "seen";
 }
@@ -76,8 +74,8 @@ export function pingsOf(j: Judged, arrived: string, own: boolean): string[] {
 const HOUR = "09:00";
 /** When a ping of a day goes out: one for the day a mail came goes at once, any other in the morning. */
 export const pingAt = (day: string, arrived: string, now: Date, zone: string): Date => day <= arrived ? now : timeOn(day, HOUR, zone);
-/** Whether the chat of its matter hears of a mail: nothing routine. */
-export const toldInChat = (j: Judged): boolean => j.chat !== null && j.asks !== "nothing";
+/** Whether the chat of its matter hears of a mail: all but the adverts and newsletters that say nothing for its person. */
+export const toldInChat = (j: Judged): boolean => j.chat !== null && (j.asks !== "nothing" || !["advert", "junk", "reading"].includes(j.kind));
 
 export const dayWords = (at: Date, zone: string): string => new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short", year: "numeric" }).format(at);
 /** A day, with its year only when that is not this one. */

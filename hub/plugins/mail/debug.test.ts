@@ -276,3 +276,16 @@ test("[ML70] after a few old mails their chat gets the press for all too, under 
   }
   expect((await h.sql`select 1 from questions where kind = 'mail-all' and state = 'open' and chat = ${flat.id}`).length).toBe(1);
 }, 60_000);
+
+test("[ML32] [ML70] old mails moved to another chat get the press for all there, and the chat they left keeps none for mails that are gone", async () => {
+  const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 2; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
+  const { h, f, flat, log, look, said, use, presses } = s;
+  reads(h, { "Old 1": verdict({ say: "Letter 1." }), "Old 2": verdict({ say: "Letter 2." }) });
+  await use({ action: "old", number: 2 }); await look(3);
+  for (const n of [1, 2]) await presses(log, `Letter ${n}.`, "#flat");
+  await look();
+  expect((await said(flat)).at(-1)).toBe(line("mailChatWaits", { n: 2 }));
+  expect((await h.sql`select chat from questions where kind = 'mail-all' and state = 'open'`).map((q: { chat: number }) => Number(q.chat))).toEqual([Number(flat.id)]);
+  await presses(flat, "This button is for all", line("buttonMailAll")); await look();
+  expect(f.in("INBOX")).toEqual([]);
+}, 60_000);

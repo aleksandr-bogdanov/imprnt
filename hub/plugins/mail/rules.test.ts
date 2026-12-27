@@ -8,7 +8,7 @@ const DAY = "2026-03-02";
 test("[ML51] a mail rests where the first test that fits says, and its person's keep beats them all", () => {
   const own = { chat: 1, folder: true };
   const all: [Partial<Judged>, Lead | null, string][] = [
-    [{ kind: "junk", fake: true, ...own }, null, "junk"], [{ kind: "junk", ...own }, null, "seen"], [{ kind: "advert", ...own }, null, "seen"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "seen"],
+    [{ kind: "junk", fake: true, ...own }, null, "junk"], [{ kind: "junk", ...own }, null, "seen"], [{ kind: "advert", ...own }, null, "seen"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "matter"],
     [{ asks: "know", ...own }, null, "matter"], [{ asks: "know", folder: true }, null, "matter"], [{ kind: "receipt", folder: true }, null, "matter"], [{ kind: "advert", folder: true }, null, "seen"], [{ kind: "receipt", ...own }, null, "matter"], [{ kind: "receipt", chat: 1 }, null, "receipts"], [{ kind: "letter" }, null, "seen"],
     [{ asks: "know" }, lead(), "receipts"], [{}, lead(), "receipts"], [{ asks: "know", chat: 1 }, null, "seen"], [{ asks: "act", by: "now" }, null, "seen"],
   ];
@@ -38,6 +38,7 @@ test("[ML23] a mail pings when its day is near, and at most twice", () => {
   expect([nearer(j({ asks: "act", by: "2026-03-05" }), DAY, lead()), nearer(j({ asks: "act", by: "2026-03-10" }), DAY, lead()), nearer(j({ asks: "act", by: null }), DAY, lead())]).toEqual([true, false, false]);
 });
 
-test("[ML20] a matter's chat hears what matters, and nothing routine", () => {
-  expect([toldInChat(j({ asks: "know", chat: 1 })), toldInChat(j({ asks: "know" })), toldInChat(j({ chat: 1 })), toldInChat(j({ asks: "act", chat: 1 }))]).toEqual([true, false, false, true]);
+test("[ML20] a matter's chat hears of all its mail, a routine notice too, but of no advert or newsletter that says nothing for its person", () => {
+  expect([toldInChat(j({ asks: "know", chat: 1 })), toldInChat(j({ asks: "know" })), toldInChat(j({ chat: 1 })), toldInChat(j({ asks: "act", chat: 1 }))]).toEqual([true, false, true, true]);
+  for (const kind of ["advert", "junk", "reading"] as const) expect([toldInChat(j({ kind, chat: 1 })), toldInChat(j({ kind, asks: "know", chat: 1 }))]).toEqual([false, true]);
 });

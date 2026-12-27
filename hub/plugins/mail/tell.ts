@@ -169,6 +169,11 @@ export async function endMail(tx: SQL, mail: number, how: How, at: Date): Promis
   if (how === "kept") await tx`update mails m set place = case when l.id is not null then 'matter' else 'seen' end, place_matter = l.matter
                                  from mails x left join mail_matters t on t.chat = x.chat or (x.chat is null and t.id = (x.answer->>'matter')::bigint) left join mail_lists l on l.matter = t.id and l.mailbox = x.mailbox where m.id = ${mail} and x.id = m.id`;
   await retire(tx, mail, how, at);
+  await endAll(tx, mail, at);
+}
+
+/** Ends each press for all that stood under a mail and has none left above it. */
+async function endAll(tx: SQL, mail: number, at: Date): Promise<void> {
   for (const { id } of await tx`select q.id from questions q where q.kind = 'mail-all' and q.state = 'open' and exists (select 1 from questions x where x.chat = q.chat and x.id < q.id and x.kind = 'mail-open' and (x.subject->>'mail')::bigint = ${mail})` as { id: number }[])
     if (!(await above(tx, id)).some((m) => !m.doubted)) await tx`update questions set state = 'approved', decided_at = ${at}, done_at = ${at}, shows = ${line("mailChatOver")}, version = version + 1 where id = ${id}`;
 }
@@ -370,15 +375,18 @@ export async function tellIn(d: MailDeps, tx: SQL, person: number, mail: number,
   const [m] = await tx`select * from mails where id = ${mail} for update` as MailRow[];
   if (!m?.answer) return;
   await retire(tx, mail, "elsewhere", now, null, `${matter.chat === null ? "" : "#"}${matter.name}`);
+  await endAll(tx, mail, now);
   const waits = m.live !== null && m.live !== "with";
   const to = matter.chat !== null ? (await tx`select * from chats where id = ${matter.chat}` as ChatRow[])[0]! : waits ? await mailChat(tx, person) : null;
   const place = m.answer.kind === "advert" || m.answer.kind === "junk" || m.place === "newsletters" ? null : matter.folder ? "matter" : m.place === "matter" ? "seen" : null;
   const placed = { ...m, chat: matter.chat, answer: { ...m.answer, chat: matter.chat, matter: matter.id }, ...(place ? { place, place_matter: place === "matter" ? matter.id : null } : {}) } as MailRow;
-  const words = to ? await shownIn(d, tx, to, person, placed) : "";
-  if (to && waits) await asks(d, tx, to, person, "mail-open", "told", mail, words, await open(tx, m));
+  const words = to ? await shownIn(d, tx, to, person, placed) : "", among = m.backlog_at !== null && m.live === "read";
+  if (to && waits) await asks(d, tx, to, person, "mail-open", "told", mail, words, await open(tx, m, among));
   else if (to) await asks(d, tx, to, person, "mail-told", "told", mail, words, []);
   await tx`update mails set chat = ${matter.chat}, answer = answer || ${JSON.stringify({ chat: matter.chat, matter: matter.id })}::text::jsonb,
              give_at = ${matter.chat !== null && m.live === null ? new Date(now.getTime() + GIVE_MS) : null} where id = ${mail}`;
+  // The press for all of that chat always comes last, so it is asked afresh below this one (ML70).
+  if (to && among) await askChat(d, tx, Number(to.id), person);
   // It goes there also when it was put away already: that is its person's own word.
   if (place) await tx`update mails set place = ${place}, place_matter = ${place === "matter" ? matter.id : null}, kept = true, filed_at = null where id = ${mail}`;
 }
