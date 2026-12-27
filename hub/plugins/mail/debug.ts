@@ -61,8 +61,8 @@ const BATCH = 100, MOST_BATCH = 2_000;
 /** The most mails of a batch that are read each by itself, as new mail is; a larger one is read many at a time (ML68). */
 const ONE_BY_ONE = 20;
 
-/** Which old mails a batch takes: `from` these alone, in this folder, the oldest first, and `again` those told before too. `open` takes all told before that its person is not done with, however many. */
-export interface Batch { number?: unknown; from?: number[] | null; folder?: string; oldest?: boolean; again?: boolean; open?: boolean }
+/** Which old mails a batch takes: `from` these alone, in these mailboxes, in this folder, the oldest first, and `again` those told before too. `open` takes all told before that its person is not done with, however many. */
+export interface Batch { number?: unknown; from?: number[] | null; boxes?: number[] | null; folder?: string; oldest?: boolean; again?: boolean; open?: boolean }
 
 /** Makes old mails new ones, the next that are left unless the person named others, but not while a batch still runs. */
 export async function nextOld(d: MailDeps, person: number, b: Batch, from: number): Promise<{ text: Line } | { why: Line }> {
@@ -74,7 +74,7 @@ export async function nextOld(d: MailDeps, person: number, b: Batch, from: numbe
     if (waiting) return { why: line("mailOldRuns", { n: waiting }) };
     const most = Number.isInteger(b.number) && (b.number as number) > 0 ? Math.min(b.number as number, MOST_BATCH) : b.open ? MOST_BATCH : BATCH, ids = tx.array(b.from ?? [], "bigint"), named = !!b.from;
     // Junk and trash are taken only by that folder's name; what the person sent never is.
-    const which = await tx`select m.id from mails m join mailboxes x on x.id = m.mailbox where x.person = ${person} and m.gone_at is null and not m.bare and (case when ${!!b.open} then m.state in ('told', 'unread') and m.live is not null else m.state = 'old' or (${!!b.again} and m.state in ('told', 'unread')) end)
+    const which = await tx`select m.id from mails m join mailboxes x on x.id = m.mailbox where x.person = ${person} and (${!b.boxes} or x.id = any(${tx.array(b.boxes ?? [], "bigint")})) and m.gone_at is null and not m.bare and (case when ${!!b.open} then m.state in ('told', 'unread') and m.live is not null else m.state = 'old' or (${!!b.again} and m.state in ('told', 'unread')) end)
                              and (not ${named} or m.id = any(${ids})) and exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = m.id
                                and (case when ${b.folder ?? ""} <> '' then lower(f.name) = ${b.folder ?? ""} else f.role is null or f.role not in ('spam', 'trash') end) and (f.role is null or f.role not in ('sent', 'drafts')))
                              order by case when ${!!b.oldest} then m.arrived_at end, m.arrived_at desc, m.id desc limit ${most}` as { id: number }[];
@@ -84,7 +84,7 @@ export async function nextOld(d: MailDeps, person: number, b: Batch, from: numbe
     // One told before is told afresh, so what was said of it then goes.
     if (took) await takeBack(tx, person, which.map((m) => Number(m.id)));
     if (took) await tx`update mail_people set batch = ${now} where person = ${person}`;
-    return took ? { text: line(told.id === from ? "mailOldStartedHere" : "mailOldStarted", { n: took }) } : { why: line(named || b.folder || b.open ? "mailOldNoSuch" : "mailOldNone") };
+    return took ? { text: line(told.id === from ? "mailOldStartedHere" : "mailOldStarted", { n: took }) } : { why: line(named || b.boxes || b.folder || b.open ? "mailOldNoSuch" : "mailOldNone") };
   });
 }
 

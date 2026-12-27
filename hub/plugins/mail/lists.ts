@@ -32,12 +32,21 @@ const valueOf = (m: Matter): string => m.chat === null ? `matter:${m.id}` : `cha
 /** What a row holds, as its menu names it. */
 const valueIn = (row: ListRow, own?: Matter): string => own ? valueOf(own) : row.matter !== null ? `matter:${row.matter}` : row.kind ? `kind:${row.kind}` : "";
 
-/** The folders of a mailbox that its person may add to its list, each with the chat that is called the same and has none there. */
-async function offered(sql: SQL, box: Mailbox, rows: ListRow[], matters: Matter[]): Promise<{ folder: string; matter?: Matter }[]> {
-  const own = await hostsOwn(sql, box.id), on = new Set(rows.map((r) => r.folder.toLowerCase()));
-  return (await sql`select name from mail_folders where mailbox = ${box.id} and role is null order by lower(name)` as { name: string }[])
-    .filter((f) => !own(f.name) && !on.has(f.name.toLowerCase()))
-    .map((f) => ({ folder: f.name, matter: matters.find((m) => m.chat !== null && m.folder === null && nameKey(m.name) === nameKey(f.name)) }));
+interface Offer { /** What a tick of it sends. */ value: string; folder: string; matter?: Matter; /** The mailbox whose list has it so. */ from?: Mailbox }
+/**
+ * What a person may add to a mailbox's list: first the folders on the lists of their other mailboxes, each with what goes
+ * in it there, then those this mailbox has, each with the chat that is called the same. What has a folder here is in none.
+ */
+async function offered(sql: SQL, box: Mailbox, rows: ListRow[], matters: Matter[]): Promise<Offer[]> {
+  const own = await hostsOwn(sql, box.id), on = new Set(rows.map((r) => r.folder.toLowerCase())), copies: Offer[] = [];
+  for (const from of (await mailboxes(sql, box.person)).filter((b) => b.id !== box.id)) for (const r of await listOf(sql, from.id)) {
+    const matter = r.matter === null ? undefined : matters.find((m) => m.id === r.matter && m.folder === null), folder = matter && await mayList(sql, box.id, r.folder);
+    if (folder && !copies.some((c) => c.matter === matter)) copies.push({ value: valueOf(matter), folder, matter, from });
+  }
+  const taken = new Set(copies.map((c) => c.folder.toLowerCase()));
+  return [...copies, ...(await sql`select name from mail_folders where mailbox = ${box.id} and role is null order by lower(name)` as { name: string }[])
+    .filter((f) => !own(f.name) && !on.has(f.name.toLowerCase()) && !taken.has(f.name.toLowerCase()))
+    .map((f) => ({ value: f.name, folder: f.name, matter: matters.find((m) => m.chat !== null && m.folder === null && nameKey(m.name) === nameKey(f.name) && !copies.some((c) => c.matter === m)) }))];
 }
 
 /** A mailbox's list as data. */
@@ -65,7 +74,8 @@ export async function listView(sql: SQL, page: Page, box: Mailbox, pressed?: Pre
       ...(own?.chat === null ? [] : [{ value: ALONE, label: line("mailGoesAlone"), group: rest }]),
     ] };
   };
-  const add = await offered(sql, box, rows, matters), told = await mailChat(sql, box.person), several = (await mailboxes(sql, box.person)).length > 1;
+  // A list that holds nothing of its person's yet comes with ticks; later, what is off it may be off on purpose.
+  const add = await offered(sql, box, rows, matters), like = add.find((f) => f.from)?.from, fresh = rows.every((r) => r.kind), told = await mailChat(sql, box.person), several = (await mailboxes(sql, box.person)).length > 1;
   const shown = rows.map((row) => {
     const own = row.matter === null ? undefined : matters.find((m) => m.id === row.matter), menu = goes(`row-${row.id}`, row), was = valueIn(row, own), name = `takes-${row.id}`;
     // The text belongs to what the row holds, so it goes with that as another is picked.
@@ -76,8 +86,7 @@ export async function listView(sql: SQL, page: Page, box: Mailbox, pressed?: Pre
   return {
     id, tab: boxName(box), item: `mailbox:${box.id}`, button: ln(page, "buttonMailFolders"), ...(pressed?.at === id ? { open: true } : {}),
     columns: [line("mailListFolder"), line("mailListGoes"), line("mailListWhich")],
-    // A mailbox whose list holds nothing of its person's yet.
-    ...(add.length && rows.every((r) => r.kind) ? { lead: line(add.length === 1 ? "mailListOffer1" : "mailListOffer", { n: add.length }) } : {}),
+    ...(add.length && fresh ? { lead: like ? line("mailListLike", { mailbox: boxName(like) }) : line(add.length === 1 ? "mailListOffer1" : "mailListOffer", { n: add.length }) } : {}),
     rows: shown.map(({ row: r, menu, text }) => ({ id: `folder:${r.id}`, name: r.folder, ...(r.kind === "seen" ? { words: line("mailGoesRest") } : {
       input: menu.name, ...(text[0] ? { text: text[0].name } : {}), remove: press("folder-remove", line("mailListOff", { folder: r.folder }), "/plugins/mail/folder-remove", { ...fields, row: r.id }) }) })),
     // What each row had when it was read goes with the form, so a press changes only what its person changed.
@@ -85,8 +94,9 @@ export async function listView(sql: SQL, page: Page, box: Mailbox, pressed?: Pre
     lines: [line("mailListOnly", { chat: told?.name ?? line("mailChatName") }), ...(several ? [line("mailListSame")] : [])],
     add: { id: `${id}:add`, title: ln(page, "mailListAdd"), about: line("mailListAddAbout"), inputs: [{ id: "folder", name: "folder", label: line("mailListName"), kind: "text", value: [typed?.folder ?? ""] }, goes("goes")],
       submit: press("folder-add", ln(page, "buttonMailFolderAdd"), "/plugins/mail/folder-add", fields) },
-    ...(add.length ? { pick: { id: `${id}:pick`, title: ln(page, "mailListPick"), about: line("mailListPickAbout"),
-      inputs: [{ id: "folders", name: "folders", label: line("mailListFolder"), kind: "checks", value: add.filter((f) => f.matter).map((f) => f.folder), choices: add.map((f) => ({ value: f.folder, label: f.folder, line: f.matter?.name ?? line("mailGoesNothing") })) }],
+    ...(add.length ? { pick: { id: `${id}:pick`, title: ln(page, "mailListPick"), about: line(like ? "mailListLikeAbout" : "mailListPickAbout"),
+      inputs: [{ id: "folders", name: "folders", label: line("mailListFolder"), kind: "checks", value: fresh ? add.filter((f) => f.matter).map((f) => f.value) : [],
+        choices: add.map((f) => ({ value: f.value, label: f.folder, line: f.from ? line("mailListFrom", { what: f.matter!.chat === null ? line("mailGoesAlone") : f.matter!.name, mailbox: boxName(f.from) }) : f.matter?.name ?? line("mailGoesNothing") })) }],
       submit: press("folder-pick", ln(page, "buttonMailFoldersAdd"), "/plugins/mail/folder-pick", fields) } satisfies Form } : {}),
   };
 }
@@ -141,7 +151,7 @@ export async function pressList(d: MailDeps, act: string, box: Mailbox, text: (n
       const names = all("folders").filter(Boolean);
       return await change(() => line(names.length === 1 ? "mailListPicked1" : "mailListPicked", { n: names.length }), async (tx) => {
         if (!names.length) return line("mailListPickNone");
-        for (const f of (await offered(tx, box, await listOf(tx, box.id), await mattersOf(tx, box.person, box.id))).filter((f) => names.includes(f.folder)))
+        for (const f of (await offered(tx, box, await listOf(tx, box.id), await mattersOf(tx, box.person, box.id))).filter((f) => names.includes(f.value)))
           await addRow(tx, box.id, f.folder, f.matter ? { matter: f.matter.id ?? await chatMatter(tx, box.person, f.matter.chat!) } : null);
         return null;
       });

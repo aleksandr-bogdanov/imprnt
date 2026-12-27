@@ -297,3 +297,15 @@ test("[ML32] [ML70] old mails moved to another chat get the press for all there,
   await presses(flat, "This button marks all", line("buttonMailAll")); await look();
   expect(f.in("INBOX")).toEqual([]);
 }, 60_000);
+
+test("[ML65] old mail and a search are of the mailbox the person names, and one that is not theirs is answered with those that are", async () => {
+  const { h, box, person, use } = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 3; i++) f.put("INBOX", mail({ subject: `Here ${i}`, id: `h${i}` }), new Date(Date.UTC(2026, 8, 10 + i))); } });
+  const { box: second } = await h.connect(person, "gmail", (g) => { for (let i = 1; i <= 2; i++) g.put("INBOX", mail({ subject: `There ${i}`, id: `t${i}` }), new Date(Date.UTC(2026, 8, i))); }, "too@example.org");
+  await h.run(3);
+  const [one, two] = [box.addresses[0]!, second.addresses[0]!];
+  expect(await use({ action: "old", number: 5, mailbox: "Gmail" })).toEqual({ text: line("mailAskWhichBox", { mailboxes: `${one}, ${two}` }), refused: true });
+  const found = (await use({ action: "find", from: "2026-09-01", mailbox: two })).text;
+  expect([found.includes("There 1"), found.includes("Here 1")]).toEqual([true, false]);
+  expect(await use({ action: "old", number: 5, mailbox: two })).toEqual({ text: line("mailOldStarted", { n: 2 }), refused: false });
+  expect((await h.sql`select distinct mailbox from mails where backlog_at is not null`).map((m: { mailbox: number }) => Number(m.mailbox))).toEqual([second.id]);
+}, 60_000);

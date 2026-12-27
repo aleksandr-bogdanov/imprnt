@@ -67,6 +67,27 @@ test("[ML73] each mailbox has a list of its own: one chat has a folder in each, 
   expect([f.in("Flat"), g.in("Home")]).toEqual([["Lease"], ["Keys"]]);
 }, 60_000);
 
+test("[ML74] a new mailbox is offered the list of another, ticked, and a press copies it once with the same chats and moves no mail", async () => {
+  const { h, box, person, flat, bank, use } = await mailSet("icloud", { unlisted: true });
+  await lists(h, box, flat, "Flat"); await lists(h, box, bank, "Money");
+  await use({ action: "matter", folder: "Club", says: "the club", mailbox: box.addresses[0] });
+  const { f: g, box: second } = await h.connect(person, "gmail", (f) => { f.folder("Flat"); f.folder("Bank"); f.folder("Old"); }, "too@example.org");
+  await h.run(3);
+  const b = await testBoard(h.t), url = `http://127.0.0.1:${b.port}/api/v1`;
+  const list = async (n = 1) => settingsIn(((await (await fetch(`${url}/settings/plugins/mail`)).json()) as { page: PluginsView }).page).tables![0]!.lists[n]!;
+  const add = async (folders: string[]) => (await fetch(`${url}/plugins/mail/folder-pick`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields: { person: [String(person)], box: [String(second.id)], folders } }) })).status;
+  const l = await list(), pick = l.pick!.inputs[0]!, from = (what: string) => line("mailListFrom", { what, mailbox: box.addresses[0]! });
+  expect(l.lead).toBe(line("mailListLike", { mailbox: box.addresses[0]! }));
+  expect(pick.choices!.map((c) => [c.label, c.line, pick.value.includes(c.value)])).toEqual([["Club", from(line("mailGoesAlone")), true], ["Flat", from("flat"), true], ["Money", from("bank"), true], ["Bank", line("mailGoesNothing"), false], ["Old", line("mailGoesNothing"), false]]);
+  expect(await add(pick.value)).toBe(200);
+  expect(await rows(h, second.id)).toEqual(await rows(h, box.id));
+  expect(g.in("Flat")).toEqual([]);
+  // Off one list, it stays on the other, and is offered again with no tick.
+  await changeLists(h.sql, [second], async (tx) => { await tx`delete from mail_lists where mailbox = ${second.id} and folder = 'Money'`; return null; });
+  const again = (await list()).pick!.inputs[0]!;
+  expect([again.choices![0]!.label, again.value, (await rows(h, box.id)).some(([folder]) => folder === "Money")]).toEqual(["Money", [], true]);
+}, 60_000);
+
 test("[ML75] the folders of a person's last mailbox are kept for the next one, and a folder with no chat goes with its last row", async () => {
   const { h, box, person, flat, use } = await mailSet("icloud", { unlisted: true });
   await lists(h, box, flat, "Flat");

@@ -98,12 +98,12 @@ export async function mayList(sql: SQL, mailbox: number | null, name: string): P
 }
 
 /** The mailboxes a person means: the one they have, or the one they name, or all of them. */
-function boxesNamed(boxes: Mailbox[], name: string): Mailbox[] | null {
+export function boxesNamed(boxes: Mailbox[], name: string): Mailbox[] | null {
   if (!name) return boxes.length > 1 ? null : boxes;
   const named = name.toLowerCase() === "all" ? boxes : boxes.filter((b) => b.addresses.includes(name.toLowerCase()));
   return named.length ? named : null;
 }
-const whichBox = (boxes: Mailbox[]): Line => line("mailAskWhichBox", { mailboxes: boxes.map((b) => b.addresses[0]!).join(", ") });
+export const whichBox = (boxes: Mailbox[]): Line => line("mailAskWhichBox", { mailboxes: boxes.map((b) => b.addresses[0]!).join(", ") });
 
 /** Sets what a person said of a matter, by its chat, or by its folder when it has none, and leaves the rest of it; gives why not. */
 export async function setMatter(tx: SQL, person: number, all: Mailbox[], a: { chat: string; folder: string; takes: string; mailbox: string }): Promise<Line | null> {

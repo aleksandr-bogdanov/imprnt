@@ -1365,7 +1365,7 @@
                       },
                       "pick": {
                         "id": "mail-list:1:pick",
-                        "title": "Add existing folders...",
+                        "title": "Add folders...",
                         "about": "Tick the folders you want on the list.",
                         "inputs": [
                           {

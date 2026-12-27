@@ -12,7 +12,7 @@ import { envelope, tidy } from "./parse.ts";
 import { isText, setText, standard, TEXT_NAMES, instructionsOf } from "./goes-by.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
 import { asWritten, draftAnswer } from "./send.ts";
-import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
+import { boxesNamed, dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText, whichBox } from "./takes.ts";
 import { dayWords } from "./rules.ts";
 import { changeLists } from "./lists.ts";
 import { endMail, joinMail, post, tellIn } from "./tell.ts";
@@ -75,8 +75,12 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
     case "forget": return await dropWords(sql, person, Number(a.number) || 0) ? { text: line("mailAskForgotten") } : { why: line("mailAskNoWords") };
   }
   if (!boxes.length) return { why: line("mailAskNone") };
-  if (a.action === "old") return await old(d, person, chat, boxes, a);
-  if (a.action === "find") return await find(d, boxes, a);
+  if (a.action === "old" || a.action === "find") {
+    // Old mail and a search are about every mailbox, unless one is named.
+    const named = boxesNamed(boxes, said(a.mailbox) || "all");
+    if (!named) return { why: whichBox(boxes) };
+    return await (a.action === "old" ? old(d, person, chat, named, a) : find(d, named, a));
+  }
   if (a.action === "texts") return await texts(d, person, (a.mails as number[]) ?? []);
   // Everything else is about one mail, of this person's own.
   const [m] = await sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where m.id = ${Number.isInteger(a.mail) ? a.mail as number : 0} and b.person = ${person} and m.gone_at is null` as MailRow[];
@@ -118,7 +122,7 @@ async function old(d: ReadDeps, person: number, chat: number, boxes: Mailbox[], 
   if (folder && !(await d.sql`select 1 from mail_folders where mailbox = any(${d.sql.array(boxes.map((b) => Number(b.id)), "bigint")}) and lower(name) = ${folder}`).length) return { why: line("mailOldNoFolder", { folder: said(a.folder) }) };
   let from: number[] | null = named.length ? named : null, missed: string[] = [];
   if (!from && (said(a.words) || said(a.from) || said(a.to))) { const got = await search(d, boxes, a); from = got.rows.map((m) => Number(m.id)); missed = got.missed; }
-  const got = await nextOld(d, person, { number: a.number, from, folder, oldest: a.order === "oldest", again: a.again === true || named.length > 0, open: a.open === true }, chat);
+  const got = await nextOld(d, person, { number: a.number, boxes: said(a.mailbox) ? boxes.map((b) => Number(b.id)) : null, from, folder, oldest: a.order === "oldest", again: a.again === true || named.length > 0, open: a.open === true }, chat);
   return "why" in got ? { why: [got.why, ...missed].join("\n") as Line } : { text: [got.text, ...missed].join("\n") };
 }
 
