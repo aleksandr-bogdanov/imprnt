@@ -53,7 +53,7 @@ export async function draftAnswer(d: MailDeps, person: number, chat: number, box
   // What a chat does not show would go out unseen.
   const text = plainText(words);
   if (!text) return { why: line("mailAskWhat") };
-  if (m.proof === "failed" || m.answer?.orders) return { why: line("mailDraftNever") };
+  if ((m.proof === "failed" && (m.answer?.kind ?? "junk") === "junk") || m.answer?.orders) return { why: line("mailDraftNever") };
   if (!outgoing(d.home, box)) return { why: line("mailDraftNoHost", { host: box.host }) };
   const place = await placeOf(d.sql, m.id);
   if (!place) return { why: line("mailAskNoMail") };

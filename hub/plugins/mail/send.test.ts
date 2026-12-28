@@ -90,7 +90,7 @@ test("[ML36] [ML37] a text too long is refused whole, an answer that goes elsewh
   await s.draft("Hello.");
   expect(s.drafts()[0]!.content).toContain("desk@other.example");
   expect(s.drafts()[0]!.content).toContain(line("mailDraftOther", { address: "office@example.com" }));
-  for (const set of [`proof = 'failed'`, `proof = 'proven', answer = answer || '{"orders": true}'`]) {
+  for (const set of [`proof = 'failed', answer = answer || '{"kind": "junk"}'`, `proof = 'proven', answer = answer || '{"orders": true}'`]) {
     await s.h.sql.unsafe(`update mails set ${set} where id = ${s.mail}`);
     expect(await s.draft("Hello.")).toEqual({ text: line("mailDraftNever"), refused: true });
   }

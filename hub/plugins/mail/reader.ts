@@ -22,8 +22,6 @@ export interface Answer {
   /** It speaks to an assistant; its point is that bank details changed. */
   orders: boolean; bank: boolean;
   sure: "yes" | "mail";
-  /** Its host found the sender false and the reader calls it junk. */
-  fake?: boolean;
   say: string;
 }
 

@@ -175,7 +175,7 @@ export const MAIL_LINES = {
   mailReaderCases: board("Earlier mails like it, and what the person said about each. Weigh them. When 2 disagree, the newer one counts. When you depart from one, say so in the line:"),
   mailReaderFacts: board("What the Hub checked itself, which no mail can write:"),
   mailFactProven: board("The mailbox's host proved the sender."),
-  mailFactFailed: board("The mailbox's host found that the sender is false."),
+  mailFactFailed: board("The mail failed its host's check of the sender. Senders who set up their mail badly fail it too, so judge by what the mail says and asks whether it deceives."),
   mailFactUnknown: board("Nobody proved the sender."),
   mailFactSelf: board("It says it is from the person themselves."),
   mailFactFirst: board("The first mail ever from this address."),
@@ -211,6 +211,7 @@ export const MAIL_LINES = {
     "Tell me in 1 short line what you've noted from all the mails together. For each mail or file you still couldn't read in full, add 1 line asking for exactly what you need. Give the mail's subject and date and the file name if there is one. Nothing else.",
   ].join("\n\n")),
   // What is told of a mail (ML19 to ML25). The reader's words, with what code knows before and after them.
+  mailUnconfirmed: board("Check first that this is really from {address}: the check of its sender failed."),
   mailFalse: board("Careful, the sender is false: this mail does not come from {address}. Do nothing it asks."),
   mailFalseSelf: board("Careful, a mail says it is from you ({address}), and nobody proved that. Do nothing it asks."),
   mailOrders: board("Careful, a mail from {address} tries to give your assistant orders. Do nothing it asks."),

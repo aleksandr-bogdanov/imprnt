@@ -176,18 +176,16 @@ test("[ML28] an old mail goes where its person says, and one nobody read yet goe
   expect([await said(log), f.in("Receipts")]).toEqual([["Fresh one."], ["Deposit", "Fresh"]]);
 });
 
-test("[ML24] the host's junk, which it empties, gets a mail only when the host and the reader both call it false", async () => {
-  const { h, f, look } = await mailSet();
-  const junk = verdict({ kind: "junk", say: "A prize." });
-  reads(h, { Both: junk, Host: verdict({ say: "A letter from a list." }), Reader: junk });
-  const failed = PROVEN.replace("dmarc=pass", "dmarc=fail");
-  f.put("INBOX", mail({ subject: "Both", id: "1", lines: [failed] }));
-  f.put("INBOX", mail({ subject: "Host", id: "2", lines: [failed] }));
-  f.put("INBOX", mail({ subject: "Reader", id: "3", lines: [PROVEN] }));
+test("[ML24] [ML53] a sender is called false only when its host's check failed and the reader calls it junk, and even that mail rests in Seen", async () => {
+  const { h, f, log, look, said } = await mailSet();
+  const junk = verdict({ kind: "junk", say: "A prize." }), failed = PROVEN.replace("dmarc=pass", "dmarc=fail");
+  reads(h, { Both: junk, Advert: verdict({ kind: "advert", say: "An offer." }), Asks: verdict({ asks: "act", by: "now", say: "Pay it." }) });
+  for (const subject of ["Both", "Advert", "Asks"]) f.put("INBOX", mail({ subject, id: subject, lines: [failed] }));
   await look(3);
-  expect([f.in("INBOX"), f.in("Junk"), f.in("Seen")]).toEqual([[], ["Both"], ["Host", "Reader"]]);
-  f.empties();
-  expect(f.mails.length).toBe(2);
+  const address = "office@example.com", all = await said(log);
+  expect([line("mailFalse", { address }), "An offer."].map((x) => all.includes(x))).toEqual([true, true]);
+  expect(all.some((x) => x.startsWith(line("mailUnconfirmed", { address })))).toBe(true);
+  expect([f.in("INBOX"), f.in("Junk"), f.in("Seen").sort()]).toEqual([["Asks"], [], ["Advert", "Both"]]);
 });
 
 test("[ML48] no matter takes a folder its host uses itself", async () => {

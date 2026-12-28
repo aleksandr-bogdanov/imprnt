@@ -50,10 +50,10 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   const a: Answer = { ...said };
   const before: Line[] = [], after: Line[] = [];
   const arrivedAt = new Date(m.arrived_at);
-  // A sender the host disproved, or one that only claims to be the person, asks for nothing: it is told, and why (ML53).
-  // The host's own junk, which it empties by itself, takes only what both the host and the reader found false (ML24).
-  const false_ = m.proof === "failed" ? "mailFalse" : x.facts.self && m.proof !== "proven" ? "mailFalseSelf" : a.orders ? "mailOrders" : null;
-  if (false_) Object.assign(a, { fake: m.proof === "failed" && said.kind === "junk", asks: "nothing", by: null, needs: null, kind: "junk", chat: null, matter: null, joins: null, effect: null, sure: "yes", bank: false } satisfies Partial<Answer>);
+  // A false sender, or one that only claims to be the person, asks for nothing: it is told, and why (ML53). Genuine
+  // senders fail the host's check too, when they set their mail up badly, so it takes the reader's word as well.
+  const false_ = m.proof === "failed" && said.kind === "junk" ? "mailFalse" : x.facts.self && m.proof !== "proven" ? "mailFalseSelf" : a.orders ? "mailOrders" : null;
+  if (false_) Object.assign(a, { asks: "nothing", by: null, needs: null, kind: "junk", chat: null, matter: null, joins: null, effect: null, sure: "yes", bank: false } satisfies Partial<Answer>);
   const address = m.sender || line("mailNoSender");
   if (false_) before.push(line(false_, { address }));
   if (!false_) {
@@ -66,6 +66,7 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
     // A mail that says bank details changed comes with the warning before everything it asks (ML54).
     if (a.bank) { Object.assign(a, { asks: "act", by: "now", needs: "check", kind: a.kind === "advert" ? "notice" : a.kind }); before.push(line("mailBankChanged")); }
   }
+  if (!false_ && m.proof === "failed" && a.asks === "act") before.push(line("mailUnconfirmed", { address }));
   // Of a false one the line is the Hub's own alone: neither the reader's words nor a file's name, which its sender chose.
   if (x.facts.runs.length && !false_) after.push(line("mailRuns", { names: x.facts.runs.slice(0, 3).map(unlinked).join(", ") }));
   // The Hub says itself what to do about bank details, never the mail.
@@ -104,7 +105,7 @@ export const stepOf = ({ answer: a }: Pick<MailRow, "answer">): string | null =>
 /** That step as the first line of its message. */
 export const todoLine = (m: Pick<MailRow, "answer">, platform: Platform, now: Date): string => { const step = stepOf(m); return step === null ? "" : bold(platform, `${m.answer ? needsKey(m.answer, now) : line("mailDebugNeeds")}: ${step}`); };
 
-export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, bank: a.bank, sure: a.sure !== "mail" });
+export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, chat: a.chat, folder, bank: a.bank, sure: a.sure !== "mail" });
 
 /** What the rules make of an outcome, as the mail's row keeps it. An `old` mail makes no sound today (ML65). */
 export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look: number, old = false) {

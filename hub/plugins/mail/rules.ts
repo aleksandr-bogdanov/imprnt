@@ -18,8 +18,6 @@ export interface Judged {
   /** The day it bites (YYYY-MM-DD), "now", or null for none. */
   by: string | null;
   kind: Kind;
-  /** Whether both the host found the sender false and the reader calls it junk. */
-  fake: boolean;
   /** The chat of its matter, if it has one, and whether that matter has a folder. A matter may have either or both. */
   chat: number | null; folder: boolean;
   /** Whether its point is that bank details changed. */
@@ -37,8 +35,8 @@ const between = (a: string, b: string): number => Math.round((Date.parse(b) - Da
 /** Where a mail rests once it leaves the inbox: the first test that fits. Seen is for all that has no place of its own. `kept` is its person's own word and beats them all. */
 export function placeOf(j: Judged, lead: Pick<Lead, "place"> | null, kept = false): Place {
   if (kept) return j.folder ? "matter" : "seen";
-  // Every host empties its own junk by itself, so what the reader alone calls junk rests where nothing is deleted.
-  if (j.kind === "junk") return j.fake ? "junk" : "seen";
+  // Every host empties its own junk folder by itself, so junk rests where nothing is deleted.
+  if (j.kind === "junk") return "seen";
   if (j.kind === "reading") return "newsletters";
   if (j.folder) return "matter";
   if (j.kind === "receipt") return "receipts";

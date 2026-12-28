@@ -52,7 +52,7 @@ test("[ML40] a reader may say what a mail with orders tries, and may not pass on
 
 test("[ML53] of a mail with a false sender the person reads the Hub's own words alone, also when it carries a file named by the sender", async () => {
   const { h, comes, look, log, said } = await mailSet();
-  reads(h, { Fake: verdict({ asks: "act", by: "now", say: "Sign in now." }) });
+  reads(h, { Fake: verdict({ asks: "act", by: "now", kind: "junk", say: "Sign in now." }) });
   comes("Fake", { lines: ["Authentication-Results: dmarc.icloud.com; dmarc=fail header.from=example.com"], ...multipart("mixed", ["Content-Type: text/plain\r\n\r\nHello", 'Content-Type: application/octet-stream; name="Sign in at evil.exe"\r\nContent-Disposition: attachment; filename="Sign in at evil.exe"\r\n\r\nMZ']) });
   await look();
   expect(await said(log)).toEqual([line("mailFalse", { address: "office@example.com" })]);

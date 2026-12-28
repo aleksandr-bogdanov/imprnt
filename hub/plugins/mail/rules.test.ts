@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test";
 import { nearer, pingsOf, placeOf, staysOf, type Judged, type Lead } from "./rules.ts";
 
-const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, sure: true, fake: false, bank: false, ...more });
+const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, sure: true, bank: false, ...more });
 const lead = (more: Partial<Lead> = {}): Lead => ({ ...j({ asks: "act", by: "2026-03-10" }), arrived: "2026-03-01", live: "act", place: "receipts", ...more });
 const DAY = "2026-03-02";
 
 test("[ML51] a mail rests where the first test that fits says, and its person's keep beats them all", () => {
   const own = { chat: 1, folder: true };
   const all: [Partial<Judged>, Lead | null, string][] = [
-    [{ kind: "junk", fake: true, ...own }, null, "junk"], [{ kind: "junk", ...own }, null, "seen"], [{ kind: "advert", ...own }, null, "matter"], [{ kind: "advert", chat: 1 }, lead(), "seen"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "matter"],
+    [{ kind: "junk", ...own }, null, "seen"], [{ kind: "advert", ...own }, null, "matter"], [{ kind: "advert", chat: 1 }, lead(), "seen"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "matter"],
     [{ asks: "know", ...own }, null, "matter"], [{ asks: "know", folder: true }, null, "matter"], [{ kind: "receipt", folder: true }, null, "matter"], [{ kind: "advert", folder: true }, null, "matter"], [{ kind: "receipt", ...own }, null, "matter"], [{ kind: "receipt", chat: 1 }, null, "receipts"], [{ kind: "letter" }, null, "seen"],
     [{ asks: "know" }, lead(), "receipts"], [{}, lead(), "receipts"], [{ asks: "know", chat: 1 }, null, "seen"], [{ asks: "act", by: "now" }, null, "seen"],
   ];

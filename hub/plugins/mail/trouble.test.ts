@@ -182,6 +182,17 @@ test("[ML31] a mail a filter or its person already put aside is told and stays t
   expect([await said(flat), f.in("Aside")]).toEqual([["Filtered one."], ["Filtered"]]);
 });
 
+for (const [kind, archive, stays] of [["icloud", "Archive", []], ["gmail", "[Gmail]/All Mail", ["Old"]]] as const) test(`[ML31] ${kind}: archived mail goes to its folder once it is done, and back in an Undo`, async () => {
+  const { h, f, look, use, id } = await mailSet(kind);
+  reads(h, { Old: verdict({ kind: "receipt", say: "An old bill." }) });
+  f.put(archive, mail({ subject: "Old", id: "old", lines: [PROVEN] }), h.t.clock.now());
+  await look(3);
+  expect([f.in("Receipts"), f.in(archive)]).toEqual([["Old"], [...stays]]);
+  expect((await use({ action: "undo", mail: await id("Old") })).refused).toBe(false);
+  await look(3);
+  expect([f.in("Receipts"), f.in(archive)]).toEqual([[], ["Old"]]);
+});
+
 test("[ML72] with the switch on, mail leaves the folders its person made, also what they were done with before, but not what they moved out of the inbox by hand", async () => {
   const { h, f, person, look, comes } = await mailSet("icloud", { setUp: (f) => f.folder("Aside") });
   const about = verdict({ matter: 1, say: "About the flat." });

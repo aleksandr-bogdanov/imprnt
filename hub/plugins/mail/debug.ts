@@ -29,7 +29,7 @@ export const titleOf = (m: MailRow, platform: Platform): string => fact(platform
 export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platform, zone: string, now: Date): string {
   const a = c.answer, address = m.sender || line("mailNoSender"), came = new Date(m.arrived_at);
   // Of a mail whose sender is false or that gives orders only its address is shown: the rest is there to deceive (ML40 ML53).
-  const bare = m.proof === "failed" || a?.orders || (a?.kind === "junk" && m.proof !== "proven");
+  const bare = a?.orders || (a?.kind === "junk" && m.proof !== "proven");
   const who = (!bare && bareOf(m.sender_name, 60)) || address, title = bare || !bareOf(m.subject, 150) ? [] : [titleOf(m, platform)];
   const today = dayIn(came, zone) === dayIn(now, zone), day = shortDay(came, zone, now);
   // The line names its sender already, but for one whose words are not shown.
@@ -45,7 +45,7 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
     ...from,
     c.stays === null ? fact(platform, line("mailDebugGoes"), c.goes) : fact(platform, line("mailDebugStays"), c.stays),
     ...(c.home ? [fact(platform, line("mailDebugToldIn"), `#${c.home}`)] : own && own.chat !== null ? [fact(platform, line("mailDebugReads"), `#${own.name}`)] : []),
-    ...(m.proof === "failed" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : []),
+    ...(m.proof === "failed" && a.kind === "junk" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : []),
     ...(a.sure === "mail" ? [fact(platform, line("mailDebugNotSure"), line("mailDebugDoubt"))] : []),
   ].join("\n");
 }

@@ -117,8 +117,10 @@ export async function moveOf(sql: SQL, box: Mailbox, m: MailRow): Promise<{ from
   const old = m.reached ? undefined : places.find((p) => p.role === null && !p.alone);
   const own = old && (await sql`select 1 from mail_people where person = ${box.person} and old_folders`).length ? old : undefined;
   // One its person took out of the inbox stays where they put it, and so does one the host put aside, but for junk, for
-  // real mail in the junk, and for its person's own word.
-  const from = places.find((p) => p.role === "inbox") ?? (put && places.find((p) => p.path === put.path && !p.alone)) ?? own ?? (m.reached || m.answer?.kind === "junk" && m.place !== "junk" ? undefined : places.find((p) => m.place === "junk" ? p.role !== "spam" : p.role === "spam")) ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
+  // real mail in the junk, and for its person's own word. One that lies only where a host keeps what is archived, or with
+  // everything else it holds, was put in no folder by anyone, so it goes to its own, unless its person just archived it.
+  const archived = m.ended !== "moved" && places.every((p) => p.role === "all" || p.role === "archive") ? places[0] : undefined;
+  const from = places.find((p) => p.role === "inbox") ?? (put && places.find((p) => p.path === put.path && !p.alone)) ?? own ?? (m.reached || m.answer?.kind === "junk" ? undefined : places.find((p) => p.role === "spam")) ?? archived ?? (m.kept ? places.find((p) => p.role !== "all") ?? places[0] : undefined);
   return to && from && from.path !== to.path ? { from, to: to.path } : null;
 }
 
