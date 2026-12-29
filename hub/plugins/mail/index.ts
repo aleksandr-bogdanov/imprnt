@@ -1,7 +1,7 @@
-import { line, type HubPlugin, type Item } from "imprnt-hub/plugin";
+import { line, type HubPlugin } from "imprnt-hub/plugin";
 import { mailView, pressMail } from "./board.ts";
 import { boxName, mailboxes } from "./boxes.ts";
-import { mailLine, mailStatus } from "./check.ts";
+import { mailStatus } from "./check.ts";
 import { mailsFor } from "./hand.ts";
 import { MAIL_LINES, MAIL_WARNINGS } from "./lines.ts";
 import { MailRuns } from "./run.ts";
@@ -28,6 +28,6 @@ export default {
   general: ["mailRefusedLine"],
   bring: mailsFor,
   settings: { view: mailView, press: pressMail },
-  status: async (sql, page) => (await mailStatus(sql)).map((m): Item => ({ id: `mailbox:${m.id}`, title: m.mailbox, lines: [mailLine(page, m)], controls: [] })),
+  status: mailStatus,
   secrets: async (sql) => new Map((await mailboxes(sql)).map((b) => [`${b.person}/${b.id}`, line("secretMailboxOf", { mailbox: boxName(b) })])),
 } satisfies HubPlugin;

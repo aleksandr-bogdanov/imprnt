@@ -74,6 +74,8 @@ export interface Kind {
   leads?: { pending: LineKey; done: LineKey; failed: LineKey };
   /** The one line its message becomes once decided, in place of the whole question, for a kind whose question is long. */
   settled?(q: QuestionRow): Line | null;
+  /** That line is small and grey, so full size means it still waits. */
+  small?: true;
 }
 
 const KINDS = new Map<string, Kind>();
@@ -354,7 +356,7 @@ export const QUIET = "NO_REPLY";
 // ---- Showing questions ----
 
 /** What a question's message shows now: the question, its result above it once decided, its buttons only while open (AP15). */
-export function questionView(q: QuestionRow & { by_name: string | null }, zone: string): { text: string; lead?: string; folded?: string; quoted?: string; strip?: boolean; buttons: Button[] } {
+export function questionView(q: QuestionRow & { by_name: string | null }, zone: string): { text: string; lead?: string; folded?: string; quoted?: string; strip?: boolean; card?: boolean; buttons: Button[] } {
   // What a look put in the message's box goes with its buttons.
   const waits = typeof q.subject?.step === "string";
   const box = { ...(typeof q.subject?.quoted === "string" ? { quoted: q.state === "open" ? q.subject.quoted : "" } : {}), ...(waits ? { strip: q.state === "open" } : {}) };
@@ -365,7 +367,7 @@ export function questionView(q: QuestionRow & { by_name: string | null }, zone: 
   const shows = q.shows.replace(/\n+-# [^\n]*$/, "");
   const above = (text: string, lead?: string) => ({ text: `${text}\n${shows}`, ...(lead ? { lead } : {}), ...folded, buttons: [] as Button[] });
   const settled = q.state === "open" ? null : KINDS.get(q.kind)?.settled?.(q);
-  if (settled) return { text: settled, ...box, buttons: [] };
+  if (settled) return { text: settled, ...(KINDS.get(q.kind)?.small ? { card: true } : {}), ...box, buttons: [] };
   switch (q.state) {
     case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: waits || KINDS.get(q.kind)?.tells ? "plain" : b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain", ...(b.menu ? { menu: b.menu } : {}), ...(b.box ? { box: b.box } : {}) })) };
     case "approved": {

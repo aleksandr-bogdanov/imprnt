@@ -1,7 +1,7 @@
 import type { SQL } from "bun";
 import { entryChat, findPreset, freeName, line, ln, nameKey, personServer, presetFor, presetId, presetName, press, readSettings, STEPS, type ChatRow, type Form, type Input, type Line, type Page, type Pressed, type SettingsView } from "imprnt-hub/plugin";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, setFiling, setMarkRead, setOldFolders, type MailDeps, type Mailbox } from "./boxes.ts";
-import { mailLine, statusOf } from "./check.ts";
+import { inboxLine } from "./check.ts";
 import { goesByView, pressGoesBy } from "./goes-by.ts";
 import { listView, pressList } from "./lists.ts";
 
@@ -50,7 +50,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
       const fields = { person, box: b.id };
       return {
         id: `mailbox:${b.id}`, title: boxName(b), subtitle: ln(page, "mailBoxServer", { host: b.host, name: b.sign_in }), state: b.away_since ? "bad" as const : b.state === "paused" ? "idle" as const : "on" as const,
-        lines: [mailLine(page, statusOf(b)), ...(b.away_why ? [ln(page, "mailAwayNow", { reason: b.away_why })] : []), line(b.approved_at === null ? mine?.mark_read ? "mailBoxRead" : "mailBoxLeft" : mine?.mark_read ? "mailBoxBoth" : "mailBoxMoves")],
+        lines: [inboxLine(page, b), ...(b.away_why ? [ln(page, "mailAwayNow", { reason: b.away_why })] : []), line(b.approved_at === null ? mine?.mark_read ? "mailBoxRead" : "mailBoxLeft" : mine?.mark_read ? "mailBoxBoth" : "mailBoxMoves")],
         controls: [
           b.state === "paused" ? press("resume", ln(page, "buttonMailResume"), "/plugins/mail/resume", fields) : press("pause", ln(page, "buttonMailPause"), "/plugins/mail/pause", fields),
           press("remove", ln(page, "settingRemove"), "/plugins/mail/remove", fields, "danger", { confirm: await leaves(sql, page, b) }),

@@ -16,7 +16,7 @@ import { dropAlone } from "./takes.ts";
 export interface Mailbox {
   id: number; person: number; host: string; port: number; sign_in: string; addresses: string[]; state: "on" | "paused";
   connected_at: Date; entered_at: Date; tried_at: Date | null; looked_at: Date | null;
-  prefix: string; away_since: Date | null; away_why: string | null; refused: boolean; /** When its person let the Hub write in it. */ approved_at: Date | null; counted_at: Date | null; received: number; reported: number; waiting: number;
+  prefix: string; away_since: Date | null; away_why: string | null; refused: boolean; /** When its person let the Hub write in it. */ approved_at: Date | null; counted_at: Date | null; /** The mails in its inbox at the last look, and the unread ones; null before the first. */ inbox: number | null; unread: number | null;
 }
 
 export type MailDeps = PluginDeps;

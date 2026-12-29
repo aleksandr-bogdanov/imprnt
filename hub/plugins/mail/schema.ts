@@ -40,9 +40,6 @@ export const MAIL_SCHEMA = [
      refused boolean not null default false,
      approved_at timestamptz,
      counted_at timestamptz,
-     received integer not null default 0,
-     reported integer not null default 0,
-     waiting integer not null default 0,
      unique (host, account))`,
   // Which chat tells a person's mail that has no chat of its own, and which preset reads it, null for their own default (ML05). `board` is the pinned list of what is open (ML58).
   `create table if not exists mail_people (
@@ -216,6 +213,8 @@ export const MAIL_SCHEMA = [
   `alter table mails add column if not exists grouped boolean not null default false, add column if not exists doubted boolean not null default false`,
   `alter table mails add column if not exists place_folder text, drop column if exists seen, drop column if exists mask`,
   `alter table mail_people add column if not exists batch timestamptz`,
+  // What lies in the inbox, as of the last look (ML43).
+  `alter table mailboxes add column if not exists inbox integer, add column if not exists unread integer, drop column if exists received, drop column if exists reported, drop column if exists waiting`,
   `alter table mailboxes drop column if exists saves, drop column if exists wait_until`,
   `drop table if exists mail_saves`,
   // Every mail waits for its person, for no day.

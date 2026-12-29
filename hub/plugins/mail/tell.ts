@@ -16,12 +16,13 @@ import { addCase } from "./words.ts";
 // `pings`, on the days the rules gave. All of it is stored first, so nothing is told twice whatever stops in between.
 
 type Apps = Partial<Record<Platform, ChatApp>>;
-export type How = "done" | "kept" | "answered" | "moved" | "closed" | "replaced" | "again" | "elsewhere" | "spam" | "skipped";
+export type How = "done" | "left" | "notLeft" | "kept" | "answered" | "moved" | "closed" | "replaced" | "again" | "elsewhere" | "spam" | "skipped";
 
 /** What a question about mail holds: its mail, and once it is over, how that came. */
-type MailSubject = Subject & { mail?: number; ended?: How; /** The chat it was moved to. */ to?: string; /** What it waits for its person to say or do. */ step?: string; /** After the press for all above: how many it ended, and the mails that stayed. */ done?: number; left?: number[]; /** Its message says that the buttons above are still to go. */ slow?: boolean };
+type MailSubject = Subject & { mail?: number; ended?: How; /** The chat it was moved to. */ to?: string; /** What it waits for its person to say or do. */ step?: string; /** Under the newest mail of its chat: how many the 1 press for all ends. */ all?: number; /** After that press: how many it ended, and the mails that stayed. */ done?: number; left?: number[]; /** Its message says that the buttons above are still to go. */ slow?: boolean; /** The adverts it ended whose lists can be left, and how each that was tried came out. */ lists?: List[]; tried?: { name: string; ok: boolean }[] };
+interface List { mail: number; name: string }
 const ENDED: Record<How, LineKey> = {
-  done: "mailQDone", kept: "mailQKept", answered: "mailQAnswered", moved: "mailQMoved", closed: "mailQClosed", replaced: "mailQReplaced", spam: "mailQSpam", again: "mailQAgain", elsewhere: "mailQElsewhere", skipped: "mailQSkipped",
+  done: "mailQDone", left: "mailQLeft", notLeft: "mailQNotLeft", kept: "mailQKept", answered: "mailQAnswered", moved: "mailQMoved", closed: "mailQClosed", replaced: "mailQReplaced", spam: "mailQSpam", again: "mailQAgain", elsewhere: "mailQElsewhere", skipped: "mailQSkipped",
 };
 const settled = (over: Partial<Record<QuestionRow["state"], LineKey>>) => (q: QuestionRow): Line | null => {
   const s = q.subject as MailSubject | null, key = s?.ended ? ENDED[s.ended] : q.state === "approved" && s?.step ? "mailQSkipped" : over[q.state];
@@ -31,22 +32,23 @@ const settled = (over: Partial<Record<QuestionRow["state"], LineKey>>) => (q: Qu
 };
 // The mail loop acts on each press: it alone knows the mailbox. So a kind here runs nothing itself.
 const own = { ownTool: true as const, async run() {}, pendingStates: ["chosen", "withdrawn"] as QuestionRow["state"][] };
-registerKind("mail-open", { ...own, look: pressed, settled: settled({ approved: "mailQDone" }) });
-// Once pressed it says what is still to do (ML70).
-registerKind("mail-all", { ...own, settled: (q) => q.state === "open" ? null : q.shows as Line });
+registerKind("mail-open", { ...own, small: true, look: pressed, settled: settled({ approved: "mailQDone" }) });
+// What the 1 press for all came to (ML70): it asks nothing.
+registerKind("mail-all", { ...own, tells: true, look: pressed, settled: (q) => q.state === "open" ? null : q.shows as Line });
 // It asks nothing: a mail told with the one it waits with.
-registerKind("mail-told", { ...own, look: pressed, settled: settled({}) });
+registerKind("mail-told", { ...own, small: true, look: pressed, settled: settled({}) });
 
 /** What a look at a mail's message does: its text, an answer, or leaving its sender's list. Nothing of it is decided. */
 async function pressed(deps: KindDeps, row: QuestionRow, index: number, words?: string): Promise<void> {
-  const label = row.buttons[index]?.label, mail = (row.subject as MailSubject).mail;
+  const subject = row.subject as MailSubject, label = row.buttons[index]?.label, mail = row.kind === "mail-all" ? subject.lists?.[index]?.mail : subject.mail;
   if (label && row.buttons[index]!.menu) return await toChat(deps.main!, row, mail!, label);
   if (label === line("buttonMailNot") || label === line("buttonMailNotMarked")) return await notThis(deps.sql, row);
+  if (label && subject.all && label === line("buttonMailAll", { n: subject.all })) return await endAbove(deps.main! as MailDeps, row);
   if (label === line("buttonMailReply")) return await toAgent(deps.main!, row);
   if (label === line("buttonMailTell")) return words?.trim() ? await toAgent(deps.main!, row, words.trim()) : undefined;
-  const action = label === line("buttonMailShow") ? "show" : label === line("buttonMailLeave") ? "leave" : label === line("buttonMailSpam") ? "spam" : null;
+  const action = label === line("buttonMailShow") ? "show" : row.kind === "mail-all" || label === line("buttonMailLeave") ? "leave" : label === line("buttonMailSpam") ? "spam" : null;
   // Done by the loop, which alone reaches the mailbox (ML59 ML62 ML67).
-  if (action) await deps.sql`insert into mail_requests (person, chat, asked, asked_at) values (${row.person}, ${row.chat}, ${{ action, mail, question: Number(row.id) }}, ${deps.clock.now()})`;
+  if (action && mail) await deps.sql`insert into mail_requests (person, chat, asked, asked_at) values (${row.person}, ${row.chat}, ${{ action, mail, question: Number(row.id) }}, ${deps.clock.now()})`;
 }
 
 /** Another chat was picked in the menu under a mail: it goes there, and the reader hears of it as a case (ML32). */
@@ -88,16 +90,16 @@ async function notThis(sql: SQL, q: QuestionRow): Promise<void> {
   });
 }
 
-/** The buttons of a mail that waits for its person: `among` others that 1 press is for, it can be left out (ML70). Reply only where the Hub can send (ML66), Spam not under what needs them or is a receipt, nor where the host has no such folder (ML62). */
-async function open(tx: SQL, m: MailRow, among = false): Promise<Choice[]> {
+/** The buttons of a mail that waits for its person. One that only waits to be seen can be left out of the 1 press for all (ML70). Reply only where the Hub can send (ML66), Spam only under junk, where the host has a folder for it (ML62). */
+async function open(tx: SQL, m: MailRow): Promise<Choice[]> {
   const box = (await mailbox(tx, Number(m.mailbox)))!, a = m.answer;
   // What waits for a word or a deed of its person has the same buttons whatever that is.
   if (stepOf(m) !== null) return [a?.needs === "reply" && sendsFrom(box.host) ? { label: line("buttonMailReply"), role: "look" } : { label: line("buttonMailTell"), role: "look", box: true }, { label: line("buttonMailSkip"), role: "approve" }];
   const look = (key: "buttonMailNot" | "buttonMailNotMarked" | "buttonMailLeave" | "buttonMailSpam"): Choice => ({ label: line(key), role: "look" });
   return [
-    { label: line("buttonMailDone"), role: "approve" }, ...(among ? [look(m.doubted ? "buttonMailNotMarked" : "buttonMailNot")] : []),
-    ...(a && await leaves(tx, box.person, m) ? [look("buttonMailLeave")] : []),
-    ...(a && a.kind !== "receipt" && (await tx`select 1 from mail_folders where mailbox = ${box.id} and role = 'spam'`).length ? [look("buttonMailSpam")] : []),
+    { label: line("buttonMailDone"), role: "approve" }, ...(await leaves(tx, box.person, m) ? [look("buttonMailLeave")] : []),
+    ...(m.live === "read" ? [look(m.doubted ? "buttonMailNotMarked" : "buttonMailNot")] : []),
+    ...(a?.kind === "junk" && (await tx`select 1 from mail_folders where mailbox = ${box.id} and role = 'spam'`).length ? [look("buttonMailSpam")] : []),
   ];
 }
 
@@ -151,15 +153,12 @@ export async function retire(tx: SQL, mail: number, how: How, at: Date, chat: nu
            where state = 'open' and kind in ('mail-open', 'mail-told') and (subject->>'mail')::bigint = ${mail} and (${chat}::bigint is null or chat = ${chat})`;
 }
 
-/** Takes back all that was said about mails that are told afresh, and each press for many that has none left (ML65). */
+/** Takes back all that was said about mails that are told afresh (ML65). */
 export async function takeBack(tx: SQL, person: number, mails: number[]): Promise<void> {
   const ids = tx.array(mails, "bigint");
   const posts = (await tx`select x.post from mail_posts x where x.post is not null group by x.post having bool_and(x.mail = any(${ids}))` as { post: number }[]).map((p) => Number(p.post));
   await tx`with gone as (delete from posts where id = any(${tx.array(posts, "bigint")}) returning chat, platform_id) insert into mail_gone (chat, message) select chat, platform_id from gone where platform_id is not null`;
   await tx`with gone as (delete from questions where person = ${person} and kind like 'mail-%' and kind <> 'mail-draft' and (subject->>'mail')::bigint = any(${ids}) returning chat, platform_id) insert into mail_gone (chat, message) select chat, platform_id from gone where platform_id is not null`;
-  await tx`with gone as (delete from questions q where q.person = ${person} and q.kind like 'mail-%' and q.subject->>'mail' is null and q.kind <> 'mail-draft' and q.state in ('open', 'expired')
-             and not exists (select 1 from mails m join questions x on x.kind = 'mail-open' and x.state = 'open' and (x.subject->>'mail')::bigint = m.id where x.chat = q.chat and x.id < q.id and m.live = 'read' and m.backlog_at is not null)
-             returning chat, platform_id) insert into mail_gone (chat, message) select chat, platform_id from gone where platform_id is not null`;
 }
 
 /** Takes the messages of mails that are told afresh off their platform, a few at a time. One the platform keeps is given up. */
@@ -183,24 +182,61 @@ export async function readNoted(sql: SQL): Promise<void> {
 /** Ends a mail's stay, with that of each mail that stays for it. */
 export async function endMail(tx: SQL, mail: number, how: How, at: Date): Promise<void> {
   await tx`update mails set live = null, pings = '{}', ended = ${how}, ended_at = ${at}, tried_at = null, kept = kept or ${how === "kept"}, filed_at = null, read_set = false,
-               give_at = case when ${["done", "kept", "answered", "skipped"].includes(how)} and answer->>'chat' is not null then ${new Date(at.getTime() + GIVE_MS)}::timestamptz end,
+               give_at = case when ${["done", "left", "notLeft", "kept", "answered", "skipped"].includes(how)} and answer->>'chat' is not null then ${new Date(at.getTime() + GIVE_MS)}::timestamptz end,
                state = case when state = 'unread' then 'told' else state end, place = coalesce(place, 'seen') where (id = ${mail} or (item = ${mail} and live = 'with')) and live is not null`;
   // Kept is its person's own word, and beats every test of where it rests.
   if (how === "kept") await tx`update mails m set place = case when l.id is not null then 'matter' else 'seen' end, place_matter = l.matter
                                  from mails x left join mail_matters t on t.chat = x.chat or (x.chat is null and t.id = (x.answer->>'matter')::bigint) left join mail_lists l on l.matter = t.id and l.mailbox = x.mailbox where m.id = ${mail} and x.id = m.id`;
   await retire(tx, mail, how, at);
-  await endAll(tx, mail, at);
 }
 
-/** Ends each press for all that stood under a mail and has none left above it. */
-async function endAll(tx: SQL, mail: number, at: Date): Promise<void> {
-  for (const { id } of await tx`select q.id from questions q where q.kind = 'mail-all' and q.state = 'open' and exists (select 1 from questions x where x.chat = q.chat and x.id < q.id and x.kind = 'mail-open' and (x.subject->>'mail')::bigint = ${mail})` as { id: number }[])
-    if (!(await above(tx, id)).some((m) => !m.doubted)) await tx`update questions set state = 'approved', decided_at = ${at}, done_at = ${at}, shows = ${line("mailChatOver")}, version = version + 1 where id = ${id}`;
+/** The mails that only wait to be seen and that nobody left out, each with its message in its chat: those the 1 press for all is for (ML70). */
+const WAITING = (tx: SQL) => tx`from mails m join questions x on x.kind = 'mail-open' and x.state = 'open' and (x.subject->>'mail')::bigint = m.id where m.live = 'read' and not m.doubted`;
+
+/** Keeps the 1 press for all under the newest such mail of each of a person's chats, with their number, and under no other (ML70). 1 mail alone has its own Done. */
+export async function carryAll(tx: SQL, person: number): Promise<void> {
+  const rows = await tx`select x.id, x.version, x.buttons, x.subject, w.n from questions x left join (select x.chat, max(x.id) as id, count(*)::int as n ${WAITING(tx)} and x.person = ${person} group by x.chat having count(*) > 1) w on w.id = x.id
+                        where x.person = ${person} and x.kind = 'mail-open' and x.state = 'open' and (w.id is not null or x.subject->>'all' is not null) order by x.id` as (Pick<QuestionRow, "id" | "version" | "buttons"> & { subject: MailSubject; n: number | null })[];
+  for (const { id, version, buttons: had, subject, n } of rows) {
+    const is = (k: number | null | undefined) => (b: Choice) => !!k && b.label === line("buttonMailAll", { n: k });
+    if (n ? subject.all === n && had.some(is(n)) : false) continue;
+    const { all, ...rest } = subject;
+    // Last in the row of buttons, so a press on any other still means the same.
+    const buttons = [...had.filter((b) => !is(all)(b)), ...(n ? [{ label: line("buttonMailAll", { n }), role: "look" } satisfies Choice] : [])];
+    await tx`update questions set subject = ${n ? { ...rest, all: n } : rest}, buttons = ${JSON.stringify(buttons)}::text::jsonb, version = version + 1 where id = ${id} and version = ${version} and state = 'open'`;
+  }
 }
 
-/** The old mails that only wait to be seen, told in its chat above what asks for 1 press for them all. */
-const above = async (tx: SQL, question: number): Promise<MailRow[]> => await tx`select distinct m.* from mails m join questions x on x.kind = 'mail-open' and x.state = 'open' and (x.subject->>'mail')::bigint = m.id join questions q on q.id = ${question}
-  where x.chat = q.chat and x.id < q.id and m.live = 'read' and m.backlog_at is not null` as MailRow[];
+/** The most lists a press for all offers to leave: 2 rows of buttons on Discord. */
+const MOST_LISTS = 10;
+
+/** Mark all done was pressed: ends every mail that only waits to be seen, up to the one it stands under, and says what is left (ML70). */
+async function endAbove(d: MailDeps, q: QuestionRow): Promise<void> {
+  const now = d.clock.now(), person = Number(q.person);
+  await d.sql.begin(async (tx) => {
+    if (!(await tx`select 1 from questions where id = ${q.id} and state = 'open' for update`).length) return;
+    const all = await tx`select m.* ${WAITING(tx)} and x.chat = ${q.chat} and x.id <= ${q.id} order by x.id` as MailRow[];
+    if (!all.length) return;
+    const lists: List[] = [];
+    for (const m of all) {
+      const name = m.sender_name.trim() || m.sender;
+      if (lists.length < MOST_LISTS && !lists.some((l) => l.name === name) && await leaves(tx, person, m)) lists.push({ mail: Number(m.id), name });
+      await endMail(tx, Number(m.id), "done", now);
+    }
+    const left = await tx`select distinct m.id from mails m join questions x on x.kind = 'mail-open' and x.state = 'open' and (x.subject->>'mail')::bigint = m.id where x.chat = ${q.chat} and m.live is not null` as { id: number }[];
+    const id = await ask(kindDeps(d, tx), { chat: q.chat, person, kind: "mail-all", shows: line("mailChatDone", { n: all.length }), buttons: [] }, now);
+    await tx`update questions set subject = ${{ what: line("mailWhat"), done: all.length, left: left.map((m) => Number(m.id)), lists } satisfies MailSubject} where id = ${id}`;
+    await drawLeft(d, tx, id);
+  });
+}
+
+/** Notes under a press for all how leaving a list came out: one that was left has its button no more (ML59). */
+export async function listTried(d: MailDeps, tx: SQL, question: number, mail: number, ok: boolean): Promise<void> {
+  const [q] = await tx`select subject from questions where id = ${question} and kind = 'mail-all' for update` as { subject: MailSubject }[], l = q?.subject.lists?.find((x) => x.mail === mail);
+  if (!l) return;
+  await tx`update questions set subject = ${{ ...q!.subject, lists: q!.subject.lists!.filter((x) => !ok || x !== l), tried: [...(q!.subject.tried ?? []).filter((t) => t.name !== l.name), { name: l.name, ok }] }} where id = ${question}`;
+  await drawLeft(d, tx, question);
+}
 
 /** The most mails that the press for all lists as still to do. */
 const MOST_LEFT = 10;
@@ -223,22 +259,11 @@ async function drawLeft(d: MailDeps, tx: SQL, question: number): Promise<void> {
   const n = q!.subject.done! + ids.length - open.length, more = open.length - rows.length;
   // Said while those edits take longer than a minute, since a button still there reads as a mail that is not done.
   const slow = q!.stale > EDITS_A_MINUTE;
-  const shows = [line("mailChatDone", { n }), ...(slow ? [line("mailChatSlow", { minutes: Math.ceil(q!.stale / EDITS_A_MINUTE) })] : []),
-    ...(open.length ? [line("mailChatLeft", { left: open.length }), ...rows, ...(more ? [line("mailBoardMore", { n: more })] : [])] : [])].join("\n");
-  await tx`update questions set shows = ${shows}, subject = ${{ ...q!.subject, done: n, slow, left: open.map((m) => Number(m.id)) }}, version = version + 1 where id = ${question}`;
-}
-
-/** Asks in a chat, under its old mails, for the 1 press that ends those that only wait to be seen (ML70), below `words` when there are some. It takes the place of the one before. False when too few wait for it. */
-export async function askChat(d: MailDeps, tx: SQL, chat: number, person: number, words = ""): Promise<boolean> {
-  const now = d.clock.now(), [c] = await tx`select * from chats where id = ${chat} and state = 'open' and gone_at is null` as ChatRow[];
-  if (!c) return false;
-  const button: Choice[] = [{ label: line("buttonMailAll"), role: "approve" }];
-  const id = await ask(kindDeps(d, tx), { chat, person, kind: "mail-all", shows: line("mailChatWaits", { n: 0 }), buttons: button }, now), n = (await above(tx, id)).length;
-  // One mail has its own Done.
-  if (n < 2) { await tx`delete from questions where id = ${id}`; return false; }
-  await tx`with gone as (delete from questions where kind = 'mail-all' and state = 'open' and chat = ${chat} and id <> ${id} returning chat, platform_id) insert into mail_gone (chat, message) select chat, platform_id from gone where platform_id is not null`;
-  await tx`update questions set shows = ${[...(words ? [words, ""] : []), line("mailChatWaits", { n })].join("\n")}, subject = ${{ what: line("mailWhat") } satisfies MailSubject}, buttons = ${JSON.stringify(button)}::text::jsonb where id = ${id}`;
-  return true;
+  const shows = [line(open.length ? "mailChatDone" : "mailChatOver", { n }), ...(slow ? [line("mailChatSlow", { minutes: Math.ceil(q!.stale / EDITS_A_MINUTE) })] : []),
+    ...(open.length ? [line("mailChatLeft", { left: open.length }), ...rows, ...(more ? [line("mailBoardMore", { n: more })] : [])] : []),
+    ...(q!.subject.tried ?? []).map((t) => line(t.ok ? "mailLeft" : "mailNotLeft", { sender: t.name }))].join("\n");
+  const buttons = (q!.subject.lists ?? []).map((l): Choice => ({ label: line("buttonMailLeaveOne", { sender: l.name }).slice(0, LIMITS.discord.label), role: "look" }));
+  await tx`update questions set shows = ${shows}, buttons = ${JSON.stringify(buttons)}::text::jsonb, subject = ${{ ...q!.subject, done: n, slow, left: open.map((m) => Number(m.id)) }}, version = version + 1 where id = ${question}`;
 }
 
 /** Has an open mail that a later one settled or replaced wait with that one, whose Done is for both (ML22). */
@@ -249,7 +274,7 @@ export async function joinMail(tx: SQL, mail: number, into: number, how: "closed
 
 /** Whether 1 press can leave an advert's list: its sender never sent anything that mattered (ML59). */
 async function leaves(tx: SQL, person: number, m: MailRow): Promise<boolean> {
-  if (m.answer!.asks !== "nothing" || m.answer!.kind !== "advert" || !m.leaves || m.proof !== "proven" || m.answer!.sure !== "yes") return false;
+  if (m.answer?.asks !== "nothing" || m.answer.kind !== "advert" || !m.leaves || m.proof !== "proven" || m.answer.sure !== "yes") return false;
   const [no] = await tx`select 1 from mails x join mailboxes b on b.id = x.mailbox where b.person = ${person} and lower(x.sender) = ${m.sender.toLowerCase()} and x.answer->>'asks' <> 'nothing'
                         union all select 1 from mail_left where person = ${person} and sender = ${m.sender.toLowerCase()} limit 1`;
   return !no;
@@ -289,12 +314,12 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
       const waits = m.live !== null && m.live !== "with";
       // One that waits by itself has a message and a Done of its own, whatever it adds to.
       const same = mails.filter((x) => x.item === m.id && x.answer!.effect === "adds" && x.live === "with");
-      const words = [shown(m), ...same.map((x) => x.line!)].join("\n"), among = m.backlog_at !== null && m.live === "read";
+      const words = [shown(m), ...same.map((x) => x.line!)].join("\n");
       const loud = sounds(m);
       const home = lead && sounds(lead) && m.live !== "with" ? undefined : homes.get(lead?.id ?? m.id);
       if (chat && (!lead || waits)) {
         // What its person is reminded of with this look is asked then, and not before it.
-        if (waits && !loud) await asks(d, tx, chat, person, "mail-open", "line", m.id, words, await open(tx, m, among), same.map((x) => x.id));
+        if (waits && !loud) await asks(d, tx, chat, person, "mail-open", "line", m.id, words, await open(tx, m), same.map((x) => x.id));
         else if (!loud) await asks(d, tx, chat, person, "mail-told", "line", m.id, words, [], same.map((x) => x.id));
       }
       // A sound tells what waits with its mail, and no other that adds to it.
@@ -302,11 +327,12 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
         // Told at home. Here is only a copy, for debug information, with no button, and none of a large batch.
         if (debug && !m.grouped) await post(tx, mine, "typeMailLine", "log", [m.id], shown(m, home), at);
       }
-      else if (waits) await asks(d, tx, mine, person, "mail-open", "line", m.id, shown(m), await open(tx, m, among));
+      else if (waits) await asks(d, tx, mine, person, "mail-open", "line", m.id, shown(m), await open(tx, m));
       // Each has a message of its own, so a reply to it is about that mail.
       else await asks(d, tx, mine, person, "mail-told", "line", m.id, shown(m), []);
     }
     await tx`update mails set state = 'told', listed = true, grouped = false where id = any(${tx.array(mails.map((m) => m.id), "bigint")})`;
+    await carryAll(tx, person);
     return true;
   });
 }
@@ -379,23 +405,15 @@ export async function resort(tx: SQL, box: Mailbox): Promise<void> {
 /** Does what its person pressed (ML23 ML70). */
 export async function taps(d: MailDeps): Promise<void> {
   const now = d.clock.now();
-  for (const q of await d.sql`select * from questions where kind in ('mail-open', 'mail-all') and state in ('approved', 'chosen', 'withdrawn') and done_at is null order by id` as QuestionRow[]) await d.sql.begin(async (tx) => {
+  for (const q of await d.sql`select * from questions where kind = 'mail-open' and state in ('approved', 'chosen', 'withdrawn') and done_at is null order by id` as QuestionRow[]) await d.sql.begin(async (tx) => {
     if (!(await tx`update questions set done_at = ${now} where id = ${q.id} and done_at is null returning id`).length) return;
-    if (q.kind === "mail-all") {
-      const all = await above(tx, Number(q.id)), done = all.filter((m) => !m.doubted);
-      for (const m of done) await endMail(tx, Number(m.id), "done", now);
-      const left = await tx`select distinct m.id, m.arrived_at from mails m join questions x on x.kind = 'mail-open' and x.state = 'open' and (x.subject->>'mail')::bigint = m.id where x.chat = ${q.chat} and x.id < ${q.id} and m.live is not null and m.backlog_at is not null order by m.arrived_at desc, m.id desc` as { id: number }[];
-      await tx`update questions set subject = subject || ${JSON.stringify({ done: done.length, left: left.map((m) => Number(m.id)) })}::text::jsonb where id = ${q.id}`;
-      await drawLeft(d, tx, Number(q.id));
-      return;
-    }
     const mail = Number((q.subject as MailSubject).mail);
     // Its mailbox was removed meanwhile.
     if (!(await tx`select 1 from mails where id = ${mail}`).length) return;
     await endMail(tx, mail, (q.subject as MailSubject).step ? "skipped" : "done", now);
   });
-  for (const { id } of await d.sql`select q.id from questions q where q.kind = 'mail-all' and q.state = 'approved' and exists (select 1 from jsonb_array_elements_text(q.subject->'left') l join mails m on m.id = l::bigint where m.live is null)
-                                or q.kind = 'mail-all' and q.state = 'approved' and q.subject->>'slow' = 'true' and (${stale(d.sql)}) = 0` as { id: number }[]) await d.sql.begin((tx) => drawLeft(d, tx, Number(id)));
+  for (const { id } of await d.sql`select q.id from questions q where q.kind = 'mail-all' and exists (select 1 from jsonb_array_elements_text(q.subject->'left') l join mails m on m.id = l::bigint where m.live is null)
+                                or q.kind = 'mail-all' and q.subject->>'slow' = 'true' and (${stale(d.sql)}) = 0` as { id: number }[]) await d.sql.begin((tx) => drawLeft(d, tx, Number(id)));
 }
 
 /** Gives a mail the matter its person says it belongs to: told in that chat, and where it was told before says so (ML28). A matter with no chat only says where it rests. */
@@ -404,18 +422,16 @@ export async function tellIn(d: MailDeps, tx: SQL, person: number, mail: number,
   const [m] = await tx`select * from mails where id = ${mail} for update` as MailRow[];
   if (!m?.answer) return;
   await retire(tx, mail, "elsewhere", now, null, `${matter.chat === null ? "" : "#"}${matter.name}`);
-  await endAll(tx, mail, now);
   const waits = m.live !== null && m.live !== "with";
   const to = matter.chat !== null ? (await tx`select * from chats where id = ${matter.chat}` as ChatRow[])[0]! : waits ? await mailChat(tx, person) : null;
   const place = m.answer.kind === "junk" || m.place === "newsletters" ? null : matter.folder ? "matter" : m.place === "matter" ? "seen" : null;
   const placed = { ...m, chat: matter.chat, answer: { ...m.answer, chat: matter.chat, matter: matter.id }, ...(place ? { place, place_matter: place === "matter" ? matter.id : null } : {}) } as MailRow;
-  const words = to ? await shownIn(d, tx, to, person, placed) : "", among = m.backlog_at !== null && m.live === "read";
-  if (to && waits) await asks(d, tx, to, person, "mail-open", "told", mail, words, await open(tx, m, among));
+  const words = to ? await shownIn(d, tx, to, person, placed) : "";
+  if (to && waits) await asks(d, tx, to, person, "mail-open", "told", mail, words, await open(tx, m));
   else if (to) await asks(d, tx, to, person, "mail-told", "told", mail, words, []);
   await tx`update mails set chat = ${matter.chat}, answer = answer || ${JSON.stringify({ chat: matter.chat, matter: matter.id })}::text::jsonb,
              give_at = ${matter.chat !== null && m.live === null ? new Date(now.getTime() + GIVE_MS) : null} where id = ${mail}`;
-  // The press for all of that chat always comes last, so it is asked afresh below this one (ML70).
-  if (to && among) await askChat(d, tx, Number(to.id), person);
+  await carryAll(tx, person);
   // It goes there also when it was put away already: that is its person's own word.
   if (place) await tx`update mails set place = ${place}, place_matter = ${place === "matter" ? matter.id : null}, kept = true, filed_at = null where id = ${mail}`;
 }

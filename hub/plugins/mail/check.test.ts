@@ -4,8 +4,7 @@ import type { ChatRow } from "../../src/chat/posts.ts";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
 import { said } from "../../src/text/said.ts";
-import type { Mailbox } from "./boxes.ts";
-import { mailStatus } from "./check.ts";
+import { mailboxes, type Mailbox } from "./boxes.ts";
 import { mailHome, reads, seen, verdict, type MailHome } from "./test-mail.ts";
 import { mail, type FakeImap } from "./test-imap.ts";
 
@@ -35,19 +34,17 @@ test("[ML43] once a day every mail the host received since is counted afresh aga
   await after(1);
   for (const s of ["One", "Two"]) f.put("INBOX", mail({ subject: s, id: s }), now(h));
   await after(6);
-  expect((await mailStatus(h.sql))[0]).toMatchObject({ mailbox: me, received: 0, reported: 0, waiting: 0 });
+  expect((await mailboxes(h.sql))[0]).toMatchObject({ inbox: f.in("INBOX").length, unread: f.in("INBOX").length });
   await after(6);
   // Its record is lost, and nothing in the folder changes at the host.
   await h.sql`delete from mails where subject = 'Two'`;
   await h.sql`update mailboxes set tried_at = ${now(h)}`;
   await after(24 * 60);
-  expect((await mailStatus(h.sql))[0]).toMatchObject({ received: 2, reported: 1, waiting: 0 });
   expect(await warned()).toEqual([line("mailMissedWhat", { mailbox: me, n: 1, mails: "office@example.com" })]);
   await after(6);
   // One, Two, and Two once more.
   expect((await h.said("discord", log.place)).filter((t) => t.includes("The office says hello.")).length).toBe(3);
   await after(24 * 60);
-  expect((await mailStatus(h.sql))[0]).toMatchObject({ received: 2, reported: 2, waiting: 0 });
   expect(await warned()).toEqual([]);
 });
 

@@ -289,6 +289,13 @@ export class Imap {
   // `n:*` always names the last mail, also when its number is below n.
   private async from(n: number): Promise<number[]> { return (await this.found(`UID ${n}:*`)).filter((u) => u >= n).sort((a, b) => a - b); }
 
+  /** How many mails the inbox holds now, and how many of them are unread. */
+  async inbox(): Promise<{ mails: number; unread: number }> {
+    await this.open("INBOX", false, true);
+    const mails = this.opened!.count;
+    return { mails, unread: mails ? (await this.found("UNSEEN")).length : 0 };
+  }
+
   /** The numbers of a folder's mails, in order, as many as it holds; null when its host has numbered it afresh. */
   async uids(at: Numbered): Promise<number[] | null> {
     let named = 0;

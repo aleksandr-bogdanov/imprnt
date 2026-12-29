@@ -15,7 +15,7 @@ import { asWritten, draftAnswer } from "./send.ts";
 import { boxesNamed, dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText, whichBox } from "./takes.ts";
 import { dayWords } from "./rules.ts";
 import { changeLists } from "./lists.ts";
-import { endMail, joinMail, post, tellIn } from "./tell.ts";
+import { endMail, joinMail, listTried, post, tellIn } from "./tell.ts";
 import { addCase, addWish, dropWords, saidWords, setWish, wordsOf } from "./words.ts";
 
 // What a chat asks of its person's mailboxes (ML04 ML26 ML28 ML29 ML34): a row the chat's machine writes, and the main
@@ -91,7 +91,7 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
     case "open": return await texts(d, person, [id]);
     case "show": return await show(d, chat, box, m, Number(a.question));
     case "spam": return await spam(d, person, box, m);
-    case "leave": return await leave(d, person, box, m);
+    case "leave": return await leave(d, person, box, m, Number(a.question));
     case "attachment": return await attachment(d, box, m, said(a.name));
     case "remember": await addCase(sql, person, m, says, now); return { text: line("mailAskRemembered") };
     case "done":
@@ -270,18 +270,18 @@ async function move(d: MailDeps, person: number, box: Mailbox, m: MailRow, a: As
 export const leaveAt = async (url: string, isPublic = publicHost): Promise<boolean> => await isPublic(new URL(url).hostname)
   && await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click", redirect: "manual", signal: AbortSignal.timeout(15_000) }).then((r) => r.ok, () => false);
 
-/** Takes the person off a sender's list, by the one request its newest mail names for that (RFC 8058) and nothing else in it (ML59). */
-async function leave(d: MailDeps, person: number, box: Mailbox, m: MailRow): Promise<Got> {
+/** Takes the person off a sender's list, by the one request its newest mail names for that (RFC 8058) and nothing else in it, and ends that mail, which says how it came out (ML59). */
+async function leave(d: MailDeps, person: number, box: Mailbox, m: MailRow, question: number): Promise<Got> {
   const { sql } = d, sender = m.sender.toLowerCase();
   // A second press, or another mail of a list left already.
-  if ((await sql`select 1 from mail_left where person = ${person} and sender = ${sender}`).length) return { text: "" };
-  const place = m.leaves && m.proof === "proven" ? await placeOf(sql, m.id) : null;
+  const was = (await sql`select 1 from mail_left where person = ${person} and sender = ${sender}`).length > 0;
+  const place = !was && m.leaves && m.proof === "proven" ? await placeOf(sql, m.id) : null;
   const url = place ? await inside(d, box, async (imap) => { const head = await imap.part(place, "HEADER", 1024 * 1024); return envelope(head, [], "").leave; }) : null;
-  const ok = url !== null && await leaveAt(url);
+  const ok = was || (url !== null && await leaveAt(url));
   await sql.begin(async (tx) => {
     if (ok) await tx`insert into mail_left (person, sender, at) values (${person}, ${sender}, ${d.clock.now()}) on conflict do nothing`;
-    const mine = await mailChat(tx, person);
-    if (mine) await post(tx, mine, "typeMailTold", "told", [], line(ok ? "mailLeft" : "mailNotLeft", { address: sender }), d.clock.now());
+    await endMail(tx, Number(m.id), ok ? "left" : "notLeft", d.clock.now());
+    await listTried(d, tx, question, Number(m.id), ok);
   });
   return { text: "" };
 }

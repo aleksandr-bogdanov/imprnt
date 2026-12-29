@@ -6,7 +6,7 @@ import { mailChat, type Answer } from "./reader.ts";
 import { needsLine, todoLine } from "./judge.ts";
 import { dayIn, shortDay } from "./rules.ts";
 import { matterOf, mattersOf, type Matter } from "./takes.ts";
-import { askChat, post, takeBack } from "./tell.ts";
+import { post, takeBack } from "./tell.ts";
 
 // Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
 // only repeats what was decided. And the batches in which a person has their old mail go the way of new mail (ML65).
@@ -112,8 +112,6 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
       [line("mailOldLeft"), left], ...(left ? [[line("mailOldMore"), line("mailOldSay", { n: all.length })] as [string, string]] : []),
     ];
     const words = [line(files ? "mailOldDone" : "mailOldDoneOff", { n: all.length }), ...facts.map(([key, value]) => fact(chat.platform, key, value))].join("\n");
-    // In each chat that told some of them the 1 press for all comes last, under them, however few they were (ML70).
-    for (const c of matters) if (c.chat !== null && (await tx`select 1 from questions q join mails m on m.id = (q.subject->>'mail')::bigint where q.kind = 'mail-open' and q.state = 'open' and q.chat = ${c.chat} and m.backlog_at = ${batch} limit 1`).length) await askChat(d, tx, c.chat, person);
-    if (!(await askChat(d, tx, Number(chat.id), person, words))) await post(tx, chat, "typeMailLine", "log", [], words, now);
+    await post(tx, chat, "typeMailLine", "log", [], words, now);
   });
 }

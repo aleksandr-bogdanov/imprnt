@@ -8,7 +8,7 @@ import { FAKE_MAIL } from "./boxes.ts";
 import { decodePart, headersOf, headerWords } from "./parse.ts";
 import { asWritten, FAKE_SMTP } from "./send.ts";
 import { handOver, letter, quotedPrintable } from "./smtp.ts";
-import { mailSet, PROVEN, reads, verdict, type MailSet } from "./test-mail.ts";
+import { mailSet, PROVEN, reads, verdict, type MailSet, over } from "./test-mail.ts";
 import { FakeSmtp } from "./test-smtp.ts";
 
 afterEach(doneAll);
@@ -173,7 +173,7 @@ test("[ML66] [ML21] [ML36] Reply starts the agent of the mail's own chat once, w
   await s.presses(flat, "gladly", SEND);
   expect(smtp.taken.map((t) => t.raw.trimEnd().split("\r\n").at(-1))).toEqual(["Yes, gladly!"]);
   await s.look();
-  expect(await s.said(flat)).toContain(line("mailQAnswered", { line: "The club asks if you come." }));
+  expect(await s.said(flat)).toContain(over(line("mailQAnswered", { line: "The club asks if you come." })));
   expect(smtp.taken.length).toBe(1);
 }, 60_000);
 

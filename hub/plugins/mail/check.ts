@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { inQuiet, line, ln, readSettings, settleWarnings, time, when, type Finding, type Page, type Said } from "imprnt-hub/plugin";
+import { inQuiet, line, ln, readSettings, settleWarnings, when, type Finding, type Item, type Page, type Said } from "imprnt-hub/plugin";
 import { boxName, subjectOf, mailboxes, type MailDeps, type Mailbox } from "./boxes.ts";
 import type { Imap } from "./imap.ts";
 import { envelope, printOf } from "./parse.ts";
@@ -38,11 +38,8 @@ export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void
   await landed(sql, d.clock.now());
   const known = new Map((await sql`select m.print, m.state, m.reported_at is not null as told from mails m where m.mailbox = ${box.id} and m.print = any(${sql.array([...there.keys()], "text")})` as { print: string; state: string; told: boolean }[]).map((r) => [r.print, r]));
   const never = [...there].filter(([print]) => { const k = known.get(print); return !k || (!k.told && !["new", "unread", "judged", "told"].includes(k.state) && k.state !== "own"); }).map(([, m]) => m);
-  const own = [...there.keys()].filter((p) => known.get(p)?.state === "own").length;
-  const told = [...known.values()].filter((k) => k.told).length;
   const at = d.clock.now();
-  const received = there.size - own;
-  await sql`update mailboxes set counted_at = ${at}, received = ${received}, reported = ${told}, waiting = ${received - told - never.length} where id = ${box.id}`;
+  await sql`update mailboxes set counted_at = ${at} where id = ${box.id}`;
   // The next look reads their folders again, whatever the host says of them, and finds them.
   for (const path of new Set(never.map((m) => m.path))) await sql`update mail_folders set messages = -1 where mailbox = ${box.id} and path = ${path}`;
   await settleWarnings(sql, d.machine, ["mail-missed"], never.length ? [{ kind: "mail-missed", subject: subjectOf(box),
@@ -87,9 +84,8 @@ export async function mailWarnings(d: MailDeps, held: (person: number) => Said |
   await settleWarnings(sql, d.machine, ["mail-away", "mail-chat", "mail-untold", "mail-unfiled", "mail-folder"], findings, now);
 }
 
-export interface MailStatus { id: number; mailbox: string; paused: boolean; received: number; reported: number; waiting: number; looked: Date | null }
-/** Each mailbox as Status shows it: the numbers of its last count, and its last look (ML43). */
-export const statusOf = (b: Mailbox): MailStatus => ({ id: b.id, mailbox: boxName(b), paused: b.state === "paused", received: b.received, reported: b.reported, waiting: b.waiting, looked: b.looked_at ? new Date(b.looked_at) : null });
-export const mailStatus = async (sql: SQL): Promise<MailStatus[]> => (await mailboxes(sql)).map(statusOf);
-export const mailLine = (page: Page, m: MailStatus): string => m.paused ? ln(page, "mailStatusPaused", { mailbox: m.mailbox })
-  : ln(page, "mailStatusLine", { mailbox: m.mailbox, received: m.received, reported: m.reported, waiting: m.waiting, time: m.looked ? time(page, m.looked) : line("mailNever") });
+/** What is in a mailbox's inbox, as of its last look (ML43). */
+export const inboxLine = (page: Page, b: Pick<Mailbox, "state" | "inbox" | "unread">): string => b.state === "paused" ? ln(page, "mailInboxPaused") : b.inbox === null ? ln(page, "mailInboxNever")
+  : !b.inbox ? ln(page, "mailInboxEmpty") : b.unread ? ln(page, "mailInboxUnread", { n: b.inbox, unread: b.unread }) : ln(page, "mailInboxRead", { n: b.inbox });
+/** Each mailbox as Status shows it. */
+export const mailStatus = async (sql: SQL, page: Page): Promise<Item[]> => (await mailboxes(sql)).map((b) => ({ id: `mailbox:${b.id}`, title: boxName(b), lines: [ln(page, "mailStatusLine", { mailbox: boxName(b), inbox: inboxLine(page, b) })], controls: [] }));

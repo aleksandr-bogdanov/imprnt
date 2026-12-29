@@ -85,7 +85,7 @@ export interface MailSet {
   posted(c: ChatRow): string[];
   id(subject: string): Promise<number>;
   use(args: Record<string, unknown>, c?: ChatRow, ctx?: McpContext): Promise<{ text: string; refused: boolean }>;
-  /** Presses a button of the chat's newest message whose text has these words. */
+  /** Presses a button of the chat's newest message that has it and whose text has these words. */
   presses(c: ChatRow, words: string, label: string): Promise<void>;
   prompts(): string[];
 }
@@ -124,9 +124,10 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
     },
     async presses(c, about, label) {
       const all = h.discord.messages.filter((m) => m.channel_id === c.place && shown(m).includes(about) && (m.components ?? []).length);
-      const parts = all.at(-1)?.components!.flatMap((r: any) => r.components) ?? [], button = parts.find((b: any) => b.label === label) ?? parts.flatMap((c: any) => (c.options ?? []).map((o: any) => ({ label: o.label, custom_id: o.value }))).find((o: any) => o.label === label);
+      const has = (m: (typeof all)[number]) => m.components!.flatMap((r: any) => r.components).flatMap((p: any) => p.options ?? [p]).some((b: any) => b.label === label), at = all.filter(has).at(-1);
+      const parts = at?.components!.flatMap((r: any) => r.components) ?? [], button = parts.find((b: any) => b.label === label) ?? parts.flatMap((c: any) => (c.options ?? []).map((o: any) => ({ label: o.label, custom_id: o.value }))).find((o: any) => o.label === label);
       if (!button) throw new Error(`no button ${label} on ${about}: ${JSON.stringify(h.discord.messages.filter((m) => m.channel_id === c.place).map(shown))}`);
-      void h.discord.press(all.at(-1)!.id, "1", button.custom_id);
+      void h.discord.press(at!.id, "1", button.custom_id);
       await Bun.sleep(100);
       await h.run(8);
     },
@@ -135,6 +136,8 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
 }
 /** A message without the line that says what is to do, which has a test of its own. */
 const words = (t: string): string => t.replace(/^\*\*To do[^\n]*\*\*\n/, "");
+/** What a mail's message says once it is over: small and grey. */
+export const over = (t: string): string => t.split("\n").map((l) => l.startsWith("-# ") ? l : `-# ${l}`).join("\n");
 /** Puts a folder for a chat's mail on a mailbox's list, as its person does on the Plugins page. */
 export async function lists(h: ChatHome, box: Mailbox, chat: ChatRow, folder: string): Promise<void> {
   await changeLists(h.sql, [(await mailbox(h.sql, box.id))!], async (tx) => { await addRow(tx, box.id, folder, { matter: await chatMatter(tx, box.person, chat.id) }); return null; });

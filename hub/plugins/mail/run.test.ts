@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
 import { dayIn, addDays } from "./rules.ts";
-import { lists, mailSet, reads, verdict } from "./test-mail.ts";
+import { lists, mailSet, reads, verdict, over } from "./test-mail.ts";
 import { mail, type HostKind } from "./test-imap.ts";
 
 afterEach(doneAll);
@@ -46,12 +46,12 @@ test("[ML23] a mail to act on now pings in General after 1 more look, once more 
   expect(await said(log)).toEqual(["The power firm wants 80 euro, overdue."]);
   expect([f.in("INBOX"), [...f.find("Pay").flags]]).toEqual([["Pay"], ["\\Flagged"]]);
   await days(3);
-  expect(posted(general)).toEqual([line("mailQAgain", { line: "The power firm wants 80 euro, overdue." }), line("mailStill", { line: "The power firm wants 80 euro, overdue." })]);
+  expect(posted(general)).toEqual([over(line("mailQAgain", { line: "The power firm wants 80 euro, overdue." })), line("mailStill", { line: "The power firm wants 80 euro, overdue." })]);
   await days(6);
   expect(posted(general).length).toBe(2);
   await presses(general, "Still open", line("buttonMailSkip"));
-  expect(posted(general).at(-1)).toBe(line("mailQSkipped", { line: `Reply\n${line("mailStill", { line: "The power firm wants 80 euro, overdue." })}` }));
-  expect(await said(log)).toEqual([line("mailQSkipped", { line: "Reply\nThe power firm wants 80 euro, overdue." })]);
+  expect(posted(general).at(-1)).toBe(over(line("mailQSkipped", { line: `Reply\n${line("mailStill", { line: "The power firm wants 80 euro, overdue." })}` })));
+  expect(await said(log)).toEqual([over(line("mailQSkipped", { line: "Reply\nThe power firm wants 80 euro, overdue." }))]);
   expect([f.in("INBOX"), f.in("Receipts"), [...f.find("Pay").flags]]).toEqual([[], ["Pay"], []]);
 });
 
@@ -65,7 +65,7 @@ test("[ML23] a later day pings a week before and on its eve, in the matter's cha
   await days(12);
   expect(posted(flat)).toEqual(["Sign the lease."]);
   await days(1);
-  expect(posted(flat)).toEqual([line("mailQAgain", { line: "Sign the lease." }), "Sign the lease."]);
+  expect(posted(flat)).toEqual([over(line("mailQAgain", { line: "Sign the lease." })), "Sign the lease."]);
   await days(6);
   expect(posted(flat).length).toBe(3);
   await days(7);
@@ -111,7 +111,7 @@ test("[ML22] mails of one matter are told as one: what adds waits with it, what 
   expect(f.in("INBOX")).toEqual(["Bounced", "Again"]);
   comes("Paid");
   await look();
-  expect(posted(general)).toEqual([line("mailQClosed", { line: "A debit of 30 euro bounced.\nThe second try bounced too." })]);
+  expect(posted(general)).toEqual([over(line("mailQClosed", { line: "A debit of 30 euro bounced.\nThe second try bounced too." }))]);
   await look();
   expect([f.in("INBOX"), f.in("Receipts"), f.in("Seen").sort()]).toEqual([[], ["Paid"], ["Again", "Bounced"]]);
 
@@ -145,7 +145,7 @@ test("[ML23] an answer the person sent, and their own hand, end a stay; a mail t
   f.carry("Moved", "INBOX", "Junk");
   f.carry("Back", "Seen", "INBOX");
   await look(3);
-  expect(await said(log)).toContain(line("mailQAnswered", { line: "Ann asks for an answer." }));
+  expect(await said(log)).toContain(over(line("mailQAnswered", { line: "Ann asks for an answer." })));
   expect([f.in("INBOX"), f.in("Junk"), f.in("Seen")]).toEqual([["Back"], ["Moved"], ["Asks"]]);
 });
 
@@ -158,7 +158,7 @@ test("[ML32] a mail in the wrong chat goes to the one picked in its menu, and th
   const menu = h.discord.messages.find((x) => x.channel_id === log.place && x.content.startsWith("The keys are ready."))!.components!.flatMap((r: any) => r.components).find((c: any) => c.type === 3);
   expect([menu.placeholder, menu.options.map((o: any) => o.label)]).toEqual([line("menuMailChat"), ["#bank", "#flat", "Newsletters", "Receipts", "Seen"]]);
   await presses(log, "The keys are ready.", "#bank");
-  expect([await said(bank), (await said(log)).some((t) => t === line("mailQElsewhere", { chat: "#bank", line: "The keys are ready." }))]).toEqual([["The keys are ready."], true]);
+  expect([await said(bank), (await said(log)).some((t) => t === over(line("mailQElsewhere", { chat: "#bank", line: "The keys are ready." })))]).toEqual([["The keys are ready."], true]);
   // Wrong once more, from there on.
   await presses(bank, "The keys are ready.", "#flat");
   expect(await said(flat)).toEqual(["The keys are ready."]);
@@ -179,7 +179,7 @@ test("[ML32] a mail with no chat goes to the folder picked in its menu once it i
   await presses(log, "A letter about soil.", line("buttonMailDone"));
   await presses(flat, "Wrongly here.", "Receipts"); await look();
   expect([f.in("Newsletters"), f.in("INBOX")]).toEqual([["Letter"], ["Wrong"]]);
-  expect((await said(flat)).at(-1)).toBe(line("mailQElsewhere", { chat: "Receipts", line: "Wrongly here." }));
+  expect((await said(flat)).at(-1)).toBe(over(line("mailQElsewhere", { chat: "Receipts", line: "Wrongly here." })));
   await presses(log, "Wrongly here.", line("buttonMailDone")); await look();
   expect(f.in("Receipts")).toEqual(["Wrong"]);
   comes("Letter two"); await look();

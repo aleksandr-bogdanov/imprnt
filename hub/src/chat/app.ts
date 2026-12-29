@@ -153,7 +153,7 @@ export const UPLOADS: Record<Platform, { send: number; photo: number }> = {
  * Telegram its lead before it (MS23).
  */
 export const HUB_LINES: Record<Platform, (text: string, lead?: string) => string> = {
-  discord: (text, lead) => (lead ? `**${lead}** ${text}` : text).split("\n").map((l) => `-# ${l}`).join("\n"),
+  discord: (text, lead) => (lead ? `**${lead}** ${text}` : text).split("\n").map((l) => l.startsWith("-# ") ? l : `-# ${l}`).join("\n"),
   telegram: (text, lead) => (lead ? `${lead} ${text}` : text),
 };
 

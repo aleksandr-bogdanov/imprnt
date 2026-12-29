@@ -9,7 +9,7 @@ import { endBatch } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, answersIn, asked, mailChat, promptOf, readerOf, type Context } from "./reader.ts";
-import { drawBoard, endMail, endTold, joinMail, landed, ping, readNoted, takeAway, taps, tellAll, tellUnread, waits } from "./tell.ts";
+import { carryAll, drawBoard, endMail, endTold, joinMail, landed, ping, readNoted, takeAway, taps, tellAll, tellUnread, waits } from "./tell.ts";
 import { sendDrafts } from "./send.ts";
 
 // The mail loop of the main machine: for each person, one round after another of looking for new mail, reading it one at
@@ -56,7 +56,7 @@ export class MailRuns {
       await taps(d);
       await landed(d.sql, d.clock.now());
       await readNoted(d.sql);
-      for (const person of people) { await ping(d, person); await drawBoard(d, d.apps, person); }
+      for (const person of people) { await ping(d, person); await carryAll(d.sql, person); await drawBoard(d, d.apps, person); }
     });
     for (const person of people) once(`mail:${person}`, () => this.round(person));
   }
@@ -109,7 +109,7 @@ export class MailRuns {
           if (box.tried_at === null || now.getTime() - new Date(box.tried_at).getTime() >= every) {
             await d.sql`update mailboxes set tried_at = ${now} where id = ${id}`;
             // A look that cannot be finished found out nothing, whatever stopped it.
-            if ((await at(box, (imap) => look(d, box, imap)).catch((e) => { if (e instanceof MailError) return lost(box, e); throw e; })) !== null) {
+            if ((await at(box, (imap) => look(d, box, imap).then(async (n) => { await noted(d, box, imap); return n; })).catch((e) => { if (e instanceof MailError) return lost(box, e); throw e; })) !== null) {
               await d.sql`update mailboxes set looked_at = ${d.clock.now()}, away_since = null, away_why = null, refused = false where id = ${id}`;
               await followed(d, box);
             }
@@ -124,7 +124,7 @@ export class MailRuns {
             await d.sql`update mailboxes set counted_at = ${d.clock.now()} where id = ${id}`;
           });
           const retry = new Date(d.clock.now().getTime() - every);
-          if (await toFile(d.sql, seen, retry)) worked = (await at(seen, (imap) => fileMails(d, seen, imap, retry, stopped), true).catch((e) => {
+          if (await toFile(d.sql, seen, retry)) worked = (await at(seen, (imap) => fileMails(d, seen, imap, retry, stopped).then(async (did) => { await noted(d, seen, imap); return did; }), true).catch((e) => {
             // It broke off on 1 mail, which is noted with it: the rest go on.
             if (e instanceof MailError) return true;
             throw e;
@@ -239,6 +239,12 @@ async function sentByThem(d: MailRunDeps, box: Mailbox, m: MailRow, imap: Imap):
 
 /** A mail as it was fetched, with the open mails its reader is told of. */
 interface Fetched { m: MailRow; box: Mailbox; c: Content; x: Context; open: MailRow[] }
+
+/** Notes how many mails lie in a mailbox's inbox, and how many of them unread, as its page and Status say it (ML43). */
+async function noted(d: MailRunDeps, box: Mailbox, imap: Imap): Promise<void> {
+  const { mails, unread } = await imap.inbox();
+  await d.sql`update mailboxes set inbox = ${mails}, unread = ${unread} where id = ${box.id}`;
+}
 
 /** What a look showed of the person's own hand: a mail they answered or moved out of the inbox is done, one they put back stays (ML23 ML34). */
 async function followed(d: MailRunDeps, box: Mailbox): Promise<void> {

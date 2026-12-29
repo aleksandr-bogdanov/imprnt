@@ -53,15 +53,6 @@ test("[ML63] an answer with folders or mails left out changes no record, and the
   expect([await row(h, "Open"), (await said(log)).filter((t) => t === "Missed.").length]).toMatchObject([{ live: "act", ended: null }, 1]);
 });
 
-test("[ML43] a mail its host names and never gives is counted as received", async () => {
-  const { h, f, look, days, comes } = await mailSet();
-  reads(h, { Other: verdict() });
-  f.unkind = { omits: ["Bill"] };
-  comes("Bill"); comes("Other");
-  await look(); await days(1);
-  expect((await h.sql`select received from mailboxes` as { received: number }[])[0]!.received).toBe(2);
-});
-
 test("[ML63] a folder that does not open is named in a warning and holds up no other", async () => {
   const { h, f, look, comes, said, log } = await mailSet("icloud", { setUp: (f) => f.folder("Shared") });
   reads(h, { Bill: verdict({ say: "Pay the bill." }) });

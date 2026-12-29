@@ -7,7 +7,7 @@ import { ownTurn } from "../../src/chat/test-lifecycle.ts";
 import { talkOf } from "../../src/chat/harvest.ts";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
-import { mailSet, reads, verdict, type MailSet } from "./test-mail.ts";
+import { mailSet, reads, verdict, type MailSet, over } from "./test-mail.ts";
 import { multipart } from "./test-imap.ts";
 
 afterEach(doneAll);
@@ -129,8 +129,8 @@ test("[ML28] [ML29] a person says where a mail belongs: it is told there, rests 
   expect((await use({ action: "move", mail: await id("Rent"), chat: "Bank", folder: "receipts", says: "Rent goes to the bank chat" })).refused).toBe(false);
   await h.run(4); await look();
   // It was done with already, so the agent there has it whole and says its own line about it.
-  expect(await said(bank)).toEqual([line("mailQDone", { line: "Pay the rent." }), "Fine."]);
-  expect(await said(flat)).toEqual([line("mailQElsewhere", { chat: "#bank", line: "Pay the rent." })]);
+  expect(await said(bank)).toEqual([over(line("mailQDone", { line: "Pay the rent." })), "Fine."]);
+  expect(await said(flat)).toEqual([over(line("mailQElsewhere", { chat: "#bank", line: "Pay the rent." }))]);
   expect([f.in("INBOX"), f.in("Receipts")]).toEqual([[], ["Rent"]]);
   comes("Rent again");
   await look();
@@ -221,9 +221,9 @@ test("[ML67] Show mail opens the mail's own text under its message, a code too, 
   expect(box("A hello.")).toMatch(/^Hello\nFrom Office .office@example\.com., /);
   expect(box("A hello.")).toContain("\n\nDear Kim,\n\nThe \\*garden\\* opens on Friday.");
   // It is open now, and Done closes it.
-  expect(message("A hello.").components!.flatMap((r: any) => r.components).map((b: any) => b.label)).toEqual([line("buttonMailDone"), line("buttonMailSpam")]);
+  expect(message("A hello.").components!.flatMap((r: any) => r.components).map((b: any) => b.label)).toEqual([line("buttonMailDone"), line("buttonMailNot")]);
   await presses(log, "A hello.", line("buttonMailDone"));
-  expect([message("A hello.").content, message("A hello.").embeds]).toEqual([line("mailQDone", { line: "A hello." }), []]);
+  expect([message("A hello.").content, message("A hello.").embeds]).toEqual([over(line("mailQDone", { line: "A hello." })), []]);
   await shown("A code came.", () => box("A code came."));
   expect([box("A code came.")]).toEqual([expect.stringContaining("Your code is 482913.")]);
   const long = await shown("A long one.", async () => (await said(log)).at(-1) === line("mailShowRest"));
@@ -234,7 +234,7 @@ test("[ML67] Show mail opens the mail's own text under its message, a code too, 
 
 test("[ML62] Spam puts a mail in the host's own spam folder at once, also while filing is off, and the reader hears of it", async () => {
   const { h, f, log, look, comes, presses, prompts } = await mailSet("icloud", { waits: true, files: false });
-  reads(h, { Hats: verdict({ asks: "nothing", kind: "advert", say: "Cheap hats." }), Bill: verdict({ kind: "receipt", say: "A bill." }) });
+  reads(h, { Hats: verdict({ asks: "nothing", kind: "junk", say: "Cheap hats." }), Bill: verdict({ kind: "receipt", say: "A bill." }) });
   comes("Hats"); comes("Bill");
   await look();
   await presses(log, "Cheap hats.", line("buttonMailSpam"));
@@ -269,9 +269,9 @@ test("[ML71] what waits for its person says first what is to do and has the same
   for (const x of ["| **To do: Find the password of the plan**", "close it with done"]) expect(turn).toContain(x);
   expect(buttons("The plan is locked.").map((b: any) => b.label)).toContain(line("buttonMailSkip"));
   await use({ action: "done", mail: await id("Locked") }, flat); await look();
-  expect([at("The plan is locked.").content, at("The plan is locked.").embeds]).toEqual([line("mailQDone", { line: "The plan is locked." }), []]);
+  expect([at("The plan is locked.").content, at("The plan is locked.").embeds]).toEqual([over(line("mailQDone", { line: "The plan is locked." })), []]);
   await presses(flat, "A letter waits.", line("buttonMailSkip")); await look();
-  expect(at("A letter waits.").content).toBe(line("mailQSkipped", { line: "Read the letter in the portal\nA letter waits." }));
+  expect(at("A letter waits.").content).toBe(over(line("mailQSkipped", { line: "Read the letter in the portal\nA letter waits." })));
   expect(f.in("INBOX")).toEqual([]);
   expect((await h.sql`select text from messages where chat = ${flat.id} and starts_with(platform_id, 'mail-given-') order by id desc limit 1`)[0].text).toContain("I skipped what these still wanted");
 }, 60_000);

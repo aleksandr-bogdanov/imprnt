@@ -53,7 +53,7 @@
                   "subtitle": "On imap.example.org as sam",
                   "state": "on",
                   "lines": [
-                    "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
+                    "Inbox empty"
                   ],
                   "controls": [
                     {
@@ -128,7 +128,7 @@
                   "subtitle": "On imap.example.com as sam",
                   "state": "bad",
                   "lines": [
-                    "band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10.",
+                    "3 in inbox, 2 unread",
                     "Not reached now: the host closed the line"
                   ],
                   "controls": [
@@ -2129,9 +2129,9 @@
                             "label": "Summaries",
                             "kind": "textarea",
                             "value": [
-                              "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €1,250.00, however the mail writes it. Use 'you' for me. Name anyone else in my household the mail is for.\n\nLeave out what I would not miss, such as a case or order number. No advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount. If a list won't fit, use plain words that cover it all.\n\nIn the summary, give the date if it's clear which day the sender meant. In old mail, 'current' means 'at the time', even in the step."
+                              "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided. Of an advert, a giveaway, a survey or a machine's routine report: 1 short sentence with its main point alone, and no terms, extras or further numbers. A code or a password is always given.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €1,250.00, however the mail writes it. Use 'you' for me. Name anyone else in my household the mail is for.\n\nLeave out what I would not miss, such as a case or order number. No advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount. If a list won't fit, use plain words that cover it all.\n\nIn the summary, give the date if it's clear which day the sender meant. In old mail, 'current' means 'at the time', even in the step."
                             ],
-                            "default": "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €1,250.00, however the mail writes it. Use 'you' for me. Name anyone else in my household the mail is for.\n\nLeave out what I would not miss, such as a case or order number. No advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount. If a list won't fit, use plain words that cover it all.\n\nIn the summary, give the date if it's clear which day the sender meant. In old mail, 'current' means 'at the time', even in the step."
+                            "default": "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided. Of an advert, a giveaway, a survey or a machine's routine report: 1 short sentence with its main point alone, and no terms, extras or further numbers. A code or a password is always given.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €1,250.00, however the mail writes it. Use 'you' for me. Name anyone else in my household the mail is for.\n\nLeave out what I would not miss, such as a case or order number. No advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount. If a list won't fit, use plain words that cover it all.\n\nIn the summary, give the date if it's clear which day the sender meant. In old mail, 'current' means 'at the time', even in the step."
                           }
                         ],
                         "submit": {
@@ -2147,7 +2147,7 @@
                               "summaries"
                             ],
                             "was-text": [
-                              "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €1,250.00, however the mail writes it. Use 'you' for me. Name anyone else in my household the mail is for.\n\nLeave out what I would not miss, such as a case or order number. No advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount. If a list won't fit, use plain words that cover it all.\n\nIn the summary, give the date if it's clear which day the sender meant. In old mail, 'current' means 'at the time', even in the step."
+                              "Write 1 or 2 short sentences that make sense on their own, in plain British English for a phone.\n\nName the sender or firm, then the substance, so I need not open the mail. Of a bill: what it is for, the amount, the period and when it is paid or taken. Of a newsletter: its main point in plain words. Of a letter: what is said and decided. Of an advert, a giveaway, a survey or a machine's routine report: 1 short sentence with its main point alone, and no terms, extras or further numbers. A code or a password is always given.\n\nSay what a term of the sender's trade means instead of repeating it. Write every amount with its sign first and a point, such as €1,250.00, however the mail writes it. Use 'you' for me. Name anyone else in my household the mail is for.\n\nLeave out what I would not miss, such as a case or order number. No advice on how to open, check or reach anything, not where more can be read, not that there is nothing to do, not where the mail goes, not that you are unsure.\n\nWrite what I have to do as a step that begins with a verb and names what it is about and any amount. If a list won't fit, use plain words that cover it all.\n\nIn the summary, give the date if it's clear which day the sender meant. In old mail, 'current' means 'at the time', even in the step."
                             ]
                           },
                           "style": "default"
@@ -2696,7 +2696,7 @@
           "id": "mailbox:1",
           "title": "sam@example.org",
           "lines": [
-            "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
+            "sam@example.org: Inbox empty"
           ],
           "controls": []
         },
@@ -2704,7 +2704,7 @@
           "id": "mailbox:2",
           "title": "band@example.com",
           "lines": [
-            "band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10."
+            "band@example.com: 3 in inbox, 2 unread"
           ],
           "controls": []
         }

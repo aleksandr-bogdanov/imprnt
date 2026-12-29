@@ -1,9 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
 import { doneAll } from "../../src/test-home.ts";
+import type { ChatRow } from "../../src/chat/posts.ts";
 import { line } from "../../src/text/catalog.ts";
 import type { PluginsView } from "../../src/board/api/types-accounts.ts";
 import { testBoard, type TestBoard } from "../../src/board/test-board.ts";
-import { lists, mailSet, PROVEN, reads, settingsIn, verdict } from "./test-mail.ts";
+import { lists, mailSet, PROVEN, reads, settingsIn, verdict, type MailSet } from "./test-mail.ts";
 import { setFiling } from "./boxes.ts";
 import { mail, type FakeImap } from "./test-imap.ts";
 
@@ -201,9 +202,9 @@ test("[ML31] [ML65] nothing leaves the inbox before Done: 1 press ends a mail, a
   expect(f.in("INBOX").length).toBe(5);
   await presses(log, "Old shoes.", line("buttonMailDone")); await look();
   expect([f.in("INBOX").length, f.in("Seen")]).toEqual([4, ["Old 4"]]);
-  await presses(log, "5 old mails", line("buttonMailAll")); await look();
+  await presses(log, "Old garden news.", line("buttonMailAll", { n: 3 })); await look();
   expect([f.in("INBOX"), f.in("Newsletters"), f.in("Receipts")]).toEqual([["Old 1"], ["Old 2"], ["Old 3"]]);
-  expect((await said(log)).filter((t) => t.startsWith("Done: ")).length).toBe(4);
+  expect((await said(log)).filter((t) => t.startsWith("-# Done: ")).length).toBe(4);
   expect((await said(log)).at(-1)).toStartWith(`${line("mailChatDone", { n: 3 })}\n${line("mailChatLeft", { left: 1 })}`);
 }, 60_000);
 
@@ -227,14 +228,16 @@ test("[ML68] [ML70] each mail of a large batch, read many at a time, has its own
   await use({ action: "old", number: 24 });
   await look(3);
   expect(prompts().filter((p) => p.includes("Subject: Old")).length).toBe(3);
-  expect(await said(flat)).toEqual([...Array(3).fill("The landlord writes."), line("mailChatWaits", { n: 3 })]);
+  expect(await said(flat)).toEqual(Array(3).fill("The landlord writes."));
   const all = await said(log), last = all.at(-1)!;
   expect(["A fee is due.", "Your data leaked.", "Cheap.", "Paid."].map((w) => all.filter((t) => t.startsWith(w)).length)).toEqual([3, 3, 12, 3]);
-  for (const words of ["**Told in #flat:** 3", "**Told here:** 21", line("mailChatWaits", { n: 18 })]) expect(last).toContain(words);
+  for (const words of ["**Told in #flat:** 3", "**Told here:** 21"]) expect(last).toContain(words);
   expect([f.in("INBOX").length, f.in("Seen").length, f.in("Receipts").length]).toEqual([24, 0, 0]);
+  // It stands under the newest one that only waits to be seen, and nowhere else.
+  const newest = all.filter((t) => /^(Your data|Cheap|Paid)/.test(t)).at(-1)!.split("\n")[0]!;
   // The platform takes no edit of the mails' messages for a while.
   await h.sql`update questions set next_try_at = ${new Date(h.t.clock.now().getTime() + 86_400_000)} where kind = 'mail-open' and chat = ${log.id}`;
-  await presses(log, "24 old mails", line("buttonMailAll")); await look();
+  await presses(log, newest, line("buttonMailAll", { n: 18 })); await look();
   expect([f.in("INBOX").length, f.in("Seen").length, f.in("Receipts").length]).toEqual([6, 15, 3]);
   // It says so until the last button above is gone.
   const under = async () => (await said(log)).at(-1);
@@ -244,14 +247,14 @@ test("[ML68] [ML70] each mail of a large batch, read many at a time, has its own
   expect(await under()).toStartWith(`${line("mailChatDone", { n: 18 })}\n${line("mailChatLeft", { left: 3 })}`);
   // In the chat of a matter 1 press is for all its old mails but the marked one, which stays with its buttons.
   await presses(flat, "The landlord writes.", line("buttonMailNot"));
-  await presses(flat, "This button marks all", line("buttonMailAll")); await look();
-  expect((await said(flat)).filter((t) => t.startsWith("Done: ")).length).toBe(2);
+  await presses(flat, "The landlord writes.", line("buttonMailAll", { n: 2 })); await look();
+  expect((await said(flat)).filter((t) => t.startsWith("-# Done: ")).length).toBe(2);
   // What is left is named, leads to its message, and is counted out once it is done.
   const sums = async () => (await said(flat)).filter((t) => / done\./.test(t));
   expect((await sums())[0]).toMatch(/^2 done\.\n\*\*1 still to do:\*\*\n- \[The landlord writes\.\]\(https:\/\/discord\.com\/channels\/\d+\/\d+\/\d+\) \(\d+ Sept?\)$/);
   await presses(flat, "The landlord writes.", line("buttonMailNotMarked"));
   await presses(flat, "The landlord writes.", line("buttonMailDone")); await look();
-  expect(await sums()).toEqual([line("mailChatDone", { n: 3 })]);
+  expect(await sums()).toEqual([line("mailChatOver", { n: 3 })]);
 }, 60_000);
 
 test("[ML65] what the person is not done with is sorted again on 1 word: only that, and all that was said of it before is taken off the platform", async () => {
@@ -260,41 +263,61 @@ test("[ML65] what the person is not done with is sorted again on 1 word: only th
   const answers = (say: string) => JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ mail: i + 1, ...JSON.parse(i < 2 ? verdict({ matter: 1, say }) : verdict({ kind: "notice", say: "Worth knowing." })) })));
   h.script({ steps: [{ text: answers("The landlord writes.") }] });
   await use({ action: "old", number: 24 }); await look(3);
-  expect([(await said(flat)).length, (await said(log)).length]).toEqual([7, 19]);
+  expect([(await said(flat)).length, (await said(log)).length]).toEqual([6, 19]);
   await presses(flat, "The landlord writes.", line("buttonMailDone")); await look();
   expect(await use({ action: "old", open: true })).toEqual({ text: line("mailOldStarted", { n: 23 }), refused: false });
   h.script({ steps: [{ text: answers("The landlord wrote.") }] });
   await look(3); await h.run(8);
-  // The one that was done stays as it was, and every other stands there once, with 1 press under them.
+  // The one that was done stays as it was, and every other stands there once.
   const now = await said(flat);
-  expect([now.filter((t) => t.startsWith("Done: ")).length, now.filter((t) => t === "The landlord writes.").length, now.at(-1)]).toEqual([1, 0, line("mailChatWaits", { n: 6 })]);
-  expect((await said(log)).filter((t) => t.includes("old mails sorted")).length).toBe(1);
+  expect([now.filter((t) => t.startsWith("-# Done: ")).length, now.filter((t) => t === "The landlord writes.").length, now.filter((t) => t === "The landlord wrote.").length]).toEqual([1, 0, 6]);
   expect((await h.sql`select 1 from mail_gone`).length).toBe(0);
   expect(f.in("INBOX").length).toBe(23);
   expect(await use({ action: "old", open: true, words: "Nothing like it" })).toEqual({ text: line("mailOldNoSuch"), refused: true });
 }, 60_000);
 
+/** Every button in a chat, from its first message to its last. */
+const buttons = (s: MailSet, c: ChatRow): string[] => s.h.discord.messages.filter((m) => m.channel_id === c.place).flatMap((m) => (m.components ?? []).flatMap((r: any) => r.components).filter((b: any) => b.label).map((b: any) => b.label));
+
+test("[ML59] [ML70] new mail has the press for all under the newest one that only waits to be seen, it passes over what is to do and what is left out, and what it ended can still be unsubscribed from", async () => {
+  const s = await mailSet("icloud", { waits: true });
+  const { h, f, log, look, comes, presses, said } = s;
+  reads(h, { Hats: verdict({ asks: "nothing", kind: "advert", say: "Cheap hats." }), News: verdict({ say: "Some news." }), Kept: verdict({ say: "Kept for later." }), Fee: verdict({ asks: "act", by: null, needs: "pay", say: "A fee." }) });
+  comes("Hats", { from: "Hats <hats@example.com>", lines: [PROVEN, "List-Unsubscribe: <https://one.example.com/off?u=1>", "List-Unsubscribe-Post: List-Unsubscribe=One-Click"] });
+  await look();
+  // 1 mail has its own Done.
+  expect(buttons(s, log).filter((b) => b.startsWith("Mark all"))).toEqual([]);
+  for (const m of ["News", "Kept", "Fee"]) { comes(m); await look(); }
+  expect(buttons(s, log).filter((b) => b.startsWith("Mark all"))).toEqual([line("buttonMailAll", { n: 3 })]);
+  await presses(log, "Kept for later.", line("buttonMailNot")); await look();
+  await presses(log, "Some news.", line("buttonMailAll", { n: 2 })); await look();
+  expect(f.in("INBOX").sort()).toEqual(["Fee", "Kept"]);
+  expect((await said(log)).at(-1)).toStartWith(line("mailChatDone", { n: 2 }));
+  await presses(log, "2 done.", line("buttonMailLeaveOne", { sender: "Hats" }));
+  for (let i = 0; i < 20 && !(await said(log)).at(-1)!.includes(line("mailNotLeft", { sender: "Hats" })); i++) { await h.run(1); await Bun.sleep(50); }
+  expect((await said(log)).at(-1)).toContain(line("mailNotLeft", { sender: "Hats" }));
+}, 60_000);
+
 test("[ML70] after a few old mails their chat gets the press for all too, under them, and after a next few it stands under those, for both", async () => {
   const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 4; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
-  const { h, flat, look, said, use } = s;
+  const { h, flat, look, use } = s;
   reads(h, Object.fromEntries([1, 2, 3, 4].map((i) => [`Old ${i}`, verdict({ matter: 1, say: `Letter ${i}.` })])));
   for (const n of [2, 4]) {
     await use({ action: "old", number: 2 }); await look(3);
-    expect((await said(flat)).at(-1)).toBe(line("mailChatWaits", { n }));
+    expect(buttons(s, flat).filter((b) => b.includes("Mark all"))).toEqual([line("buttonMailAll", { n })]);
   }
-  expect((await h.sql`select 1 from questions where kind = 'mail-all' and state = 'open' and chat = ${flat.id}`).length).toBe(1);
+  expect(buttons(s, flat).at(-1)).toBe(line("buttonMailAll", { n: 4 }));
 }, 60_000);
 
 test("[ML32] [ML70] old mails moved to another chat get the press for all there, and the chat they left keeps none for mails that are gone", async () => {
   const s = await mailSet("icloud", { waits: true, setUp: (f) => { for (let i = 1; i <= 2; i++) f.put("INBOX", mail({ subject: `Old ${i}`, id: `o${i}`, lines: [PROVEN] }), new Date(Date.UTC(2026, 8, i))); } });
-  const { h, f, flat, log, look, said, use, presses } = s;
+  const { h, f, flat, log, look, use, presses } = s;
   reads(h, { "Old 1": verdict({ say: "Letter 1." }), "Old 2": verdict({ say: "Letter 2." }) });
   await use({ action: "old", number: 2 }); await look(3);
   for (const n of [1, 2]) await presses(log, `Letter ${n}.`, "#flat");
   await look();
-  expect((await said(flat)).at(-1)).toBe(line("mailChatWaits", { n: 2 }));
-  expect((await h.sql`select chat from questions where kind = 'mail-all' and state = 'open'`).map((q: { chat: number }) => Number(q.chat))).toEqual([Number(flat.id)]);
-  await presses(flat, "This button marks all", line("buttonMailAll")); await look();
+  expect(buttons(s, log).filter((b) => b.includes("Mark all"))).toEqual([]);
+  await presses(flat, "Letter 2.", line("buttonMailAll", { n: 2 })); await look();
   expect(f.in("INBOX")).toEqual([]);
 }, 60_000);
 

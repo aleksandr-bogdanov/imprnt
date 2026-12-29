@@ -37,7 +37,7 @@ test("[ML02] a person's page connects a mailbox by host, sign-in name, addresses
   const v = settingsIn(await page<PluginsView>(b, at));
   expect(v.items.map((x) => [x.title, x.controls.map((c) => c.id)])).toEqual([["me@example.org", ["pause", "remove"]]]);
   expect(JSON.stringify(v).includes(f.password)).toBe(false);
-  expect((await page<StatusView>(b, "/")).plugins![0]!.items.map((x) => x.lines)).toEqual([[line("mailStatusLine", { mailbox: "me@example.org", received: 0, reported: 0, waiting: 0, time: line("mailNever") })]]);
+  expect((await page<StatusView>(b, "/")).plugins![0]!.items.map((x) => x.lines)).toEqual([[line("mailStatusLine", { mailbox: "me@example.org", inbox: line("mailInboxNever") })]]);
 
   const fields = { person: String(person), box: String(box!.id) };
   expect((await b.post("/plugins/mail/pause", fields)).text).toContain(line("mailPaused", { mailbox: "me@example.org" }));
