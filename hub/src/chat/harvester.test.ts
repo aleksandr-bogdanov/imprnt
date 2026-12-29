@@ -131,6 +131,10 @@ test("[CH49][HV20][HV22] model claims never replace Core's result, and an unfini
   h.script({ cases: [{ when: "Harvest conversation", steps: [start, finish] }], steps: [{ text: "Nothing worth keeping." }] });
   await request(h.sql, { chat: chat.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() });
   expect(await until(h, async () => !!(await chatNamed(h, "Budget"))?.compacted_at, 250)).toBe(true);
+  // The compact's own line says nothing was new; the empty harvest has none that says Saved.
+  expect(await until(h, async () => (await h.sql`select shows from questions where kind = 'compacted'`)[0]?.shows.endsWith("Nothing new for the vault."))).toBe(true);
+  await h.run(3);
+  expect(await h.sql`select shows from questions where kind = 'zone-undo'`).toEqual([] as never);
 }, 180_000);
 
 releaseTest("[EN22][EN32] a held old plan harvests through the new engine before an engine change or fallback handover", async () => {

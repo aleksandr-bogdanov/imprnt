@@ -367,8 +367,12 @@ export async function tellReceipts(d: { sql: SQL; clock: Clock; home: Home; sett
     if (!said) continue;
     // A file whose line cannot be stored now waits for a later tick; the files after it are told meanwhile. Its Undo
     // takes the newest first.
-    // A daily harvest of a person whose report alert is off posts its line silently, never leaving it out (X32).
-    const quiet = name.includes(`-${QUIET_HARVEST}-`) && receipts.some((r) => r.harvest?.action === "finish" && r.harvest.status === "saved");
+    // What a turn saved comes with its answer, which has made the sound; a daily harvest of a person whose report alert
+    // is off posts its line silently too, never leaving it out (X32).
+    const harvest = receipts.some((r) => r.harvest?.action === "finish" && r.harvest.status === "saved");
+    // A harvest that kept nothing leaves one empty commit, which marks how far it read: its chat says so in its own words (HV13).
+    if (harvest && !problems.length && !said.notes.length && !said.facts.length && said.files?.length === 0) { rmSync(file, { force: true }); continue; }
+    const quiet = harvest ? name.includes(`-${QUIET_HARVEST}-`) : !problems.length;
     try { await d.sql.begin(async (tx) => tell(tx, d, identity, Number(person), chat, commits.reverse(), problems, said, quiet)); } catch { continue; }
     rmSync(file, { force: true });
   }

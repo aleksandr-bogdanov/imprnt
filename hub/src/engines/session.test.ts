@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { ADMIN_LOGIN, DATABASE_NAME, machineLogin } from "../home.ts";
+import { ADMIN_LOGIN, DATABASE_NAME, machineLogin, vaultPath } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { schema } from "../store/store.ts";
 import { CLI, doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
@@ -605,6 +605,23 @@ test("[EN33] Codex's app server, which has no way to leave a person's settings o
   // With neither, it starts and answers.
   expect((await said(d, CODEX, { chat: 200 })).r.ended).toBe("answered");
   expect(starts(d.t, "codex").length).toBe(1);
+}, SLOW);
+
+for (const mode of ["per-message", "kept"] as const) test(`[PC30] a Stop pressed while the turn is still being prepared ends it as stopped, in ${mode} mode`, async () => {
+  const d = await machine();
+  // The person's vault, whose lookups with git take long.
+  const vault = vaultPath(d.t.home, 1), slow = join(d.t.root, "slow");
+  mkdirSync(join(vault, ".git"), { recursive: true });
+  mkdirSync(slow);
+  writeFileSync(join(slow, "git"), "#!/bin/sh\n/bin/sleep 20\n", { mode: 0o755 });
+  const programs = { ...d.deps.programs, path: `${slow}:${d.deps.programs.path}` }, stop = new AbortController();
+  const deps = { ...d.deps, programs }, sessions = new Sessions(deps, sessionJobs(d.deps.sql, d.t.machine, d.t.clock));
+  const asked = { chat: 195, vault, signal: stop.signal };
+  const turn = mode === "kept" ? said({ ...d, deps, sessions }, CODEX, asked).then((x) => x.r) : runTurn(deps, input(d.t, CODEX, asked), DRIVERS.codex);
+  await Bun.sleep(700);
+  stop.abort();
+  expect(await turn).toMatchObject({ ended: "stopped", reason: line("turnStopped") });
+  expect(d.t.engines.calls()).toEqual([]);
 }, SLOW);
 
 test("[EN33] a Stop pressed while a message waits for the agent the runtime is starting ends that turn at once: nothing is handed to the engine, which goes on for the next message", async () => {

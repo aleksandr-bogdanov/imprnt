@@ -203,7 +203,7 @@ flowchart TD
 
 - In a Hub chat, the harvest reads the **person's and agents' messages** and the **Hub's own lines**: questions with their result, approved or withdrawn, by whom and when ([`AP15`](212-approve.md)), results such as a message sent, warnings and errors. It skips only **progress cards** and **save lines**, which repeat what was already saved. ✅ `HV07`
 - A person's harvest writes into that person's vault, **the shared zone included**, by the rules of [`SZ09`](221-shared-zone.md). ⚠️ `HV11`
-- **When** it saves notes, one chat message **names them**, as after any save, with **Show changes** and **Undo** under the changes ([`X32`](000-everywhere.md) [`X37`](000-everywhere.md)). ✅ `HV13`
+- **When** it saves notes, one chat message **names them**, as after any save, with **Show changes** and **Undo** under the changes ([`X32`](000-everywhere.md) [`X37`](000-everywhere.md)). A harvest by time that kept nothing says so in one small line without a sound: **"Harvested: nothing new to keep."** One before a compact leaves that to the compact's own line. ✅ `HV13`
 
 ### How does it share the vault and the slots?
 
@@ -246,6 +246,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A request to harvest again | Harvesting this chat again from {point}, with {model}. | `HV38` |
 | Nothing to save | Nothing worth keeping this time. You can ask me to read it again from any point, with another model. | `HV14` `HV38` |
 | Worked after a failed one, nothing to save | Harvested after all: nothing new to keep. | `HV41` |
+| By time, nothing to save | Harvested: nothing new to keep. | `HV13` |
 | Failed, tries again | The harvest has failed because {reason}. Nothing was saved. The next harvest tries again at {time}. | `HV22` `HV36` |
 | Failed, tries again, a chat harvested only before a compact | The harvest has failed because {reason}. Nothing was saved. The next harvest tries again before this chat is compacted. | `HV22` `HV36` `HV05` |
 | Failed, needs a person | The harvest has failed because {reason}. Nothing was saved. It will not try again until someone presses Try again on the Board. | `HV22` `HV36` |

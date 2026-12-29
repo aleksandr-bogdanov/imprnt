@@ -73,7 +73,7 @@ test("[BD38][BD40][BD57] a chat's page pauses and resumes it, and shows its hist
   const page = await b.get(`/chats/${recipes.id}`);
   expect(page.text.indexOf("note 25")).toBeLessThan(page.text.indexOf("note 24"));
   expect(page.text).not.toContain("note 5 ");
-  const older = page.html.match(/href="(\/chats\/\d+\?before=\d+)"/)![1]!;
+  const older = page.html.match(/href="(\/chats\/\d+\?before=\d+)#history"/)![1]!;
   const next = await b.get(older);
   expect(next.text).toContain("note 5 ");
   expect(next.text).toContain("Older activity was archived to backups on 1 Oct 2026");

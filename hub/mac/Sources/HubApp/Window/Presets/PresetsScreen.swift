@@ -65,7 +65,12 @@ struct PresetsScreen: View {
       if let add = view?.add { AddPresetSheet(model: model, add: add) { landed in if let landed { selection = [landed] } } }
     }
     // A press that gave the preset a new ID, or added one, names where it landed.
-    .onChange(of: view?.landed, initial: true) { if let landed = view?.landed { selection = [landed] } }
+    .onChange(of: view?.landed, initial: true) {
+      guard let landed = view?.landed else { return }
+      // What the save said goes with it, so it still shows under the form.
+      if let was = selection.first, was != landed { model.carry(from: "form:preset:" + was, to: "form:preset:" + landed) }
+      selection = [landed]
+    }
   }
 
   private func table(view: AgentsView, presets: [PresetRow], model: PageModel) -> some View {

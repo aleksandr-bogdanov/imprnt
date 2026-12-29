@@ -241,20 +241,45 @@ function toIncoming(m: any, edit: boolean, me: string): Incoming {
   };
 }
 
+/** Bold, a link with its words, and inline code, each closed within its line. */
+const INLINE = /`([^`]+)`|\*\*(?=\S)(.+?)(?<=\S)\*\*|\[([^\][]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g;
+type Entity = { type: string; offset: number; length: number; language?: string; url?: string };
+function inline(words: string): { text: string; entities: Entity[] } {
+  let text = "", last = 0;
+  const entities: Entity[] = [];
+  for (const m of words.matchAll(INLINE)) {
+    text += words.slice(last, m.index);
+    last = m.index + m[0].length;
+    const offset = text.length;
+    if (m[1] !== undefined) { text += m[1]; entities.push({ type: "code", offset, length: m[1].length }); continue; }
+    const inner = inline(m[2] ?? m[3]!);
+    text += inner.text;
+    // Code inside bold or a link is shown as plain words: Telegram takes no code within another mark.
+    entities.push({ type: m[2] !== undefined ? "bold" : "text_link", offset, length: inner.text.length, ...(m[4] ? { url: m[4] } : {}) },
+      ...inner.entities.filter((e) => e.type !== "code").map((e) => ({ ...e, offset: offset + e.offset })));
+  }
+  return { text: text + words.slice(last), entities };
+}
+
 /**
  * An agent's markdown as Telegram shows it, read by the one block parser splitting uses: a fenced code block becomes a `pre` entity with its language, the lines of a
- * quote a `blockquote`, their marks taken off; every other line stays as written. Offsets count UTF-16 units, as a
+ *quote a `blockquote`, and bold, links and inline code within a line as their own, their marks taken off; the rest stays as written. Offsets count UTF-16 units, as a
  * JavaScript string does (Bot API: MessageEntity).
  */
-export function entitiesOf(markdown: string): { text: string; entities: { type: string; offset: number; length: number; language?: string }[] } {
+export function entitiesOf(markdown: string): { text: string; entities: Entity[] } {
   const out: string[] = [];
-  const entities: { type: string; offset: number; length: number; language?: string }[] = [];
+  const entities: Entity[] = [];
   let at = 0;
-  const push = (text: string) => { out.push(text); at += text.length + 1; };
+  const push = (words: string) => {
+    const { text, entities: own } = inline(words);
+    entities.push(...own.map((e) => ({ ...e, offset: at + e.offset })));
+    out.push(text); at += text.length + 1;
+  };
+  const plain = (text: string) => { out.push(text); at += text.length + 1; };
   const block = (type: string, body: string[], language?: string) => {
     const start = at;
-    for (const l of body) push(l);
-    const length = body.join("\n").length;
+    for (const l of body) type === "pre" ? plain(l) : push(l);
+    const length = at - start - 1;
     if (length) entities.push({ type, offset: start, length, ...(language ? { language } : {}) });
   };
   for (const b of blocks(markdown)) {

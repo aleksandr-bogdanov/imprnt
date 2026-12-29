@@ -24,12 +24,6 @@
       "native": true
     },
     {
-      "id": "watchers",
-      "path": "/watchers",
-      "label": "Watchers",
-      "native": false
-    },
-    {
       "id": "backup",
       "path": "/backup",
       "label": "Backup",

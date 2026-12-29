@@ -69,8 +69,8 @@ public struct ActivityRow: Identifiable, Hashable, Sendable {
 
 extension ActivityRow {
   init(answer r: ChatRow) {
-    self.init(id: "answer:\(r.chat)", kind: .answer, at: r.status?.since, what: r.status?.line ?? "", chat: r.name, chatId: r.chat,
-              machine: r.machine, cost: nil, running: true, controls: r.controls.filter { $0.id == "stop" })
+    self.init(id: "answer:\(r.chat)", kind: .answer, at: r.status?.since, what: r.name, chat: r.name, chatId: r.chat,
+              machine: r.machine, cost: nil, running: true, controls: r.controls.filter { $0.id == "stop" }, help: r.status?.line)
   }
 
   init(work w: WorkRow) {

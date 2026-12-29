@@ -42,7 +42,7 @@ export function readLog(home: Home, id: string, at: Date): LogRead | null {
 
 export function logsPage(page: Page, home: Home, shown: LogRead): string {
   const pick = logsOf(home).map((l) => `<a href="/logs?log=${esc(l.id)}"${l.id === shown.id ? ` aria-current="page"` : ""}>${esc(l.label)}</a>`).join("");
-  const body = `<nav class="tabs logs-pick">${pick}</nav>` +
+  const body = `<nav class="chips logs-pick">${pick}</nav>` +
     (shown.lines.length
       ? `<p class="soft">${t(page, "logsNewest", { n: shown.lines.length, log: shown.label, time: time(page, shown.at) })}</p><pre class="log">${esc(shown.lines.join("\n"))}</pre>`
       : `<p class="note">${t(page, "logsEmpty")}</p>`);

@@ -19,7 +19,7 @@ interface Reader {
 const notTalk = NOT_TALK.map((k) => `'${k}'`).join(", ");
 const readers: Reader[] = [
   { name: "question action", question: () => questionWorkPending("q"),
-    chat: (chat) => `exists (select 1 from questions decision where decision.chat = ${chat} and decision.kind not in ('zone-undo', 'sync-merge') and ${questionWorkPending("decision")})` },
+    chat: (chat) => `exists (select 1 from questions decision where decision.chat = ${chat} and decision.kind not in ('zone-undo', 'sync-merge', 'compacted') and ${questionWorkPending("decision")})` },
   { name: "shared Undo receipt", question: () => `q.kind = 'sync-merge' and q.snapshot = 'undone'
       and q.subject->>'commit' in (select commit from pending_merges)` },
   { name: "question delivery", question: () => questionDeliveryPending("q") },

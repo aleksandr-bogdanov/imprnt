@@ -797,6 +797,16 @@ test("[MS18][MS28] what cannot fit a post unchanged goes as a file with one line
     { type: "blockquote", offset: 6, length: 33 },
     { type: "pre", offset: 40, length: 6, language: "sh" },
   ]);
+  // Bold, links and code within a line come as Telegram's own too; a mark that is not closed stays as typed.
+  h.script({ steps: [{ text: "**Yes, [here](https://example.org/a_(b)).** Run `ls **`, 2 ** 3\n> **so** it is" }] });
+  h.telegram.say(501, 501, "bold?");
+  await h.run(3);
+  const rich = (await lastPost());
+  expect(rich.text).toBe("Yes, here. Run ls **, 2 ** 3\nso it is");
+  expect(rich.entities).toEqual([
+    { type: "bold", offset: 0, length: 10 }, { type: "text_link", offset: 5, length: 4, url: "https://example.org/a_(b)" }, { type: "code", offset: 15, length: 5 },
+    { type: "bold", offset: 29, length: 2 }, { type: "blockquote", offset: 29, length: 8 },
+  ]);
   // A four-backtick block that holds a three-backtick example is one block: posted unchanged on Discord, and on
   // Telegram one pre block with the example's lines whole inside it.
   const example = ["````md", "Write it so:", "```js", "let a = 1;", "```", "````"].join("\n");

@@ -426,9 +426,8 @@ async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_an
       Object.assign(card, { platform_id: r.id, shown: want, shown_state: view.state });
     };
     if (!card.platform_id) {
-      // Steps first posted under the reply, as when a refused card held them back, come without a sound: the reply has just made one.
-      const steps = view.state === "done" && c.afterAnswer === "trail";
-      if (!(await sent(() => app.post(chat.place, view.text, steps ? { ...shape, silent: true } : shape), shown, true))) return;
+      // Without a sound: the answer makes the one sound of a turn (PC26).
+      if (!(await sent(() => app.post(chat.place, view.text, { ...shape, silent: true }), shown, true))) return;
     } else if (!card.removed && want !== card.shown && keep) {
       const routine = card.shown_state === view.state;
       if (routine && card.edited_at && now.getTime() - new Date(card.edited_at).getTime() < s.editPace * 1000) return;

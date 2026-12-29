@@ -543,6 +543,8 @@ async function drive(deps: TurnDeps, input: TurnInput, driver: Driver, model: st
   const turn = join(deps.work, `${input.chat ?? input.readsFor ?? "x"}-${deps.clock.now().toISOString().replace(/[:.]/g, "-")}-${randomBytes(4).toString("hex")}`);
   const checking = coreServerEnv(deps, input);
   const coreAt = checking && await checking;
+  // A Stop pressed meanwhile ends the lookups too, which then say they ran out of time: it is the Stop that ended them (PC30).
+  if (input.signal?.aborted) { result.ended = "stopped"; result.reason = line("turnStopped"); return; }
   if (coreAt && "refused" in coreAt) { result.reason = coreAt.refused; return; }
   const started = startOf(deps, input, driver, model, key === null ? null : driver.keyVariable, turn, false, coreAt);
   if ("refused" in started) { result.reason = started.refused; return; }

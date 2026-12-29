@@ -446,12 +446,14 @@ public struct PluginRow: Decodable, Sendable, Hashable, Identifiable {
   public var state: BoardState?
   public var line: String?
   public var source: String?
+  /// What it says on Status, as one line.
+  public var now: String?
   public var `switch`: BoardForm?
   public var people: [Person]
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); name = c.string("name"); about = c.string("about"); on = c.value("on", false); state = c.optional("state")
-    line = c.optional("line"); source = c.optional("source"); `switch` = c.optional("switch"); people = c.list("people")
+    line = c.optional("line"); source = c.optional("source"); now = c.optional("now"); `switch` = c.optional("switch"); people = c.list("people")
   }
 }
 

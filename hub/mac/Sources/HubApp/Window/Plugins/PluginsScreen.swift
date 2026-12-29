@@ -37,13 +37,13 @@ struct PluginsScreen: View {
       TableColumn(Lines.macState) { p in StateMark(state: p.state, line: word(p)).help(p.line ?? "") }
         .width(min: 60, ideal: 90, max: 160)
         .customizationID("state")
-      TableColumn(Lines.macColWhat) { p in Text(verbatim: p.about).foregroundStyle(.secondary).help(p.about) }
+      TableColumn(Lines.macColWhat) { p in Text(verbatim: p.now ?? p.about).foregroundStyle(.secondary).help(p.now ?? p.about) }
         .width(min: 120, ideal: 320)
         .customizationID("about")
     } rows: {
       ForEach(plugins) { TableRow($0) }
     }
-    .collectionTable(selection: selection, copy: { ids in plugins.filter { ids.contains($0.id) }.map { [$0.name, word($0), $0.about] } },
+    .collectionTable(selection: selection, copy: { ids in plugins.filter { ids.contains($0.id) }.map { [$0.name, word($0), $0.now ?? $0.about] } },
                      empty: plugins.isEmpty ? .none(view.unread ?? view.empty ?? Place.plugins.title, symbol: Place.plugins.symbol) : nil) { _ in }
     .onChange(of: selection) {
       if selection.count == 1, let id = selection.first { app.plugin = id }

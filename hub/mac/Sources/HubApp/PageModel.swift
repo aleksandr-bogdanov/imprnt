@@ -231,6 +231,11 @@ struct Reveal: Equatable {
 
   func dismiss(_ source: String) { said[source] = nil }
 
+  /// What a press said, under the name its form has once the Board renamed what it is about.
+  func carry(from old: String, to new: String) {
+    if let notice = said[old] { said[new] = notice; said[old] = nil }
+  }
+
   /// A press from the toolbar, a context menu or a menu: the same press, its line in the press bar rather than beside
   /// a control that is no longer on screen (P4).
   func pressToBar(_ action: Action, source: String) async {

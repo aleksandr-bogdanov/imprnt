@@ -21,7 +21,7 @@ test("[CH10][CH11][CH15][CH20] a chat asked to archive itself does so at once: i
   channel.permission_overwrites.push({ id: "111", type: 1, allow: String(1n << 18n), deny: "0" });
   const before = JSON.stringify(channel.permission_overwrites);
   const ctx = await ownTurn(h, recipes.id, mara.id, "archive this chat");
-  expect(await tool(ctx, "chat_archive")).toEqual({ refused: false, text: "Done: Recipes" });
+  expect(await tool(ctx, "chat_archive")).toEqual({ refused: false, text: line("mcpChatAsked", { chat: "Recipes", quiet: "NO_REPLY" }) });
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived")).toBe(true);
   expect(channel.parent_id).toBe(h.folders!.archive);
   // Discord does not let a person write there any more; the bot still does.
@@ -33,7 +33,7 @@ test("[CH10][CH11][CH15][CH20] a chat asked to archive itself does so at once: i
   channel.permission_overwrites.push(sams);
   // Reopen, asked in words in General.
   const again = await ownTurn(h, mara.discord!.id, mara.id, "reopen recipes");
-  expect(await tool(again, "chat_reopen", { chat: "recipes" })).toEqual({ refused: false, text: "Done: Recipes" });
+  expect(await tool(again, "chat_reopen", { chat: "recipes" })).toEqual({ refused: false, text: line("mcpChatAsked", { chat: "Recipes", quiet: "NO_REPLY" }) });
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "open")).toBe(true);
   expect(channel.parent_id).toBe(h.folders!.chats);
   expect(JSON.stringify(channel.permission_overwrites.filter((o) => o.id !== "222"))).toBe(before);
@@ -215,7 +215,7 @@ test("[CH62] a Hub tool that says no tells the chat to say so to the person and 
   // The same line goes with another tool's no, from the one place every Hub tool answers through.
   expect(await said("hub_worker", { action: "stop", worker: "Soup finder" })).toEqual({ refused: true, lines: [line("mcpWorkerUnknown", { name: "Soup finder" }), next] });
   // A tool that does what was asked carries no such line.
-  expect(await said("chat_archive")).toEqual({ refused: false, lines: ["Done: Recipes"] });
+  expect(await said("chat_archive")).toEqual({ refused: false, lines: [line("mcpChatAsked", { chat: "Recipes", quiet: "NO_REPLY" })] });
   // A fresh session's start text, before the person's message.
   h.script({ steps: [{ text: "Hello." }] });
   h.discord.say(mara.discord!.place, "111", "hello");

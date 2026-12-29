@@ -13,8 +13,9 @@ import { answeredTo, harvestable, REPORTS, sizeOf, talkOf, tokensOf, unharvested
 import { asJob, betweenTurns, type NewJob } from "./jobs.ts";
 import { leaveLine } from "../slots/slots.ts";
 import { cannotStart, chatOf, done, kindDeps, request, say, stepTo, type LifeDeps, type Once, type RequestRow } from "./lifecycle.ts";
-import type { ChatRow, HarvestFailure } from "./posts.ts";
-import { ask, registerKind, type QuestionRow } from "./questions.ts";
+import { HUB_LINES, LIMITS } from "./app.ts";
+import { storeLine, type ChatRow, type HarvestFailure } from "./posts.ts";
+import { ask, registerKind, type Choice, type QuestionRow } from "./questions.ts";
 import { resolveChange, setupOf, type Asked, type Resolved, type Setup } from "./setup.ts";
 import { freshStart } from "./turns.ts";
 import { freshStep } from "./cutoff.ts";
@@ -379,11 +380,36 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     await done(tx, r, at);
     if (r.kind === "change" && !never && await unharvested(tx, chat)) await request(tx, { chat: chat.id, kind: "harvest", person: r.person, at });
   });
-  if (handover) await say(d, chat, "lineHandover", { chat: chat.name, handover });
-  // A move's own line names every chat that moved, once per person (EN32 X35).
-  if (move) return;
-  if (change) await say(d, chat, "lineSetupChangeDone", { chat: chat.name, parts: change.parts });
-  else await say(d, chat, "lineCompacted", { chat: chat.name, before: line("sizeTokens", { count: before }), after: line("sizeTokens", { count: after }) });
+  const size = (n: number) => n.toLocaleString("en-GB");
+  // One message, with the summary behind its button; a move's own line names every chat that moved, once per person (CH46 EN32 X35).
+  const words = move ? handover && line("lineFresh", { chat: chat.name }) : change ? line("lineSetupChangeDone", { chat: chat.name, parts: change.parts })
+    : line(harvest && !saved.length ? "lineCompactedNothing" : "lineCompacted", { chat: chat.name, before: size(before), after: size(after) });
+  if (!handover) { if (change) await say(d, chat, "lineSetupChangeDone", { chat: chat.name, parts: change.parts }); return; }
+  await sql.begin(async (tx) => {
+    const id = await ask({ ...kindDeps(d), sql: tx }, { chat: chat.id, person: Number(r.person ?? chat.person), kind: "compacted", shows: HUB_LINES[chat.platform](words), buttons: [SUMMARY()] }, clock.now());
+    // Only a person's own ask makes a sound when it is done.
+    await tx`update questions set subject = ${{ what: chat.name, handover, ...(r.person === null ? { silent: true } : {}) }} where id = ${id}`;
+  });
 }
+
+const SUMMARY = (): Choice => ({ label: line("buttonShowSummary"), role: "look" });
+
+/** A compact's one message: Show summary opens in it what the fresh conversation starts from, and Hide folds it back (CH46). */
+registerKind("compacted", {
+  ownTool: true, tells: true,
+  async look(deps, row, index) {
+    const hide = row.buttons[index]?.label === line("buttonHideChanges"), handover = String(row.subject?.handover ?? "");
+    const [chat] = await deps.sql`select * from chats where id = ${row.chat}` as ChatRow[];
+    if (!chat) return;
+    const { text, box } = LIMITS[chat.platform];
+    // One longer than a message's box holds comes under it whole, once.
+    const long = !hide && handover.length > (box ?? text - row.shows.length - 10);
+    await deps.sql.begin(async (tx) => {
+      if (long) await storeLine(tx, undefined, chat, "lineHandover", { chat: chat.name, handover }, deps.clock.now(), null, true);
+      await tx`update questions set subject = subject || ${JSON.stringify({ quoted: hide || long ? "" : handover })}::text::jsonb,
+                 buttons = ${JSON.stringify(long ? [] : [hide ? SUMMARY() : { label: line("buttonHideChanges"), role: "look" }])}::text::jsonb, version = version + 1 where id = ${row.id} and state = 'open'`;
+    });
+  },
+});
 
 registerKind("compact-first", { ownTool: true });

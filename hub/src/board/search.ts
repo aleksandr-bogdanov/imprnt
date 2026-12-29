@@ -1,8 +1,8 @@
 import type { SQL } from "bun";
 import { card, esc, layout, t, time, type Page } from "./html.ts";
 
-// Search messages (BD71): the messages a word or a phrase appears in, across every chat, in what a person wrote or the
-// chat answered. It reads what the chats' pages read, so a message whose history moved to the backups, a reply that is
+// Search messages (BD71): the messages every word typed appears in, wherever it stands, across every chat, in what a
+// person wrote or the chat answered. It reads what the chats' pages read, so a message whose history moved to the backups, a reply that is
 // no message of its own and one its turn never took are left out, as each chat's history leaves them out. A read only:
 // a search starts nothing (BD65).
 
@@ -36,18 +36,21 @@ export async function searchMessages(sql: SQL, q: string | null): Promise<Found>
   // match is, so the words shown are the ones it found.
   const fold = (words: SQL.Query<unknown>) => sql`replace(lower(${words} collate "und-x-icu"), 'ё', 'е')`;
   const flat = (words: SQL.Query<unknown>) => sql`btrim(regexp_replace(${words}, '\\s+', ' ', 'g'))`;
-  const rows = await sql`select m.id, m.chat, c.name, p.name as person, m.received_at as at, w.words, w.place
+  const each = sql.array([...new Set(query.split(" "))], "text"), whole = flat(sql`concat_ws(' ', m.text, m.answer)`);
+  // The words together are shown where they stand as typed, else the first of them.
+  const rows = await sql`select m.id, m.chat, c.name, p.name as person, m.received_at as at, w.words, w.place, w.length
                          from messages m left join messages o on o.id = m.carry_of join chats c on c.id = m.chat join people p on p.id = c.person
                          cross join lateral (
-                           select f.words, s.place
+                           select f.words, s.place, char_length(n.look) as length
                            from (values (1, ${flat(sql`m.text`)}), (2, ${flat(sql`m.answer`)})) f(part, words)
-                           cross join lateral strpos(${fold(sql`f.words`)}, ${fold(sql`${query}::text`)}) s(place)
-                           where s.place > 0 order by f.part limit 1) w
-                         where m.moved_at is null and m.kind != 'replied' and reached(coalesce(o.kind, m.kind), coalesce(o.id, m.id))
+                           cross join (select ${query}::text as look, 0 as turn union all select look, turn::int from unnest(${each}) with ordinality u(look, turn)) n
+                           cross join lateral strpos(${fold(sql`f.words`)}, ${fold(sql`n.look`)}) s(place)
+                           where s.place > 0 order by n.turn, f.part limit 1) w
+                         where not exists (select 1 from unnest(${each}) u(look) where strpos(${fold(whole)}, ${fold(sql`u.look`)}) = 0) and m.moved_at is null and m.kind != 'replied' and reached(coalesce(o.kind, m.kind), coalesce(o.id, m.id))
                          order by m.received_at desc, m.id desc limit ${SEARCH_MOST + 1}` as
-    { id: number; chat: number; name: string; person: string; at: Date; words: string; place: number }[];
+    { id: number; chat: number; name: string; person: string; at: Date; words: string; place: number; length: number }[];
   const hits = rows.slice(0, SEARCH_MOST).map((r) => ({ message: Number(r.id), chat: Number(r.chat), name: r.name, person: r.person, at: new Date(r.at),
-    snippet: snippetOf(r.words, r.place - 1, [...query].length) }));
+    snippet: snippetOf(r.words, r.place - 1, r.length) }));
   return { query, hits, more: rows.length > SEARCH_MOST };
 }
 

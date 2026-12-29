@@ -38,7 +38,6 @@ export const BOARD_CHATS_LINES = {
   chatsRunsOnModel: board("model {model}"),
   chatsRunsOnMachine: board("on {machine}"),
   // A chat's page: the index under its name, and its history folded past the newest messages.
-  chatTocSetup: board("Preset"),
   chatTocHistory: board("History"),
   chatHistoryMore: board("{n} earlier messages"),
   chatNewest: board("Jump to latest"),

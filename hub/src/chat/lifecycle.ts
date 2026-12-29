@@ -121,10 +121,10 @@ export const stepTo = (sql: SQL, r: RequestRow, step: string, args: Record<strin
 const toldOnce = async (sql: SQL, r: RequestRow, what: string) => (await sql`update requests set told = told || ${sql.array([what], "text")} where id = ${r.id} and not (${what} = any(told)) returning id`).length > 0;
 
 /** A Hub line in a chat. */
-export async function say(d: { sql: SQL; apps: LifeDeps["apps"]; clock: Clock }, chat: ChatRow | number | string | null, key: LineKey, slots: Record<string, string | number> = {}): Promise<void> {
+export async function say(d: { sql: SQL; apps: LifeDeps["apps"]; clock: Clock }, chat: ChatRow | number | string | null, key: LineKey, slots: Record<string, string | number> = {}, silent = false): Promise<void> {
   // The store hands a chat's id as text: it is a bigint.
   const row = typeof chat === "number" || typeof chat === "string" ? await chatOf(d.sql, Number(chat)) : chat;
-  if (row) await storeLine(d.sql, d.apps[row.platform], row, key, slots, d.clock.now());
+  if (row) await storeLine(d.sql, d.apps[row.platform], row, key, slots, d.clock.now(), null, silent);
 }
 
 /** A line to a person's General: where a chat's result goes when the chat itself is gone or has no place (CH50 CH52 CH56). */

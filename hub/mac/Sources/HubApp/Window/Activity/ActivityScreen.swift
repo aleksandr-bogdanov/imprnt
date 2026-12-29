@@ -105,11 +105,14 @@ struct ActivityScreen: View {
   private func table(running: [ActivityEntry], earlier: [ActivityEntry], all: [ActivityRow]) -> some View {
     Table(of: ActivityEntry.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
       TableColumn(Lines.macColTime, value: \.at, comparator: EmptyLast<String>()) { e in
-        // As Mail lists mail: today the time, earlier the day; the whole time is in the tooltip and the inspector.
-        Text(verbatim: e.at.map { app.formats.listed($0) } ?? "")
-          .monospacedDigit()
-          .foregroundStyle(.secondary)
-          .help(e.at.map { app.formats.full($0) } ?? "")
+        // What runs says for how long. The rest as Mail lists mail: today the time, earlier the day; the whole time is
+        // in the tooltip and the inspector.
+        TimelineView(.periodic(from: .now, by: 30)) { _ in
+          Text(verbatim: e.row.running ? e.row.took(now: app.formats.now).map(Formats.duration) ?? "" : e.at.map { app.formats.listed($0) } ?? "")
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        }
+        .help(e.at.map { app.formats.full($0) } ?? "")
       }
       .width(min: 70, ideal: 80, max: 90)
       .customizationID("time")

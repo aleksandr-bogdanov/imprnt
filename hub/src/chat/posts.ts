@@ -114,11 +114,11 @@ export function storeLong(tx: Tx, chat: ChatRow, key: LineKey, slots: Record<str
  * One of the Hub's own lines in a chat, formatted as its platform shows Hub lines (MS23), in parts that each fit one
  * post once formatted, as an answer is split (MS18): a line can carry text of any length, such as a handover.
  */
-export async function storeLine(sql: Tx, app: ChatApp | undefined, chat: ChatRow, key: LineKey, slots: Record<string, string | number>, at: Date, message: number | null = null): Promise<void> {
+export async function storeLine(sql: Tx, app: ChatApp | undefined, chat: ChatRow, key: LineKey, slots: Record<string, string | number>, at: Date, message: number | null = null, silent = false): Promise<void> {
   const lead = LEADS[key];
   const format = app ? (t: string, l?: string) => app.hubLine(t, l) : HUB_LINES[chat.platform];
   for (const part of lineParts(line(key, slots), LIMITS[chat.platform].text, format, lead ? line(lead) : undefined)) {
-    await sql`insert into posts (chat, message, kind, plugin, text, file, stored_at, next_try_at) values (${chat.id}, ${message}, ${key}, ${pluginOfKind(key)}, ${part.text}, ${part.file ?? null}, ${at}, ${at})`;
+    await sql`insert into posts (chat, message, kind, plugin, text, file, stored_at, next_try_at, silent) values (${chat.id}, ${message}, ${key}, ${pluginOfKind(key)}, ${part.text}, ${part.file ?? null}, ${at}, ${at}, ${silent})`;
   }
 }
 
@@ -234,7 +234,7 @@ export async function postChat(deps: PostDeps, id: number): Promise<void> {
     const own = p.kind === "answer" && p.message_kind === "person" && p.sender === chat.person;
     if (quiet && !own && !chat.important.includes(p.kind)) continue;
     if (new Date(p.next_try_at) > clock.now()) break;
-    const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage" })), async (r) => {
+    const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage", ...(p.silent ? { silent: true } : {}) })), async (r) => {
       if (!r.ok && r.deferred) { await sql`update posts set next_try_at = ${r.next} where id = ${p.id}`; return; }
       if (!r.ok && r.refused) {
         // The chat hears a message is missing, in a short line of the catalog's. That line refused too is only logged,

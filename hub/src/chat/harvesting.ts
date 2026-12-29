@@ -119,6 +119,7 @@ async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<vo
     // last word was a failure hears this one worked (HV41).
     if (!h.saved.length && asked) await say({ ...d, sql: tx }, chat, "lineHarvestNothing");
     else if (!h.saved.length && failedBefore) await say({ ...d, sql: tx }, chat, "lineHarvestAfterAll");
+    else if (!h.saved.length) await say({ ...d, sql: tx }, chat, "lineHarvestedNothing", {}, true);
   });
 }
 

@@ -165,7 +165,7 @@
     ],
     "notice": {
       "code": "done",
-      "said": "Code sent. The machine will pick it up in a few seconds.",
+      "said": "Starting the sign-in.",
       "stays": false
     }
   }

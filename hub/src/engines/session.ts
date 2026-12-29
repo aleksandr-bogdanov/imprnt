@@ -367,6 +367,8 @@ export class Sessions {
     const launch = this.once ? input : keptLaunch;
     const checking = coreServerEnv(deps, launch);
     const coreAt = checking && await checking;
+    // A Stop pressed meanwhile ends the lookups too, which then say they ran out of time: it is the Stop that ended them (PC30).
+    if (input.signal?.aborted) return { refused: line("turnStopped"), stopped: true };
     if (coreAt && "refused" in coreAt) return { refused: coreAt.refused };
     if (linkFree(deps.work, folder) === "refused") return { refused: line("sessionFolderRefused") };
     mkdirSync(folder, { recursive: true, mode: 0o700 });

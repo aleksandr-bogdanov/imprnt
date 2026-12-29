@@ -33,7 +33,7 @@ export const SLOT_LINES = {
   badSlots: board("must be a whole number from {min} chats to {max} chats"),
   badMegabytes: board("must be a whole number from {min} MB to {max} MB"),
   badOwnLimit: board("must be a whole number from {min} MB to {max} MB, or empty for no limit"),
-  slotsRecommended: board("Recommended: {fits}. Uses about {size} MB per chat on {engine} with {free} MB free at peak over {days} days"),
+  slotsRecommended: board("Recommended: {fits}. Uses about {size} MB per chat on {engine} with {free} free at peak over {days} days"),
   slotsRecommendedFirst: board("Recommended: {fits}, an early estimate from {days} days"),
   slotsHolds: board("Paused for memory this week: {held} times"),
   slotsAbove: board("Above the recommended {fits}"),

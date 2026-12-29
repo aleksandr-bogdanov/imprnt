@@ -258,6 +258,9 @@ test("[BD71] Search messages finds Russian words in any case, ё as е and е as
     expect(hits[0]!.snippet.length).toBeLessThan(200);
     expect(hits[0]!.snippet).toMatch(/^(Сначала|другое|слово\.) .* (Сначала|другое|слово\.)$/);
   }
+  // Every word counts, wherever it stands, in the question or its answer; one that is not there finds nothing.
+  for (const q of ["отправить готов", "щётка отчет"]) expect([q, (await search(q)).map((h) => h.messageId)]).toEqual([q, [first!.messageId]]);
+  expect(await search("отчёт груша")).toEqual([]);
   // Found in the answer alone, its words are the ones shown.
   for (const q of ["ёлка", "елка", "ЕЛКА", "ЩЕТКА", "еще"]) expect([q, (await search(q)).map((h) => h.snippet)]).toEqual([q, ["Ещё ЁЛКА и щётка"]]);
   // No other letters are taken for one another.
@@ -467,7 +470,7 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect((await one<{ state: string }>(sql`select state from machines where machine = 'loft'`)).state).not.toBe("asking");
   expect([line("updateAsked"), line("updateNothingAsked")]).toContain(page(await d.post("/machines/update", { version: ["0.3.0"] })).notice.said);
   // A broken login's Log in is sent from the program, and the machine is asked to log in, answered with the provider's page (LG03 MA24).
-  expect(page(await d.post("/providers/claude-code/login", { machine: ["mac"], login: [HOUSEHOLD_LOGIN] })).notice).toEqual({ code: "done", said: line("loginSent"), stays: false });
+  expect(page(await d.post("/providers/claude-code/login", { machine: ["mac"], login: [HOUSEHOLD_LOGIN] })).notice).toEqual({ code: "done", said: line("loginAsked"), stays: false });
   expect((await sql`select 1 from plan_logins where engine = 'claude-code' and machine = 'mac' and state = 'asked'`).length).toBe(1);
   // Grafana's presses answer as the page's do: here there is no Grafana, so both are not found (GF01 GF22).
   expect((await d.post("/grafana/docker")).json).toEqual({ type: "error", code: "missing", said: line("notFound") });
@@ -770,7 +773,7 @@ test("[SE13][SE14][SE15][MA15][LG02][LG03][LG06][LG33][BD60][PL06][X26] Accounts
   const claude = (await d.get("/providers/claude-code")).json.page as ProviderView;
   const pi = claude.logins.find((l) => l.machine === "pi" && l.login === HOUSEHOLD_LOGIN)!;
   const asking = page(await d.post(pi.controls[0]!.type === "press" ? pi.controls[0]!.path : "", pi.controls[0]!.type === "press" ? pi.controls[0]!.fields : {})) as ProviderView;
-  expect(asking.notice).toMatchObject({ code: "done", said: line("loginSent") });
+  expect(asking.notice).toMatchObject({ code: "done", said: line("loginAsked") });
   const pending = asking.logins.find((l) => l.id === pi.id)!.pending!;
   expect(asking.refresh).toBe(3);
   expect(pending.state).toBe("asked");

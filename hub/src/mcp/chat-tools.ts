@@ -97,7 +97,7 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
     if (typeof chat === "string") return text(chat, true);
     const asked = async (kind: RequestKind, extra: Record<string, unknown> = {}) => {
       await request(sql, { chat: chat.id, kind, person, from: ctx.chat, args: extra, at });
-      return text(line("mcpChatAsked", { what: chat.name }));
+      return text(line("mcpChatAsked", { chat: chat.name, quiet: QUIET }));
     };
     switch (name) {
       case "chat_archive":

@@ -672,7 +672,7 @@ test("[CH16][X43][SR21] a fix in Mara's General archives, compacts and changes n
   const mine = await openOwnTurn(h, general.id, mara.id, "archive the pantry");
   for (const [name, args] of calls) expect(await tool(fix, name, args)).toEqual(refusal);
   expect(await h.sql`select * from requests`).toEqual([]);
-  expect(await tool(mine, "chat_archive", { chat: "Pantry" })).toEqual({ text: catalogLine("mcpChatAsked", { what: "Pantry" }), refused: false });
+  expect(await tool(mine, "chat_archive", { chat: "Pantry" })).toEqual({ text: catalogLine("mcpChatAsked", { chat: "Pantry", quiet: "NO_REPLY" }), refused: false });
   expect((await h.sql`select kind, person from requests`).map((r: any) => [r.kind, Number(r.person)])).toEqual([["archive", mara.id]]);
 }, SLOW);
 

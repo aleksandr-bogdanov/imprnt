@@ -262,7 +262,7 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   // Each chat had a handover the person sees, then the message, and its harvest on the fallback, as its plan cannot run.
   expect(await runs(h, () => harvester.runs.length === 2)).toBe(true);
   expect(harvester.runs.map((r) => [r.chat, r.engine] as (string | number)[]).sort((x, y) => Number(x[0]) - Number(y[0]))).toEqual([[Number(recipes.id), "opencode"], [Number(md!.id), "opencode"]].sort((x, y) => x[0] as number - (y[0] as number)));
-  for (const c of [md!, recipes]) expect((await lines(h, c.place)).some((l) => l.startsWith(`${c.name} starts fresh from this summary:`))).toBe(true);
+  for (const c of [md!, recipes]) expect((await lines(h, c.place)).some((l) => l === line("lineFresh", { chat: c.name }))).toBe(true);
   expect(h.t.engines.calls().slice(2).map((c) => c.engine)).toEqual(["opencode", "opencode", "opencode", "opencode"]);
   await h.run(3);
   expect((await lines(h, md!.place)).filter((l) => lineLike("lineFallbackOn").test(l))).toEqual([line("lineFallbackOn", { provider: "Claude", reset: "30 Nov 2026 at 12:00", fallback: "OpenCode qwen/qwen3-coder", chats: "General and recipes" })]);
@@ -276,7 +276,7 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   expect(await runs(h, () => harvester.runs.length === before + 2)).toBe(true);
   expect(harvester.runs.slice(before).map((r) => r.engine)).toEqual(["claude-code", "claude-code"]);
   // Each move showed its own handover: one in, one back.
-  for (const c of [md!, recipes]) expect((await lines(h, c.place)).filter((l) => l.startsWith(`${c.name} starts fresh from this summary:`))).toHaveLength(2);
+  for (const c of [md!, recipes]) expect((await lines(h, c.place)).filter((l) => l === line("lineFresh", { chat: c.name }))).toHaveLength(2);
   expect((await h.sql`select fallback from chats where id in (${md!.id}, ${recipes.id})`).map((r: any) => r.fallback)).toEqual([null, null]);
   expect((await lines(h, md!.place)).filter((l) => lineLike("lineFallbackOn").test(l) || lineLike("lineFallbackOff").test(l))).toEqual([
     line("lineFallbackOn", { provider: "Claude", reset: "30 Nov 2026 at 12:00", fallback: "OpenCode qwen/qwen3-coder", chats: "General and recipes" }),

@@ -29,20 +29,34 @@ export async function say(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: Cha
   return ids;
 }
 
-/** Sends a file with a line above it: a picture as one, a video or anything else as an attachment. One over the platform's limit goes as the parts of an archive, so a large video is better sent as a small copy. */
-export async function sendFile(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, path: string, text = ""): Promise<void> {
+/** Sends a file with a line above it: a picture as one, a video or anything else as an attachment. One over the platform's limit goes as the parts of an archive, so a large video is better sent as a small copy. Gives the first post's number. */
+export async function sendFile(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, path: string, text = ""): Promise<number> {
   const now = d.clock.now(), parts = partsOf(chat.platform, basename(path), new Uint8Array(readFileSync(path)), now);
-  await d.sql.begin(async (tx) => {
+  return await d.sql.begin(async (tx) => {
+    let first = 0;
     for (const [i, p] of parts.entries()) {
       const [up] = await tx`insert into uploads (chat, name, photo, bytes, caption, stored_at) values (${chat.id}, ${p.name}, ${p.photo}, ${p.bytes}, ${p.caption}, ${now}) returning id` as { id: number }[];
-      await tx`insert into posts (chat, kind, plugin, text, upload, stored_at, next_try_at) values (${chat.id}, 'pluginPost', ${d.id}, ${[i === 0 ? text : "", p.caption].filter(Boolean).join("\n")}, ${up!.id}, ${now}, ${now})`;
+      const [row] = await tx`insert into posts (chat, kind, plugin, text, upload, stored_at, next_try_at) values (${chat.id}, 'pluginPost', ${d.id}, ${[i === 0 ? text : "", p.caption].filter(Boolean).join("\n")}, ${up!.id}, ${now}, ${now}) returning id` as { id: number }[];
+      first ||= Number(row!.id);
     }
+    return first;
   });
+}
+
+/** The address of a post of `say` or `sendFile`, to link to it from a later one; null before it is there, and on Telegram, whose private chats have none. */
+export async function addressOf(d: Pick<PluginDeps, "sql">, chat: ChatRow, post: number): Promise<string | null> {
+  const [p] = await d.sql`select platform_id from posts where id = ${post} and chat = ${chat.id} and delivered_at is not null` as { platform_id: string | null }[];
+  return chat.platform === "discord" && chat.server && p?.platform_id ? `https://discord.com/channels/${chat.server}/${chat.place}/${p.platform_id}` : null;
 }
 
 /** Changes the words of a message made by `buttons`, in place, such as how far work has come. False once a press or the plugin closed it. */
 export async function rewrite(d: Pick<PluginDeps, "sql">, message: number, text: string): Promise<boolean> {
   return (await d.sql`update questions set shows = ${text}, version = version + 1 where id = ${message} and state = 'open' returning id`).length > 0;
+}
+
+/** Takes a message made by `buttons` out of its chat, such as how far work had come once its result is there. */
+export async function takeAway(d: Pick<PluginDeps, "sql" | "clock">, message: number): Promise<void> {
+  await d.sql`update questions set state = 'chosen', decided_at = ${d.clock.now()}, done_at = ${d.clock.now()}, version = version + 1, subject = subject || '{"away": true}' where id = ${message} and state = 'open'`;
 }
 
 export interface AskButton { label: string; /** A box to write in opens first, and what was written comes to `pressed`. */ box?: true; pressed(d: PluginDeps, q: QuestionRow, said?: string): Promise<string | null> }

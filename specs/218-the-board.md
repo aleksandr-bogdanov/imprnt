@@ -64,7 +64,7 @@ flowchart TD
 
 ## What is on it?
 
-- It has a page for **Status, Chats, Background tasks, Watchers, Dashboards, Backup** and **Settings**. Dashboards shows only with Grafana set up. ⚠️ `BD06`
+- It has a page for **Status, Chats, Background tasks, Dashboards, Backup** and **Settings**. Dashboards shows only with Grafana set up, and Watchers ([`WA`](216-watchers.md)) once they are built. ⚠️ `BD06`
 - **Every page and every button works from a phone's browser.** ✅ `BD08`
 - Every page and every line, outage lines included, shows its times in the **household's time zone** ([`X`](000-everywhere.md)) and names the zone. ⚠️ `BD10`
 - A chat is called **by its name**, never by an id. ✅ `BD32`
@@ -107,7 +107,7 @@ flowchart TD
 - **When** older messages have moved to the backups ([`X25`](000-everywhere.md)), **Older** shows what is still in the database and ends with one line that says when older history moved to the backups. **View chat history** links to Backup, where a selected chats copy opens its transcript on request. The picker includes retained copies at earlier destinations and names their destinations. **Show recovery key for this backup** selects the copy for whole restore ([`BK16`](214-backup.md)). Older itself reads only live history. ✅ `BD57`
 - The page shows the chat's **slowest answers**, each with how long it took, its times and what the Hub said meanwhile, each at its time. ✅ `BD41`
 - A chat's page and **Status** show **each chat's cost** over the spend period, for example this week, from the cost its turns record ([`LG19`](208-logins-and-usage.md)), and a chat's page also its cost over its **whole life**. An amount is in US dollars, written with the bare symbol: $1.80. On a plan it is marked **at API prices**. With no price known it says **"no cost recorded"**, never 0. The cost is **shown only** and limits nothing ([`LG17`](208-logins-and-usage.md)). ✅ `BD58`
-- **Search messages**, linked from Chats, finds the messages a word or a phrase appears in, in what a person wrote or the chat answered, across every chat: each match with its chat, its person, its time and the words around the match, the newest first, at most 50, saying so when there are more. Letters match in any case, in Russian as in English, and ё and е are one letter. A match opens its chat's page at that message. It searches what the chats' pages show, so history moved to the backups is not searched, and a search starts nothing ([`BD65`](218-the-board.md)). The API has it as a read at `/api/v1/chats/search?q=` ([`MA24`](223-mac-app.md)). ✅ `BD71`
+- **Search messages**, linked from Chats, finds the messages that hold **every word typed**, wherever each stands, in what a person wrote or the chat answered, across every chat: each match with its chat, its person, its time and the words around the match, which is where the words stand together, else the first of them, the newest first, at most 50, saying so when there are more. Letters match in any case, in Russian as in English, and ё and е are one letter. A match opens its chat's page at that message. It searches what the chats' pages show, so history moved to the backups is not searched, and a search starts nothing ([`BD65`](218-the-board.md)). The API has it as a read at `/api/v1/chats/search?q=` ([`MA24`](223-mac-app.md)). ✅ `BD71`
 
 ## What does the API give a program?
 

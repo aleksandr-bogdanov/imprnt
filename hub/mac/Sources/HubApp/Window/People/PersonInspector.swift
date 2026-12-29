@@ -84,11 +84,23 @@ struct PersonInspector: View {
       let limits = Set(q.limits?.names ?? [])
       let custom = model.drafts.value(form.inputs.first { $0.name == "important-mode" } ?? form.inputs[0], in: form).first == "custom"
       Section {
-        ForEach(form.inputs.filter { !limits.contains($0.name) && ($0.kind != .checks || custom) }) { ApplyRow(model: model, form: form, input: $0) }
+        // The hours are 2 times or none, so 1 switch sets or empties both.
+        let times = form.inputs.filter { $0.name.hasPrefix("quiet-") }, on = times.allSatisfy { !(model.drafts.value($0, in: form).first ?? "").isEmpty }
+        let source = "form:" + form.id + "/hours"
+        Toggle(isOn: Binding(get: { on }, set: { wanted in
+          for t in times { model.drafts.set(t, in: form, to: [wanted ? t.placeholder ?? "" : ""]) }
+          model.apply(times, in: form, source: source, key: "form:" + form.id) {
+            guard let notice = model.said[source], !notice.refused else { return }
+            app.bar.show(notice)
+            model.dismiss(source)
+          }
+        })) { Text(verbatim: Lines.macQuietHours) }
+          .toggleStyle(.switch)
+          .disabled(!app.confirmed)
+        if let notice = model.said[source], notice.refused { NoticeLine(notice: notice) }
+        ForEach(form.inputs.filter { !limits.contains($0.name) && ($0.kind != .checks || custom) && (!$0.name.hasPrefix("quiet-") || on) }) { ApplyRow(model: model, form: form, input: $0) }
       } header: {
         Text(verbatim: form.title)
-      } footer: {
-        QuietLine(text: q.hint)
       }
       if let l = q.limits {
         Section {

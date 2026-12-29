@@ -465,9 +465,11 @@ export async function settle(deps: Pick<TurnLoopDeps, "sql" | "clock" | "apps">,
   await sql.begin(async (tx) => {
     if (r.reported) await newVersion(tx, preset, presetId, r.model, r.reported, at);
     const said = r.text.trim();
-    // An answer that is only the quiet word beside a preview posts nothing: the preview is the reply (CH03).
+    // An answer that is only the quiet word posts nothing beside a preview, or beside work on a chat this message asked
+    // the Hub for: the preview, or the Hub's own line about how it ended, is the reply (CH03 CH64).
     const quiet = said === QUIET && (await tx`select 1 from questions q join messages m on m.id = ${message} where q.chat = ${chat.id}
-                                              and q.kind in ('new-chat', 'delete') and (q.state = 'open' or q.asked_at >= m.received_at) limit 1`).length > 0;
+                                              and q.kind in ('new-chat', 'delete', 'setup-change') and (q.state = 'open' or q.asked_at >= m.received_at)
+                                              union all select 1 from requests r join messages m on m.id = ${message} where r.from_chat = ${chat.id} and r.asked_at >= m.received_at limit 1`).length > 0;
     const text = said === QUIET ? "" : said;
     await tx`update messages set answer = ${text} where id = ${message}`;
     // Answered follows started: a run with no real step stamps nothing, and its answer still goes out (MS04 MS19).

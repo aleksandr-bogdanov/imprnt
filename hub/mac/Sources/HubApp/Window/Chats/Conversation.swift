@@ -259,7 +259,7 @@ struct Conversation: NSViewRepresentable {
       let whole = NSRange(location: lengths[..<i].reduce(0, +), length: lengths[i])
       var found = NSRange(location: whole.location, length: min(whole.length, 200))
       storage.enumerateAttribute(.hubWords, in: whole) { said, range, stop in
-        guard said != nil, let at = FoundWords.range(of: match.words, in: (storage.string as NSString).substring(with: range)) else { return }
+        guard said != nil, let at = FoundWords.first(of: match.words, in: (storage.string as NSString).substring(with: range)) else { return }
         found = NSRange(location: range.location + at.location, length: at.length)
         stop.pointee = true
       }

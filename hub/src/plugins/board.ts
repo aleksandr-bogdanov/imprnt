@@ -24,7 +24,7 @@ const SWITCH = "switch", SAVE = "save", DO = "do-";
 /** The page as data. */
 export async function pluginsData(d: Deps, page: Page, pressed?: PluginPressed): Promise<PluginRowView[]> {
   const people = (await d.sql`select id, name from people order by id` as { id: number; name: string }[]).map((p) => ({ id: Number(p.id), name: p.name }));
-  const rows: PluginRowView[] = [];
+  const rows: PluginRowView[] = [], says = new Map((await pluginStatus(d.sql, d.home.settings, page)).map((s) => [s.id, s.items.map((i) => (i.lines ?? [i.title]).join(" · ")).join(" · ")]));
   for (const p of plugins()) {
     const on = pluginOn(d.home.settings, p.id);
     const missing = (p.needs ?? []).filter((n) => !Bun.which(n));
@@ -32,7 +32,7 @@ export async function pluginsData(d: Deps, page: Page, pressed?: PluginPressed):
     if (on && p.settings) for (const who of people) settings.push({ personId: who.id, person: who.name, settings: await settingsView(d, p, p.settings, page, who.id, pressed?.plugin === p.id && pressed.person === who.id ? pressed : undefined) });
     rows.push({
       id: p.id, name: p.name, about: p.about, on, own: p.own, state: missing.length ? "bad" : on ? "on" : "idle",
-      line: missing.length ? ln(page, "pluginNeeds", { programs: listed(missing), machine: d.machine }) : on ? null : ln(page, "pluginStateOff"), ...(p.own ? { source: ln(page, "pluginOwn") } : {}),
+      line: missing.length ? ln(page, "pluginNeeds", { programs: listed(missing), machine: d.machine }) : on ? null : ln(page, "pluginStateOff"), ...(says.has(p.id) ? { now: says.get(p.id)! } : {}), ...(p.own ? { source: ln(page, "pluginOwn") } : {}),
       switch: { id: `plugin:${p.id}:switch`, title: p.name, apply: true, inputs: [{ id: "on", name: "on", label: ln(page, "pluginSwitch"), kind: "switch", value: on ? ["on"] : [] }], submit: press(SWITCH, ln(page, on ? "pluginSwitchOff" : "pluginSwitchOn"), `/plugins/${p.id}/${SWITCH}`) },
       people: settings,
     });
@@ -97,7 +97,9 @@ export async function pluginStatus(sql: SQL, settingsFile: string, page: Page): 
 export function pluginsHtml(page: Page, view: Pick<PluginsView, "plugins">, one?: string, pressed?: PluginPressed, shown = pressed?.at): string {
   if (!view.plugins.length) return `<p class="empty">${t(page, "pluginsNone")}</p>`;
   const list = one ? view.plugins.filter((p) => p.id === one) : view.plugins;
-  return `<ul class="cards wide">${list.map((p) => {
+  // What each is doing comes first, above settings that may fill many screens.
+  const now = one ? [] : list.filter((p) => p.now);
+  return `${now.length ? `<ul class="lines">${now.map((p) => `<li><a href="#${esc(p.id)}">${esc(p.name)}</a>: ${esc(p.now!)}</li>`).join("")}</ul>` : ""}<ul class="cards wide">${list.map((p) => {
     const said = pressed?.plugin === p.id ? `<div class="note${pressed.refused ? " strong" : ""}" role="${pressed.refused ? "alert" : "status"}"><p>${esc(pressed.notice)}</p></div>` : "";
     const button = p.switch ? `<form method="post" action="${esc(p.switch.submit.path)}#${esc(p.id)}"><input type="hidden" name="on" value="${p.on ? "" : "on"}"><div class="actions"><button type="submit"${p.on ? "" : ` class="pri"`}>${esc(p.switch.submit.label)}</button></div></form>` : "";
     const people = p.people.map((w) => (p.people.length > 1 ? `<h3>${esc(w.person)}</h3>` : "") + settingsHtml(page, p.id, w.settings, pressed?.person === w.personId && pressed.typed ? pressed.at ?? ADD : undefined, shown)).join("");

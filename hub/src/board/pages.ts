@@ -436,8 +436,8 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   // Downloads show only while one is still being tried (VN35).
   const side = top + (tools!.trim() ? card(tools!, "chat-tools") : "") + slow + (c.downloads?.length ? downloadsSection(page, c.downloads) : "");
   // The page's index: its cards are long, and on a phone they follow the whole history.
-  const index = toc(page, [...(agent.includes(`id="agent"`) ? [["agent", t(page, "chatKeptLabel")] as [string, string]] : []),
-    ["setup", t(page, "chatTocSetup")], ["progress", t(page, "chatViewSettingsHeading")], ["history", t(page, "chatTocHistory")]]);
+  const index = toc(page, [...(agent.includes(`id="agent"`) ? [["agent", t(page, "chatKeptHeading")] as [string, string]] : []),
+    ["change", t(page, "chatChangeHeading")], ["progress", t(page, "chatViewSettingsHeading")], ["history", t(page, "chatTocHistory")]]);
   // What needs a person leads the page, above both columns, so a phone shows it before the history.
   return layoutNamed(page, c.name, `${needs ? `<div class="area-chats chat-needs-top">${needs}</div>` : ""}<div class="area-chats chat-index">${index}</div><div class="two area-chats chat-page"><div class="chat-main">${history}</div><div class="chat-side">${side}</div></div>`);
 }

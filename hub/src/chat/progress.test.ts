@@ -251,7 +251,7 @@ test("[PC11] a ⏳ an older Hub posted for a running turn is cleared at the card
   await runUntil(h, t, (r) => r.delivered_at !== null);
 }, SLOW);
 
-test("[PC12] after the reply: One line, the default, Every step and Nothing, each its own choice beside what shows while it works; steps first posted under the reply come without a sound", async () => {
+test("[PC12] after the reply: One line, the default, Every step and Nothing, each its own choice beside what shows while it works; the card comes without a sound", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   const once = async (text: string) => {
@@ -279,7 +279,7 @@ test("[PC12] after the reply: One line, the default, Every step and Nothing, eac
   expect(h.discord.edits.filter((e) => e.id === row.platform_id).at(-1)!.content).toMatch(/^-# done · /);
   // Discord's flag of a message that makes no sound.
   const flags = async (message: string) => { const id = (await h.card(message))!.id; return h.discord.messages.find((x) => x.id === id)!.flags; };
-  expect(await flags(one)).toBe(0);
+  expect(await flags(one)).toBe(4096);
   // A reply that landed before its card could be posted has the steps come under it.
   setting(h, { afterAnswer: "trail" });
   await h.stop();

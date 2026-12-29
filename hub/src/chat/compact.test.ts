@@ -72,9 +72,19 @@ test("[CH41][CH43][CH46][CH45][CH42] asked in words, a chat with talk the vault 
   expect({ name: after.name, place: after.place, preset: after.preset, engine: after.engine }).toEqual({ name: before.name, place: before.place, preset: before.preset, engine: before.engine });
   expect(after.session).toBeNull();
   await until(h, () => read(h, chat.place).some((l) => l.startsWith("Budget is compacted")));
-  expect(read(h, chat.place).filter((l) => /^Budget is compacted: \d+ tokens down to 26 tokens\.$/.test(l)).length).toBe(1);
-  if (!preset) expect(read(h, chat.place)).toContain("Budget is compacted: 1200 tokens down to 26 tokens.");
-  expect(read(h, chat.place)).toContain("Budget starts fresh from this summary:\nHandover: the grocery budget is 400 a month, saved in finances/grocery-budget. Open: the holiday budget.");
+  expect(read(h, chat.place).filter((l) => /^Budget is compacted: [\d,]+ tokens down to 26\.$/.test(l)).length).toBe(1);
+  if (!preset) expect(read(h, chat.place)).toContain("Budget is compacted: 1,200 tokens down to 26.");
+  // The summary opens in that same message, and folds back.
+  const summary = "Handover: the grocery budget is 400 a month, saved in finances/grocery-budget. Open: the holiday budget.";
+  const box = () => h.discord.messages.find((m) => m.content.startsWith("-# Budget is compacted"))!.embeds?.map((e) => e.description) ?? [];
+  expect(box()).toEqual([]);
+  await press(h, "compacted", catalogLine("buttonShowSummary"));
+  await h.run(2);
+  expect(box()).toEqual([summary]);
+  await press(h, "compacted", catalogLine("buttonHideChanges"));
+  await h.run(2);
+  expect(box()).toEqual([]);
+  expect(read(h, chat.place).filter((l) => l.includes(summary))).toEqual([]);
   // The next answer comes from a fresh conversation that starts from the handover.
   h.script({ steps: [{ text: "400." }] });
   const next = h.discord.say(chat.place, "111", "what is the budget?");

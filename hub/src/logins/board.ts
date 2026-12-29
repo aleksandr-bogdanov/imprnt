@@ -312,7 +312,7 @@ export async function providerPage(sql: SQL, page: Page, read: Read, here: strin
 }
 
 /** Whether a provider press's line stays on screen: the provider page and the API say the same (BD64). */
-export const providerStays = (notice: string): boolean => notice !== line("loginSent");
+export const providerStays = (notice: string): boolean => !(["loginSent", "loginAsked", "loginCancelling", "loginCancelled"] as const).some((key) => notice === line(key));
 
 /**
  * A press on a provider's page: Log in asks the machine for the engine's own login, Cancel ends a login on its way, and
@@ -328,7 +328,7 @@ export async function providerPress(sql: SQL, home: Home, read: Read, machine: s
     const login = text("login") || HOUSEHOLD_LOGIN;
     if (!(await machinesOf(sql, read.agents, p.engine)).some((m) => m.machine === machine && m.login === login)) return null;
     await sql`insert into plan_logins (engine, login, machine, asked_at) values (${p.engine}, ${login}, ${machine}, ${now}) on conflict do nothing`;
-    return line("loginSent");
+    return line("loginAsked");
   }
   const row = Number(text("id"));
   if (action === "cancel") {
@@ -337,7 +337,7 @@ export async function providerPress(sql: SQL, home: Home, read: Read, machine: s
     const done = ended.length ? ended : await sql`update plan_logins set cancel = true where id = ${row} and engine = ${p.engine} and state in ('running', 'waiting') returning id, engine, login`;
     // A code pasted for it goes now, on this machine, whether or not its own machine is there to end it (LG06 SE04).
     if (!ended.length && done.length) await takeSecret(sql, home, codeName({ id: row, engine: p.engine, login: String((done[0] as { login: string }).login) }));
-    return line(done.length ? "loginSent" : "loginNotOpen");
+    return line(ended.length ? "loginCancelled" : done.length ? "loginCancelling" : "loginNotOpen");
   }
   if (action === "code") {
     const code = text("code");

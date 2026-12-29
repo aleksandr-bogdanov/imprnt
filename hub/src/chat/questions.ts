@@ -6,7 +6,7 @@ import { recommend } from "../slots/memory.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { LIMITS, type Button, type ChatApp, type Platform, type Shape } from "./app.ts";
 import { discordContent } from "./discord.ts";
-import { blocked, send, type SendDeps } from "./posts.ts";
+import { blocked, retryAt, send, type SendDeps } from "./posts.ts";
 import { shaped } from "./telegram.ts";
 import { shownTime } from "./turns.ts";
 import type { PluginDeps } from "../plugins/plugin.ts";
@@ -413,6 +413,13 @@ export async function keepQuestions(deps: QuestionDeps, chatId: number): Promise
     const v = questionView(q, zone);
     // What the message shows is its state and version: each changes it once, and nothing else does.
     const want = `${q.state}:${q.version}`;
+    // One a plugin took away: gone from the chat, or never posted. One the platform keeps for good stays as it was (PG05).
+    if (q.subject?.away === true) {
+      const gone = q.platform_id ? await app.remove(place, q.platform_id) : "done";
+      if (gone === "done" || gone === "refused") await sql`update questions set shown = ${want}, tries = 0, next_try_at = null where id = ${q.id}`;
+      else await sql`update questions set tries = tries + 1, next_try_at = ${typeof gone === "object" && gone.retryAt ? gone.retryAt : retryAt(readSettings(deps.settingsFile).settings, Number(q.tries) + 1, clock.now())} where id = ${q.id}`;
+      continue;
+    }
     await send(deps, chat, Number(q.tries), () => (q.platform_id ? app.edit(place, q.platform_id, v.text, v) : app.post(place, v.text, q.subject?.silent === true ? { ...v, silent: true } : v)), async (r) => {
       if (r.ok) await sql`update questions set platform_id = ${r.id}, shown = ${want}, tries = 0, next_try_at = null where id = ${q.id}`;
       // A message somebody deleted has nothing left to change: another try would only hold up the chat's other messages.

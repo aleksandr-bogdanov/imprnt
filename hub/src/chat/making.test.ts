@@ -79,8 +79,8 @@ test("[CH16] archive, reopen and delete count only while the turn answers that p
   expect(await h.sql`select * from requests`).toEqual([]);
   expect(await h.sql`select * from questions`).toEqual([]);
   const own = await ownTurn(h, mara.discord!.id, mara.id, "archive recipes and reopen soups");
-  expect(await tool(own, "chat_archive", { chat: "Recipes" })).toEqual({ refused: false, text: "Done: Recipes" });
-  expect(await tool(own, "chat_reopen", { chat: "Soups" })).toEqual({ refused: false, text: "Done: Soups" });
+  expect(await tool(own, "chat_archive", { chat: "Recipes" })).toEqual({ refused: false, text: line("mcpChatAsked", { chat: "Recipes", quiet: "NO_REPLY" }) });
+  expect(await tool(own, "chat_reopen", { chat: "Soups" })).toEqual({ refused: false, text: line("mcpChatAsked", { chat: "Soups", quiet: "NO_REPLY" }) });
   expect((await h.sql`select kind, chat from requests order by id`)).toEqual([{ kind: "archive", chat: String(recipes.id) }, { kind: "reopen", chat: String(soups.id) }]);
 }, SLOW);
 
@@ -249,6 +249,16 @@ test("[CH61][CH34] a channel post with no answer is a step whose result is not k
   const made = [...h.discord.channels.values()].filter((c) => c.name === "Recipes");
   expect(made.length).toBe(1);
   expect((await chatNamed(h, "Recipes"))!.place).toBe(made[0]!.id);
+}, SLOW);
+
+test("[CH64] work on a chat that the agent asked for is told by the Hub's own line alone: an agent with nothing to add posts nothing", async () => {
+  const { h, mara } = await household();
+  const general = mara.discord!, chat = await h.chat(mara.id, "discord", "Recipes");
+  h.script({ steps: [{ call: { server: "hub", tool: "chat_archive", arguments: { chat: "Recipes" } } }, { text: "NO_REPLY" }] });
+  const m = h.discord.say(general.place, "111", "archive recipes");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  expect(await until(h, async () => (await h.sql`select state from chats where id = ${chat.id}`)[0].state === "archived")).toBe(true);
+  expect(read(h, general.place).some((t) => t.includes("NO_REPLY") || t.includes("empty answer"))).toBe(false);
 }, SLOW);
 
 test("[CH03] the preview is the whole reply: an agent with nothing to add posts no second message, and its message still ends as answered", async () => {

@@ -431,6 +431,8 @@ const SCHEMA = [
   `alter table posts add column if not exists own_answer boolean not null default false`,
   // A post the platform refused for its own form, which no later try can change: kept undelivered, tried no more.
   `alter table posts add column if not exists refused_at timestamptz`,
+  // Posted without a sound.
+  `alter table posts add column if not exists silent boolean not null default false`,
   // The message a turn answered, so its chart numbers leave only after that message's own history moved (GF18).
   `alter table turns add column if not exists message bigint`,
   `alter table chats add column if not exists compacted_to bigint`,

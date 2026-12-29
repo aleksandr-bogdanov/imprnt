@@ -80,7 +80,7 @@ test("[CH53] a chat whose channel is gone can be reconnected in words too, and a
   h.discord.removeChannel(recipes.place);
   expect(await until(h, async () => !!(await chatNamed(h, "Recipes"))!.gone_at, 40)).toBe(true);
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "reconnect recipes");
-  expect(await tool(ctx, "chat_reconnect", { chat: "Recipes" })).toEqual({ refused: false, text: "Done: Recipes" });
+  expect(await tool(ctx, "chat_reconnect", { chat: "Recipes" })).toEqual({ refused: false, text: line("mcpChatAsked", { chat: "Recipes", quiet: "NO_REPLY" }) });
   expect(await until(h, async () => !(await chatNamed(h, "Recipes"))!.gone_at)).toBe(true);
   const back = (await chatNamed(h, "Recipes"))!;
   expect(h.discord.channels.get(back.place)!.parent_id).toBe(h.folders!.archive);
@@ -194,7 +194,7 @@ test("[CH63][AM02] a chat asked in words to rename itself, or another by name, d
   await h.chat(mara.id, "discord", "Garden");
   const channel = h.discord.channels.get(recipes.place)!;
   const ctx = await ownTurn(h, recipes.id, mara.id, "rename this chat to car");
-  expect(await tool(ctx, "chat_rename", { name: "car" })).toEqual({ refused: false, text: "Done: Recipes" });
+  expect(await tool(ctx, "chat_rename", { name: "car" })).toEqual({ refused: false, text: line("mcpChatAsked", { chat: "Recipes", quiet: "NO_REPLY" }) });
   expect(await until(h, async () => (await chatNamed(h, "car"))?.id === recipes.id)).toBe(true);
   expect(channel.name).toBe("car");
   expect(await until(h, () => read(h, recipes.place).includes(line("chatRenamed", { old: "Recipes", new: "car" })))).toBe(true);

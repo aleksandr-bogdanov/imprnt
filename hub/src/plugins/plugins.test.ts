@@ -19,7 +19,7 @@ afterEach(doneAll);
 
 // A plugin of a household's own, whose folder lies outside the Hub's code. Everything it does goes through the one door.
 const PLANTS = `
-import { buttons, dataFolder, rewrite, say, sendFile, settingsOf, type ChatRow, type HubPlugin } from "imprnt-hub/plugin";
+import { buttons, dataFolder, rewrite, say, sendFile, settingsOf, takeAway, type ChatRow, type HubPlugin } from "imprnt-hub/plugin";
 
 const round = buttons("plants", "round", []);
 const asks = buttons("plants", "water", [
@@ -51,6 +51,7 @@ export default {
     await Bun.write(dataFolder(d) + "/fern.png", "made-up picture");
     await sendFile(d, c!, dataFolder(d) + "/fern.png", "The fern today");
     await rewrite(d, m, "2 of 2 plants looked at");
+    await takeAway(d, await round(d, c!, "Looking for a pot"));
   }); } }; },
   bring: async (_d, _chat, _message, replied) => ({ lines: replied?.question ? ["[About the plants.]"] : [], answers: replied !== null }),
 } satisfies HubPlugin;
@@ -132,6 +133,8 @@ test("[PG05][PG07][PG10] it sends a file, changes a message in place, keeps file
   await h.run(4);
   const sent = h.discord.messages.filter((m) => m.author.bot);
   expect(sent.filter((m) => JSON.stringify(m.content).includes("looked at")).map((m) => m.content)).toEqual(["2 of 2 plants looked at"]);
+  // One it took away is no longer in the chat.
+  expect(sent.filter((m) => m.content.includes("Looking for a pot"))).toEqual([]);
   expect((sent.find((m) => m.content.includes("The fern today"))!)).toMatchObject({ posted: [{ name: "fern.png" }] });
   const [general] = await h.sql`select * from chats where general` as { id: number; place: string }[];
   h.discord.say(general!.place, "111", "hello");

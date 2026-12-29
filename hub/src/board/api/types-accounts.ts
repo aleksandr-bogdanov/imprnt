@@ -147,6 +147,8 @@ export interface PluginSettingsView { about?: string; empty?: string; items: (It
  */
 export interface PluginRowView {
   id: string; name: string; about: string; on: boolean; own: boolean; state: State; line: string | null; source?: string;
+  /** What it says on Status, as one line. */
+  now?: string;
   switch?: Form;
   people: { personId: number; person: string; settings: PluginSettingsView }[];
 }

@@ -623,13 +623,14 @@ export function chatHistory(page: Page, d: ChatPageData): string {
     }).join("") + `</ol>`;
   };
   const folds = !d.before && d.history.length > OPEN_MESSAGES;
-  const shown = folds ? list(d.history.slice(0, OPEN_MESSAGES)) + fold(t(page, "chatHistoryMore", { n: d.history.length - OPEN_MESSAGES }), list(d.history.slice(OPEN_MESSAGES)), false, "more chat-earlier")
+  // Older goes on from the last message shown, so it stands after the folded ones and in their fold.
+  const older = d.more ? `<a class="btn quiet" href="/chats/${d.chat.id}?before=${d.history.at(-1)!.id}#history">${t(page, "chatOlder")}</a>` : "";
+  const shown = folds ? list(d.history.slice(0, OPEN_MESSAGES)) + fold(t(page, "chatHistoryMore", { n: d.history.length - OPEN_MESSAGES }), list(d.history.slice(OPEN_MESSAGES)) + (older ? `<p class="row">${older}</p>` : ""), false, "more chat-earlier")
     : d.history.length ? list(d.history) : "";
-  const newest = d.before ? `<a class="btn quiet" href="/chats/${d.chat.id}">${t(page, "chatNewest")}</a>` : "";
-  const older = d.more ? `<a class="btn quiet" href="/chats/${d.chat.id}?before=${d.history.at(-1)!.id}">${t(page, "chatOlder")}</a>` : "";
+  const newest = d.before ? `<a class="btn quiet" href="/chats/${d.chat.id}#history">${t(page, "chatNewest")}</a>` : "";
   const moved = !d.more && d.chat.history_moved_at ? `<p class="hint">${t(page, "chatHistoryMoved", { date: time(page, new Date(d.chat.history_moved_at)) })} <a href="/backup">${t(page, "backupReadHistory")}</a></p>` : "";
   const history = card(`<h2>${t(page, "chatHistoryHeading")}</h2>` + (shown || `<p class="empty">${t(page, "chatsNoMessages")}</p>`) +
-    (newest || older ? `<p class="row">${older}${newest}</p>` : "") + moved, "chat-history", "history");
+    (newest || (older && !folds) ? `<p class="row">${folds ? "" : older}${newest}</p>` : "") + moved, "chat-history", "history");
   const slow = d.slowest.map((m) => {
     const stamps = [m.received, m.acked, m.started, m.answered, m.delivered];
     // Times of one day name the day once; times across days each keep their own date.

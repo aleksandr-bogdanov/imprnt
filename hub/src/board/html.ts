@@ -45,7 +45,6 @@ const NAV: { key: LineKey; path: string }[] = [
   { key: "navStatus", path: "/" },
   { key: "navChats", path: "/chats" },
   { key: "navWorkers", path: "/workers" },
-  { key: "navWatchers", path: "/watchers" },
   { key: "navDashboards", path: "/dashboards" },
   { key: "navBackup", path: "/backup" },
   { key: "navSettings", path: "/settings" },

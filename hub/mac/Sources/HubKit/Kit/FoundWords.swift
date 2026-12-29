@@ -11,6 +11,11 @@ public enum FoundWords {
     return pattern.firstMatch(in: folded, range: NSRange(location: 0, length: folded.utf16.count))?.range
   }
 
+  /// Where the words stand together, else where the first of them that is there stands, as the Board's search shows them.
+  public static func first(of words: String, in text: String) -> NSRange? {
+    range(of: words, in: text) ?? words.split(whereSeparator: \.isWhitespace).lazy.compactMap { range(of: String($0), in: text) }.first
+  }
+
   public static func found(_ words: String, in text: String) -> Bool { range(of: words, in: text) != nil }
 
   /// ё as е, each letter for one letter, so a place in the folded text is the same place in the text.

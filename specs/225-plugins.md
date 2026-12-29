@@ -27,8 +27,8 @@ flowchart TD
 
 ## What can it bring?
 
-- **Lines on Status**, under its name, and warnings of its own. When its work fails, Status says so with why, until it runs well again. ✅ `PG04`
-- **Messages in a chat**, and messages **with buttons** of its own. A button may open a box to write in. Its work runs once, however often it is pressed. **A message can change in place**, such as to say how far a long job has come. It can send **a file**, such as a picture or a small copy of a video. It can offer the chat's agent **a tool**. ✅ `PG05`
+- **Lines on Status**, under its name, which the Plugins page shows beside it too, and warnings of its own. When its work fails, Status says so with why, until it runs well again. ✅ `PG04`
+- **Messages in a chat**, and messages **with buttons** of its own. A button may open a box to write in. Its work runs once, however often it is pressed. **A message can change in place**, such as to say how far a long job has come, or be **taken away** once the result is there. It can send **a file**, such as a picture or a small copy of a video, and link to it from a later message. It can offer the chat's agent **a tool**. ✅ `PG05`
 - **Settings for each person**, declared as fields, switches and buttons, which the Hub draws and keeps. A plugin that needs more, such as a list of accounts, draws its own from the same parts. ✅ `PG06`
 - **Tables of its own**, made when the Hub starts. It says for each which backup it goes in, or that no backup may hold it. **Files of its own**, such as a database it brings, lie in its folder in the Hub's home, which is backed up with the notes. What is large or can be made again belongs elsewhere. ✅ `PG07`
 - **Work at a time**: every so many minutes, or once a day at a time in the household's zone. A Hub that was down does today's once it is up. ✅ `PG08`
