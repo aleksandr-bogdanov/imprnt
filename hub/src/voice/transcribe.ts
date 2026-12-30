@@ -201,9 +201,10 @@ async function finished(deps: VoiceDeps, s: Settings, chat: ChatRow, app: ChatAp
                          transcribed_at = coalesce(transcribed_at, ${at}) where file = ${note.file} returning went_on` as { went_on: number | null }[])[0]!;
     await mediaArrived(tx, deps.machine, note.file, at);
     // The recognizer's warning is claimed as it is taken away, in this transaction, so one note alone says it works again.
-    const back = await tx`delete from warnings where key = ${warningKey(deps.machine, "recognizer-failed", "")} returning what` as { what: unknown }[];
-    for (const b of back) await tx`insert into history (at, level, what) values (${at}, 'info', ${{ key: "historyGone", slots: { what: b.what } }})`;
+    const back = await tx`delete from warnings where key = ${warningKey(deps.machine, "recognizer-failed", "")} returning raised_at` as { raised_at: Date }[];
     if (back.length) {
+      const what = { key: "recognizerFailedWhat", slots: { age: duration(at.getTime() - new Date(back[0]!.raised_at).getTime()) } };
+      await tx`insert into history (at, level, what) values (${at}, 'info', ${{ key: "historyGone", slots: { what } }})`;
       // The other notes the recognizer failed for are tried now, not a Retry wait from their last try.
       await tx`update voices set next_try_at = ${at} where state = 'failed'`;
       const waiting = await tx`select m.person, count(*)::int as n, max(f.id) as newest from voices v join files f on f.id = v.file join messages m on m.id = f.message

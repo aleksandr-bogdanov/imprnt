@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { testBoard } from "../board/test-board.ts";
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { setting, type ChatHome } from "../chat/test-chats.ts";
@@ -90,12 +91,15 @@ test("[VN07][VN09][VN36][VN08][VN34] the recognizer stops: the person is told at
   const [w] = await warningsOf(h, "recognizer-failed");
   expect(String(said(w.what))).toBe(line("recognizerFailedWhat", { age: "0s" }));
   expect(w.facts.map(said)).toEqual(["Last answer: connection refused"]);
+  const board = await testBoard(h.t);
+  h.t.clock.advance(new Date(w.raised_at).getTime() + 90_000 - h.t.clock.now().getTime());
+  expect((await board.get("/")).text).toContain(line("voiceFailedValue", { age: "1m 30s" }));
   // The note went on with its words coming, and the text was answered after it, well within the window.
   expect(prompts(h).length).toBe(2);
   expect(prompts(h)[0]).toMatch(lineLike("agentWordsComing"));
   expect(prompts(h)[1]).toContain("and the shopping list?");
   // A Retry wait later it is tried again by itself, and still fails: no second line, the warning's age grows.
-  h.t.clock.advance(300_000);
+  h.t.clock.advance(212_000);
   await h.run(2);
   expect(rec.pieces.length).toBe(2);
   expect(await lines(h)).toEqual([FAILED]);
@@ -106,7 +110,7 @@ test("[VN07][VN09][VN36][VN08][VN34] the recognizer stops: the person is told at
   await h.run(2);
   expect((await lines(h)).slice(1)).toEqual([line("lineRecognizerBack", { notes: "1" }), line("lineLateWords", { time: shownTime(sentAt, "UTC") })]);
   expect(await warningsOf(h, "recognizer-failed")).toEqual([]);
-  expect((await historyOf(h)).some((x) => x.startsWith("Resolved: Voice transcription has been failing for"))).toBe(true);
+  expect(await historyOf(h)).toContain(line("historyGone", { what: line("recognizerFailedWhat", { age: "10m" }) }));
   expect(prompts(h).length).toBe(2);
   h.telegram.say(501, 501, "did you get it?");
   await h.run(3);

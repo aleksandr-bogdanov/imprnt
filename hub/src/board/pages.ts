@@ -1,4 +1,5 @@
 import { FIX_KINDS } from "../repair/fix.ts";
+import { duration } from "../chat/cards.ts";
 import { atLeast } from "../log.ts";
 import { AFTER_ANSWER, DETAILS, SETTINGS, type Level, type Settings } from "../settings/settings.ts";
 import { pluginNamed, pluginWarning } from "../plugins/registry.ts";
@@ -147,7 +148,7 @@ function warningTodo(w: Warning, login: boolean, retry: boolean): Said {
 const STEPS: Partial<Record<string, LineKey>> = { stranger: "strangerStep", "lost-message": "lostStep" };
 
 /** What a warning's presses need beyond the warning: the settings version Use saves from, and each failed backup's Retry. */
-export interface WarningContext { settingsVersion?: string; retries?: StatusData["retries"]; maxWorking?: StatusData["maxWorking"] }
+export interface WarningContext { now: Date; settingsVersion?: string; retries?: StatusData["retries"]; maxWorking?: StatusData["maxWorking"] }
 
 /** The warnings Status shows: a machine's number already at what fits has nothing left to Use (SL12). */
 export const shownOnStatus = (list: Warning[], d: WarningContext) =>
@@ -193,7 +194,9 @@ export function warningOf(page: Page, d: WarningContext, w: Warning): WarningVie
   if (SEEN_KINDS.has(w.kind)) controls.push(press("seen", ln(page, "seen"), "/seen", { key: w.key }, "quiet"));
   const todo = warningTodo(w, logIn, !!r);
   const todoLine = sd(page, todo);
-  const what = warningWhat(w.what);
+  const what = w.kind === "recognizer-failed"
+    ? { ...w.what, slots: { age: duration(d.now.getTime() - w.raisedAt.getTime()) } }
+    : warningWhat(w.what);
   const whatLine = sd(page, what);
   const group = controls.length ? 0 : todoLine && !INFO_TODOS.has(todo.key) ? 1 : 2;
   const step = STEPS[w.kind] ? sd(page, { key: STEPS[w.kind]!, ...(what.slots ? { slots: what.slots } : {}) }) : group === 1 ? todoLine : undefined;

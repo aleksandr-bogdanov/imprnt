@@ -85,7 +85,7 @@ export async function summaryOf(b: SummaryBoard): Promise<Summary> {
   }));
   const { running, last } = b.check();
   const context = {
-    settingsVersion: current.version, retries: got?.retries,
+    now, settingsVersion: current.version, retries: got?.retries,
     maxWorking: Object.fromEntries((got?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])),
   };
   const list = shownOnStatus(b.shownWarnings(stored, got?.warnings ?? []), context).map((w) => warningOf(page, context, w));
