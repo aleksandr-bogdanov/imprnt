@@ -26,7 +26,7 @@ import { setSecret, writeValue } from "../secrets/store.ts";
 import { personName } from "./rename.ts";
 
 // The install's household step (IH26 IH27 IH28): the bot of each chat app the household uses, the Discord folders, and
-// the household's people, starting with the person who runs the install, each with their accounts, their General chat
+// the household's people, starting with the person who runs the install, each with their account, their General chat
 // and their own vault, which Core's setup makes in the Hub's own people folder unless they name one they have.
 
 /** The household step; true when it made or changed anything. A run with people already added asks nothing (IH19). */
@@ -66,12 +66,12 @@ async function step(deps: InstallDeps, sql: SQL): Promise<boolean> {
   for (;;) {
     const answer = await ask(question);
     if (answer === null || deps.signal?.aborted) return changed;
-    const accounts = await parseAccounts(sql, apps, answer, say);
-    if (!accounts || !Array.isArray(accounts)) {
-      if (accounts) say(accounts.refused);
+    const a = await parseAccounts(sql, apps, answer, say);
+    if (!a || "refused" in a) {
+      if (a) say(a.refused);
       question = line(changed ? "installNextPerson" : "installFirstPerson"); continue;
     }
-    const added = await addPerson(deps, sql, apps, accounts);
+    const added = await addPerson(deps, sql, apps, a);
     if (!added) return changed;
     changed = true;
     const more = (await ask(line("installPersonAdded", added)))?.trim().toLowerCase();
@@ -190,7 +190,7 @@ async function readyServer(discord: Discord, server: string, say: PersonDeps["sa
 }
 
 /** One account; for Discord its server, and what to do with a channel named general already there (IH26 CH58). */
-type Accounts = { platform: Platform; account: string; server?: string; general?: "use" | "rename" }[];
+type Account = { platform: Platform; account: string; server?: string; general?: "use" | "rename" };
 
 /**
  * What adding a person needs, at the install and on the Board alike, and the lines each says a refusal with. `ask` is
@@ -238,30 +238,28 @@ export async function addOnePerson(deps: Omit<PersonDeps, "say" | "ask">, sql: S
   await sql`select pg_advisory_lock(hashtext('add-person'))`;
   try {
     const apps = await openApps(deps.home, sql);
-    const accounts = await parseAccounts(sql, apps, answer, d.say, BOARD_WORDS);
-    if (accounts && !Array.isArray(accounts)) return { refused: [accounts.refused], notice: accounts.refused, ...(named ? { name: named } : {}) };
-    if (!accounts) return { refused: said, ...(named ? { name: named } : {}) };
+    const a = await parseAccounts(sql, apps, answer, d.say, BOARD_WORDS);
+    if (a && "refused" in a) return { refused: [a.refused], notice: a.refused, ...(named ? { name: named } : {}) };
+    if (!a) return { refused: said, ...(named ? { name: named } : {}) };
     // The app's name is known from here, so a form that comes back after a stop shows it (BD49).
-    const name = named ?? await appName(apps, accounts);
-    const added = await addPerson(d, sql, apps, accounts, name ?? accounts[0]!.account, vault.trim());
+    const name = named ?? await appName(apps, a);
+    const added = await addPerson(d, sql, apps, a, name ?? a.account, vault.trim());
     // An added person whose vault could not join the shared notes yet is added with that said (SZ20).
     return added ? { added, warning: said } : { refused: said, ...(name ? { name } : {}) };
   } finally { await sql`select pg_advisory_unlock(hashtext('add-person'))`; }
 }
 
 /** The name the person's chat app shows for their account, or null when it shows none (IH26). */
-async function appName(apps: Apps, accounts: Accounts): Promise<string | null> {
-  let name: string | null = null;
-  for (const a of accounts) name ??= (await apps[a.platform]!.profileName(a.account))?.trim() || null;
-  return name;
+async function appName(apps: Apps, a: Account): Promise<string | null> {
+  return (await apps[a.platform]!.profileName(a.account))?.trim() || null;
 }
 
 /**
  * "discord 4242 9090" (the account, then its server, then use or rename for a channel named general already there) or
  * "telegram 99", one account only; each on a chat app the household set up, nobody's yet, and a server nobody has.
  */
-async function parseAccounts(sql: SQL, apps: Apps, answer: string, say: InstallDeps["say"], words: Words = INSTALL_WORDS): Promise<Accounts | { refused: Line } | null> {
-  const out: Accounts = [];
+async function parseAccounts(sql: SQL, apps: Apps, answer: string, say: InstallDeps["say"], words: Words = INSTALL_WORDS): Promise<Account | { refused: Line } | null> {
+  const out: Account[] = [];
   for (const one of answer.split(",").map((a) => a.trim()).filter(Boolean)) {
     const m = one.match(/^(discord|telegram)\s+(\d+)(?:\s+(\d+))?(?:\s+(use|rename))?$/i);
     const platform = m?.[1]!.toLowerCase() as Platform | undefined;
@@ -271,21 +269,18 @@ async function parseAccounts(sql: SQL, apps: Apps, answer: string, say: InstallD
     if (out.some((a) => a.platform === platform && a.account === m[2])) { say(line(words.repeated, { answer: one })); return null; }
     out.push({ platform, account: m[2]!, ...(m[3] ? { server: m[3] } : {}), ...(m[4] ? { general: m[4].toLowerCase() as "use" | "rename" } : {}) });
   }
+  const a = out[0];
+  if (!a) { say(line(words.bad, { answer })); return null; }
+  const [taken] = await sql`select p.name from accounts a join people p on p.id = a.person where a.platform = ${a.platform} and a.account = ${a.account}`;
   if (out.length > 1) {
-    const first = out[0]!;
-    const [existing] = await sql`select p.name from accounts a join people p on p.id = a.person where a.platform = ${first.platform} and a.account = ${first.account}`;
-    const person = existing?.name ?? await apps[first.platform]!.profileName(first.account) ?? first.account;
-    return { refused: line("personSecondApp", { person, app: line(PLATFORM_NAMES[first.platform]) }) };
+    const person = taken?.name ?? await apps[a.platform]!.profileName(a.account) ?? a.account;
+    return { refused: line("personSecondApp", { person, app: line(PLATFORM_NAMES[a.platform]) }) };
   }
-  for (const a of out) {
-    const [taken] = await sql`select p.name from accounts a join people p on p.id = a.person where a.platform = ${a.platform} and a.account = ${a.account}`;
-    if (taken) { say(line(words.taken, { answer, person: taken.name })); return null; }
-    // Each Discord person has their own server (IH26).
-    const [owner] = a.server ? await sql`select p.name from accounts a join people p on p.id = a.person where a.platform = 'discord' and a.server = ${a.server}` : [];
-    if (owner) { say(line(words.serverTaken, { person: owner.name })); return null; }
-  }
-  if (!out.length) { say(line(words.bad, { answer })); return null; }
-  return out;
+  if (taken) { say(line(words.taken, { answer, person: taken.name })); return null; }
+  // Each Discord person has their own server (IH26).
+  const [owner] = a.server ? await sql`select p.name from accounts a join people p on p.id = a.person where a.platform = 'discord' and a.server = ${a.server}` : [];
+  if (owner) { say(line(words.serverTaken, { person: owner.name })); return null; }
+  return a;
 }
 
 /**
@@ -293,14 +288,14 @@ async function parseAccounts(sql: SQL, apps: Apps, answer: string, say: InstallD
  * never share a vault; then their vault, their account and their General chat (IH26). `folder` is a vault the Board's
  * Add a person names, used where it is.
  */
-async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accounts, named?: string, folder = ""): Promise<Record<string, string> | null> {
+async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, a: Account, named?: string, folder = ""): Promise<Record<string, string> | null> {
   const words = deps.words ?? INSTALL_WORDS;
-  // Each server's channels as its folder pass left them, where a channel named general already there is looked for (IH26).
-  const lists = new Map<string, DiscordChannel[]>();
-  for (const a of accounts) if (a.platform === "discord") {
+  // Keep the channel list from the folder check to recognize a General made without an answer (IH26).
+  let channels: DiscordChannel[] = [];
+  if (a.platform === "discord") {
     try {
       if (!await readyServer(apps.discord!, a.server!, deps.say, words)) return null;
-      lists.set(a.server!, (await folders(deps, sql, apps.discord!, a.server!)).channels);
+      channels = (await folders(deps, sql, apps.discord!, a.server!)).channels;
     } catch (e) {
       // Nothing is made for the person yet; the line names Discord's answer, or that it gave none, never the store
       // (IH26 X19).
@@ -311,7 +306,7 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   }
   // The install asks for the name to use, the app's own as the default, which Enter takes (IH26 IH27).
   let name = named;
-  const offered = name === undefined ? (await appName(apps, accounts)) ?? accounts[0]!.account : name;
+  const offered = name === undefined ? (await appName(apps, a)) ?? a.account : name;
   while (name === undefined) {
     const answer = await deps.ask!(line("installPersonName", { name: offered }));
     if (answer === null || deps.signal?.aborted) return null;
@@ -321,11 +316,8 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   // A channel named general already in the server is used as the General or renamed out of the way, as the person
   // says, before anything is made for them: the General never takes another name (IH26 CH58). The Board asks by its
   // refusal line, answered with use or rename after the server.
-  const lone = new Map<string, DiscordChannel[]>();
-  for (const a of accounts) if (a.platform === "discord") {
-    const there = await loneGenerals(sql, lists.get(a.server!) ?? []);
-    lone.set(a.server!, there);
-    if (!there.length || a.general) continue;
+  const there = a.platform === "discord" ? await loneGenerals(sql, channels) : [];
+  if (there.length && !a.general) {
     if (!deps.ask) { deps.say(line(words.generalThere, { person: name })); return null; }
     for (;;) {
       const answer = (await deps.ask(line(words.generalThere, { person: name })))?.trim().toLowerCase();
@@ -342,22 +334,18 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   const vault: { path: string } | { path: string; reason: string } = own ? (bin ? { path: own, reason: bin.reason } : { path: own }) : await makeVault(deps, id, name, false, deps.signal);
   if (deps.signal?.aborted) return null;
   if ("reason" in vault) { deps.say(line((deps.words ?? INSTALL_WORDS).vault, { person: name, path: vault.path, reason: String(vault.reason) })); return null; }
-  const generals: string[] = [];
-  const rows: { platform: Platform; place: string; name: string; channel: string | null; chatsIn: string | null; cursor?: string | null }[] = [];
+  let r: { place: string; name: string; channel: string | null; chatsIn: string | null; cursor?: string | null };
   try {
-    for (const a of accounts) {
-      if (a.platform === "discord") {
-        const discord = apps.discord!;
-        const there = lone.get(a.server!) ?? [];
-        const { chatsAll } = await serverFolders(sql, a.server!);
+    if (a.platform === "discord") {
+      const discord = apps.discord!;
+      const { chatsAll } = await serverFolders(sql, a.server!);
+      if (a.general === "use" && there[0]) {
+        // Used where it is: its Chats is kept only when it is in one (CH02), and it is read from its newest message
+        // on, so what was written there before is no task for the General.
+        const channel = there[0];
+        r = { place: channel.id, name: discordGeneral(), channel: channel.name, chatsIn: chatsAll.includes(channel.parent_id ?? "") ? channel.parent_id! : null, cursor: channel.last_message_id ?? null };
+      } else {
         let channel: DiscordChannel | undefined;
-        if (a.general === "use" && there[0]) {
-          // Used where it is: its Chats is kept only when it is in one (CH02), and it is read from its newest message
-          // on, so what was written there before is no task for the General.
-          channel = there[0];
-          rows.push({ platform: "discord", place: channel.id, name: discordGeneral(), channel: channel.name, chatsIn: chatsAll.includes(channel.parent_id ?? "") ? channel.parent_id! : null, cursor: channel.last_message_id ?? null });
-          continue;
-        }
         if (a.general === "rename") for (const c of there) await discord.modifyChannel(c.id, { name: GENERAL_OLD });
         // Into the newest Chats category, with no read of the channel list, which counts against Discord's per-server
         // limit (IH28); a full one's answer looks for Chats 2, and a refusal, as of one deleted by hand, for the Chats
@@ -368,16 +356,16 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
           // With no answer, or a server error, the General may be made: a channel named general that was not there
           // before and no chat holds is this one, looked for before anything is said (CH61).
           if (!unanswered(e)) throw e;
-          const before = new Set((lists.get(a.server!) ?? []).map((c) => c.id));
+          const before = new Set(channels.map((c) => c.id));
           channel = (await loneGenerals(sql, await discord.channels(a.server!).catch(() => []))).find((c) => !before.has(c.id));
           if (!channel) throw e;
         }
         // The channel's name as Discord made it, so a rename seen later is one from that name (CH52).
         // The Chats category it is put in is kept from here, so a Chats deleted before the next channel read still
         // brings it back (CH02).
-        rows.push({ platform: "discord", place: channel.id, name: discordGeneral(), channel: channel.name, chatsIn: channel.parent_id ?? null });
-      } else rows.push({ platform: "telegram", place: a.account, name: await freeName(sql, generalName(name)), channel: null, chatsIn: null });
-    }
+        r = { place: channel.id, name: discordGeneral(), channel: channel.name, chatsIn: channel.parent_id ?? null };
+      }
+    } else r = { place: a.account, name: await freeName(sql, generalName(name)), channel: null, chatsIn: null };
   } catch (e) {
     if (e instanceof SQL.SQLError) throw e;
     // Discord made no General, or did not answer, so the person is not added: the folder made for them a moment ago
@@ -394,25 +382,22 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
     const at = deps.clock.now();
     // The join to the shared notes is work to do from the moment the person is there, so a restart leaves it to do (SZ20).
     await tx`insert into people (id, name, added_at, zone_join, zone_joining) values (${id}, ${name}, ${at}, ${line("zoneJoinWaiting", { person: name })}, ${at})`;
-    for (const a of accounts) await tx`insert into accounts (platform, account, person, server) values (${a.platform}, ${a.account}, ${id}, ${a.server ?? null})`;
+    await tx`insert into accounts (platform, account, person, server) values (${a.platform}, ${a.account}, ${id}, ${a.server ?? null})`;
     // A General runs its person's default, and follows it when it changes (EN37).
     const chosen = presetFor(readSettings(deps.home.settings).agents, String(id));
     // A General follows the default, which keeps a General running; a person can turn its own switch off (SL02).
-    for (const r of rows) {
-      await tx`insert into chats (person, platform, place, server, name, name_key, general, machine, preset, preset_follows, model, engine, channel_name, added_at, kept, chats_in, cursor)
-               values (${id}, ${r.platform}, ${r.place}, ${accounts.find(a => a.platform === r.platform)?.server ?? null}, ${r.name}, ${nameKey(r.name)}, true, ${deps.machine}, ${chosen ? presetId(chosen.preset) : null}, true, null, ${chosen?.preset.engine ?? null}, ${r.channel}, ${at}, null, ${r.chatsIn}, ${r.cursor ?? null})`;
-      generals.push(`${r.name} (${line(PLATFORM_NAMES[r.platform])})`);
-    }
+    await tx`insert into chats (person, platform, place, server, name, name_key, general, machine, preset, preset_follows, model, engine, channel_name, added_at, kept, chats_in, cursor)
+             values (${id}, ${a.platform}, ${r.place}, ${a.server ?? null}, ${r.name}, ${nameKey(r.name)}, true, ${deps.machine}, ${chosen ? presetId(chosen.preset) : null}, true, null, ${chosen?.preset.engine ?? null}, ${r.channel}, ${at}, null, ${r.chatsIn}, ${r.cursor ?? null})`;
   });
-  if (accounts.some(a => a.platform === "discord")) await checkAddedPerson(deps.home, sql, deps.machine, deps.clock.now());
+  if (a.platform === "discord") await checkAddedPerson(deps.home, sql, deps.machine, deps.clock.now());
   // The new person's vault joins the household's shared notes; a join that fails is said, and stays with the person as work still to do, taken up again until it is done (SZ20).
   const joined = await joinZone({ home: deps.home, programs: deps.programs, bun: deps.hub.bun, sql, machine: deps.machine, clock: deps.clock }, { id, name }, deps.signal);
   if (deps.signal?.aborted) return null;
   if (joined) deps.say(joined);
   return {
     person: name,
-    accounts: accounts.map((a) => `${line(PLATFORM_NAMES[a.platform])} ${a.account}`).join(", "),
-    chat: generals.join(", "),
+    accounts: `${line(PLATFORM_NAMES[a.platform])} ${a.account}`,
+    chat: `${r.name} (${line(PLATFORM_NAMES[a.platform])})`,
     path: vault.path,
   };
 }
