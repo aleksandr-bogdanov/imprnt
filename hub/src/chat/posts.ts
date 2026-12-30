@@ -249,7 +249,7 @@ export async function postChat(deps: PostDeps, id: number): Promise<void> {
       await sql.begin(async (tx) => {
         await tx`update posts set delivered_at = ${r.at}, platform_id = ${r.id} where id = ${p.id}`;
         if (p.message !== null) {
-          await tx`update messages set delivered_at = ${r.at} where id = ${p.message} and delivered_at is null and answered_at is not null
+          await tx`update messages set delivered_at = ${r.at} where (id = ${p.message} or went_with = ${p.message}) and delivered_at is null and answered_at is not null
                    and not exists (select 1 from posts where message = ${p.message} and kind = 'answer' and delivered_at is null)`;
         }
       });

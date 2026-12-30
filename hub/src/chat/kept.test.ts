@@ -418,8 +418,7 @@ test("[SL06] a chat switched to Per message ends its idle kept-running agent bef
   h.script({ steps: [{ sleep: sleepFile }] });
   writeFileSync(release, JSON.stringify([{ text: "done" }]));
   // The second message runs per message, and while it runs the agent kept running is gone already.
-  expect(await until(h, () => existsSync(sleepFile))).toBe(true);
-  expect(perMessage(h).length).toBe(1);
+  expect(await until(h, () => perMessage(h).length === 1 && existsSync(sleepFile))).toBe(true);
   expect(alive(pid)).toBe(false);
   expect((await h.message(first.id)).answer).toBe("done");
 }, SLOW);

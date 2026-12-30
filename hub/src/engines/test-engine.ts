@@ -95,6 +95,8 @@ export type Step =
   | { silent: true }
   /** Exits with no end, writing these words on its error stream when given. */
   | { die: true | string }
+  /** Says the messages the turn read while it ran, each after the tool before it, as the engines that take one do (MS34). */
+  | { read: true }
   /** Says which conversation the turn runs in and how many turns it has had, this one counted. */
   | { conversation: true }
   /**
@@ -839,7 +841,7 @@ export async function groupTree(file: string, home: string): Promise<void> {
 }
 
 /** Runs a turn's steps as the engine would: what each step writes, in the engine's own format; a code when it ends the process. */
-function runner(c: { engine: Engine; w: Writer; got: Got; env: Record<string, string>; cwd: string; session: string; turns: () => number; call?: (name: string, s: Server, tool: string, args: Record<string, unknown>) => Promise<string> }) {
+function runner(c: { engine: Engine; w: Writer; got: Got; env: Record<string, string>; cwd: string; session: string; turns: () => number; call?: (name: string, s: Server, tool: string, args: Record<string, unknown>) => Promise<string>; between?: { toolEnded(): void; joined(): string[] } }) {
   const { engine, w, got, env, cwd, session, turns } = c;
   // A model passes on what a tool answered, such as a harvest's ID: a string "{{key}}" in a call's arguments is that
   // key's string in an earlier answer of the run.
@@ -874,7 +876,8 @@ function runner(c: { engine: Engine; w: Writer; got: Got; env: Record<string, st
         w.text(file);
       }
       // Codex's plan tool is part of every Codex turn, offered or not.
-      else if ("tool" in step) { if (got.tools.includes(step.tool) || (engine === "codex" && step.tool === "update_plan") || got.tools.includes(step.tool.split("__").slice(0, 2).join("__"))) w.tool(step.tool, step.input); else w.text(`no tool ${step.tool}`); }
+      else if ("tool" in step) { if (got.tools.includes(step.tool) || (engine === "codex" && step.tool === "update_plan") || got.tools.includes(step.tool.split("__").slice(0, 2).join("__"))) { w.tool(step.tool, step.input); c.between?.toolEnded(); } else w.text(`no tool ${step.tool}`); }
+      else if ("read" in step) w.text(`read meanwhile: ${(c.between?.joined() ?? []).join(" | ")}`);
       else if ("start" in step) { w.tool(step.start, step.input, false); await hang(); }
       else if ("detachedWriter" in step) {
         // The intermediate parent exits so recovery must find the writer by its inherited marker, not ancestry.
@@ -1207,11 +1210,13 @@ async function keptRunning(engine: Engine, dir: string, args: string[]): Promise
   let conversation: string | null = engine === "claude-code" ? one(parsed, "--resume") ?? null : null;
   if (conversation !== null && !known(conversation)) { process.stderr.write(`No conversation found with session ID: ${conversation}\n`); return 1; }
   let got = engine === "claude-code" ? readClaude(parsed, env, cwd) : null;
-  const started: Call = { engine, args, ...sealed(dir, env), stdin: "", cwd, config: got?.config ?? null, pid: process.pid, group: processGroup(), session: true };
+  // Claude Code started for one message reads it on the same input, so its start is recorded with it as that input.
+  const single = engine === "claude-code" && env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS === "1";
+  const started: Call = { engine, args, ...sealed(dir, env), stdin: "", cwd, config: got?.config ?? null, pid: process.pid, group: processGroup(), ...(single ? {} : { session: true as const }) };
   // Written whole under its name, so a test that reads the starts while this one starts never reads half of it.
   const at = join(dir, "calls", `${Date.now()}-${process.pid}.json`);
-  writeFileSync(`${at}.tmp`, JSON.stringify(started));
-  renameSync(`${at}.tmp`, at);
+  const recorded = () => { writeFileSync(`${at}.tmp`, JSON.stringify(started)); renameSync(`${at}.tmp`, at); };
+  if (!single) recorded();
   if (readScript().startTree) await groupTree(readScript().startTree!, env.HOME!);
   if (readScript().diesAtStart) return 0;
   const totals = { input: 0, output: 0, cached: 0 };
@@ -1238,10 +1243,26 @@ async function keptRunning(engine: Engine, dir: string, args: string[]): Promise
     if (engine !== "opencode" && !inHome(engine, env, s)) { const at = homeFile(engine, env, cwd, s); mkdirSync(dirname(at), { recursive: true }); writeFileSync(at, ""); }
     return s;
   };
+  /** What came on its input and is not read yet, and what the turn running now read while it ran. */
+  const waiting: Record<string, any>[] = [];
+  let joined: string[] = [];
+  /**
+   * Claude Code reads what waits on its input once a tool has ended, writes each message back under its ID, and answers
+   * it with the turn's one result; one no tool ended after is a turn of its own (2.1.332 and 2.1.358, watched with a second message
+   * written during a command and during the last words). Codex adds a steered one at once (0.179.0).
+   */
+  const toolEnded = () => {
+    if (engine === "claude-code") for (const m of waiting.splice(0)) {
+      const text = String(m.message?.content ?? "");
+      joined.push(text);
+      if (args.includes("--replay-user-messages")) process.stdout.write(JSON.stringify({ type: "user", message: { role: "user", content: text }, session_id: conversation, parent_tool_use_id: null, uuid: m.uuid, isReplay: true }) + "\n");
+    }
+  };
   /** One message as one turn, on the conversation it goes on with. */
   const turn = async (prompt: string, w: (s: string, model: string) => Writer): Promise<number | null> => {
     const script = readScript();
     const s = conversation ??= begin(null);
+    joined = [];
     // App-server uses the same rollout recorder as exec; quota readers observe its file between turns.
     if (engine === "codex" && script.codexLimits) rollout(env, s, script.codexLimits, script.codexAt);
     const turns: string[] = JSON.parse(readFileSync(file(s), "utf8"));
@@ -1260,12 +1281,13 @@ async function keptRunning(engine: Engine, dir: string, args: string[]): Promise
       };
     }
     if (script.steps?.[0] && "hang" in script.steps[0]) await hang();
+    if (single && script.steps?.[0] && "silent" in script.steps[0]) return 3;
     if (!(engine === "claude-code" && script.initOnce)) out.begin();
     if (got!.noLogin) { out.fail(NO_LOGIN[engine]!, true); return null; }
     for (const info of script.rateLimits ?? []) out.limits(info);
     if (engine === "codex" && script.codexLimits) rollout(env, s, script.codexLimits, script.codexAt);
     const steps = script.cases?.find((c) => prompt.includes(c.when))?.steps ?? script.steps;
-    const code = await runner({ engine, w: out, got: got!, env, cwd, session: s, turns: () => turns.length, call })(steps ?? [{ text: `answered on ${got!.model}` }]);
+    const code = await runner({ engine, w: out, got: got!, env, cwd, session: s, turns: () => turns.length, call, between: { toolEnded, joined: () => joined } })(steps ?? [{ text: `answered on ${got!.model}` }]);
     // A step that ends a per-message run's process ends this turn; only `die` ends the process.
     if (code === 3) return code;
     if (code === null) out.end(script.tokens ?? { input: 10, output: 5, cached: 2 });
@@ -1279,128 +1301,153 @@ async function keptRunning(engine: Engine, dir: string, args: string[]): Promise
   const update = (sessionId: unknown, u: Record<string, unknown>) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId, update: u } }) + "\n");
   const refuse = (id: unknown, message: string) => process.stdout.write(JSON.stringify({ id, error: { code: -32602, message } }) + "\n");
   let n = 0;
-  let buffer = "";
-  for await (const chunk of Bun.stdin.stream()) {
-    buffer += new TextDecoder().decode(chunk);
-    let cut: number;
-    while ((cut = buffer.indexOf("\n")) >= 0) {
-      const m = JSON.parse(buffer.slice(0, cut)) as Record<string, any>;
-      buffer = buffer.slice(cut + 1);
-      let code: number | null = null;
-      if (engine === "claude-code") {
-        if (m.type !== "user") continue;
-        code = await turn(String(m.message?.content ?? ""), (s, model) => {
-          const c = readScript().cost;
-          if (c !== undefined) { spent = readScript().costTotal ?? spent + c; writeFileSync(join(store, `${s}.cost`), String(spent)); }
-          return writer(engine, model, s, undefined, c === undefined ? undefined : spent, readScript().cacheCreation, readScript().resultCosts);
-        });
-      } else if (engine === "codex") {
-        const p = m.params ?? {};
-        if (m.method === "initialize" && readScript().openHangs) continue;
-        const after = m.method === "initialize" ? readScript().openAfter : undefined;
-        for (let i = 0; after && i < 600 && !existsSync(after); i++) await Bun.sleep(50);
-        if (m.method === "initialize") reply(m.id, { userAgent: "codex_cli_rs/0.163.0", codexHome: env.CODEX_HOME, platformFamily: "unix", platformOs: "macos" });
-        else if (m.method === "thread/start" || m.method === "thread/resume") {
-          if (readScript().openFails) { refuse(m.id, readScript().openFails!); continue; }
-          if (m.method === "thread/resume" && !(typeof p.path === "string" ? existsSync(p.path) && p.path.includes(`-${p.threadId}.jsonl`) : known(String(p.threadId)))) { refuse(m.id, `no rollout found for thread id ${p.threadId}`); continue; }
-          conversation = begin(m.method === "thread/resume" ? String(p.threadId) : null);
-          const sandbox = typeof p.sandbox === "string" ? ["--sandbox", p.sandbox] : [];
-          got = readCodex({ flags: new Map([...parsed.flags, ...(sandbox.length ? [["--sandbox", [sandbox[1]!]] as [string, string[]]] : [])]), rest: [] }, env, typeof p.cwd === "string" ? p.cwd : cwd);
-          started.config = got.config;
-          // A resumed thread goes on with the model, provider and effort it was made with unless the request names any
-          // of them, which then all come from the request and the process's configuration (rust-v0.163.0 app-server
-          // thread_processor.rs, merge_persisted_resume_metadata and has_model_resume_override).
-          const c = got.config as Record<string, any>;
-          const asked = p.model !== undefined || p.modelProvider !== undefined || p.config?.model !== undefined || p.config?.model_reasoning_effort !== undefined;
-          const fresh = { model: String(p.model ?? p.config?.model ?? c.model ?? ""), effort: String(p.config?.model_reasoning_effort ?? c.model_reasoning_effort ?? "") };
-          setup = m.method === "thread/resume" && !asked ? kept(conversation) ?? fresh : fresh;
-          keep(conversation);
-          got = { ...got, model: setup.model };
-          writeFileSync(join(dir, "turns", `${process.pid}-${m.method.replace("/", "-")}.json`), JSON.stringify(p));
-          reply(m.id, { thread: { id: conversation, status: { type: "idle" }, cwd: p.cwd ?? cwd }, model: readScript().model ?? setup.model, modelProvider: p.modelProvider ?? c.model_provider ?? "openai", cwd: p.cwd ?? cwd, reasoningEffort: setup.effort });
-        } else if (m.method === "turn/start") {
-          const turnId = `turn_${n++}`;
-          reply(m.id, { turn: { id: turnId, items: [], status: "inProgress", error: null } });
-          const text = (p.input ?? []).filter((i: any) => i.type === "text").map((i: any) => i.text).join("\n");
-          code = await turn(text, (s) => rpcWriter("codex", s, turnId, null, totals));
+  let running: string | null = null;
+  /** Its input, read as it comes: what is written while a turn runs waits here, and a Codex steer is answered at once. */
+  const lines = async function* (): AsyncGenerator<Record<string, any>> {
+    let more = () => {};
+    let closed = false;
+    void (async () => {
+      let buffer = "";
+      const decoder = new TextDecoder();
+      for await (const chunk of Bun.stdin.stream()) {
+        buffer += decoder.decode(chunk, { stream: true });
+        let cut: number;
+        while ((cut = buffer.indexOf("\n")) >= 0) {
+          const m = JSON.parse(buffer.slice(0, cut)) as Record<string, any>;
+          buffer = buffer.slice(cut + 1);
+          if (m.method !== "turn/steer") waiting.push(m);
+          else if (running !== null && m.params.expectedTurnId === running) { joined.push(m.params.input[0].text); reply(m.id, { turnId: running }); }
+          else refuse(m.id, "no active turn to steer");
         }
-      } else {
-        const p = m.params ?? {};
-        if (m.method === "initialize" && readScript().openHangs) continue;
-        if (m.method === "initialize" && readScript().lookupHangs) { writeFileSync(readScript().lookupHangs!, String(process.pid)); await hang(); }
-        if (m.method === "initialize") reply(m.id, { protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [] });
-        else if (m.method === "session/new" || m.method === "session/resume") {
-          const lookup = readScript().lookupHangs;
-          if (m.method === "session/resume" && lookup) { writeFileSync(lookup, String(process.pid)); await hang(); }
-
-          if (readScript().openFails) { refuse(m.id, readScript().openFails!); continue; }
-          if (m.method === "session/resume" && !known(String(p.sessionId))) { refuse(m.id, `session not found: ${p.sessionId}`); continue; }
-          // OpenCode holds a conversation to the folder it was made in, and resumes it only there (2.1.4 acp/service.ts
-          // getSession; acp/error.ts SessionDirectoryMismatchError's words).
-          const made = join(store, `${p.sessionId}.cwd`);
-          if (m.method === "session/resume" && existsSync(made) && readFileSync(made, "utf8") !== resolve(String(p.cwd))) { refuse(m.id, `session ${p.sessionId} does not belong to cwd: ${p.cwd}`); continue; }
-          conversation = begin(m.method === "session/resume" ? String(p.sessionId) : null);
-          if (m.method === "session/new") writeFileSync(join(store, `${conversation}.cwd`), resolve(String(p.cwd)));
-          // A new session runs on the configured model at its default effort; a resumed one on the model and effort it
-          // last ran (2.1.4 acp/sessions.ts attach, from `session.model`).
-          const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}") as { model?: string };
-          setup = m.method === "session/resume" ? kept(conversation) ?? { model: config.model ?? "", effort: "default" } : { model: config.model ?? "", effort: "default" };
-          keep(conversation);
-          const options = { configOptions: opencodeOptions(setup, readScript().model, readScript().efforts) };
-          reply(m.id, m.method === "session/new" ? { sessionId: conversation, ...options } : options);
-          // Outside any turn, as 2.1.4 announces a session's commands and its changed options (acp/sessions.ts attach:
-          // `available_commands_update`, `config_option_update`).
-          update(conversation, { sessionUpdate: "available_commands_update", availableCommands: [] });
-        } else if (m.method === "session/set_config_option") {
-          const hangs = readScript().configHangs;
-          if (hangs) { writeFileSync(hangs, ""); continue; }
-          if (String(p.sessionId) !== conversation) { refuse(m.id, `session not found: ${p.sessionId}`); continue; }
-          // Another model drops the effort chosen for the one before; the same model keeps it (acp/config-option.ts
-          // requireModel); an effort is the model's variant, "default" included (resolveChange). Kept with the session.
-          if (p.configId === "model" && String(p.value).endsWith(readScript().unavailableModel ?? "\0")) { refuse(m.id, "Invalid model"); continue; }
-          if (p.configId === "effort" && readScript().efforts && !readScript().efforts!.includes(String(p.value))) { refuse(m.id, `Invalid effort: ${p.value}`); continue; }
-          if (p.configId === "model") setup = { model: String(p.value), effort: String(p.value) === setup.model ? setup.effort : "default" };
-          else if (p.configId === "effort") setup = { ...setup, effort: String(p.value) };
-          else { refuse(m.id, `unknown config option: ${p.configId}`); continue; }
-          keep(conversation);
-          reply(m.id, { configOptions: opencodeOptions(setup, readScript().model, readScript().efforts) });
-          update(conversation, { sessionUpdate: "config_option_update", configOptions: opencodeOptions(setup, readScript().model, readScript().efforts) });
-        } else if (m.method === "session/prompt") {
-          got = readOpenCode({ flags: new Map([["--model", [`${setup.model}${setup.effort === "default" ? "" : `#${setup.effort}`}`]]]), rest: [] }, env, cwd);
-          // 2.1.4 connects configured MCP servers asynchronously. The registry refresh trails connection.
-          // Run the actual local readiness plugin against those independently observable states.
-          const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}");
-          const since = Date.now();
-          let promptHook: (() => Promise<void>) | undefined;
-          for (const entry of config.plugin ?? []) {
-            if (!Array.isArray(entry)) continue;
-            const file = openCodePluginEntry(entry[0]);
-            if (!file || !readFileSync(file, "utf8").includes(opencodeReady.toString())) continue;
-            const plugin = { setup: opencodeReady };
-            const wait = readScript().readyWaitMs;
-            await plugin.setup({ options: wait === undefined ? entry[1] : { ...entry[1], waitMs: wait },
-              mcp: { list: async () => ({ data: Object.keys(got!.mcp).map((name) => ({ name, status: { status: readScript().mcpStates?.[name] ?? (Date.now() - since >= 50 ? "connected" : "pending") } })) }) },
-              tool: { list: async () => Date.now() - since >= 100 ? Object.keys(got!.mcp).map((namespace) => ({ options: { namespace } })) : [] },
-              session: { hook: async (_name: string, fn: () => Promise<void>) => { promptHook = fn; } },
-            });
-          }
-          // A hook that throws fails the prompt before it is admitted, and the process goes on. ACP answers any failure
-          // that is not its own with "Internal service failure" and the error's name, no service (2.1.4: the request
-          // wrapper's last catch, acp/error.ts zzd then lka, `ACPServiceFailureError` as `internalError`).
-          try { await promptHook?.(); } catch (e) {
-            process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: m.id, error: { code: -32603, message: "Internal error: Internal service failure", data: { errorName: (e as Error).name } } }) + "\n");
-            continue;
-          }
-          if (Date.now() - since < 100) got.tools = got.tools.filter((name) => !name.startsWith("mcp__"));
-          started.config = got.config;
-          writeFileSync(`${at}.tmp`, JSON.stringify(started));
-          renameSync(`${at}.tmp`, at);
-          const text = (p.prompt ?? []).filter((i: any) => i.type === "text").map((i: any) => i.text).join("\n");
-          code = await turn(text, (s) => rpcWriter("opencode", s, "", m.id, totals));
-        }
+        more();
       }
-      if (code !== null) return code;
+      closed = true;
+      more();
+    })();
+    for (;;) {
+      while (waiting.length) yield waiting.shift()!;
+      if (closed) return;
+      await new Promise<void>((resolve) => { more = resolve; });
     }
+  };
+  for await (const m of lines()) {
+    let code: number | null = null;
+    if (engine === "claude-code") {
+      if (m.type !== "user") continue;
+      if (single && !started.stdin) { started.stdin = String(m.message?.content ?? ""); recorded(); }
+      code = await turn(String(m.message?.content ?? ""), (s, model) => {
+        const c = readScript().cost;
+        if (c !== undefined) { spent = readScript().costTotal ?? spent + c; writeFileSync(join(store, `${s}.cost`), String(spent)); }
+        return writer(engine, model, s, single ? readScript().tokens : undefined, c === undefined ? undefined : spent, readScript().cacheCreation, readScript().resultCosts);
+      });
+    } else if (engine === "codex") {
+      const p = m.params ?? {};
+      if (m.method === "initialize" && readScript().openHangs) continue;
+      const after = m.method === "initialize" ? readScript().openAfter : undefined;
+      for (let i = 0; after && i < 600 && !existsSync(after); i++) await Bun.sleep(50);
+      if (m.method === "initialize") reply(m.id, { userAgent: "codex_cli_rs/0.163.0", codexHome: env.CODEX_HOME, platformFamily: "unix", platformOs: "macos" });
+      else if (m.method === "thread/start" || m.method === "thread/resume") {
+        if (readScript().openFails) { refuse(m.id, readScript().openFails!); continue; }
+        if (m.method === "thread/resume" && !(typeof p.path === "string" ? existsSync(p.path) && p.path.includes(`-${p.threadId}.jsonl`) : known(String(p.threadId)))) { refuse(m.id, `no rollout found for thread id ${p.threadId}`); continue; }
+        conversation = begin(m.method === "thread/resume" ? String(p.threadId) : null);
+        const sandbox = typeof p.sandbox === "string" ? ["--sandbox", p.sandbox] : [];
+        got = readCodex({ flags: new Map([...parsed.flags, ...(sandbox.length ? [["--sandbox", [sandbox[1]!]] as [string, string[]]] : [])]), rest: [] }, env, typeof p.cwd === "string" ? p.cwd : cwd);
+        started.config = got.config;
+        // A resumed thread goes on with the model, provider and effort it was made with unless the request names any
+        // of them, which then all come from the request and the process's configuration (rust-v0.163.0 app-server
+        // thread_processor.rs, merge_persisted_resume_metadata and has_model_resume_override).
+        const c = got.config as Record<string, any>;
+        const asked = p.model !== undefined || p.modelProvider !== undefined || p.config?.model !== undefined || p.config?.model_reasoning_effort !== undefined;
+        const fresh = { model: String(p.model ?? p.config?.model ?? c.model ?? ""), effort: String(p.config?.model_reasoning_effort ?? c.model_reasoning_effort ?? "") };
+        setup = m.method === "thread/resume" && !asked ? kept(conversation) ?? fresh : fresh;
+        keep(conversation);
+        got = { ...got, model: setup.model };
+        writeFileSync(join(dir, "turns", `${process.pid}-${m.method.replace("/", "-")}.json`), JSON.stringify(p));
+        reply(m.id, { thread: { id: conversation, status: { type: "idle" }, cwd: p.cwd ?? cwd }, model: readScript().model ?? setup.model, modelProvider: p.modelProvider ?? c.model_provider ?? "openai", cwd: p.cwd ?? cwd, reasoningEffort: setup.effort });
+      } else if (m.method === "turn/start") {
+        const turnId = `turn_${n++}`;
+        reply(m.id, { turn: { id: turnId, items: [], status: "inProgress", error: null } });
+        const text = (p.input ?? []).filter((i: any) => i.type === "text").map((i: any) => i.text).join("\n");
+        running = turnId;
+        code = await turn(text, (s) => rpcWriter("codex", s, turnId, null, totals));
+        running = null;
+      }
+    } else {
+      const p = m.params ?? {};
+      if (m.method === "initialize" && readScript().openHangs) continue;
+      if (m.method === "initialize" && readScript().lookupHangs) { writeFileSync(readScript().lookupHangs!, String(process.pid)); await hang(); }
+      if (m.method === "initialize") reply(m.id, { protocolVersion: 1, agentCapabilities: { loadSession: true }, authMethods: [] });
+      else if (m.method === "session/new" || m.method === "session/resume") {
+        const lookup = readScript().lookupHangs;
+        if (m.method === "session/resume" && lookup) { writeFileSync(lookup, String(process.pid)); await hang(); }
+
+        if (readScript().openFails) { refuse(m.id, readScript().openFails!); continue; }
+        if (m.method === "session/resume" && !known(String(p.sessionId))) { refuse(m.id, `session not found: ${p.sessionId}`); continue; }
+        // OpenCode holds a conversation to the folder it was made in, and resumes it only there (2.1.4 acp/service.ts
+        // getSession; acp/error.ts SessionDirectoryMismatchError's words).
+        const made = join(store, `${p.sessionId}.cwd`);
+        if (m.method === "session/resume" && existsSync(made) && readFileSync(made, "utf8") !== resolve(String(p.cwd))) { refuse(m.id, `session ${p.sessionId} does not belong to cwd: ${p.cwd}`); continue; }
+        conversation = begin(m.method === "session/resume" ? String(p.sessionId) : null);
+        if (m.method === "session/new") writeFileSync(join(store, `${conversation}.cwd`), resolve(String(p.cwd)));
+        // A new session runs on the configured model at its default effort; a resumed one on the model and effort it
+        // last ran (2.1.4 acp/sessions.ts attach, from `session.model`).
+        const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}") as { model?: string };
+        setup = m.method === "session/resume" ? kept(conversation) ?? { model: config.model ?? "", effort: "default" } : { model: config.model ?? "", effort: "default" };
+        keep(conversation);
+        const options = { configOptions: opencodeOptions(setup, readScript().model, readScript().efforts) };
+        reply(m.id, m.method === "session/new" ? { sessionId: conversation, ...options } : options);
+        // Outside any turn, as 2.1.4 announces a session's commands and its changed options (acp/sessions.ts attach:
+        // `available_commands_update`, `config_option_update`).
+        update(conversation, { sessionUpdate: "available_commands_update", availableCommands: [] });
+      } else if (m.method === "session/set_config_option") {
+        const hangs = readScript().configHangs;
+        if (hangs) { writeFileSync(hangs, ""); continue; }
+        if (String(p.sessionId) !== conversation) { refuse(m.id, `session not found: ${p.sessionId}`); continue; }
+        // Another model drops the effort chosen for the one before; the same model keeps it (acp/config-option.ts
+        // requireModel); an effort is the model's variant, "default" included (resolveChange). Kept with the session.
+        if (p.configId === "model" && String(p.value).endsWith(readScript().unavailableModel ?? "\0")) { refuse(m.id, "Invalid model"); continue; }
+        if (p.configId === "effort" && readScript().efforts && !readScript().efforts!.includes(String(p.value))) { refuse(m.id, `Invalid effort: ${p.value}`); continue; }
+        if (p.configId === "model") setup = { model: String(p.value), effort: String(p.value) === setup.model ? setup.effort : "default" };
+        else if (p.configId === "effort") setup = { ...setup, effort: String(p.value) };
+        else { refuse(m.id, `unknown config option: ${p.configId}`); continue; }
+        keep(conversation);
+        reply(m.id, { configOptions: opencodeOptions(setup, readScript().model, readScript().efforts) });
+        update(conversation, { sessionUpdate: "config_option_update", configOptions: opencodeOptions(setup, readScript().model, readScript().efforts) });
+      } else if (m.method === "session/prompt") {
+        got = readOpenCode({ flags: new Map([["--model", [`${setup.model}${setup.effort === "default" ? "" : `#${setup.effort}`}`]]]), rest: [] }, env, cwd);
+        // 2.1.4 connects configured MCP servers asynchronously. The registry refresh trails connection.
+        // Run the actual local readiness plugin against those independently observable states.
+        const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}");
+        const since = Date.now();
+        let promptHook: (() => Promise<void>) | undefined;
+        for (const entry of config.plugin ?? []) {
+          if (!Array.isArray(entry)) continue;
+          const file = openCodePluginEntry(entry[0]);
+          if (!file || !readFileSync(file, "utf8").includes(opencodeReady.toString())) continue;
+          const plugin = { setup: opencodeReady };
+          const wait = readScript().readyWaitMs;
+          await plugin.setup({ options: wait === undefined ? entry[1] : { ...entry[1], waitMs: wait },
+            mcp: { list: async () => ({ data: Object.keys(got!.mcp).map((name) => ({ name, status: { status: readScript().mcpStates?.[name] ?? (Date.now() - since >= 50 ? "connected" : "pending") } })) }) },
+            tool: { list: async () => Date.now() - since >= 100 ? Object.keys(got!.mcp).map((namespace) => ({ options: { namespace } })) : [] },
+            session: { hook: async (_name: string, fn: () => Promise<void>) => { promptHook = fn; } },
+          });
+        }
+        // A hook that throws fails the prompt before it is admitted, and the process goes on. ACP answers any failure
+        // that is not its own with "Internal service failure" and the error's name, no service (2.1.4: the request
+        // wrapper's last catch, acp/error.ts zzd then lka, `ACPServiceFailureError` as `internalError`).
+        try { await promptHook?.(); } catch (e) {
+          process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: m.id, error: { code: -32603, message: "Internal error: Internal service failure", data: { errorName: (e as Error).name } } }) + "\n");
+          continue;
+        }
+        if (Date.now() - since < 100) got.tools = got.tools.filter((name) => !name.startsWith("mcp__"));
+        started.config = got.config;
+        writeFileSync(`${at}.tmp`, JSON.stringify(started));
+        renameSync(`${at}.tmp`, at);
+        const text = (p.prompt ?? []).filter((i: any) => i.type === "text").map((i: any) => i.text).join("\n");
+        code = await turn(text, (s) => rpcWriter("opencode", s, "", m.id, totals));
+      }
+    }
+    if (code !== null) return code;
   }
   return 0;
 }

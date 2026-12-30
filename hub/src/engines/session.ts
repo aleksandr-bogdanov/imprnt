@@ -18,8 +18,8 @@ import {
 
 // A kept-running chat's engine (EN33 SL01 SL05): one process started once for the chat, which takes each message as a
 // turn on its documented long-lived input and writes the same events a per-message turn reads, so each turn is a turn
-// like any other: the gate before it, its record, its card, its settlement and its cost. Identity-bearing protocols
-// also serve per-message chats, whose process and folder end after that one turn.
+// like any other: the gate before it, its record, its card, its settlement and its cost. Each also serves
+// per-message chats, whose process ends after that one turn.
 
 /** A JSON-RPC answer to a request the Hub made of the engine. */
 export interface Reply { result?: any; error?: { code?: number; message?: string; data?: unknown } }
@@ -36,6 +36,10 @@ export interface Speaker {
    * so a delete always finds it in the chat's turns (CH23).
    */
   send(io: Io, prompt: string): void;
+  /** Hands the running turn one more message; a `took` event says when the engine read it. None on an engine that takes none (MS34). */
+  add?(io: Io, message: number, prompt: string): boolean;
+  /** Whether the engine keeps a message it was handed and did not read, and would answer it by itself in a turn of its own. */
+  holds?(): boolean;
   /** What one line says for the turn running; `answered` names the Hub's request a response answers. */
   read(m: Record<string, unknown>, answered: string | null): TurnEvent[] | Promise<TurnEvent[]>;
   /** Whether this turn has model activity, excluding protocol setup notifications. */
@@ -551,7 +555,8 @@ export async function runSessionTurn(deps: TurnDeps, sessions: Sessions, input: 
 export async function runOnce(deps: TurnDeps, input: TurnInput, driver: SessionDriver, onEvent?: (e: TurnEvent) => void, onFolder?: (dir: string) => void, onReported?: (event: Record<string, unknown>) => void): Promise<TurnResult> {
   // OpenCode resumes only at the original location. Recreate that directory after a per-message cleanup; its
   // conversation remains in the engine's own store. Workers, too, resume from their first recorded turn.
-  const prior = input.folder ?? (input.session ? (await deps.sql`select coalesce(ran_in, folder, chat::text || '-session') as ran_in from turn_records where session = ${input.session} order by id limit 1`)[0]?.ran_in : undefined);
+  // Claude Code resumes one from any folder, so each of its turns has a folder of its own and none meets another's writes.
+  const prior = input.preset.engine === "claude-code" ? undefined : input.folder ?? (input.session ? (await deps.sql`select coalesce(ran_in, folder, chat::text || '-session') as ran_in from turn_records where session = ${input.session} order by id limit 1`)[0]?.ran_in : undefined);
   const name = input.session && typeof prior === "string" && prior === basename(prior) && prior !== "." && prior !== ".." ? prior
     : `${input.chat ?? input.readsFor ?? "x"}-${randomBytes(12).toString("hex")}`;
   const folder = join(deps.work, name);
@@ -605,12 +610,15 @@ async function sessionTurn(deps: TurnDeps, sessions: Sessions, input: TurnInput,
   const ended = new Promise<"end">((r) => { resolve = () => r("end"); });
   const over = Promise.race([ended, run.exited.then(() => "closed" as const)]);
   const take = (e: TurnEvent) => {
-    onEvent?.(e);
+    // What the speaker knows of the process already is no sign that the engine took the prompt (MS04).
+    if (sent) onEvent?.(e);
     if (e.kind === "refused") refused ??= e.as;
     else if (e.kind === "window") result.windows.push(e.window.at ? e.window : { ...e.window, at: deps.clock.now() });
     else seen.take(e);
   };
+  let sent = false;
   let done = false;
+  let ending = false;
   let heard = false;
   let stopped = false;
   let timedOut = false;
@@ -630,12 +638,14 @@ async function sessionTurn(deps: TurnDeps, sessions: Sessions, input: TurnInput,
       // comes before the message is in, and a turn whose setup never answers still meets its deadline (EN33).
       const read = await run.speaker.read(m, answered);
       heard ||= run.speaker.active?.() ?? (answered === null);
+      // A message left unread is its own next turn, which the Hub starts: the engine ends before it takes it by itself.
+      ending ||= read.some((e) => e.kind === "end");
+      if (ending && run.speaker.holds?.()) void run.end("hub");
       onReported?.(report(read, m));
       await events(run.speaker.filter?.(read) ?? read);
     },
   };
   // A Stop before the message went in only ends the turn; once it went in, it ends the session's process group (PC30).
-  let sent = false;
   const stop = () => { stopped = true; if (sent) void run.end("stop"); };
   input.signal?.addEventListener("abort", stop, { once: true });
   // The deadline runs on the Hub's clock: an engine that says nothing in time has its session ended.
@@ -648,6 +658,7 @@ async function sessionTurn(deps: TurnDeps, sessions: Sessions, input: TurnInput,
       run.used = true;
       sent = true;
       run.speaker.send(run.io, input.prompt);
+      if (run.speaker.add) input.adds?.((message, prompt) => !ending && !stopped && !run.ended && run.speaker.add!(run.io, message, prompt));
       await over;
     }
   } finally {

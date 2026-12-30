@@ -43,6 +43,8 @@ export interface Launch {
   /** The model the turn runs: the preset's, or one it offers that the chat picked (EN26). */
   model: string;
   prompt: string;
+  /** Its process serves many turns, not this one alone. */
+  kept?: boolean;
   mcp: McpEntry[];
   /** The name of the environment variable the key travels in, for a preset that pays with a key; null on a plan (EN02 EN18). */
   keyVariable: string | null;
@@ -78,6 +80,8 @@ export type TurnEvent =
   | { kind: "tool"; name: string; input?: Record<string, unknown>; id?: string }
   /** A tool the engine started has ended, by the engine's own ID of it: what tells a running command from a silent model (SR05). */
   | { kind: "toolEnd"; id?: string }
+  /** The engine read a message its person sent while it worked, by the Hub's ID of it: from here on it is in this turn (MS34). */
+  | { kind: "took"; message: number }
   | { kind: "model"; model: string }
   | { kind: "efforts"; provider: string; model: string; efforts: string[] }
   /** The engine's own ID of the conversation the turn ran in, which the next turn resumes. */
@@ -234,6 +238,11 @@ export interface TurnInput {
   asker?: number;
   /** Aborted when a person stops the turn: the engine's process and everything it started end at once (PC30). */
   signal?: AbortSignal;
+  /**
+   * Given, once the engine has its prompt, the way to hand it one more message while it works (MS34): false when it
+   * takes none now. Never called for an engine that takes none during a turn.
+   */
+  adds?: (add: Add) => void;
   /** The message the turn answers, whose answer a file the agent sends goes out with (VN26). */
   message?: number;
   /** A handover's turn, which its record says, so it never counts as the chat's answer (BD29). */
@@ -263,6 +272,9 @@ export interface TurnInput {
   /** The job the turn runs as, which records the engine's process as it starts, so its machine measures it (SL27). */
   job?: number;
 }
+
+/** Hands a running turn one more message, by the Hub's ID of it. */
+export type Add = (message: number, prompt: string) => boolean;
 
 /** The login a turn runs on when it names none: one that serves every person (LG02). */
 export const HOUSEHOLD_LOGIN = "household";
@@ -763,7 +775,7 @@ export function startOf(deps: Pick<TurnDeps, "home" | "programs" | "hub">, input
   try {
     return driver.start({
       engineHome: engineHome(deps.home, input.preset.engine, input.login ?? HOUSEHOLD_LOGIN), home: deps.home,
-      preset: input.preset, model, prompt: input.prompt, mcp, keyVariable, session: input.session ?? null, ...(turn ? { tmp: join(turn, "tmp") } : {}), ...(input.readOnly ? { readOnly: true } : {}),
+      preset: input.preset, model, prompt: input.prompt, mcp, keyVariable, session: input.session ?? null, ...(turn ? { tmp: join(turn, "tmp") } : {}), ...(input.readOnly ? { readOnly: true } : {}), ...(kept ? { kept } : {}),
     });
   } catch (e) {
     // A file the driver writes into the working folder, which its agent can write too, met a link left there: the

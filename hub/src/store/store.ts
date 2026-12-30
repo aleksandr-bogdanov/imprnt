@@ -507,6 +507,8 @@ const SCHEMA = [
   // message its engine never received says in its record when the message goes again, `send_after` (CT02).
   `alter table messages add column if not exists carry_of bigint`,
   `alter table messages add column if not exists carried integer not null default 0`,
+  // The message whose turn read this one while it ran, so that turn's answer is this one's too (MS34).
+  `alter table messages add column if not exists went_with bigint`,
   // Each machine's Send again after, in seconds (CT02), and the mark of a machine retired as gone (CT23).
   `alter table in_touch add column if not exists send_again_after integer not null default 30`,
   `alter table in_touch add column if not exists retired_gone_at timestamptz`,

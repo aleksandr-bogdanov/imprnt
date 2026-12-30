@@ -107,7 +107,7 @@ test("[SR05] a tool that ended leaves a silent model to the stall time; one stil
   } finally { await going.h.stop({ endTurns: true }); }
 }, SLOW);
 
-test("[SR05] a chat that keeps calling tools for 2 hours is never restarted, and a message waiting behind its turn is never a reason", async () => {
+test("[SR05] a chat that keeps calling tools for 2 hours is never restarted, and a message sent behind its turn is never a reason", async () => {
   // Each step of the engine waits for its file: a command that ends, then the next one 10 minutes later, each from the
   // engine's own stream, for 130 minutes.
   const next = (i: number) => `/tmp/${process.pid}-sr05-${i}-${Date.now()}.json`;
@@ -124,9 +124,9 @@ test("[SR05] a chat that keeps calling tools for 2 hours is never restarted, and
       await r.pass();
     }
     expect(await stopAsked(h, first)).toBe(false);
-    // The second message waits its turn the whole time, with no card started.
+    // The second message is in the first one's turn, whose card alone is watched: its own never starts (MS34).
     const second = await h.message(waiting);
-    expect(second.started_at).toBeNull();
+    expect(second.answer).toBeNull();
     expect((await h.sql`select count(*)::int as n from cards where message = ${second.id} and started_at is not null` as { n: number }[])[0]!.n).toBe(0);
     expect((await r.history()).filter((x) => lineLike("repairWorked").test(x))).toEqual([]);
   } finally {

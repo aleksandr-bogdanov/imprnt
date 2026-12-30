@@ -808,9 +808,11 @@ test("[WK37][WK38] a worker cut off with its Hub shows as failed with why after 
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   h.script({ cases: [{ when: WORKER, steps: [{ start: "Bash", input: { command: "sleep 600" } }] }, { when: REPORT, steps: [{ text: "" }] }], steps: [start("Long job")] });
-  h.discord.say(recipes.place, "111", "Start a long worker");
+  const asked = h.discord.say(recipes.place, "111", "Start a long worker");
   expect(await until(h, async () => lineOf(h, recipes.place, (await workers(h))[0]?.name).some((l) => l.includes(" running · ")), 60)).toBe(true);
   expect(await engineStarted(h)).toBe(true);
+  // The chat's own answer is out before the Hub stops, so what it hears after is the worker's end alone.
+  expect(await until(h, async () => (await h.message(asked.id)).delivered_at !== null, 60)).toBe(true);
   const w = (await workers(h))[0];
   await h.stop();
   const mark = h.discord.messages.length;

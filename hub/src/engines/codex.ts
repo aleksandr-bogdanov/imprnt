@@ -215,7 +215,9 @@ function stateDatabase(home: string): Line[] {
  * as the user layer beneath the `-c` overrides, and its tables are merged with theirs key by key, so a server or a
  * writable root it names would stay (codex-rs/config/src/loader/mod.rs: load_config_layers_state pushes the user layer
  * before the session flags; merge.rs merge_toml_values, "Merge config `overlay` into `base`", recursively). The Hub
- * writes none there, so one that is there, a link to one included, is a person's and refused.
+ * writes none there, so one that is there, a link to one included, is a person's and refused. `turn/steer` adds a
+ * message to the running turn, which goes on until it has answered it too; its response says the turn took it, and an
+ * error that no such turn runs (Codex docs, App Server, "Steer an active turn"; codex-cli 0.179.0, watched).
  */
 export const codexSession: SessionDriver = {
   base: codexDriver,
@@ -245,6 +247,10 @@ export const codexSession: SessionDriver = {
     let model: string | null = null;
     let setup: Opening | null = null;
     let usage: Record<string, unknown> | null = null;
+    // The turn a message can be added to, from its start to its final answer: one added after that answer was whole
+    // would get an answer that takes its place.
+    let running: string | null = null;
+    const steered: number[] = [];
     /**
      * The setup every open names, as request overrides: a resumed thread otherwise goes on with the model, provider and
      * effort it was made with, whatever the process was started with (thread_processor.rs, merge_persisted_resume_metadata
@@ -277,6 +283,12 @@ export const codexSession: SessionDriver = {
         thread = id;
         return { session: id };
       },
+      add(io, message, prompt) {
+        if (running === null) return false;
+        steered.push(message);
+        void io.request("turn/steer", { threadId: thread, expectedTurnId: running, input: [{ type: "text", text: prompt, text_elements: [] }] });
+        return true;
+      },
       send: (io, prompt) => {
         const turn = () => { void io.request("turn/start", { threadId: thread, input: [{ type: "text", text: prompt, text_elements: [] }] }); };
         if (thread) return turn();
@@ -302,6 +314,12 @@ export const codexSession: SessionDriver = {
           if (id === null) fail("");
           else { thread = id; out.push({ kind: "session", id }, ...(model ? [{ kind: "model", model } as const] : [])); }
         }
+        if (answered === "turn/steer") {
+          const message = steered.shift();
+          if (!m.error && message !== undefined) out.push({ kind: "took", message });
+        }
+        if (m.method === "turn/started") running = String((p.turn as { id?: unknown } | undefined)?.id ?? "") || null;
+        if (m.method === "turn/completed" || (m.method === "item/completed" && item?.type === "agentMessage" && item.phase === "final_answer")) running = null;
         // Each tool as it starts, before it runs, with what it was given (v2/item.rs ThreadItem: CommandExecution
         // `command`, FileChange `changes[].path`, McpToolCall `server` `tool` `arguments`, WebSearch `query`); a plan
         // step as each version of the plan comes (`turn/plan/updated`).

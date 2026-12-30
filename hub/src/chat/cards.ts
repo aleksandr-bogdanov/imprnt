@@ -86,6 +86,15 @@ export async function beat(sql: SQL, machine: string, at: Date): Promise<void> {
 /** How long a machine may go without a beat before the card says it is out of touch. */
 export const TOUCH_MS = 10_000;
 
+/**
+ * Where a message stands that the turn of an earlier one read (MS34): `joined` while that turn has it and once its
+ * answer covers it; one whose turn ended without an answer waits as if nothing had read it yet.
+ */
+const standing = (sql: SQL) => {
+  const joined = sql`(m.went_with is not null and (m.answer is not null or exists (select 1 from turn_records j where j.message = m.went_with and j.decided is null)))`;
+  return sql`${joined} as joined, case when m.went_with is null or ${joined} then m.acked_at end as acked_at`;
+};
+
 // ---- What a card says ----
 
 /** The running time as a person reads it: 40s, 1m 10s, 26m, 2h 5m. */
@@ -141,6 +150,8 @@ export interface View { text: string; lead?: string; buttons: Button[]; state: s
 
 interface Facts {
   card: CardRow;
+  /** The agent read it in the turn of an earlier message, whose card shows the steps and has Stop (MS34 PC34). */
+  joined?: boolean;
   message: { id: number; outcome: string | null; answer: string | null; received_at: Date; acked_at: Date | null };
   /** The answer's posts: all delivered and when the last was, or how many tries the oldest undelivered one has had. */
   posts: { delivered: boolean; deliveredAt: Date | null; tries: number; any: boolean };
@@ -176,6 +187,7 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const steps = stepsOf(card.events, f.message.answer, phase === "stopped" || phase === "failed");
   const stop: Button[] = [{ id: `stop:${card.message}`, label: line("buttonStop"), kind: "no" }];
   if (phase === "withdrawn") return { lead: line("leadWithdrawn"), text: line("cardWithdrawn"), buttons: [], state: phase, final: true };
+  if (phase === "waiting" && f.joined && !reason) return { text: line("cardWorking", { time: since(null) }), buttons: [], state: "joined", final: false };
   if (phase === "waiting") {
     if (!reason && !card.platform_id) return null;
     // While the message waits for a machine that is out of touch, the person who sent it can withdraw it (MS32).
@@ -209,7 +221,7 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const doneTime = duration(new Date(ended ?? now).getTime() - new Date(card.started_at ?? f.message.received_at).getTime());
   const doneLine = tools === 0 ? line("cardDone", { time: doneTime }) : tools === 1 ? line("cardDoneOneCall", { time: doneTime }) : line("cardDoneCalls", { time: doneTime, count: tools });
   // An answer with no real step is the empty-answer line: the card ends with it under done.
-  const empty = card.events.length === 0 && !f.message.answer ? [line("cardEmptyAnswer")] : [];
+  const empty = card.events.length === 0 && !f.message.answer && !f.joined ? [line("cardEmptyAnswer")] : [];
   // What stays has its own level, whatever showed while it worked, (PC12).
   const left = c.afterAnswer === "trail" ? whole(doneLine, "trail") : doneLine;
   return { text: [left, ...empty].join("\n"), buttons: [], state: "done", final: true };
@@ -287,7 +299,7 @@ export async function reasonFor(sql: SQL, m: { id: number; chat: number; acked_a
   if (turn?.starting) return { key: "stepAgent", slots: { machine: chat.machine } };
   // The same queue as nextMessage, including a continuation in its original's place (MS08 CT08).
   const [first] = await sql`select m.id from messages m left join messages o on o.id = m.carry_of
-    where m.chat = ${m.chat} and (m.acked_at is null or m.held is not null) and m.outcome is null and m.answer is null
+    where m.chat = ${m.chat} and (m.acked_at is null or m.held is not null or m.went_with is not null) and m.outcome is null and m.answer is null
     order by (coalesce(o.kind, m.kind) = 'brief') desc, (coalesce(o.kind, m.kind) in ('person', 'errand', 'council')) desc, coalesce(m.carry_of, m.id), m.id limit 1`;
   if (first && Number(first.id) !== Number(m.id)) return { key: "waitEarlier" };
   const earlier = await sql`select 1 from messages where chat = ${m.chat} and id < ${m.id} and kind <> 'replied' and outcome is null
@@ -321,11 +333,11 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
   const now = clock.now();
   const away = !(await inTouch(sql, chat.machine, deps.machine, now));
   // Each message by its own sender's limits (MS13).
-  const rows = await sql`select m.id, m.chat, m.person, m.platform_id, m.outcome, m.answer, m.received_at, m.acked_at, m.started_at, m.answered_at, m.delivered_at,
+  const rows = await sql`select m.id, m.chat, m.person, m.platform_id, m.outcome, m.answer, m.received_at, ${standing(sql)}, m.started_at, m.answered_at, m.delivered_at,
                          m.held, exists (select 1 from turn_records r where r.message = m.id and r.ended = 'held') as was_held, p.ack_limit, p.start_limit, p.step_limit, p.delivery_limit, p.transcribe_limit
                          from messages m join people p on p.id = m.person left join cards k on k.message = m.id
                          where m.chat = ${chat.id} and m.kind = 'person' and ((k.message is not null and not k.settled) or (k.message is null and m.outcome is null and m.answer is null))
-                         order by m.id` as ({ id: number; chat: number; person: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null; started_at: Date | null; held: string | null; was_held: boolean; transcribe_limit: number } & PersonLimits)[];
+                         order by m.id` as ({ id: number; chat: number; person: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null; joined: boolean; started_at: Date | null; held: string | null; was_held: boolean; transcribe_limit: number } & PersonLimits)[];
   // Messages of one person that wait for the same thing are one line: the first says it, with how many come after it,
   // and each other gets its own card once it is the first or its turn starts (PC33).
   const first = new Map<string, { behind: number }>(), up: { m: (typeof rows)[number]; card: CardRow; line: { behind: number } }[] = [];
@@ -337,7 +349,7 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
       let reasonLimit: string | null = null;
       // A message waiting for a voice note's words has its person's Transcribe limit before its card says so (VN21).
       const limits = !m.acked_at && (await mediaWait(sql, m.id, now, read.settings.fileWait * 1000)) === "waitTranscribing" ? { ...m, ack_limit: m.transcribe_limit } : m;
-      const limit = passed(m, card, limits, now.getTime());
+      const limit = m.joined ? null : passed(m, card, limits, now.getTime());
       if (away) {
         // A machine out of touch is said each time it is, at once, acked or not (MS24), outside the late limits' bookkeeping.
         reason = await reasonFor(sql, m, chat, read, true, now);
@@ -379,7 +391,7 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
   for (const u of up) await keepCard(deps, app, chat, u.m, u.card, s, now, u.line.behind);
 }
 
-async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null }, card: CardRow, s: Settings, now: Date, behind = 0): Promise<void> {
+async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null; joined: boolean }, card: CardRow, s: Settings, now: Date, behind = 0): Promise<void> {
   const { sql } = deps;
   if (card.next_try_at && new Date(card.next_try_at) > now) return;
   // An automatic continuation answers on the original card. Only the continuation owns the answer posts.
@@ -398,7 +410,7 @@ async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_an
   // An answer that posts nothing beside its preview landed when the turn ended.
   const quiet = posts[0]!.n === 0 && m.answer === "" && m.delivered_at ? m.delivered_at : null;
   const p = quiet ? { n: 1, open: 0, last: quiet, tries: 0 } : posts[0]!;
-  const facts: Facts = { card, message: m, posts: { any: p.n > 0, delivered: p.n > 0 && p.open === 0, deliveredAt: p.last, tries: p.tries }, behind };
+  const facts: Facts = { card, joined: m.joined, message: m, posts: { any: p.n > 0, delivered: p.n > 0 && p.open === 0, deliveredAt: p.last, tries: p.tries }, behind };
   const c = choicesOf(chat, s);
   const view = viewOf(facts, c, s, now, app.limit - 200);
   // One send of the card's, through the one way out: a failure waits for its own next try, on the card's schedule
@@ -486,7 +498,7 @@ export async function chatsTyping(sql: SQL, chat: number | null = null): Promise
 export async function waitWarnings(deps: CardDeps): Promise<void> {
   const { sql } = deps;
   const now = deps.clock.now();
-  const rows = await sql`select m.id, m.answer, m.received_at, m.acked_at, m.started_at, m.answered_at, k.last_step_at, c.name, p.ack_limit, p.start_limit, p.step_limit, p.delivery_limit
+  const rows = await sql`select m.id, m.answer, m.received_at, ${standing(sql)}, m.started_at, m.answered_at, k.last_step_at, c.name, p.ack_limit, p.start_limit, p.step_limit, p.delivery_limit
                          from messages m join chats c on c.id = m.chat join people p on p.id = m.person left join cards k on k.message = m.id
                          where m.kind = 'person' and m.outcome is null and m.delivered_at is null` as any[];
   const findings: Finding[] = [];
@@ -495,7 +507,7 @@ export async function waitWarnings(deps: CardDeps): Promise<void> {
   const STAMPS = { acked: "stampAcked", started: "stampStarted", step: "stampStep" } as const;
   for (const r of rows) {
     // Until the answer, by the card's own count of the sender's limits, the step limit included (MS07 MS13).
-    const limit = r.answer === null ? passed(r, r, r, at) : null;
+    const limit = r.answer === null && !r.joined ? passed(r, r, r, at) : null;
     if (limit) findings.push(late(r.id, r.name, STAMPS[limit]));
     else if (r.answered_at && at - new Date(r.answered_at).getTime() >= r.delivery_limit * 1000) findings.push(late(r.id, r.name, "stampDelivered"));
   }

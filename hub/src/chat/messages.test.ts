@@ -191,7 +191,7 @@ test("[MS03] a person's edit or delete is never followed: the chat keeps the fir
   expect((await h.sql`select count(*)::int as n from messages where chat = ${tg!.id}`)[0].n).toBe(1);
 }, SLOW);
 
-test("[MS08] send 3 messages fast while a chat works on a long task: each gets its own answer, in order, and a person's message goes before background work", async () => {
+test("[MS08] send 3 messages fast to a chat whose agent takes no further step: each gets its own answer, in order, and a person's message goes before background work", async () => {
   const h = await chatHome();
   const { discord: general } = await h.person("Mara Lind", { discord: "111" });
   const gate = join(h.t.root, "gate.json");
@@ -208,8 +208,10 @@ test("[MS08] send 3 messages fast while a chat works on a long task: each gets i
   const posts = (await h.said("discord", general!.place));
   expect(posts.length).toBe(3);
   const session = posts[0]!.match(/^conversation (\S+): turn 1$/)![1];
-  // One conversation per chat, resumed by the engine's own session ID: turn 1, 2 and 3 of the same one.
-  expect(posts).toEqual([1, 2, 3].map((n) => `conversation ${session}: turn ${n}`));
+  // One conversation per chat, resumed by the engine's own session ID, each answer a later turn of it. The numbers may
+  // skip: the engine may have begun on a message it was handed and had not read, before the Hub ended it (MS34).
+  const turns = posts.map((t) => Number(t.match(new RegExp(`^conversation ${session}: turn (\\d+)$`))![1]));
+  expect(turns).toEqual([...new Set(turns)].sort((a, b) => a - b));
   const rows = await Promise.all([first, ...more].map((m) => h.message(m.id)));
   expect(rows.map((r) => r.answer)).toEqual(posts);
   // Background work waits behind a person's message stored after it.
@@ -276,7 +278,7 @@ test("[MS11][MS12] a fresh session first reads the last 24 hours and at least th
   await h.run(2);
   const calls = h.t.engines.calls();
   const session = (await h.sql`select session from chats where id = ${general!.id}`)[0].session;
-  expect(calls[1]!.args.slice(-2)).toEqual(["--resume", session]);
+  expect(calls[1]!.args.join(" ")).toContain(`--resume ${session}`);
   expect(calls[1]!.stdin).not.toContain(catalogLine("agentHistory"));
 }, SLOW);
 

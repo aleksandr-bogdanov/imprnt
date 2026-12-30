@@ -246,7 +246,7 @@ export function startChats(given: ChatsDeps): Chats {
                             and (state = 'open' or (state = 'making' and exists (select 1 from chat_steps s where s.chat = c.id and s.step = 'agent'
                                  and s.state = 'todo' and (s.result->>'starting')::boolean)))
                             and not changing
-                            and id in (select chat from messages where (acked_at is null or held is not null) and outcome is null and answer is null) order by id` as ChatRow[];
+                            and id in (select chat from messages where (acked_at is null or held is not null or went_with is not null) and outcome is null and answer is null) order by id` as ChatRow[];
     for (const c of chats) {
       // A stopped runtime lets no turn in, also one this pass was about to start.
       if (busy.has(c.id)) continue;
@@ -254,7 +254,7 @@ export function startChats(given: ChatsDeps): Chats {
       if (await blocked(sql, c.platform, c.place)) { await leaveLine(sql, { chat: Number(c.id) }); continue; }
       if (stopped) continue;
       busy.add(c.id);
-      // One message per turn: the chat takes its next one only when this one ends (MS08).
+      // One turn at a time: the chat starts its next one only when this one ends (MS08).
       track((async () => {
         try {
           const outcome = await takeTurn({ sql, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, running: turnsHere, ending: ending.signal, sessions }, c, s.fileWait * 1000);

@@ -5,7 +5,8 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 ## In one minute
 
 - Every message is **stored before anything else happens**, and every step it passes gets a **stamp**. [`X14`](000-everywhere.md) `MS04`
-- A chat answers **one message per turn**: a person's messages first, then background work, oldest first. `MS08`
+- A chat runs **one turn at a time**: a person's messages first, then background work, oldest first. `MS08`
+- What a person writes **while the agent works** on their message **reaches it in that turn**, and one answer covers both. `MS34`
 - **A file that does not download never holds up the chat.** After **60 s** the message goes on without it, and the file goes with the person's **next message** when it arrives. `MS30`
 - A **fresh session** reads the chat's recent history before it answers: the last **24 hours**, and at least the last **messages** of the chat however old. A **reply** always carries the message it replies to. `MS11` `MS31`
 - If a step is late, the **status card** says why, from a fixed list. `MS13` `MS14` `MS15`
@@ -14,7 +15,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 
 Words on this page:
 - **Chat**: one Discord channel or one Telegram chat, with its own agent. A person's **entry chat** is the one where the Hub reaches them first.
-- **Turn**: one message in, one answer out.
+- **Turn**: one message in, one answer out, with what the person adds while it runs.
 - **Session**: the model process that answers a chat. A **fresh** session starts with no memory of the chat.
 - **Stamp**: a time the Hub writes when a message reaches a step: received, acked (the session took it), started (its first real step), answered (the answer is stored), delivered (the platform took every part).
 - **Status card**: one small line under the message that shows the work. The page [`PC`](202-progress.md) owns it.
@@ -74,7 +75,10 @@ flowchart TD
 
 ## In what order does a chat answer?
 
-- A chat answers **one message per turn**. Messages sent meanwhile wait, and each gets its own turn. The next turn takes a **person's message before background work**, then the **oldest** first. A message whose file is still downloading: `MS30`. ⚠️ `MS08`
+- A chat runs **one turn at a time**, for one message. Messages sent meanwhile that the turn did not read (`MS34`) wait, and each gets its own turn. The next turn takes a **person's message before background work**, then the **oldest** first. A message whose file is still downloading: `MS30`. ⚠️ `MS08`
+- **While** the agent works on a person's message, what that person writes next in the chat **goes into the running turn**, in order, once its files are saved and its voice notes have their words. The agent reads it **at its next step** and **one answer covers both**. ✅ `MS34`
+- A message counts as read **only when the engine says it read it**. One that came too late to be read, and one whose turn was stopped, cut off or refused before its answer, **waits and gets its own turn** as if it had not been handed over. None is lost and none is answered twice. ✅ `MS34`
+- Only the person's **own message** goes into a turn, and only into a turn on **their own message**. Background work, a message a plugin puts in the chat, a chat that is paused, compacting or changing its setup, a photo that another model has to describe first, and an engine that takes no message during a turn (OpenCode) all **wait for the next turn**. ✅ `MS34`
 - **Within** the **file wait** (60 s by default) order is kept, so a question sent right after a photo is never answered before the photo. **If** the file is still not saved when the file wait passes, the message goes to the agent **without that file**, marked as missing it, the later messages go on behind it, and the person gets **1 line** that the file is being retried. A voice note whose words are not ready follows the same rule ([`VN36`](203-voice-photos.md)). An added-machine copy that fails within this wait is retried during the time left. The Hub keeps trying in the background, by the rules of [`VN16`](203-voice-photos.md), and the Board shows the download. ✅ `MS30`
 - **When** that file arrives later, it is **not sent to the chat on its own**: it goes with the person's **next message** in that chat, and 1 line tells the person it arrived and will go with their next message. ✅ `MS30`
 - Messages stored while the chat's machine is down are **answered when it returns**. None is dropped. ✅ `MS10`
@@ -172,7 +176,8 @@ Each wait reason shows on the status card, after the time. The first that holds 
 
 The build turns each of these into an automated test.
 
-- **Send 3 messages fast** while a chat works on a long task: each gets its own answer, in order.
+- **Send a message while the agent works** on a task of several steps, with something the task needs: the agent uses it, and one answer covers both.
+- **Send a message while the agent writes its last words**: it gets its own answer right after, once.
 - **Pause a chat on the Board** and write to it: after 30 s its card says it is paused.
 - **Ask for an answer with a quote longer than 2000 characters** on Discord: every message holds a complete quote.
 - **Write to the bot from an account that is not a person's**: the Board shows the alarm and every General gets a line.
@@ -197,6 +202,7 @@ The build turns each of these into an automated test.
 - 5% of the model's context → 5% of the preset's room, `MS11` (30 Nov)
 - A refused key shown with the plan's Login refused line, and a refused effort with no line of its own → the Key refused and Effort refused lines, `MS15` (4 Dec)
 - A person's Discord and Telegram accounts → one account on one chat app, [`IH26`](200-install-hub.md) (3 Dec)
+- Every message sent during a turn waits for its own turn → it goes into the running turn, `MS08` `MS34` (30 Dec)
 - Every failed post tried again with no end → a post refused for its own form tried no more, with one line in its place, `MS20` `MS33` (21 Dec)
 
 </details>

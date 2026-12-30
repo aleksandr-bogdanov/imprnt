@@ -1,4 +1,5 @@
 import { keychainLocked } from "./driver.ts";
+import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { line } from "../text/catalog.ts";
@@ -202,10 +203,14 @@ export const claudeDriver: Driver = {
 const SESSION_FOLDERS = ["file-history", "session-env", "tasks", "debug", "image-cache", "uploads", "dev-mods"];
 
 /**
- * Claude Code kept running (EN33): the same headless start with `--input-format stream-json`, "realtime streaming
- * input" (2.1.332's help), so one process takes each message as a user message line on its input and ends each turn
- * with its own `result` (Agent SDK, "Streaming input": SDKUserMessage; "Track cost and usage": in streaming input mode
- * each turn emits its own result). It says its session and model once, in its `system` `init`.
+ * Claude Code as a chat runs it, kept running or for one message (EN33 MS34): the same headless start with
+ * `--input-format stream-json`, "realtime streaming input" (2.1.332's help), so one process takes each message as a
+ * user message line on its input and ends each turn with its own `result` (Agent SDK, "Streaming input":
+ * SDKUserMessage; "Track cost and usage": in streaming input mode each turn emits its own result). It says its
+ * session and model once, in its `system` `init`. A user message written while a turn runs is read between two steps
+ * of it, after a tool's result, and that turn's one result covers it; one that no further step came for is answered
+ * in a turn of its own right after. `--replay-user-messages` writes each message back, under the ID it was given, at
+ * the moment the model gets it (2.1.332 and 2.1.358, both watched).
  */
 export const claudeSession: SessionDriver = {
   base: claudeDriver,
@@ -214,17 +219,28 @@ export const claudeSession: SessionDriver = {
   start(l) {
     const s = claudeDriver.start(l);
     const { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: _background, ...env } = s.env;
-    return { ...s, env, args: [...s.args, "--input-format", "stream-json"], stdin: undefined };
+    return { ...s, env: l.kept ? env : s.env, args: [...s.args, "--input-format", "stream-json", "--replay-user-messages"], stdin: undefined };
   },
   speaker(): Speaker {
     let session: string | null = null;
     let model: string | null = null;
+    const unread = new Map<string, number>();
+    const said = (prompt: string) => ({ type: "user", message: { role: "user", content: prompt }, parent_tool_use_id: null, session_id: session ?? "" });
     return {
       open: async (_io, o) => { session = o.session; return { session: o.session }; },
-      send: (io, prompt) => io.send({ type: "user", message: { role: "user", content: prompt }, parent_tool_use_id: null, session_id: session ?? "" }),
+      send: (io, prompt) => io.send(said(prompt)),
+      add(io, message, prompt) {
+        const uuid = randomUUID();
+        unread.set(uuid, message);
+        io.send({ ...said(prompt), uuid });
+        return true;
+      },
+      holds: () => unread.size > 0,
       opening: () => [...(session ? [{ kind: "session", id: session } as const] : []), ...(model ? [{ kind: "model", model } as const] : [])],
       read(m) {
         const out = claudeDriver.read(m);
+        const taken = m.type === "user" && m.isReplay === true ? unread.get(String(m.uuid)) : undefined;
+        if (taken !== undefined) { unread.delete(String(m.uuid)); out.push({ kind: "took", message: taken }); }
         // Its result names the session too: a turn whose `init` came before it began still learns it (SDKResultMessage).
         if (m.type === "result" && typeof m.session_id === "string" && m.session_id) out.unshift({ kind: "session", id: m.session_id });
         for (const e of out) {

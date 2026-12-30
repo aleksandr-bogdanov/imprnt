@@ -6,8 +6,8 @@ import { QUIET } from "./questions.ts";
 import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Clock } from "../clock.ts";
-import { runTurn, type TurnDeps, type TurnEvent, type TurnResult } from "../engines/driver.ts";
-import { DRIVERS, SESSIONS } from "../engines/engines.ts";
+import type { Add, TurnDeps, TurnEvent, TurnResult } from "../engines/driver.ts";
+import { SESSIONS } from "../engines/engines.ts";
 import { folderOf as sessionFolderOf, runSessionTurn, runOnce, type Sessions } from "../engines/session.ts";
 import { askerOf } from "./asker.ts";
 import { refusedEffort } from "../engines/efforts.ts";
@@ -42,8 +42,9 @@ import { askLinks, storeAskLinks } from "../tools/logins.ts";
 import { startText } from "../instructions/instructions.ts";
 import { agentReads, agentText, heldLine, isAgentMessage, shown, speakerOf } from "../messages/messages.ts";
 
-// One message per turn, a person's before background work, oldest first; fresh sessions read recent history.
-// The Hub writes every stamp once and in order (MS04 MS05 MS08 MS10 MS11 MS12 MS30 MS31 EN16 EN20 EN28).
+// One turn at a time, a person's message before background work, oldest first; what the person writes meanwhile goes
+// into the running turn where its engine takes it; fresh sessions read recent history.
+// The Hub writes every stamp once and in order (MS04 MS05 MS08 MS10 MS11 MS12 MS30 MS31 MS34 EN16 EN20 EN28).
 
 
 export interface TurnLoopDeps {
@@ -75,7 +76,7 @@ export async function stamp(sql: SQL, message: number, which: Stamp, at: Date): 
   return rows.length > 0;
 }
 
-interface MessageRow { id: number; chat: number; platform_id: string; person: number | null; sender: string | null; kind: string; text: string; from_name?: string | null; from_person_name?: string | null; taken?: boolean; outcome?: string | null; sent_at: Date | null; reply_to: string | null; received_at: Date; answer: string | null; answered_at: Date | null; files_missing: boolean; album: string | null; original_kind?: string | null; carry_of?: number | null; carried?: number; held?: string | null }
+interface MessageRow { id: number; chat: number; platform_id: string; person: number | null; sender: string | null; kind: string; text: string; from_name?: string | null; from_person_name?: string | null; taken?: boolean; outcome?: string | null; sent_at: Date | null; reply_to: string | null; received_at: Date; answer: string | null; answered_at: Date | null; files_missing: boolean; album: string | null; original_kind?: string | null; carry_of?: number | null; carried?: number; held?: string | null; went_with?: number | null }
 interface FileRow { id: number; message: number; ref: string | null; kind: FileKind; name: string; path: string | null; saved_at: Date | null; told_missing: boolean; missed_by: number | null; went_with: number | null; /** Its text goes in the message itself. */ whole: boolean; too_big: boolean; description: string | null; came_at: Date | null; deleted_at: Date | null; copy_path: string | null; copied_at: Date | null }
 
 /** The time a line to the agent shows, in the household's time zone. */
@@ -96,8 +97,9 @@ const settled = (files: FileRow[], now: Date) => now.getTime() - Math.max(...fil
  * The next message of a chat, or null while none may go yet. A person's message comes before background work, then
  * the oldest. Within the File wait a message whose files are not saved holds every later one, so a question sent right
  * after a photo is never answered before it; after the wait it goes on without them, marked, with one line (MS08 MS30).
+ * `given` are the messages the running turn has already.
  */
-export async function nextMessage(deps: TurnLoopDeps, chat: ChatRow, fileWaitMs: number): Promise<{ message: MessageRow; files: FileRow[] } | null> {
+export async function nextMessage(deps: TurnLoopDeps, chat: ChatRow, fileWaitMs: number, given: number[] = []): Promise<{ message: MessageRow; files: FileRow[] } | null> {
   const { sql } = deps;
   // A carry-on takes its original's place: by the original's kind and its order (CT08). A turn whose engine may still
   // run holds the whole chat until it is shown over (CT17), and a message the engine never received keeps its place and
@@ -107,7 +109,8 @@ export async function nextMessage(deps: TurnLoopDeps, chat: ChatRow, fileWaitMs:
                            exists (select 1 from turn_records r where r.chat = m.chat and r.owner = 'message' and r.ended is null and r.shown = 'alive') as cut_held,
                            exists (select 1 from turn_records r where r.message = m.id and r.send_after > ${now}) as later
                          from messages m left join people p on p.id = m.person left join messages o on o.id = m.carry_of
-                         where m.chat = ${chat.id} and (m.acked_at is null or m.held is not null) and m.outcome is null and m.answer is null
+                         where m.chat = ${chat.id} and (m.acked_at is null or m.held is not null or m.went_with is not null) and m.outcome is null and m.answer is null
+                         and m.id <> all(${sql.array(given, "bigint")})
                          order by (coalesce(o.kind, m.kind) = 'brief') desc, (coalesce(o.kind, m.kind) in ('person', 'errand', 'council')) desc, coalesce(m.carry_of, m.id), m.id limit 1` as (MessageRow & { cut_held: boolean; later: boolean })[];
   const message = rows[0];
   if (!message || message.cut_held || message.later) return null;
@@ -144,6 +147,10 @@ async function goesWithout(deps: TurnLoopDeps, chat: ChatRow, message: number, f
   });
 }
 
+/** The chat's setup and conversation a turn runs on: a change of any part goes before the next turn (EN15). */
+const sameSetup = (now: Record<string, unknown>, was: ChatRow): boolean =>
+  ["preset", "model", "effort", "engine", "session", "session_preset", "fallback"].every((k) => (now[k] ?? null) === ((was as unknown as Record<string, unknown>)[k] ?? null));
+
 type Outcome = "none" | "waits" | "answered" | "refused" | "failed" | "stopped";
 
 /**
@@ -175,13 +182,11 @@ export async function takeTurn(deps: TurnLoopDeps, row: ChatRow, fileWaitMs: num
   const ran = await asJob(sql, job, stop, async (now, id) => {
     // The chat as it was when its turn was admitted: a change applied since the loop read it goes first, so the turn
     // runs on it from the next tick (EN15).
-    const was = row as unknown as Record<string, unknown>;
-    const same = ["preset", "model", "effort", "engine", "session", "session_preset", "fallback"].every((k) => (now[k] ?? null) === (was[k] ?? null));
-    if (!same) return "none";
+    if (!sameSetup(now, row)) return "none";
     // Inspect admission with the slot held; the engine claims a retry only after its photo preparation.
     // A held run gives its slot back at once (LG28 SL13).
     if (!(await admit(gate, setup, next.message.original_kind ?? next.message.kind, "look"))) return "waits";
-    return await turn(deps, row, next, setup, stop, id, kept);
+    return await turn(deps, row, next, setup, stop, id, kept, fileWaitMs);
   }, () => clock.now());
   return ran?.done ?? "none";
 }
@@ -276,7 +281,7 @@ async function take(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
   });
 }
 
-async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageRow; files: FileRow[] }, chosen: Admitted, stop: AbortController, job: number, kept: boolean): Promise<Outcome> {
+async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageRow; files: FileRow[] }, chosen: Admitted, stop: AbortController, job: number, kept: boolean, fileWaitMs: number): Promise<Outcome> {
   const { sql, clock } = deps;
   const settings = readSettings(deps.turn.home.settings);
   const { message } = next;
@@ -288,6 +293,7 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
   // is gone from the sessions by then (SZ17).
   let told: string | null = null;
   let record: number | null = null;
+  let more: ReturnType<typeof meanwhile> | null = null;
   try {
     const taken = await take(deps, chat, next);
     if (!taken) return "none";
@@ -356,7 +362,10 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     // Whether a Core tool call of the turn named the shared zone, so an answer from shared notes that may be old says so (SY20).
     const zone = sharedFolder(deps.turn.home, vault);
     let usedShared = false;
-    const input = { preset, model, prompt, person: String(chat.person), vault, session: fresh ? null : chat.session, ...(chat.session_login ? { sessionLogin: chat.session_login } : {}), ...(fresh ? {} : await madeIn(sql, chat)), chat: chat.id, message: Number(message.id), record, job, ...(chosen.login ? { login: chosen.login } : {}), signal, ...asker };
+    // Only the person's own message lets their next one in, one carried on after a cut included: a turn on anything
+    // else has no asker, so it could not act for them (AP04 X43).
+    if (wrote(message) || (message.kind === "carry-on" && message.original_kind === "person")) more = meanwhile(deps, chat, message, fileWaitMs, (next) => promptFor(deps, chat, next, preset, model, false, settings.settings, signal, job, true));
+    const input = { preset, model, prompt, ...(more ? { adds: more.open } : {}), person: String(chat.person), vault, session: fresh ? null : chat.session, ...(chat.session_login ? { sessionLogin: chat.session_login } : {}), ...(fresh ? {} : await madeIn(sql, chat)), chat: chat.id, message: Number(message.id), record, job, ...(chosen.login ? { login: chosen.login } : {}), signal, ...asker };
     const forCard = cardTexts();
     const onEvent = (e: TurnEvent) => {
       // Every step the engine takes goes onto the card, in order; only a tool or a text is a step on it (PC04).
@@ -364,13 +373,19 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
       if (zone && e.kind === "tool" && /imprnt/.test(e.name) && namesZone(e.input, zone)) usedShared = true;
       const step = e.kind === "text" || e.kind === "tool" || (e.kind === "end" && e.ok && !!e.text?.trim());
       if (e.kind === "end" && !step) return;
+      if (e.kind === "took") { const at = clock.now(); stamps = stamps.then(() => more?.took(e.message, at)); return; }
       // Late files and words, and a replied-to file, are the agent's once its engine has taken the prompt (VN34 MS31).
-      if (!acked) { acked = true; write("acked"); stamps = stamps.then(() => handOver(sql, message.id, handover)); }
+      // From here on it is this turn's, whatever earlier turn had read it and ended without an answer (MS34).
+      if (!acked) {
+        acked = true;
+        write("acked");
+        stamps = stamps.then(() => handOver(sql, message.id, handover)).then(() => sql`update messages set went_with = null where id = ${message.id} and went_with is not null`);
+      }
       if (!started && step) { started = true; write("started"); }
     };
     const result = kept ? await runSessionTurn(deps.turn, deps.sessions!, input, SESSIONS[preset.engine], onEvent)
-      : preset.engine === "claude-code" ? await runTurn(deps.turn, input, DRIVERS[preset.engine], onEvent, (dir) => { turnDir = dir; })
       : await runOnce(deps.turn, input, SESSIONS[preset.engine], onEvent, (dir) => { turnDir = dir; });
+    await more?.over();
     await stamps;
     await afterTurnSync({ sql, clock, signal, machine: deps.machine, programs: deps.turn.programs, home: deps.turn.home }, chat.person, before);
     // A refused login, a used-up plan, no credit or a failing provider holds the message: it waits, its card says why,
@@ -405,6 +420,7 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     if (kept && record !== null) await deps.sessions!.end(Number(chat.id), "hub").catch(() => {});
     throw e;
   } finally {
+    await more?.over().catch(() => {});
     // Finalise this turn's writes before the next kept turn (SZ17 X32).
     const folder = kept ? told : turnDir;
     // Writes not ended keep their record and folder, ended before the session's next turn or by the record's recovery;
@@ -416,6 +432,50 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     // The turn's own folder goes with the turn, however it ends: what it made that counts is in the answer and the vault.
     if (turnDir && (taken || folder !== turnDir) && linkFree(dirname(deps.turn.work), turnDir) !== "refused") rmSync(turnDir, { recursive: true, force: true });
   }
+}
+
+/** Whether a person wrote a message in the chat app: one a plugin put in the chat as theirs has no number of the platform's (PG10). */
+const wrote = (m: Pick<MessageRow, "kind" | "platform_id">): boolean => m.kind === "person" && /^\d+$/.test(m.platform_id);
+
+/**
+ * What a person writes while the agent works on their message goes into that turn, in the order it came, as soon as its
+ * files and words are there (MS34). It is in the turn only once the engine says it read it: until then, and after a
+ * turn that ended without an answer, it is the chat's next message as if nothing had been handed over.
+ */
+function meanwhile(deps: TurnLoopDeps, chat: ChatRow, message: MessageRow, fileWaitMs: number, prompt: (next: { message: MessageRow; files: FileRow[] }) => ReturnType<typeof promptFor>): { open(add: Add): void; took(id: number, at: Date): Promise<void>; over(): Promise<void> } {
+  const { sql, clock } = deps;
+  const given = new Map<number, Handover | null>([[Number(message.id), null]]);
+  let looking: Promise<void> | null = null;
+  let stop = () => {};
+  const look = async (add: Add) => {
+    const next = await nextMessage(deps, chat, fileWaitMs, [...given.keys()]);
+    if (!next || !wrote(next.message) || next.message.held || Number(next.message.person) !== Number(message.person)) return;
+    // A pause, a compact or another setup asked meanwhile goes before it, as it would between two turns (EN15 CH44 CH49).
+    const [now] = await sql`select * from chats where id = ${chat.id} and state = 'open' and gone_at is null and not paused and not changing`;
+    if (!now || !sameSetup(now, chat)) return;
+    const taken = await take(deps, chat, next);
+    if (!taken) return;
+    const built = await prompt(taken);
+    if (add(Number(next.message.id), built.prompt)) given.set(Number(next.message.id), built.handover);
+  };
+  return {
+    open(add: Add) {
+      stop = clock.every(1000, () => {
+        // One that cannot be prepared beside the running engine waits for its own turn, which says why if it fails there
+        // too, and those after it wait behind it.
+        looking ??= look(add).then(() => { looking = null; }, () => stop());
+      });
+    },
+    async took(id: number, at: Date) {
+      await sql.begin(async (tx) => {
+        await tx`update messages set went_with = ${message.id}, acked_at = coalesce(acked_at, ${at}), started_at = coalesce(started_at, ${at}) where id = ${id}`;
+        await tx`insert into cards (message, chat) values (${id}, ${chat.id}) on conflict (message) do nothing`;
+      });
+      await handOver(sql, id, given.get(id)!);
+    },
+    /** No further message goes in; resolves once the last look is over. */
+    async over() { stop(); await looking; },
+  };
 }
 
 /**
@@ -476,10 +536,12 @@ export async function settle(deps: Pick<TurnLoopDeps, "sql" | "clock" | "apps">,
     await tx`update messages set answer = ${text} where id = ${message}`;
     // Answered follows started: a run with no real step stamps nothing, and its answer still goes out (MS04 MS19).
     await tx`update messages set answered_at = ${at} where id = ${message} and answered_at is null and started_at is not null`;
+    // What the turn read meanwhile has this answer too (MS34).
+    await tx`update messages set answer = '', answered_at = ${at} where went_with = ${message} and answer is null and outcome is null`;
     // An empty answer becomes a line that says so (MS19); a turn on another chat's message that writes nothing in its chat
     // leaves the message itself showing there, and nothing more (AM27).
     if (text) await storeAnswer(tx, chat, message, text, app?.limit ?? 2000, at, "answer", true);
-    else if (quiet) await tx`update messages set delivered_at = ${at} where id = ${message} and answered_at is not null and delivered_at is null`;
+    else if (quiet) await tx`update messages set delivered_at = ${at} where (id = ${message} or went_with = ${message}) and answered_at is not null and delivered_at is null`;
     else if (kind === "worker") await unanswered(tx, app, chat, message, line("cardEmptyAnswer"), at);
     else if (!isAgentMessage(kind)) await tx`insert into posts (chat, message, kind, text, stored_at, next_try_at)
                   values (${chat.id}, ${message}, 'answer', ${app ? app.hubLine(line("lineEmptyAnswer")) : line("lineEmptyAnswer")}, ${at}, ${at})`;
@@ -580,28 +642,29 @@ class ReaderHeld { constructor(readonly effort: { preset: string; cause: Line } 
 class NotRead { constructor(readonly reason: string | null) {} }
 
 /** What describing a file needs: the turn's chat and message, the image reader its model needs, and its stop. */
-interface Reading { deps: TurnLoopDeps; chat: ChatRow; message: number; reader: Preset | Line | null; signal: AbortSignal; job: number; kind: string }
+interface Reading { deps: TurnLoopDeps; chat: ChatRow; message: number; reader: Preset | Line | null; signal: AbortSignal; job: number; kind: string; /** Its engine runs meanwhile, on the same job. */ during: boolean }
 
 /**
  * What the agent reads for one message: its real setup (EN16), a fresh session's history first (MS11 MS12), the message
- * a reply answers with its files (MS31), files that came late (MS30), then the message and its files.
+ * a reply answers with its files (MS31), files that came late (MS30), then the message and its files. One handed to a
+ * running turn (`during`) goes without what that turn has read already.
  */
-async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageRow; files: FileRow[] }, preset: Preset, model: string, fresh: boolean, s: ReturnType<typeof readSettings>["settings"], signal: AbortSignal, job: number) {
+async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageRow; files: FileRow[] }, preset: Preset, model: string, fresh: boolean, s: ReturnType<typeof readSettings>["settings"], signal: AbortSignal, job: number, during = false) {
   const { sql } = deps;
   const zone = s.timeZone;
   const { message, files } = next;
   const handover: Handover = { files: [], words: [], brought: [] };
   // A photo for a model that cannot see images is read by the image reader (VN20).
-  const r: Reading = { deps, chat, message: message.id, reader: seesImages(preset) ? null : await photoReader(deps.turn, chat, s, message.original_kind ?? message.kind), signal, job, kind: message.original_kind ?? message.kind };
+  const r: Reading = { deps, chat, message: message.id, reader: seesImages(preset) ? null : await photoReader(deps.turn, chat, s, message.original_kind ?? message.kind), signal, job, kind: message.original_kind ?? message.kind, during };
   // A fresh session holds nothing yet; the one before it may have held words from outside (ML41).
   if (fresh) await sql`update chats set holds_outside = false where id = ${chat.id}`;
-  const out: string[] = [line("agentSetup", { engine: line(ENGINE_NAMES[preset.engine]), model, effort: preset.effort })];
+  const out: string[] = during ? [] : [line("agentSetup", { engine: line(ENGINE_NAMES[preset.engine]), model, effort: preset.effort })];
   // The Hub's own files are not the chat's to investigate (CH62).
   if (fresh) out.push(line("agentHubNotYours"));
   // Claude Code resumes a conversation with the tools it began with; the other engines ask for them at each start.
   // The tools ask the chats' questions, which are loaded beside this file, so they are read when they are needed.
   const tools = (await import("../mcp/server.ts")).toolNews(deps.turn.home, chat.tools_known ?? null);
-  if (!fresh && preset.engine === "claude-code") out.push(...tools.lines);
+  if (!fresh && !during && preset.engine === "claude-code") out.push(...tools.lines);
   // The person's instructions on here and skills, after the Vault Brief (PL09 PL25).
   const start = fresh ? startText(deps.turn.home, chat.person, chat.id) : null;
   if (start) out.push(...start.lines);
@@ -725,6 +788,8 @@ async function fileLines(r: Reading, f: FileRow, late = false): Promise<{ lines:
 async function described(r: Reading, reader: Preset | Line, f: FileRow): Promise<string> {
   if (f.description) return f.description;
   if (typeof reader === "string") throw new NotRead(reader);
+  // The turn's job measures one engine, so no reader starts beside it.
+  if (r.during) throw new NotRead(null);
   const d = await describePhoto(r.deps.turn, reader, r.chat, f.path!, r.signal, r.job, r.kind, r.message);
   if ("text" in d) await r.deps.sql`update files set description = ${d.text} where id = ${f.id}`;
   if ("held" in d) throw new ReaderHeld("effort" in d && d.effort ? { preset: presetName(reader), cause: d.effort } : null);
@@ -759,7 +824,7 @@ export async function history(deps: { sql: SQL; clock: Clock }, chat: ChatRow, b
                               and (m.outcome is null or m.outcome <> 'withdrawn') and reached(coalesce(o.kind, m.kind), coalesce(o.id, m.id)) order by m.id desc` as (MessageRow & { outcome: string | null; original_text: string | null; original_at: Date | null; worker: string | null; council: string | null; own_kind: string })[];
   const since = deps.clock.now().getTime() - s.historyHours * 3_600_000;
   const budget = (room * s.historySize / 100) * CHARS_PER_TOKEN;
-  const picked: Line[][] = [];
+  const picked: { id: number; into: number | null; said: Line; answer: Line[] }[] = [];
   let size = 0;
   for (const [i, m] of rows.entries()) {
     const recent = new Date(m.received_at).getTime() >= since;
@@ -777,12 +842,16 @@ export async function history(deps: { sql: SQL; clock: Clock }, chat: ChatRow, b
       : m.worker !== null
       ? line(m.answered_at ? "agentHistoryWorker" : "agentHistoryWorkerUnanswered", { name: m.worker, time, text })
       : line(m.answered_at ? "agentHistoryMessage" : "agentHistoryUnanswered", { sender, time, text });
-    const entry: Line[] = m.answered_at ? [said, line("agentHistoryAnswer", { time: shownTime(new Date(m.answered_at), zone), text: m.answer ?? "" })] : [said];
-    const cost = entry.join("\n").length;
+    const into = m.answered_at && m.went_with ? Number(m.went_with) : null;
+    const answer = m.answered_at && into === null ? [line("agentHistoryAnswer", { time: shownTime(new Date(m.answered_at), zone), text: m.answer ?? "" })] : [];
+    const cost = [said, ...answer].join("\n").length;
     if (!within && size + cost > budget) break;
     size += cost;
-    picked.push(entry);
+    picked.push({ id: Number(m.id), into, said, answer });
   }
   if (!picked.length) return [];
-  return [line("agentHistory"), ...picked.reverse().flat()];
+  picked.reverse();
+  // A message read in an earlier one's turn stands before the one answer that covers both (MS34).
+  const alone = picked.filter((e) => e.into === null || !picked.some((x) => x.id === e.into));
+  return [line("agentHistory"), ...alone.flatMap((e) => [e.said, ...picked.filter((x) => x.into === e.id).map((x) => x.said), ...e.answer])];
 }
