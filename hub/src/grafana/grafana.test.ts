@@ -754,6 +754,8 @@ test("[X08][GF04][SR08] with Install steps off, a dashboard deleted from Grafana
 
 test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Grafana, a missing database connection is provisioned again", async () => {
   const r = await rig();
+  // Dashboard links include the port the test Board picks.
+  const b = await testBoard(r.h.t);
   await installed(r);
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api! } });
   r.fake.up = false;
@@ -762,7 +764,6 @@ test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Gra
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
   expect(runs()).toBe(before);
-  const b = await testBoard(r.h.t);
   expect((await b.get("/")).html).not.toContain("<iframe");
   r.fake.up = true;
   r.fake.connectionHealthy = false;
