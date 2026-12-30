@@ -246,9 +246,12 @@ test("[SR14] the same repair on one part working 6 times in one day is one warni
   expect(await repairWarnings(r)).toEqual([{ kind: "repair-often", text: line("repairTooOften", { Part: "The chats", machine: r.t.machine, n: "6", repair: "start the chats" }), facts: [] }]);
   // The next day: once only, fewer than the setting, and the day after that the warning goes with one line.
   r.minutes(24 * 60);
+  const today = async () => (await warnings(r.sql)).find((w) => w.kind === "repair-often")?.what.slots?.n;
+  await r.pass();
+  expect(await today()).toBe(0);
   r.parts.up.delete("chats");
   await r.pass();
-  expect((await repairWarnings(r)).length).toBe(1);
+  expect(await today()).toBe(1);
   r.minutes(24 * 60);
   await r.pass();
   expect(await repairWarnings(r)).toEqual([]);

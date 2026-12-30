@@ -202,10 +202,16 @@ async function yesterday(d: RepairDeps, s: Settings): Promise<void> {
     const subject = w.key.slice(w.key.indexOf(":") + 1);
     const kind = subject.slice(0, subject.indexOf(":"));
     const part = subject.slice(subject.indexOf(":") + 1);
-    const before = dayOf(new Date(now.getTime() - 86_400_000), s.timeZone);
-    // Looked at for the day before today: a day with fewer works than the setting ends it.
-    const n = (await d.sql`select n from repair_days where machine = ${d.machine} and kind = ${kind} and part = ${part} and day = ${before}` as { n: number }[])[0]?.n ?? 0;
-    if (n >= s.repairsADay) continue;
+    // Yesterday decides whether the warning stays. Its number always describes today, even before the first repair.
+    const [counts] = await d.sql`select coalesce(max(n) filter (where day < ${today}), 0) as previous,
+                                       coalesce(max(n) filter (where day = ${today}), 0) as current_n
+      from repair_days where machine = ${d.machine} and kind = ${kind} and part = ${part}
+      and day between ${today}::date - 1 and ${today}` as { previous: number; current_n: number }[];
+    if (counts!.previous >= s.repairsADay) {
+      await d.sql`update warnings set what = jsonb_set(what, '{slots,n}', to_jsonb(${counts!.current_n}::int)), checked_at = ${now}
+                  where key = ${w.key} and what #> '{slots,n}' is distinct from to_jsonb(${counts!.current_n}::int)`;
+      continue;
+    }
     const named = (await d.sql`select part_name, repair from repair_days where machine = ${d.machine} and kind = ${kind} and part = ${part} order by day desc limit 1` as { part_name: string; repair: string }[])[0];
     await d.sql.begin(async (tx) => {
       await tx`delete from warnings where key = ${w.key}`;
