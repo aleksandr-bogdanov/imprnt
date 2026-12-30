@@ -158,6 +158,16 @@ function sameBothWays(html: string, view: unknown, presses_ = true) {
   expect(apiLines(view).map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l && !text.includes(l))).toEqual([]);
 }
 
+const page = (g: Got) => { expect(g.status).toBe(200); expect(g.json.type).toBe("page"); return g.json.page; };
+
+async function comparePage(d: ReturnType<typeof caller>, path: string, presses = true) {
+  const html = await d.html(path);
+  const api = await d.get(path === "/" ? "/?refresh=1" : path);
+  expect([path, html.status, api.status]).toEqual([path, 200, 200]);
+  sameBothWays(html.html, api.json.page, presses);
+  return api;
+}
+
 test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat answer as data with the page's own presses and lines, both ways", async () => {
   const d = await demo();
   // What the API is: its version, the Hub's, the main machine, the zone, and the menu with which pages it has (BD67).
@@ -184,13 +194,9 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   const workers = await d.sql`select id, state in ('waiting', 'working') as live from workers where council is null order by id` as { id: number; live: boolean }[];
   // Workers with its finished fold open, which the page shows by its own address.
   for (const path of ["/", "/chats", ...chats, "/workers?finished=1", "/settings/machines", ...workers.map((w) => `/workers/${w.id}`)]) {
-    const html = await d.html(path);
-    const api = await d.get(path === "/" ? "/?refresh=1" : path);
-    // A seeded route that answers not found fails here, on either side.
-    expect([path, html.status, api.status]).toEqual([path, 200, 200]);
+    const api = await comparePage(d, path, !workers.some((w) => path === `/workers/${w.id}` && !w.live));
     expect(api.headers.get("content-type")).toContain("application/json");
     expect((api.json as Answer).type).toBe("page");
-    sameBothWays(html.html, (api.json as { page: unknown }).page, !workers.some((w) => path === `/workers/${w.id}` && !w.live));
   }
   // A page of older history from a cursor that is a value the Hub revealed, whose post has a negative id (BD40).
   const recipes = await d.id("Recipes");
@@ -438,7 +444,6 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   const { sql, t } = d;
   const ids = { recipes: await d.id("Recipes"), bike: await d.id("Bike repair"), piano: await d.id("Piano practice"), lisbon: await d.id("Lisbon trip"), tax: await d.id("Tax return 2026"), garden: await d.id("Garden plans") };
   const one = async <T>(q: Promise<unknown>) => ((await q) as T[])[0]!;
-  const page = (g: Got) => { expect(g.status).toBe(200); expect(g.json.type).toBe("page"); return g.json.page; };
 
   // Status's presses.
   const lost = (await one<{ key: string }>(sql`select key from warnings where kind = 'lost-message'`)).key;
@@ -551,7 +556,6 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
 test("[BD52][BD53][BD59][BD65][BD69][X27] Workers and Machines as data: their presses run the page's handlers and answer with the page, a read again starts nothing, and what a worker wrote is redacted", async () => {
   const d = await demo();
   const { sql, t } = d;
-  const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
   // Workers: what runs now and what ran, as values, each with its page's own presses.
   const workers = page(await d.get("/workers")) as WorkersView;
   expect(workers.running.map((r) => [r.kind, r.state])).toEqual([["worker", "working"], ["worker", "waiting"], ["council", "working"]]);
@@ -713,12 +717,9 @@ test("[BD61][BD62][SE12][LG10][LG20][LG38][BD49][PL06] Keys and logins, People, 
   const providers = providersOf(readSettings(d.t.home.settings).agents).map((p) => p.id);
   expect(providers).toEqual(["claude-code", "opencode", "key-openrouter", "codex"].filter((p) => providers.includes(p)));
   for (const path of ["/settings/keys", "/settings/people", "/settings/people/new", ...people.map((p) => `/settings/people/${p}`), ...providers.map((p) => `/providers/${p}`)]) {
-    const html = await d.html(path);
-    const api = await d.get(path);
-    expect([path, html.status, api.status]).toEqual([path, 200, 200]);
-    expect(api.headers.get("cache-control")).toBe("no-store");
     // A key's page has nothing to press; a plan's has each machine's Sign in.
-    sameBothWays(html.html, (api.json as { page: unknown }).page, !path.startsWith("/providers/key-"));
+    const api = await comparePage(d, path, !path.startsWith("/providers/key-"));
+    expect(api.headers.get("cache-control")).toBe("no-store");
   }
   // The values behind the words: each secret on each holder, the plan logins, each person's tools and instructions.
   const keys = (await d.get("/settings/keys")).json.page as KeysView;
@@ -740,7 +741,6 @@ test("[BD61][BD62][SE12][LG10][LG20][LG38][BD49][PL06] Keys and logins, People, 
 test("[SE13][SE14][SE15][MA15][LG02][LG03][LG06][LG33][BD60][PL06][X26] Accounts' and People's presses run the pages' handlers: Show answers once, Remove names every user first", async () => {
   const d = await demo();
   const { sql } = d;
-  const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
   const fields = (form: Form, change: Record<string, string[]> = {}) =>
     ({ ...form.submit.fields, ...Object.fromEntries(form.inputs.map((i) => [i.name, change[i.name] ?? i.value])) });
   // Show answers with the value, marked never to be stored, and a read after it holds none (SE13 MA15).
@@ -910,7 +910,6 @@ test("[BD43][VN04][VN20][VN23] each setting's control says what a program draws:
 test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer as data, a group saved at a time; Agents with its add pages, both ways", async () => {
   const d = await demo();
   const { t, sql } = d;
-  const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
   // A setting's key names it across the three tabs, as a program finds it by its key alone.
   const keys: string[] = [];
   for (const tab of ["chats", "household"]) keys.push(...(page(await d.get(`/settings/${tab}`)) as SettingsTabView).groups.flatMap((g) => g.inputs.flatMap((i) => i.key ?? [])));
@@ -1020,11 +1019,8 @@ test("[BD61][BD62][BD65][BD66][BK04][BK06][BK21] Backup and Logs answer as data 
   mkdirSync(d.t.home.logs, { recursive: true });
   writeFileSync(join(d.t.home.logs, "board.log"), Array.from({ length: 700 }, (_, i) => `2026-12-12 board line ${i}`).join("\n") + "\n");
   for (const path of ["/backup", "/logs", "/logs?log=board"]) {
-    const html = await d.html(path);
-    const api = await d.get(path);
-    expect([path, html.status, api.status]).toEqual([path, 200, 200]);
+    const api = await comparePage(d, path, path === "/backup");
     expect(api.headers.get("cache-control")).toBe("no-store");
-    sameBothWays(html.html, (api.json as { page: unknown }).page, path === "/backup");
   }
   // A log is its newest 500 lines, picked by its name; anything else is not there (BD66).
   const logs = (await d.get("/logs?log=board")).json.page as LogsView;
@@ -1070,10 +1066,7 @@ test("[BD62][BD57][BK15][BK39][BK40][MA15] a picked copy with its files and chat
   const notes = await ids("notes");
   const chats = await ids("chats");
   for (const path of [`/backup?copy=${notes}`, `/backup?copy=${chats}`, `/backup?copy=${chats}&history=1`]) {
-    const html = await d.html(path);
-    const api = await d.get(path);
-    expect([path, html.status, api.status]).toEqual([path, 200, 200]);
-    sameBothWays(html.html, (api.json as { page: unknown }).page);
+    await comparePage(d, path);
   }
   const picked = ((await d.get(`/backup?copy=${notes}`)).json.page as BackupView).restore.picked!;
   expect(picked.files!.length).toBeGreaterThan(0);
