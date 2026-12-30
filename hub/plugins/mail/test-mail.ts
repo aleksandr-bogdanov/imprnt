@@ -17,25 +17,17 @@ import type { McpContext } from "../../src/mcp/server.ts";
 
 const hostName = (kind: HostKind): string => kind === "other" ? "imap.example.org" : HOSTS[kind];
 
-export interface MailHome extends ChatHome {
-  deps: MailDeps;
-  /** Starts a host's server, for a mailbox connected later. */
-  host(kind: HostKind, setUp?: (f: FakeImap) => void, name?: string): Promise<FakeImap>;
-  /** Starts a host and connects a mailbox at it for a person. */
-  connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void, address?: string): Promise<{ f: FakeImap; box: Mailbox }>;
-  /** One look in a mailbox, on a connection of its own. */
-  look(box: Mailbox): Promise<number>;
-  mails(where?: string): Promise<MailRow[]>;
-}
+export type MailHome = Awaited<ReturnType<typeof mailHome>>;
 
 // Before any store is made, which holds the plugin's tables too.
 await loadPlugins(null);
 
-export async function mailHome(): Promise<MailHome> {
+export async function mailHome() {
   const h = await chatHome();
   setting(h, { plugins: ["mail"] });
   const deps: MailDeps = { id: "mail", sql: h.sql, home: h.t.home, clock: h.t.clock, machine: h.t.machine, log: h.t.log };
   const ports: Record<string, number> = {};
+  /** Starts a host's server, for a mailbox connected later. */
   const host = async (kind: HostKind, setUp?: (f: FakeImap) => void, name: string = hostName(kind)) => {
     const f = await FakeImap.start(kind);
     onDone(async () => f.stop());
@@ -49,12 +41,14 @@ export async function mailHome(): Promise<MailHome> {
   };
   return Object.assign(h, {
     deps, host,
+    /** Starts a host and connects a mailbox at it for a person. */
     async connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void, address = "me@example.org") {
       const f = await host(kind, setUp);
       const made = await connectMailbox(deps, person, { host: hostName(kind), signIn: f.name, addresses: [address], password: f.password });
       if ("why" in made) throw new Error(made.why);
       return { f, box: (await mailbox(h.sql, made.id))! };
     },
+    /** One look in a mailbox, on a connection of its own. */
     async look(box: Mailbox) {
       const imap = await enter(h.t.home, box);
       try { return await look(deps, box, imap); } finally { await imap.close(); }
@@ -71,24 +65,8 @@ export function reads(h: ChatHome, by: Record<string, string>, other = "Fine."):
   h.script({ cases: [{ when: "Mails of this chat that I am done with", steps: [{ text: other }] }, ...Object.entries(by).map(([subject, text]) => ({ when: `Subject: ${subject}\n`, steps: [{ text }] }))], steps: [{ text: other }] });
 }
 
-export interface MailSet {
-  h: MailHome; f: FakeImap; box: Mailbox; person: number; general: ChatRow; flat: ChatRow; bank: ChatRow; log: ChatRow;
-  /** Moves the clock past the next look and lets everything it starts end. */
-  look(times?: number): Promise<void>;
-  /** Moves the clock this many days, then looks. */
-  days(n: number): Promise<void>;
-  /** A new mail in the inbox, on the Hub's own clock. */
-  comes(subject: string, more?: Parameters<typeof mail>[0]): void;
-  /** What stands in a chat, but the pinned list. */
-  said(c: ChatRow): Promise<string[]>;
-  /** Every message the bot posted in a chat, as it stands now. */
-  posted(c: ChatRow): string[];
-  id(subject: string): Promise<number>;
-  use(args: Record<string, unknown>, c?: ChatRow, ctx?: McpContext): Promise<{ text: string; refused: boolean }>;
-  /** Presses a button of the chat's newest message that has it and whose text has these words. */
-  presses(c: ChatRow, words: string, label: string): Promise<void>;
-  prompts(): string[];
-}
+export type MailSet = Awaited<ReturnType<typeof mailSet>>;
+
 /** Ends what only waits to be seen, as Done does, and leaves its message as it was told. */
 export const seen = async (h: MailHome): Promise<void> => { 
   await h.sql`update mails set live = null, ended = 'done', ended_at = ${h.t.clock.now()} where live = 'read' and state = 'told' and reported_at is not null`;
@@ -96,7 +74,7 @@ export const seen = async (h: MailHome): Promise<void> => {
 };
 
 /** A running Hub: Kim's General, chats about the flat and the bank, the Mail chat, and a mailbox whose mail is filed unless told. Both chats are on its list, their mail in Seen, unless they are `unlisted`. Kim has seen every mail at the end of a look, unless it `waits`. */
-export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; waits?: boolean; unlisted?: boolean; setUp?: (f: FakeImap) => void } = {}): Promise<MailSet> {
+export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; waits?: boolean; unlisted?: boolean; setUp?: (f: FakeImap) => void } = {}) {
   const h = await mailHome();
   const { id: person, discord } = await h.person("Kim", { discord: "1" });
   const [flat, bank, log] = [await h.chat(person, "discord", "flat"), await h.chat(person, "discord", "bank"), await h.chat(person, "discord", "mail")];
@@ -107,22 +85,28 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
   reads(h, {});
   await h.start();
   await h.run(2);
+  /** Moves the clock past the next look and lets everything it starts end. */
   const look = async (times = 1) => { for (let i = 0; i < times; i++) { h.t.clock.advance(301_000); await h.run(5); if (!o.waits) { await seen(h); await h.run(2); } } };
   return {
     h, f, box, person, general: discord!, flat, bank, log, look,
-    days: async (n) => { h.t.clock.advance(n * 86_400_000); await h.run(5); await look(); },
-    comes: (subject, more = {}) => { f.put("INBOX", mail({ subject, id: subject.replace(/\W/g, ""), lines: [kind === "gmail" ? PROVEN.replace("dmarc.icloud.com", "mx.google.com") : PROVEN], ...more }), h.t.clock.now()); },
-    said: async (c) => (await h.said("discord", c.place)).filter((t) => !t.startsWith("Open now:")).map(words),
-    posted: (c) => h.discord.messages.filter((m) => m.channel_id === c.place && m.author.bot).map((m) => words(shown(m))),
-    id: async (subject) => Number((await h.sql`select id from mails where subject = ${subject}` as { id: number }[])[0]!.id),
-    async use(args, c = log, ctx) {
+    /** Moves the clock this many days, then looks. */
+    days: async (n: number) => { h.t.clock.advance(n * 86_400_000); await h.run(5); await look(); },
+    /** A new mail in the inbox, on the Hub's own clock. */
+    comes: (subject: string, more: Parameters<typeof mail>[0] = {}) => { f.put("INBOX", mail({ subject, id: subject.replace(/\W/g, ""), lines: [kind === "gmail" ? PROVEN.replace("dmarc.icloud.com", "mx.google.com") : PROVEN], ...more }), h.t.clock.now()); },
+    /** What stands in a chat, but the pinned list. */
+    said: async (c: ChatRow) => (await h.said("discord", c.place)).filter((t) => !t.startsWith("Open now:")).map(words),
+    /** Every message the bot posted in a chat, as it stands now. */
+    posted: (c: ChatRow) => h.discord.messages.filter((m) => m.channel_id === c.place && m.author.bot).map((m) => words(shown(m))),
+    id: async (subject: string) => Number((await h.sql`select id from mails where subject = ${subject}` as { id: number }[])[0]!.id),
+    async use(args: Record<string, unknown>, c = log, ctx?: McpContext): Promise<{ text: string; refused: boolean }> {
       let got: { text: string; refused: boolean } | null = null;
       const asked = tool(ctx ?? await ownTurn(h, c.id, person), "mail", args).then((r) => { got = r; });
       for (let i = 0; i < 150 && !got; i++) { await h.run(1, ["turn"]); await Bun.sleep(20); }
       await asked;
       return got!;
     },
-    async presses(c, about, label) {
+    /** Presses a button of the chat's newest message that has it and whose text has these words. */
+    async presses(c: ChatRow, about: string, label: string) {
       const all = h.discord.messages.filter((m) => m.channel_id === c.place && shown(m).includes(about) && (m.components ?? []).length);
       const has = (m: (typeof all)[number]) => m.components!.flatMap((r: any) => r.components).flatMap((p: any) => p.options ?? [p]).some((b: any) => b.label === label), at = all.filter(has).at(-1);
       const parts = at?.components!.flatMap((r: any) => r.components) ?? [], button = parts.find((b: any) => b.label === label) ?? parts.flatMap((c: any) => (c.options ?? []).map((o: any) => ({ label: o.label, custom_id: o.value }))).find((o: any) => o.label === label);
