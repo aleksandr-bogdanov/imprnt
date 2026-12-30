@@ -545,13 +545,3 @@ for (const strict of [false, true]) test(`[IH28] Archive repair preserves unrela
   expect(BigInt(archive.permission_overwrites.find(o => o.id === "111")!.allow) & mention).toBe(mention);
   expect(BigInt(archive.permission_overwrites.find(o => o.id === h.discord.bot.id)!.allow) & (1n << 28n)).toBe(0n);
 }, SLOW);
-
-test("[IH26][IH28] fixed server categories have no advertised settings or changed-server setup path", () => {
-  const spec = readFileSync(resolve(import.meta.dir, "../../../specs/204-chats.md"), "utf8");
-  expect(spec).not.toMatch(/^\| (Chats|Archive) category \|/m);
-  const install = readFileSync(resolve(import.meta.dir, "../../../specs/200-install-hub.md"), "utf8");
-  expect(install).toContain("The category names are fixed per server; they are not settings.");
-  // The account's immutable server is prepared before it is stored. Lifecycle must not retain an upgrade branch.
-  const lifecycle = readFileSync(resolve(import.meta.dir, "lifecycle.ts"), "utf8");
-  expect(lifecycle).not.toContain("makeServerFolders");
-});

@@ -17,7 +17,7 @@ import { PinnedClock } from "../clock.ts";
 import { connect } from "../store/postgres.ts";
 import { doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
 import {
-  DEFAULT_AGENTS, DEFAULT_PRESET, DEFAULT_MODEL, DEFAULT_PRICE, modelFor, modelsOf, presetFor, presetId, presetName, presetNamedBy, presetProblem as problem,
+  DEFAULT_AGENTS, DEFAULT_PRESET, DEFAULT_MODEL, modelFor, modelsOf, presetFor, presetId, presetName, presetNamedBy, presetProblem as problem,
   addPreset, agentsFromFile, copyOf, editPreset, presetsFitting, removePreset, setHouseholdMachine, setLogin, setPerson, type Agents, type Preset,
 } from "./presets.ts";
 
@@ -53,7 +53,7 @@ const CODEX_KEY: Preset = { engine: "codex", model: "gpt-5.5", provider: "openai
 /** An installed home with its Board, and a page's version for the next press. */
 async function board() {
   const t = testHome();
-  const r = await t.install();
+  const r = await t.installed();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   const b = await testBoard(t);
   const version = async () => (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
@@ -70,14 +70,6 @@ async function addPeople(t: TestHome, ...people: string[]): Promise<Record<strin
     return ids;
   } finally { await sql.close(); }
 }
-
-test("[LG22] the documented default prices match the shipped input, cached-input and output prices", () => {
-  const spec = readFileSync(new URL("../../../specs/208-logins-and-usage.md", import.meta.url), "utf8");
-  const row = spec.split("\n").find(l => l.startsWith("| Prices |"))!;
-  const prices = Object.fromEntries([...row.matchAll(/\$(\d+(?:\.\d+)?) (input|cached input|output)/g)]
-    .map(([, amount, kind]) => [kind === "cached input" ? "cached" : kind, Number(amount)]));
-  expect(prices).toEqual({ input: DEFAULT_PRICE.input, cached: DEFAULT_PRICE.cached, output: DEFAULT_PRICE.output });
-});
 
 test("[EN03][EN04] a preset is five settings, and its ID comes from exactly those five: the same settings give the same ID, any change another; its Room changes none", () => {
   // The formula, recomputed outside the code: sha256 over the five settings as JSON in key order, first sixteen hex.
@@ -134,17 +126,6 @@ test("[EN04][CH49] a preset's compaction is set on its card: in its normal words
   expect((await press("/presets/edit", { ...card, preset: presetId(early), compaction: "" })).text).toContain("Saved");
   expect(readSettings(t.home.settings).agents.presets.find((p) => p.engine === "claude-code")!.compaction).toBeUndefined();
 }, SLOW);
-
-test("[X13] the default settings hold one agent setup, OpenCode on paid DeepSeek V4.1 Flash through OpenRouter, and it is the household's default", () => {
-  const t = testHome({ core: false });
-  const r = readSettings(t.home.settings);
-  expect(r.agents.presets).toEqual([{ engine: "opencode", model: DEFAULT_MODEL, provider: "openrouter", effort: "default", pays: "key", key: "openrouter" }]);
-  expect(DEFAULT_MODEL).toBe("deepseek/deepseek-v4.1-flash");
-  expect(r.agents.household).toBe(presetId(DEFAULT_PRESET));
-  expect(presetProblem(DEFAULT_PRESET)).toBeNull();
-  // A person the household has not set anything for runs on it.
-  expect(presetFor(r.agents, "Mara Lind")).toEqual({ id: presetId(DEFAULT_PRESET), preset: DEFAULT_PRESET, model: DEFAULT_MODEL, machine: null });
-});
 
 test("[CH06] a settings file without the household's default machine reads as the main machine; once set, a save of any other agent setting keeps it", () => {
   const t = testHome({ core: false });

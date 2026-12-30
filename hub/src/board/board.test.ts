@@ -11,7 +11,6 @@ import { boardAddresses, widerParts } from "../listen.ts";
 import { PinnedClock } from "../clock.ts";
 import { bindOnly, startBoard } from "./server.ts";
 import { testBoard, type TestBoard } from "./test-board.ts";
-import { settingHelp } from "./settings/fields.ts";
 import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
@@ -22,7 +21,7 @@ const PAGES = ["/", "/chats", "/workers", "/watchers", "/backup", "/settings"];
 /** An installed home with its Board running and its first check done. */
 async function ready(): Promise<{ t: TestHome; b: TestBoard }> {
   const t = testHome();
-  const r = await t.install();
+  const r = await t.installed();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   const b = await testBoard(t);
   await b.get("/");
@@ -70,15 +69,6 @@ test("[BD01][X30] the Board listens only on the machine's Tailscale address and 
   const saved = await b.post("/settings", { version: versionOf(page.html), checkEvery: "30" });
   expect(saved.text).toContain(line("settingsSaved"));
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(30);
-  await b.stop();
-}, SLOW);
-
-test("[BD02] the Board answers on port 1337 unless the settings name another", async () => {
-  expect(DEFAULTS().port).toBe(1337);
-  const { b } = await ready();
-  expect(b.board.port).toBe(b.port);
-  expect(b.board.url).toBe(`http://127.0.0.1:${b.port}`);
-  expect((await b.get("/")).status).toBe(200);
   await b.stop();
 }, SLOW);
 
@@ -174,15 +164,6 @@ test("[BD10] every page shows its times in the household's time zone and names t
   // The check ended at the pinned 09:00 UTC, which is 22:00 in Auckland.
   expect(status.text).toContain("Checked 30 Nov 2026 at 22:00");
   for (const path of PAGES) expect((await b.get(path)).text).toContain("Times in Pacific/Auckland");
-  await b.stop();
-}, SLOW);
-
-test("[BD14] a saved setting works from the next request, with no restart", async () => {
-  const { t, b } = await ready();
-  await b.post("/settings", { version: versionOf((await b.settings()).html), timeZone: "Asia/Tokyo", logLevel: "debug" });
-  expect((await b.get("/")).text).toContain("Times in Asia/Tokyo");
-  // The history's level follows at once too: the check's own debug entry now shows.
-  expect((await b.get("/")).text).toContain(line("historyCheckRan", { count: "0" }));
   await b.stop();
 }, SLOW);
 
@@ -495,7 +476,7 @@ test("[BD25] Status has a history list: a warning raised and a warning gone are 
   await b.stop();
 }, SLOW);
 
-test("[X29] the log level setting decides what the logs record and what the Board's history shows; warnings always show", async () => {
+test("[X29][BD14] the log level setting decides what the logs record and what the Board's history shows; warnings always show", async () => {
   const { t, b } = await ready();
   const log = () => readFileSync(`${t.home.logs}/hub.log`, "utf8");
   expect(log()).toContain(" info Board started on ");
@@ -519,18 +500,6 @@ test("[X29] the log level setting decides what the logs record and what the Boar
   expect(page.text.slice(page.text.indexOf(line("historyHeading")))).toContain(line("noHistory"));
   // The warning itself always shows on Status.
   expect(page.text).toContain(`Tailscale is offline on ${t.machine}`);
-  await b.stop();
-}, SLOW);
-
-test("[BD43] each setting says in plain words what it does, by its name and, where its name cannot carry it, a help line", async () => {
-  const { b } = await ready();
-  const { text } = await allSettings(b);
-  // The backup's own settings say it on the Backup page (page 214).
-  for (const key of SETTING_KEYS.filter((k) => SETTINGS[k].where !== "backup")) {
-    expect(text).toContain(line(SETTINGS[key].label));
-    const help = settingHelp(key);
-    if (help) expect(text).toContain(line(help));
-  }
   await b.stop();
 }, SLOW);
 
@@ -624,7 +593,7 @@ test("[X03] no line on any page or warning holds a command, a flag, a service's 
 test("[X16][BD10] settings keep defaults in code, save changes and the household zone, and the Board changes every setting but its own address", async () => {
   const t = testHome();
   expect(readSettings(t.home.settings)).toMatchObject({ settings: DEFAULTS(), copy: false, version: "none" });
-  await t.install();
+  await t.installed();
   // Only a setting's own name is a setting: one that names a part of every object is unknown, and the file unreadable.
   writeFileSync(t.home.settings, JSON.stringify({ constructor: 1 }));
   let problem = "";

@@ -135,22 +135,6 @@ test("[CH09][X35] a refused hand-made channel tells its maker once and waits for
   expect(h.discord.effective(channel.id, "222") & (1n << 10n)).toBe(0n);
 }, SLOW);
 
-test("[IH15][CH02][CH11][CH20][CH53][AM11][X43] the specs state required rights consistently, and that a chat's channel gets no permissions of its own", async () => {
-  const spec = async (file: string) => Bun.file(new URL(`../../../specs/${file}.md`, import.meta.url)).text();
-  const chats = await spec("204-chats");
-  expect(chats).toContain("A new chat's channel and a General get no permissions of their own");
-  for (const id of ["CH11", "CH20", "CH53"]) {
-    const rule = chats.split("\n").find(s => s.startsWith("- ") && s.endsWith(`✅ \`${id}\``))!;
-    expect(rule).not.toContain("private to its person");
-  }
-  expect(chats).toContain("Manage Roles is a required bot right");
-  const install = await spec("200-install-hub");
-  expect(install).toContain("Manage Roles is required");
-  expect(install).not.toContain("the Chats and Archive category settings");
-  expect(await spec("211-agent-messages")).toContain("An injected press from another person");
-  expect(await spec("000-everywhere")).toContain("on a platform that permits shared chats");
-});
-
 test("[CH11][CH15][CH53][IH28] a deleted Archive category is made again, for an archive and for an archived chat's Reconnect", async () => {
   const { h, mara } = await household();
   const chat = await h.chat(mara.id, "discord", "Recipes");

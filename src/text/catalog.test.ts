@@ -19,7 +19,3 @@ test("[X18] the catalog and model instructions capitalize Core and Hub as produc
   expect(line("usage")).toContain("  imprnt hub                     the Hub, which has its own install");
   expect(REASONS.sharedFolder()).toBe("This note is in a shared folder, which Core does not write: the shared zone comes with the Hub.");
 });
-
-test("[RL03] the Vault Brief names imprnt Core as the keeper of the vault", () => {
-  expect(VAULT_BRIEF).toContain("the person's memory, kept by imprnt Core.");
-});

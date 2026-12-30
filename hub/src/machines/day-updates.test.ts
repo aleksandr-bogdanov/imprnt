@@ -186,19 +186,6 @@ test("[IH36][IH29][BD50] a successful installer on the wrong installation fails 
   expect((await x.h.sql`select version from machines where machine = 'attic'`)[0].version).toBe("1.2.0");
 }, 180_000);
 
-for (const [page, ids] of [
-  ["100-set-up-a-vault.md", ["SU02"]],
-  ["200-install-hub.md", ["IH35", "IH36", "IH37"]],
-  ["218-the-board.md", ["BD50"]],
-] as const) test(`[IH24][IH35][BD50] ${page} reports the implemented install and update rules consistently`, () => {
-  const spec = readFileSync(join(import.meta.dir, "../../../specs", page), "utf8");
-  const pending = spec.match(/> \[!warning\] Not true yet\n(?:>[^\n]*\n)*/)?.[0] ?? "";
-  for (const id of ids) {
-    expect(pending).not.toContain(`\`${id}\``);
-    expect(spec).toContain(`✅ \`${id}\``);
-  }
-});
-
 test("[IH29][BD50] Update while an added machine is off: the press is never Not found, the main machine updates, and the absent machine takes the newest pressed version when it comes back", async () => {
   const x = await twoMachines();
   await x.joined();

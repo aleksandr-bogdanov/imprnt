@@ -15,7 +15,7 @@ afterEach(doneAll);
 
 test("[X08] unreadable settings never authorize repairs or direct permission readers", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   await t.services.stop("database");
   for (const body of ['{', JSON.stringify({ ownPrograms: "off", installSteps: "off", checkEvery: "bad" })]) {
     writeFileSync(t.home.settings, body);
@@ -28,7 +28,7 @@ test("[X08] unreadable settings never authorize repairs or direct permission rea
 
 test("[IH12][BD10] accepting the main machine zone carries it to a machine with another default", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const sql = connect(t.home, ADMIN_LOGIN);
   onDone(() => sql.close());
   const read = readSettings(t.home.settings);
@@ -45,7 +45,7 @@ test("[IH12][BD10] accepting the main machine zone carries it to a machine with 
 
 test("[BD46] installer waits for the Board settings lock and refuses its stale edit", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const sql = connect(t.home, ADMIN_LOGIN);
   onDone(() => sql.close());
   let release!: () => void;
@@ -82,7 +82,7 @@ test("[BD46] installer waits for the Board settings lock and refuses its stale e
 
 test("[BD46] voice and Backup saves wait for the settings lock and refuse stale input", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const b = await testBoard(t);
   const sql = connect(t.home, ADMIN_LOGIN);
   const observer = connect(t.home, ADMIN_LOGIN);
@@ -121,7 +121,7 @@ test("[BD46] voice and Backup saves wait for the settings lock and refuse stale 
 
 test("[IH12][BD10] startup upgrades and publication pin a legacy household zone before replication", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const sql = connect(t.home, ADMIN_LOGIN);
   onDone(() => sql.close());
   const added = testHome({ inside: t.root, machine: "extra" });
@@ -148,45 +148,19 @@ test("[IH12][BD10] startup upgrades and publication pin a legacy household zone 
 }, 60_000);
 
 
-test("[X08][IH17] a retired Network key is ignored and absent from Board settings", async () => {
+test("[X08][X19][IH17][LG27][GF02] settings an earlier Hub had are read with nothing refused, are no settings now, and are not on the Board", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
+  const gone = { network: "on", movedChats: "on", chatgptReading: 5, grafanaAddress: "100.64.0.9" };
   const raw = JSON.parse(readFileSync(t.home.settings, "utf8"));
-  writeFileSync(t.home.settings, JSON.stringify({ ...raw, network: "on", checkEvery: 37 }));
+  writeFileSync(t.home.settings, JSON.stringify({ ...raw, ...gone, checkEvery: 37 }));
   const read = readSettings(t.home.settings);
   expect(read.problem).toBeUndefined();
   expect(read.settings.checkEvery).toBe(37);
-  expect(SETTING_KEYS as string[]).not.toContain("network");
-  expect(read.settings).not.toHaveProperty("network");
-  const board = await testBoard(t);
-  expect((await board.settings()).html).not.toContain('name="network"');
-});
-
-test("[X08][X19] the Board shows no Moved chats switch, since moving a chat is not built, and a settings file that holds it is read with nothing refused", async () => {
-  const t = testHome();
-  await t.install();
-  const raw = JSON.parse(readFileSync(t.home.settings, "utf8"));
-  writeFileSync(t.home.settings, JSON.stringify({ ...raw, movedChats: "on", checkEvery: 37 }));
-  const read = readSettings(t.home.settings);
-  expect(read.problem).toBeUndefined();
-  expect(read.settings.checkEvery).toBe(37);
-  expect(SETTING_KEYS as string[]).not.toContain("movedChats");
-  expect(read.settings).not.toHaveProperty("movedChats");
   const page = (await (await testBoard(t)).settings()).html;
-  expect(page).not.toContain('name="movedChats"');
-  expect(page).not.toContain("Moved chats");
-});
-
-test("[LG27][GF02] a settings file that still holds how often the ChatGPT windows are read, or an address for Grafana, is read with nothing refused, and neither is a setting", async () => {
-  const t = testHome();
-  await t.install();
-  const raw = JSON.parse(readFileSync(t.home.settings, "utf8"));
-  writeFileSync(t.home.settings, JSON.stringify({ ...raw, chatgptReading: 5, grafanaAddress: "100.64.0.9", checkEvery: 37 }));
-  const read = readSettings(t.home.settings);
-  expect(read.problem).toBeUndefined();
-  expect(read.settings.checkEvery).toBe(37);
-  for (const gone of ["chatgptReading", "grafanaAddress"]) {
-    expect(SETTING_KEYS as string[]).not.toContain(gone);
-    expect(read.settings).not.toHaveProperty(gone);
+  for (const key of Object.keys(gone)) {
+    expect(SETTING_KEYS as string[]).not.toContain(key);
+    expect(read.settings).not.toHaveProperty(key);
+    expect(page).not.toContain(`name="${key}"`);
   }
 });

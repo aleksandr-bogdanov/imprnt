@@ -235,7 +235,7 @@ test("[IH25] the install checks that Tailscale is up before anything else", asyn
   expect((await t.install()).code).toBe(0);
 }, SLOW);
 
-test("[IH07] every setting has a default, which the install shows and a person may change then", async () => {
+test("[IH07][BD02] every setting has a default, which the install shows and a person may change then", async () => {
   const t = testHome();
   const r = t.cli(["install"], `main\n${line("settingCheckEvery")}\n15\n${line("settingLogLevel")}\nloud\n\n`);
   expect(r.code).toBe(0);

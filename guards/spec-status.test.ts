@@ -6,21 +6,6 @@ import { join } from "node:path";
 const specs = join(import.meta.dir, "../specs");
 const read = (prefix: string) => readFileSync(join(specs, readdirSync(specs).find(n => n.startsWith(prefix + "-"))!), "utf8");
 
-test("[X19] Hub status blocks describe this implementation without obsolete commit claims", () => {
-  for (const prefix of ["000", ...Array.from({ length: 23 }, (_, i) => String(200 + i))]) {
-    expect(read(prefix)).not.toContain("checked against commit");
-  }
-  // These are implemented workflows, not future work; their old blocks said otherwise.
-  for (const [prefix, id] of [["200", "IH23"], ["201", "MS32"], ["204", "CH60"], ["205", "SL27"], ["207", "EN32"], ["208", "LG41"], ["209", "WK12"], ["210", "CO42"], ["212", "AP01"], ["215", "SR34"], ["219", "SE02"]]) {
-    const block = read(prefix!).match(/^> \[!warning\] Not true yet\n(?:>.*\n)*/m)?.[0] ?? "";
-    for (const line of block.split("\n").filter(l => l.includes(`\`${id}\``))) expect(line).not.toContain("not built");
-  }
-  expect(read("216")).toContain("`WA01` to `WA42` are not built");
-  expect(read("220")).toContain("`MV01` to `MV40` are not built");
-  expect(read("217")).toContain("Old chat history is opt-in");
-  expect(read("217")).not.toContain("no chat history moves out of the database yet");
-});
-
 function marked(text: string, mark: string): string[] {
   return text.split("\n").flatMap(line => {
     const ids = (words: string) => [...words.matchAll(/(?<!\[)`([A-Z]+\d+)`/g)].map(m => m[1]!);

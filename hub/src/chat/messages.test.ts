@@ -834,17 +834,6 @@ test("[MS18][MS28] what cannot fit a post unchanged goes as a file with one line
   expect(line.entities).toBeUndefined();
 }, SLOW);
 
-test("[MS19] an empty answer becomes a line that says so", async () => {
-  const h = await chatHome();
-  const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
-  h.script({ steps: [{ text: "  " }] });
-  await h.start();
-  const m = h.discord.say(dc!.place, "111", "anything?");
-  await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual([`-# ${catalogLine("lineEmptyAnswer")}`]);
-  expect((await h.message(m.id)).delivered_at).not.toBeNull();
-}, SLOW);
-
 test("[MS04][CT09] an engine that exits without a completion stamps neither acked nor started and asks before carrying on", async () => {
   // Claude's per-message process exits without any stream event, so neither step was observed.
   const h = await chatHome({ preset: OPUS });
@@ -987,16 +976,17 @@ test("[MS20][MS22][MS33] a post the platform refuses for its own form is tried n
   expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8").match(/was rejected as invalid and will not be retried/g)).toHaveLength(2);
 }, SLOW);
 
-test("[MS23] the Hub's own lines are small grey lines on Discord, with a bold lead when they matter; on Telegram plain short lines", async () => {
+test("[MS19][MS23] an empty answer becomes a line that says so; the Hub's own lines are small grey lines on Discord, with a bold lead when they matter; on Telegram plain short lines", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111", telegram: 501 });
-  h.script({ steps: [{ text: "" }] });
+  h.script({ steps: [{ text: "  " }] });
   await h.start();
-  h.discord.say(dc!.place, "111", "hi");
+  const m = h.discord.say(dc!.place, "111", "hi");
   h.telegram.say(501, 501, "hi");
   await h.run(3);
   expect((await h.said("discord", dc!.place))).toEqual([`-# ${catalogLine("lineEmptyAnswer")}`]);
   expect((await h.said("telegram", 501))).toEqual([catalogLine("lineEmptyAnswer")]);
+  expect((await h.message(m.id)).delivered_at).not.toBeNull();
   h.discord.say(dc!.place, "777", "who are you");
   await h.run(2);
   expect((await h.said("discord", dc!.place)).at(-1)).toStartWith("-# **Alarm:** Someone outside the household wrote to the bot");

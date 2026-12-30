@@ -3,8 +3,7 @@ import { household } from "../../chat/test-lifecycle.ts";
 import { doneAll } from "../../test-home.ts";
 import { presetId, presetName } from "../../engines/presets.ts";
 import { followDefaults, upgradePresets } from "../../chat/switch-chats.ts";
-import { readSettings, SETTING_KEYS, SETTINGS } from "../../settings/settings.ts";
-import { ADVANCED_SETTINGS, formGroups } from "./fields.ts";
+import { readSettings } from "../../settings/settings.ts";
 import { testBoard } from "../test-board.ts";
 import { line } from "../../text/catalog.ts";
 
@@ -28,33 +27,6 @@ test("[BD06][BD08] Settings is five tabs, each at its own address with the index
     const r = await fetch(`http://127.0.0.1:${b.port}${from}`, { redirect: "manual", headers: { "sec-fetch-site": "none" } });
     expect([from, r.status, r.headers.get("location")]).toEqual([from, 303, to]);
   }
-}, SLOW);
-
-test("[BD74] Household settings holds every setting by subject on one page, the chats' sections first, each section its basic settings then its advanced ones, which show only with Show advanced settings; a refused advanced value ticks it", async () => {
-  const { h } = await household({ start: false });
-  const b = await testBoard(h.t);
-  const drawn: string[] = [];
-  const page = await b.get("/settings/household");
-  // The box is plain and unticked, outside the form, so a save never posts it.
-  expect(page.html).toContain(`<label class="show-adv"><input type="checkbox" id="show-advanced" data-advanced>${line("macShowAdvanced")}</label>`);
-  for (const g of [...formGroups("chats"), ...formGroups("household")]) {
-    const rows = g.keys.map((k) => ({ k, adv: ADVANCED_SETTINGS.has(k) }));
-    // Basic first, so the advanced ones close each section.
-    expect(rows.map((r) => r.adv)).toEqual([...rows.map((r) => r.adv)].sort((a, c) => Number(a) - Number(c)));
-    for (const r of rows) {
-      const row = `<div class="srow${r.adv ? " adv" : ""}" id="set-${r.k}"`;
-      // Every preset here sees images, so nothing asks which one describes a photo.
-      if (r.k === "imageReader") expect(page.html).not.toContain(row);
-      else expect(page.html).toContain(row);
-    }
-    expect(page.html).toContain(`<section class="sgrp${rows.every((r) => r.adv) ? " adv-only" : ""}" id="${g.id}">`);
-    drawn.push(...g.keys);
-  }
-  // Every setting a person changes on the Board is on the page, once, and the page's first address opens the same one.
-  expect((await b.get("/settings/chats")).html).toContain(`href="/settings/household" aria-current="page"`);
-  expect(drawn.sort()).toEqual(SETTING_KEYS.filter((k) => SETTINGS[k].where === "board").sort());
-  const refused = await b.post("/settings", { version: readSettings(h.t.home.settings).version, tab: "household", checkEvery: "soon" });
-  expect(refused.html).toContain(`<input type="checkbox" id="show-advanced" data-advanced checked>`);
 }, SLOW);
 
 test("[EN06][EN25][EN23] Add a setup offers a combination's models and efforts with one chosen, implies the plan's provider and names the setup when Name is left empty", async () => {

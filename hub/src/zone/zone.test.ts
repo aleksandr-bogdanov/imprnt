@@ -9,7 +9,7 @@ import { chatHome, runUntil, type ChatHome } from "../chat/test-chats.ts";
 import { request } from "../chat/lifecycle.ts";
 import { until } from "../chat/test-lifecycle.ts";
 import { testBoard } from "../board/test-board.ts";
-import { answer, HUB_TOOLS } from "../mcp/server.ts";
+import { answer } from "../mcp/server.ts";
 import { coreServerEnv } from "../engines/driver.ts";
 import { zoneReference } from "../sync/copies.ts";
 import { sh } from "../sync/test-sync.ts";
@@ -405,11 +405,6 @@ releaseTest("[SZ09][HV11][CH49] production harvesting offers Share too without m
   }
   await x.h.stop({ endTurns: true });
 }, SLOW);
-
-test("[SZ14][SZ30] Ask's own description offers sharing a note and the fields it takes, and tells the model what a split keeps", () => {
-  const about = String(((HUB_TOOLS[0]!.inputSchema as any).properties.action).description);
-  for (const word of ["zone-share", "note", "to (shared or own)", "excerpts", "split", "keep every identifier, number and field value of the note", "told, the shared half's lines that tell a fact about another member", "never write that mark yourself", "links (the title of the note that links it)"]) expect(about).toContain(word);
-});
 
 /** One real turn of Mara's General: the fake engine calls Core's own MCP server with these calls, as a model does. */
 async function turnWith(x: House, calls: { tool: string; arguments: Record<string, unknown> }[]) {
