@@ -440,7 +440,7 @@ releaseTest("[SZ38][SZ17][X32] a turn that only removed a shared note: the mover
   expect(readFileSync(join(x.zone("Mara Lind"), "life/bills.md"), "utf8")).toContain("The Rent and");
   const words = catalogLine("zoneRemoved", { note: "Rent" });
   const lines = await questions(x, "zone-undo");
-  expect(lines.map((q) => [q.shows, q.buttons.map((b) => b.label)])).toEqual([["Saved to **Bills** · 👥 shared\nRemoved: **Rent** · 👥 shared", ["Show changes"]]]);
+  expect(lines.map((q) => [q.shows, q.buttons.map((b) => b.label)])).toEqual([["Saved to **Bills** · 👥 shared\nRemoved: **Rent** · 👥 shared", [catalogLine("buttonShowChanges")]]]);
   expect(await posts(x, "Sam Okafor")).toContain(words);
   expect((await posts(x, "Mara Lind")).filter((p: string) => p === words)).toEqual([]);
   await press(x, lines[0]!.id, "Mara Lind");

@@ -73,7 +73,7 @@ test("[CH41][CH43][CH46][CH45][CH42] asked in words, a chat with talk the vault 
   expect(after.session).toBeNull();
   await until(h, () => read(h, chat.place).some((l) => l.startsWith("Budget is compacted")));
   expect(read(h, chat.place).filter((l) => /^Budget is compacted: [\d,]+ tokens down to 26\.$/.test(l)).length).toBe(1);
-  if (!preset) expect(read(h, chat.place)).toContain("Budget is compacted: 1,200 tokens down to 26.");
+  if (!preset) expect(read(h, chat.place)).toContain(catalogLine("lineCompacted", { chat: "Budget", before: "1,200", after: 26 }));
   // The summary opens in that same message, and folds back.
   const summary = "Handover: the grocery budget is 400 a month, saved in finances/grocery-budget. Open: the holiday budget.";
   const box = () => h.discord.messages.find((m) => m.content.startsWith("-# Budget is compacted"))!.embeds?.map((e) => e.description) ?? [];

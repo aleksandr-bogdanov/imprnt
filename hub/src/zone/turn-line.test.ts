@@ -139,16 +139,17 @@ releaseTest("[AP15][SZ17][X32][HV07][BK03] a pressed Undo's line says Undoing, t
   rmSync(join(h.t.bin, "imprnt"));
   writeFileSync(join(h.t.bin, "imprnt"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
   await pressShown(h, rent.id, "Undo", async () => (await lines(h)).at(-1)!.state === "failed");
-  for (let i = 0; i < 200 && !shown("New note: **Rent**").includes("Undo failed"); i++) await h.run(1);
+  const rentLine = line("writeNew", { note: "**Rent**" });
+  for (let i = 0; i < 200 && !shown(rentLine).includes("Undo failed"); i++) await h.run(1);
   expect(existsSync(join(vault, "wiki/life/rent.md"))).toBe(true);
-  expect(shown("New note: **Rent**")).toBe(`${line("questionFailed", { reason: `**Undo failed:** ${line("undoWhyFailed")}` })}\nNew note: **Rent**`);
+  expect(shown(rentLine)).toBe(`${line("questionFailed", { reason: `**Undo failed:** ${line("undoWhyFailed")}` })}\n${rentLine}`);
   expect(h.discord.posts(g.place).join("\n")).not.toMatch(lineLike("questionChanged"));
   const [chat] = await h.sql`select id, harvested_to from chats where place = ${g.place}`;
   const failure = line("questionFailed", { reason: line("undoWhyFailed") });
   const harvested = (await talkOf(h.sql, chat)).find(t => t.source && "question" in t.source && t.source.question === Number(rent.id));
   expect(harvested?.text).toContain(failure);
   expect(harvested?.decision?.state).toBe("failed");
-  const archived = (await historyTranscript(h.sql)).find(t => t.text.includes("New note: **Rent**"));
+  const archived = (await historyTranscript(h.sql)).find(t => t.text.includes(rentLine));
   expect(archived?.text).toContain(failure);
   await h.stop({ endTurns: true });
 }, SLOW);
@@ -234,7 +235,7 @@ releaseTest("[X32] what was written around Core's tools before a turn is no writ
   // A later turn's line does not take it either.
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [{ text: note("Bike", "For [[household/people/mara-lind]]."), area: "life", where: "own" }] } } }]);
   const [l] = await lines(h);
-  expect(l!.shows).toBe("New note: **Bike**");
+  expect(l!.shows).toBe(line("writeNew", { note: "**Bike**" }));
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "life", "bike.md")));
   expect(readFileSync(join(vault, "wiki", "life", "car.md"), "utf8")).toContain("Tyres: winter");
   await h.stop({ endTurns: true });
@@ -298,7 +299,7 @@ test("[X32] receipts whose changes Core cannot read now wait for a later try, an
   expect(existsSync(join(h.t.home.root, WAITING, `${g.id}-1-a.jsonl`))).toBe(true);
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   await tell();
-  expect((await lines(h)).map((q) => q.shows)).toEqual(["New note: **Rent**"]);
+  expect((await lines(h)).map((q) => q.shows)).toEqual([line("writeNew", { note: "**Rent**" })]);
 }, SLOW);
 
 /** An ended turn with the same record and folder the engine driver writes, left for finalisation. */
@@ -698,7 +699,7 @@ test("[X32] the box of Show changes holds what differs, in the note's own words:
     { note: "Boat", fact: "Length", was: null, now: "8 metres", older: true },
   ];
   expect(changesBox(facts, "discord", 4096)).toBe("**Repair**\n**Added:**\n• Joiner Kim Vale wrote on 27.02. The hull needs two new planks.\n**Changed:**\n• The yard keeps the keys until spring. ~~(as of March).~~\n\n"
-    + "**Removed:** ~~Painted by hand.~~\n\n**Added to history:** Length: 8 metres");
+    + `**Removed:** ~~Painted by hand.~~\n\n**${line("changesOlder")}** Length: 8 metres`);
   expect(changesBox(facts, "telegram", 4096)).not.toMatch(/[*~]/);
   expect(changesBox([], "discord", 4096)).toBeNull();
 });

@@ -95,7 +95,7 @@ test("[MS15][MS24][MS32] the reason is the first of the fixed list that holds, a
   // session has and for the one behind it, the machine coming first of what holds.
   sleep(true);
   await h.run(11, ["turn"]);
-  const machine = "attic is off or offline";
+  const machine = lineLike("waitMachine", { machine: "attic" }).source;
   expect((await h.card(one.id))!.text).toMatch(new RegExp(`^-# working · \\d+s · ${machine}`));
   expect((await h.card(two.id))!.text).toMatch(new RegExp(`^-# waiting · \\d+s · ${machine}`));
   // Withdraw is only for a message nobody took: the one the session has gets none.
@@ -208,7 +208,7 @@ test("[MS24][MS32] a chat whose machine is out of touch says so on the card at o
   const m = h.discord.say(away.place, "111", "Water the plants at 6", { files: [{ name: "plants.jpg", type: "image/jpeg" }] });
   await h.run(2);
   const card = (await h.card(m.id))!;
-  expect(card.text).toMatch(/^-# waiting · [0-2]s · attic is off or offline\. I answer once attic is back$/);
+  expect(card.text).toMatch(new RegExp(`^-# waiting · [0-2]s · ${lineLike("waitMachine", { machine: "attic" }).source}$`));
   const row = await h.message(m.id);
   expect(card.buttons).toEqual([{ label: catalogLine("buttonWithdrawMessage"), id: `withdraw:${row.id}` }]);
   // Someone else's press does nothing; only they see a note.

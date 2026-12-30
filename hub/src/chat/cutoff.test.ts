@@ -730,19 +730,19 @@ test("[CT09] one table judges every engine's tool calls the same: each engine's 
   expect([actionOf("Read", { file_path: "a.md" }), actionOf("read", { filePath: "a.md" })].map((a) => a.kind)).toEqual(["read", "read"]);
   expect([actionOf("TodoWrite"), actionOf("update_plan"), actionOf("todowrite")].map((a) => a.kind)).toEqual(["plan", "plan", "plan"]);
   expect([actionOf("mcp__imprnt__search"), actionOf("imprnt_search"), actionOf("mcp__hub__ask"), actionOf("apply_patch"), actionOf("Write")].map((a) => a.kind)).toEqual(["search", "search", "change", "change", "change"]);
-  const asks = (last: string) => `did not finish because ${catalogLine("brokeHubStopped")}. The last thing it started was ${last}. That may not have finished.`;
+  const asks = (agent: string, action: string) => catalogLine("cutAsks", { agent, broke: catalogLine("brokeHubStopped"), effects: catalogLine("cutAction", { action }) });
   // Claude Code names a tool as it asks for it, before it runs.
   expect(await cutPartWay({ engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan" }, [{ start: "Write", input: { file_path: "plan.md" } }]))
-    .toEqual({ text: `Claude Code ${asks(catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
+    .toEqual({ text: asks("Claude Code", catalogLine("actionChange", { target: "plan.md" })), carryOns: 0 });
   // Codex starts a file change before it applies it; a read through its shell asks too.
   expect(await cutPartWay(CODEX, [{ tool: "shell", input: { command: "cat notes.md" } }, { start: "edit", input: { path: "plan.md" } }]))
-    .toEqual({ text: `Codex ${asks(catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
+    .toEqual({ text: asks("Codex", catalogLine("actionChange", { target: "plan.md" })), carryOns: 0 });
   // Codex's plan: its first version starts a to-do list, a plan step.
   expect(await cutPartWay(CODEX, [{ tool: "shell", input: { command: "cat notes.md" } }, { tool: "update_plan", input: { step: "Write it" } }, { hang: true }]))
-    .toEqual({ text: `Codex ${asks(catalogLine("actionPlan"))}`, carryOns: 0 });
+    .toEqual({ text: asks("Codex", catalogLine("actionPlan")), carryOns: 0 });
   // OpenCode ACP reports the tool before it runs, so a stopped edit is recorded too.
   expect(await cutPartWay(OPENCODE, [{ tool: "read", input: { filePath: "a.md" } }, { start: "edit", input: { filePath: "plan.md" } }]))
-    .toEqual({ text: `OpenCode ${asks(catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
+    .toEqual({ text: asks("OpenCode", catalogLine("actionChange", { target: "plan.md" })), carryOns: 0 });
 }, 600_000);
 
 test("[CT09] an engine that ends with its own error after a tool action is a cut-off turn and asks; one that fails before any is a message with no answer; one that dies with no end after only reads asks too", async () => {
