@@ -22,12 +22,6 @@ export async function grafanaUp(sql: SQL, home: Home): Promise<GrafanaAt | null>
 /** The dashboard each page frames, by its file's uid. */
 export const FRAMED = { status: "imprnt-hub-today", chat: "imprnt-hub-answer-speed", provider: "imprnt-hub-spending" } as const;
 
-/** A dashboard's own title, from its file's words in the catalog; "Charts" for one the Hub does not ship. */
-const titleOf = (page: Page, uid: string) => {
-  const f = dashboardFiles().find((x) => x.uid === uid);
-  return f ? esc(f.title) : t(page, "grafanaFrameTitle");
-};
-
 /** One dashboard's address in Grafana, in the light theme (GF05), narrowed by its variables and given a time range when one is named. */
 export function dashboardUrl(at: GrafanaAt, uid: string, vars: Record<string, string> = {}, range?: { from: string; to: string }): string {
   const narrowed = Object.entries(vars).map(([k, v]) => `&var-${k}=${encodeURIComponent(v)}`).join("");
@@ -42,16 +36,17 @@ export const SPENDING = "imprnt-hub-spending";
  * One dashboard framed under its own title, narrowed to a chat when one is named. The link to open it in Grafana itself
  * sits beside the title, unless the page already has one for every frame (Dashboards).
  */
-export function frame(page: Page, at: GrafanaAt, uid: string, vars: Record<string, string> = {}, link = true): string {
+export function frame(page: Page, at: GrafanaAt, uid: string, vars: Record<string, string> = {}, link = true, files = dashboardFiles()): string {
+  const f = files.find((x) => x.uid === uid);
   const src = dashboardUrl(at, uid, vars);
   const kiosk = src + "&kiosk";
   const open = link ? `<span><a href="${esc(src)}">${t(page, "grafanaOpen")}</a></span>` : "";
-  return `<section class="gf-frame"><h2 class="lab"><span>${titleOf(page, uid)}</span>${open}</h2>` +
+  return `<section class="gf-frame"><h2 class="lab"><span>${f ? esc(f.title) : t(page, "grafanaFrameTitle")}</span>${open}</h2>` +
     `<div class="gf-box"><iframe src="${esc(kiosk)}" width="100%" height="480" loading="lazy"></iframe></div></section>`;
 }
 
 /** The Dashboards page's frames: every one of the Hub's dashboards; the page links Grafana once, above them. */
-export const allFrames = (page: Page, at: GrafanaAt) => dashboardFiles().map((f) => frame(page, at, f.uid, {}, false)).join("");
+export const allFrames = (page: Page, at: GrafanaAt) => dashboardFiles().map((f, _, files) => frame(page, at, f.uid, {}, false, files)).join("");
 
 /** The questions of GF22 on Status, beside the warnings: one per dashboard with a new version, each with Yes and No. */
 export async function newVersionQuestions(sql: SQL, page: Page): Promise<string> {
