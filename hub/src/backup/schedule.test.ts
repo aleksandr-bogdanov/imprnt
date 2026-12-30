@@ -250,15 +250,22 @@ test("[BK20][BK05] installing the tools is part of the copy its stop reaches: a 
   const r = await backupRig();
   await mara(r);
   rmSync(join(r.h.t.bin, "restic"));
-  // An install that never finishes by itself, and ends at once when it is stopped.
-  const hangs: Runner = { run: (_c, o) => new Promise((resolve) => { o?.signal?.addEventListener("abort", () => resolve(1), { once: true }); }) };
+  // The job exists before the installer starts. Stop only once the installer is listening.
+  let installing: AbortSignal | undefined;
+  const hangs: Runner = { run: (_c, o) => new Promise((resolve) => {
+    installing = o?.signal;
+    installing?.addEventListener("abort", () => resolve(1), { once: true });
+  }) };
   await askNow(r.deps);
   const loop = startBackup({ ...r.deps, runner: hangs });
   r.h.t.clock.advance(1000);
-  for (let i = 0; i < 200 && !(await r.h.sql`select 1 from jobs where kind = 'backup' and stopped_at is null`).length; i++) await Bun.sleep(25);
+  for (let i = 0; i < 200 && !installing; i++) await Bun.sleep(25);
+  expect(installing?.aborted).toBe(false);
+  expect(await r.h.sql`select 1 from jobs where kind = 'backup' and stopped_at is null`).toHaveLength(1);
   const at = Date.now();
   await loop.stop();
   expect(Date.now() - at).toBeLessThan(10_000);
+  expect(installing?.aborted).toBe(true);
   expect((await r.h.sql`select count(*)::int as n from jobs where kind = 'backup' and stopped_at is null`)[0].n).toBe(0);
 }, SLOW);
 
