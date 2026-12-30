@@ -4,6 +4,7 @@ import { ENGINE_NAMES, presetId, presetName, type Preset } from "../../engines/p
 import { line } from "../../text/catalog.ts";
 import { esc, t, type Page } from "../html.ts";
 import { toolSettings } from "../../tools/board.ts";
+import { hiddenOf } from "./agents.ts";
 import { numberInput } from "./fields.ts";
 import { paneHead } from "./shell.ts";
 import { LIMITS, type PersonRow, type SettingsView } from "./view.ts";
@@ -53,22 +54,11 @@ export function backToHousehold(v: SettingsView, p: PersonRow): { fields: Record
   return ownSetup(v, p.id) || s.preset !== undefined ? { fields: { person: String(p.id), from: "list", preset: "", machine: s.machine ?? "", fallback: s.fallback ?? "" } } : null;
 }
 
-/** The fields every People form posts beside its own: the settings version, and each person's and setup's name. */
-export const labelFields = (v: SettingsView): Record<string, string> => ({
-  version: v.version,
-  ...Object.fromEntries((v.people ?? []).map((p) => [`person-label-${p.id}`, p.name])),
-  ...Object.fromEntries(v.agents.presets.map((p) => [`setup-label-${presetId(p)}`, presetName(p)])),
-});
-
 export const appLine = (page: Page, p: PersonRow) => p.server_name ? t(page, "discordServerName", { server: p.server_name }) : p.app === "telegram" ? t(page, "appTelegram") : p.app === "discord" ? t(page, "appDiscord") : "";
 
 /** Whether the tab waits on a person: nobody added, or someone whose new chats have nothing to run on. */
 export const peopleNeed = (page: Page, v: SettingsView): boolean =>
   v.people !== undefined && (!v.people.length || v.people.some((p) => runsOnLine(page, v, p).none || p.zone_join));
-
-const hiddenOf = (v: SettingsView) => `<input type="hidden" name="version" value="${esc(v.version)}">` +
-  (v.people ?? []).map((p) => `<input type="hidden" name="person-label-${p.id}" value="${esc(p.name)}">`).join("") +
-  v.agents.presets.map((p) => `<input type="hidden" name="setup-label-${esc(presetId(p))}" value="${esc(presetName(p))}">`).join("");
 
 /** The people list: one row per person, linked to their page, and Add a person at the end. */
 function list(page: Page, v: SettingsView): string {

@@ -8,7 +8,8 @@ import { line } from "../../text/catalog.ts";
 import { TOOL_PRESSES, type ToolRow } from "../../tools/board.ts";
 import { DEFAULT_SEATS } from "../../councils/councils.ts";
 import type { Page } from "../html.ts";
-import { appLine, backToHousehold, labelFields, planLoginWords, quietData, runsOnData, runsOnLine, type Pick } from "../settings/people.ts";
+import { hiddenFields } from "../settings/agents.ts";
+import { appLine, backToHousehold, planLoginWords, quietData, runsOnData, runsOnLine, type Pick } from "../settings/people.ts";
 import { LIMITS, type PersonRow, type SettingsView } from "../settings/view.ts";
 import { link, ln, plain, press } from "./kit.ts";
 import type { Form, Input } from "./types.ts";
@@ -26,7 +27,7 @@ const picked = (picks: Pick[]) => [picks.find((x) => x.selected)?.value ?? ""];
 export function peopleView(page: Page, v: SettingsView): PeopleView {
   const b = { type: "people" as const, ...base(page, "/settings/people", ln(page, "settingsGroupPeople")), addLabel: ln(page, "personAddHeading") };
   if (v.people === undefined) return { ...b, complete: false, unread: ln(page, "storeUnreadable"), people: [] };
-  const labels = labelFields(v);
+  const labels = hiddenFields(v);
   return {
     ...b, complete: true, ...(v.people.length ? {} : { empty: ln(page, "peopleNone") }),
     people: v.people.map((p) => {
@@ -58,7 +59,7 @@ function runsOnOf(page: Page, v: SettingsView, p: PersonRow): PersonView["runsOn
   else kept.fallback = d.fallback.kept;
   const w = planLoginWords(page, v, p);
   return {
-    form: { id: `runs-on:${p.id}`, title: ln(page, "personRunsOn"), version: v.version, inputs, submit: press("save", ln(page, "settingsSave"), "/presets/person", { ...labelFields(v), person: p.id, ...kept }, "primary") },
+    form: { id: `runs-on:${p.id}`, title: ln(page, "personRunsOn"), version: v.version, inputs, submit: press("save", ln(page, "settingsSave"), "/presets/person", { ...hiddenFields(v), person: p.id, ...kept }, "primary") },
     ...(d.note ? { note: plain(d.note) } : {}), ...("only" in d.machine ? { only: plain(d.machine.only) } : {}),
     login: { line: plain(w.line), link: link("logins", plain(w.link), "/settings/keys", false) },
   };
@@ -97,7 +98,7 @@ function harvestOf(page: Page, v: SettingsView, p: PersonRow): Form {
       { id: "harvest-alert", name: "harvest-alert", label: ln(page, "personHarvestAlert"), kind: "choice", value: [s.harvestAlert ?? "on"],
         choices: [{ value: "on", label: ln(page, "personHarvestAlertOn") }, { value: "off", label: ln(page, "personHarvestAlertOff") }] },
     ],
-    submit: press("save", ln(page, "settingsSave"), "/presets/harvest", { ...labelFields(v), person: p.id }),
+    submit: press("save", ln(page, "settingsSave"), "/presets/harvest", { ...hiddenFields(v), person: p.id }),
   };
 }
 
@@ -112,7 +113,7 @@ function councilsOf(page: Page, v: SettingsView, p: PersonRow): Form {
       { id: "seats", name: "seats", label: ln(page, "personSeats"), kind: "number", value: [c.seats], ...unitOf(page, "unitSeats"), min: 1, max: 100,
         placeholder: ln(page, "councilSeatsPlaceholder", { n: DEFAULT_SEATS }), help: ln(page, "personSeatsAbout") },
     ],
-    submit: press("save", ln(page, "settingsSave"), "/presets/councils", { ...labelFields(v), person: p.id }, "primary"),
+    submit: press("save", ln(page, "settingsSave"), "/presets/councils", { ...hiddenFields(v), person: p.id }, "primary"),
   };
 }
 
@@ -136,7 +137,7 @@ const HOW = { "sign-in": "toolFormSignIn", key: "toolFormKey", "": "toolFormNeit
 
 /** The person's tools: their logins, the list of tools with Remove, and Add a tool (LG30 LG33 LG38). */
 function toolsOf(page: Page, v: SettingsView, p: PersonRow, rows: ToolRow[], https: string | null): PersonView["tools"] {
-  const labels = labelFields(v);
+  const labels = hiddenFields(v);
   const own = v.agents.people[String(p.id)]?.mcp ?? {};
   const entries = Object.entries(own).flatMap(([tool, server]) => ("url" in server ? [{ tool, server }] : []));
   return {

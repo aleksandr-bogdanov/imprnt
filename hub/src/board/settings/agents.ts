@@ -88,13 +88,13 @@ function problems(v: SettingsView, p: Preset): number {
 export const agentsNeed = (v: SettingsView): boolean =>
   !v.agents.presets.some((p) => presetId(p) === v.agents.household) || v.agents.presets.some((p) => problems(v, p) > 0);
 
-/** The fields every form of the tab sends: the settings version, and the names of the people and the presets, which its lines use. */
+/** The fields AI presets and People forms send: the settings version, and the names of the people and the presets, which its lines use. */
 export const hiddenFields = (v: SettingsView): Record<string, string> => ({
   version: v.version,
   ...Object.fromEntries((v.people ?? []).map((p) => [`person-label-${p.id}`, p.name])),
   ...Object.fromEntries(v.agents.presets.map((p) => [`setup-label-${presetId(p)}`, presetName(p)])),
 });
-const hiddenOf = (v: SettingsView) => Object.entries(hiddenFields(v)).map(([k, x]) => `<input type="hidden" name="${esc(k)}" value="${esc(x)}">`).join("");
+export const hiddenOf = (v: SettingsView) => Object.entries(hiddenFields(v)).map(([k, x]) => `<input type="hidden" name="${esc(k)}" value="${esc(x)}">`).join("");
 
 const field = (id: string, label: string, control: string, hint = "") => `<div class="f"><label for="${id}">${label}</label>${control}${hint ? `<p class="hint">${hint}</p>` : ""}</div>`;
 export const PLAN_LINE_LABELS = { background: "planLineBackground", notice: "planLineNotice", hold: "planLineHold" } as const;
