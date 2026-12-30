@@ -83,6 +83,15 @@ test("[VC16][IG25] one tag written two ways is reported to the caller, not the r
   ]);
 });
 
+test("[VC16][VC32] once no note carries one of two alike tags, the pair is no longer reported, though the tag list keeps both", () => {
+  put("wiki/life/a.md", note("Attic", { tags: "[invoice]" }));
+  put("wiki/life/b.md", note("Basement", { tags: "[invoices]" }));
+  expect(of(run(), "alike-tags")).toEqual([line("alikeTags", { a: "invoice", b: "invoices" })]);
+  put("wiki/life/b.md", note("Basement", { tags: "[invoice]" }));
+  expect(of(run(), "alike-tags")).toEqual([]);
+  expect(read(".imprnt/tags.md")).toContain("- invoices\n");
+});
+
 test("[VC17] a raw record that no note names as its source is reported", () => {
   put("raw/texts/2026-11-01-call-aaaaaa.md", "A call.\n");
   put("raw/texts/2026-11-02-letter-bbbbbb.md", "A letter.\n");

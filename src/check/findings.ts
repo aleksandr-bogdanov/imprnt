@@ -216,7 +216,8 @@ export function see(vault: string, planned: FileWrite[] = []): Seen {
   // A note in a folder left out may name the record (VC44).
   if (!wikiLeftOut) for (const p of raw) if (!isNamed(named, p)) add("unused-record", [p], line("unusedRecord", { record: basename(p) }));
 
-  for (const [a, b] of alikeTags([...tagList.known, ...tagsInUse], tagList)) add("alike-tags", [a, b], line("alikeTags", { a, b }));
+  // Only tags notes carry: the list keeps a tag no note has any more (VC32), and retagging must clear the pair (VC16).
+  for (const [a, b] of alikeTags(tagsInUse, tagList)) add("alike-tags", [a, b], line("alikeTags", { a, b }));
 
   for (const name of readdirSync(vault).sort()) if (!TOP_KNOWN.has(name) && !isSystemFile(name)) add("unknown-top", [name], line("unknownTop", { item: name }));
   // A file in wiki/documents/ next to a card of the same name that names it is no unknown item; any other is (VC37).
