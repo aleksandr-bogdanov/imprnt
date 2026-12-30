@@ -134,47 +134,26 @@ export function answer(msg: unknown, ctx?: McpContext): Answer | null | Promise<
     case "tools/call": {
       if (ctx?.harvest && params.name !== "ask") return ok({ content: [{ type: "text", text: line("mcpHarvestNotHere") }], isError: true });
       if (ctx?.worker != null && params.name !== "ask") return ok({ content: [{ type: "text", text: line("mcpWorkerNotHere") }], isError: true });
-      if (ctx?.kept) return turnNow(ctx).then((now) => answer(msg, now) as Answer | Promise<Answer>, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
-      if (params.name === MESSAGE_TOOL.name) {
-        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
-        return messageTool(ctx, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
-      }
-      if (params.name === COUNCIL_TOOL.name) {
-        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
-        return councilTool(ctx, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
-      }
+      const failed = () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } });
+      if (ctx?.kept) return turnNow(ctx).then((now) => answer(msg, now) as Answer | Promise<Answer>, failed);
+      const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
+      if (params.name === MESSAGE_TOOL.name) return messageTool(ctx, args).then(ok, failed);
+      if (params.name === COUNCIL_TOOL.name) return councilTool(ctx, args).then(ok, failed);
       // A value a person asks to see gets a Show button; the tool gives the agent no value (SE13 SE08).
-      if (params.name === SECRET_TOOL.name) {
-        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
-        return secretTool(ctx, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
-      }
+      if (params.name === SECRET_TOOL.name) return secretTool(ctx, args).then(ok, failed);
       const own = ctx && pluginsOn(ctx.home.settings).flatMap((p) => p.tools?.() ?? []).find((t) => t.name === params.name);
-      if (own) {
-        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
-        return own.call(ctx, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
-      }
-      if (params.name === WORKER_TOOL.name) {
-        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
-        return workerTool(ctx, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
-      }
-      if (params.name === "ask") {
-        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
-        // A call that fails gets an error, never silence: the engine waits on every call it made (JSON-RPC 2.0's internal error).
-        return askTool(ctx, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
-      }
+      if (own) return own.call(ctx, args).then(ok, failed);
+      if (params.name === WORKER_TOOL.name) return workerTool(ctx, args).then(ok, failed);
+      if (params.name === "ask") return askTool(ctx, args).then(ok, failed);
       if (params.name === "sync") {
         if (!ctx) return ok({ content: [{ type: "text", text: line("mcpNoChat") }], isError: true });
-        return syncTool(ctx).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
+        return syncTool(ctx).then(ok, failed);
       }
       if (params.name === "send_file") {
-        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
         if (!ctx) return ok({ content: [{ type: "text", text: line("mcpNoChat") }], isError: true });
         return sendFileTool({ home: ctx.home, chat: ctx.chat, message: ctx.message ?? null, folder: ctx.folder ?? null, clock: ctx.clock ?? systemClock }, args).then(ok);
       }
-      if (typeof params.name === "string" && CHAT_TOOL_NAMES.has(params.name)) {
-        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
-        return chatTool(ctx, params.name, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
-      }
+      if (typeof params.name === "string" && CHAT_TOOL_NAMES.has(params.name)) return chatTool(ctx, params.name, args).then(ok, failed);
       return { jsonrpc: "2.0", id, error: { code: -32602, message: line("mcpUnknownTool", { tool: String(params.name ?? "") }) } };
     }
     default: return { jsonrpc: "2.0", id, error: { code: -32601, message: line("mcpUnknownTool", { tool: String(m.method ?? "") }) } };
