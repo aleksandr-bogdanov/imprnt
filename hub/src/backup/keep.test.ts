@@ -200,7 +200,7 @@ releaseTest("[BK32][BK21] a removed copy still at the destination is a failed re
   expect(await removeOld(r.deps)).toBe("failed");
   expect(readdirSync(dir).length).toBe(2);
   const w = (await warnings(r.h.sql)).find((x) => x.kind === "backup-failed")!;
-  expect(said(w.what)).toBe(`${line("backupRemovalHeadline")}: ${line("backupReasonStill")}. Failing since 2 Dec 2026 at 09:00; the Hub will try again at 2 Dec 2026 at 09:15.`);
+  expect(said(w.what)).toBe(line("backupRemovalFailed", { headline: line("backupRemovalHeadline"), reasons: line("backupReasonStill"), time: "2 Dec 2026 at 09:00", when: "at 2 Dec 2026 at 09:15" }));
   undo();
   // Its retry comes after the first retry wait.
   r.h.t.clock.advance(16 * 60_000);

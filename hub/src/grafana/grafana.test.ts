@@ -567,7 +567,7 @@ releaseTest("[GF21] after an update each dashboard's queries run once, as Grafan
   await nextCheck(repair);
   expect(await queryWarnings(r) as string[]).toEqual([line("grafanaChartsFail", { dashboard: "Today", n: "1", version: "0.5.0" })]);
   const b = await testBoard(r.h.t);
-  expect((await b.get("/")).text).toContain("Today dashboard: 1 charts failing Fix with agent");
+  expect((await b.get("/")).text).toContain(`${line("dashboardFailsValue", { n: "1" })} ${line("buttonFixWithAgent")}`);
   // Still failing at the next check, with no other update: the warning stays.
   await nextCheck(repair);
   expect(await queryWarnings(r) as string[]).toEqual([line("grafanaChartsFail", { dashboard: "Today", n: "1", version: "0.5.0" })]);
