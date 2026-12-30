@@ -31,16 +31,21 @@ export async function say(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: Cha
 
 /** Sends a file with a line above it: a picture as one, a video or anything else as an attachment. One over the platform's limit goes as the parts of an archive, so a large video is better sent as a small copy. Gives the first post's number. */
 export async function sendFile(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: ChatRow, path: string, text = ""): Promise<number> {
-  const now = d.clock.now(), parts = partsOf(chat.platform, basename(path), new Uint8Array(readFileSync(path)), now);
-  return await d.sql.begin(async (tx) => {
-    let first = 0;
-    for (const [i, p] of parts.entries()) {
-      const [up] = await tx`insert into uploads (chat, name, photo, bytes, caption, stored_at) values (${chat.id}, ${p.name}, ${p.photo}, ${p.bytes}, ${p.caption}, ${now}) returning id` as { id: number }[];
-      const [row] = await tx`insert into posts (chat, kind, plugin, text, upload, stored_at, next_try_at) values (${chat.id}, 'pluginPost', ${d.id}, ${[i === 0 ? text : "", p.caption].filter(Boolean).join("\n")}, ${up!.id}, ${now}, ${now}) returning id` as { id: number }[];
-      first ||= Number(row!.id);
-    }
-    return first;
-  });
+  const bytes = new Uint8Array(readFileSync(path));
+  return await d.sql.begin(async (tx) => (await storeFile({ ...d, sql: tx }, chat, { name: basename(path), bytes }, text)).post);
+}
+
+/** Stores a file with the posts it goes out in, in the caller's transaction. Gives the first post, and where the file is stored as it is, null for one over the platform's limit, which goes in an archive. */
+export async function storeFile(d: Pick<PluginDeps, "sql" | "clock" | "id">, chat: Pick<ChatRow, "id" | "platform">, file: { name: string; bytes: Uint8Array }, text = ""): Promise<{ post: number; whole: number | null }> {
+  const now = d.clock.now();
+  let post = 0, whole: number | null = null;
+  for (const [i, p] of partsOf(chat.platform, file.name, file.bytes, now).entries()) {
+    const [up] = await d.sql`insert into uploads (chat, name, photo, bytes, caption, stored_at) values (${chat.id}, ${p.name}, ${p.photo}, ${p.bytes}, ${p.caption}, ${now}) returning id` as { id: number }[];
+    const [row] = await d.sql`insert into posts (chat, kind, plugin, text, upload, stored_at, next_try_at) values (${chat.id}, 'pluginPost', ${d.id}, ${[i === 0 ? text : "", p.caption].filter(Boolean).join("\n")}, ${up!.id}, ${now}, ${now}) returning id` as { id: number }[];
+    if (p.bytes === file.bytes) whole = Number(up!.id);
+    post ||= Number(row!.id);
+  }
+  return { post, whole };
 }
 
 /** The address of a post of `say` or `sendFile`, to link to it from a later one; null before it is there, and on Telegram, whose private chats have none. */

@@ -1,7 +1,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { connect, holdsOutside, line, machineLogin, systemClock, thisMachine, turnIn, type HubTool, type McpContext } from "imprnt-hub/plugin";
+import { connect, holdsOutside, line, machineLogin, namedFile, systemClock, thisMachine, turnIn, type HubTool, type McpContext } from "imprnt-hub/plugin";
 import { askMail } from "./ask.ts";
+import { sizeWords } from "./content.ts";
+import { MOST_MAIL } from "./smtp.ts";
 
 // The Hub's mail tool, `mail`: a chat's agent uses its person's mailboxes, only while it answers that person (ML04). The
 // person comes from the turn the call belongs to, never from the agent, and the main machine does the work.
@@ -21,6 +23,7 @@ export const mailToolSpec = (): HubTool => ({
       folder: text(line("mcpMailFolder")), chat: text(line("mcpMailChat")), mailbox: text(line("mcpMailMailbox")), says: text(line("mcpMailSays")), number: { type: "integer", description: line("mcpMailNumber") },
       mails: { type: "array", items: { type: "integer" }, description: line("mcpMailMails") }, order: { type: "string", enum: ["newest", "oldest"], description: line("mcpMailOrder") }, again: { type: "boolean", description: line("mcpMailAgain") }, open: { type: "boolean", description: line("mcpMailOpen") },
       text: text(line("mcpMailText")),
+      files: { type: "array", items: { type: "string" }, description: line("mcpMailFiles") },
       keep: { type: "boolean", description: line("mcpMailKeep") },
     },
     required: ["action"],
@@ -30,6 +33,9 @@ export const mailToolSpec = (): HubTool => ({
 
 /** How long a call waits: a search opens every folder. */
 const WAIT_SECONDS = 180;
+
+/** More than any host takes, so not worth handing to the main machine, which knows what this one does. */
+const MOST_NAMED = 100 * 1024 * 1024;
 
 const said = (t: string, isError = false) => ({ content: [{ type: "text", text: t }], isError });
 
@@ -46,7 +52,19 @@ export async function mailTool(ctx: McpContext | undefined, args: Record<string,
     if (["find", "open", "attachment", "words"].includes(String(args.action))) await holdsOutside(sql, ctx.chat);
     // Only what the tool names: the Hub's own asks are not the agent's.
     if (!ACTIONS.includes(String(args.action))) return said(line("mailAskWhat"), true);
-    const got = await askMail({ sql, clock: ctx.clock ?? systemClock }, { person, chat: ctx.chat }, { ...args, action: String(args.action) }, WAIT_SECONDS);
+    // Read here, on the chat's own machine, before the turn's folder goes.
+    let files: { name: string; base64: string }[] | undefined;
+    if (args.action === "draft" && args.files != null) {
+      files = [];
+      let size = 0;
+      for (const path of [args.files].flat().map(String)) {
+        const file = namedFile(path, ctx.folder);
+        if (!file) return said(line("mailDraftNoFile", { path }), true);
+        if ((size += file.bytes.length) > MOST_NAMED) return said(line("mailDraftBig", { size: sizeWords(size), most: sizeWords(MOST_MAIL) }), true);
+        files.push({ name: file.name, base64: Buffer.from(file.bytes).toString("base64") });
+      }
+    }
+    const got = await askMail({ sql, clock: ctx.clock ?? systemClock }, { person, chat: ctx.chat }, { ...args, action: String(args.action), files }, WAIT_SECONDS);
     if ("why" in got) return said(got.why, true);
     if (!got.file) return said(got.text);
     // In the turn's own folder, which goes with the turn.

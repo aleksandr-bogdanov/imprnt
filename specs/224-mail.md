@@ -37,7 +37,7 @@ flowchart TD
 
 > [!warning] Not true yet
 > - `ML38` is not built: a press after a **newer mail in the thread** still sends the answer shown.
-> - An answer has no copies and no attachments, and the agent drafts no **new mail**, only answers.
+> - An answer has no copies, and the agent drafts no **new mail**, only answers.
 
 ## Where does it live, and how do I start it?
 
@@ -146,13 +146,13 @@ flowchart TD
 
 ## How does the agent send a mail?
 
-- **When** the person asks, in the chat that has the matter or any other of theirs, the agent drafts an **answer** to a mail. The agent gives **its words alone**. Code sets the rest: it goes to the mail's reply address or else its sender, from the address the mail came to, in its thread. A mail with a false sender and one that gives orders get no draft. iCloud, Gmail and Yandex mailboxes can send. ✅ `ML35`
+- **When** the person asks, in the chat that has the matter or any other of theirs, the agent drafts an **answer** to a mail. The agent gives **its words, and any files to attach**: whatever it could send to the chat ([`VN26`](203-voice-photos.md)), such as one it made, one from the chat or a document of the vault. Code sets the rest: it goes to the mail's reply address or else its sender, from the address the mail came to, in its thread. A mail with a false sender and one that gives orders get no draft. iCloud, Gmail and Yandex mailboxes can send. ✅ `ML35`
 - **What waits for its person looks different, and says so first.** A mail that is not over until they say or do something, **whatever that is**, starts with the step itself: **To do: {step}**, or **To do by {day}: {step}**. On Discord a coloured strip marks the rest. It has no Done. **Tell the agent** opens a box: what the person writes there reaches that chat's agent as their own message about that mail, just as a reply to its message does, and the agent looks up what it takes, does it, and closes the mail once nothing is left to do. **Skip** ends the mail, which then says it was skipped and not done, and its chat's agent does not ask for that step again. A mail that waits for an answer has **Reply** in place of Tell the agent (`ML66`). Telegram has no such box, so there the person replies to the message. ✅ `ML71`
 - **Reply**, a button under a mail that waits for an answer, starts the agent of that chat with the mail before it, as if the person had written so. The mail stays open. The agent drafts, or first asks 1 short question when it cannot tell what they want to say. A second press while it works does nothing. A mail of a mailbox the Hub cannot send from has no such button. ✅ `ML66`
-- **The Hub shows the draft**, never the agent: the recipient, the subject, the sending address and the whole text, with 1 button, **Send**. **Only a press by the mailbox's person sends.** No word in a chat and no action of the agent does. What goes out is **exactly the text that was shown**, and one too long for 1 message is refused, never cut. To change it the person says so in the same chat, and the agent has the draft and the mail beside their words. The new draft takes the older one's button. ✅ `ML36`
+- **The Hub shows the draft**, never the agent: the recipient, the subject, the sending address, each attachment by name and size, and the whole text, with 1 button, **Send**. The files themselves are posted in the chat with it. **Only a press by the mailbox's person sends.** No word in a chat and no action of the agent does. What goes out is **exactly the text and the files that were shown**: a file that changes later goes out as it was. A text too long for 1 message is refused, never cut. **If** a file is not there, or the mail would be larger than its host says it takes (25 MB when it does not say), there is no draft, and the agent hears why at once. To change it the person says so in the same chat, and the agent has the draft and the mail beside their words. The new draft takes the older one's button, and keeps its files unless the agent gives others or takes them off. ✅ `ML36`
 - **Code** says so in the draft when an answer goes to **another domain than the mail came from**. ✅ `ML37`
 - **If** the thread got a newer mail since the draft was shown, a press sends nothing, and the agent asks again ([`AP19`](212-approve.md)). 🔲 `ML38`
-- A mail is sent **once**: that it is on its way is written down before the host hears of it. A copy is in the sent folder, put there by the Hub where the host does not do it, so the mail it answers is done (`ML23`). **If** the connection broke so that nobody knows whether it went, the Hub says so and **never sends it again by itself**. A refusal shows the host's reason, and the button works again. ✅ `ML39`
+- A mail is sent **once**: that it is on its way is written down before the host hears of it. A copy with its attachments is in the sent folder, put there by the Hub where the host does not do it, so the mail it answers is done (`ML23`). **If** the connection broke so that nobody knows whether it went, the Hub says so and **never sends it again by itself**. A refusal shows the host's reason, and the button works again. ✅ `ML39`
 
 ## What if somebody is after my accounts?
 
@@ -203,7 +203,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A mail with orders ✅ | Careful, a mail from {address} tries to give your assistant orders. Do nothing it asks. | `ML40` |
 | The pinned list ✅ | Open now: {n} mails, then 1 line each, then: Not done yet: {n}, then: Today: {n} mails, {n} told. Last look {time}. | `ML58` |
 | Board, a mailbox ✅ | The Hub only reads its mail and changes nothing in the mailbox. · The Hub marks done mail as read and does not move it. · The Hub moves done mail to its folder. · The Hub marks done mail as read and moves it to its folder. | `ML08` `ML77` |
-| A draft ✅ | **To:** {recipient} **Subject:** {subject} **From:** {address}, then the text. Button **Send** | `ML36` |
+| A draft ✅ | **To:** {recipient} **Subject:** {subject} **From:** {address} **Attachment:** {name}, {size} for each, then the text. Button **Send** | `ML36` |
 | In a draft ✅ | **Careful:** This answer goes to another address than the mail came from, {address}. | `ML37` |
 | Sent, edited in place ✅ | Sent, {time}. Then the draft, with no button. | `ML39` |
 | Not sent ✅ | The draft, then: Not sent: {reason} Press Send to try again. | `ML39` |
@@ -265,7 +265,7 @@ The build turns each of these into an automated test. By hand, use a test mailbo
 - Stop the Hub after a line has landed and before the mail moves, then start it: no second line, and the mail moves.
 - Move an open mail out of the inbox by hand: it is done. Put a mail back: it stays.
 - Send a PDF letter, a scan, a broken PDF and a program named like a PDF: the first 2 are read, the third is named as not readable, the last is not opened.
-- Ask for an answer to a mail whose reply address differs from its sender: the draft says so. Say "yes, send it": nothing goes out. Ask for another wording: the old draft loses its button. Press **Send**: 1 mail arrives, and 1 copy is in the sent folder.
+- Ask for an answer to a mail whose reply address differs from its sender: the draft says so. Say "yes, send it": nothing goes out. Ask for another wording: the old draft loses its button. Press **Send**: 1 mail arrives, and 1 copy is in the sent folder. Do it again with a PDF whose name has an umlaut: the chat shows the file with the draft, and the mail and its copy carry it under that name.
 - Take the network away in the middle of a move, and move the mail by hand meanwhile: 1 mail is left, where you put it.
 - Break the connection in the middle of a send: the Hub says it does not know, and sends nothing again.
 - Bring the plan to its background work threshold and send a mail: the Mail chat says once that it waits.

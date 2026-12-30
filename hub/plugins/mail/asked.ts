@@ -108,7 +108,7 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
     case "draft": {
       // Whether a mail gives orders is known only once it was read.
       const read = !unseen(m) ? m : mayRead(m) ? await inside(d, box, (imap) => readFirst(d, box, m, imap)) : null;
-      return read ? await draftAnswer(d, person, chat, box, read, said(a.text)) : { why: line("mailAskNotRead") };
+      return read ? await draftAnswer(d, person, chat, box, read, said(a.text), a.files as { name: string; base64: string }[] | undefined) : { why: line("mailAskNotRead") };
     }
     case "move": return await move(d, person, box, m, a, says);
     default: return { why: line("mailAskWhat") };

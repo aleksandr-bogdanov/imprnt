@@ -91,19 +91,23 @@ export function partsOf(platform: Platform, name: string, bytes: Uint8Array, at:
   return parts.map((p, i) => ({ ...p, photo: false, caption: i === 0 ? words : null }));
 }
 
+/** A file an agent names, any its Hub's account can read (EN29), with its bytes as they are now; null when the path names none. One of the agent's own is read from its working folder, the turn's. */
+export function namedFile(asked: string, folder?: string | null): { name: string; bytes: Uint8Array } | null {
+  const path = isAbsolute(asked) || !folder ? resolve(asked) : resolve(folder, asked);
+  try { return { name: basename(path), bytes: new Uint8Array(readFileSync(path)) }; } catch { return null; }
+}
+
 /** The Send a file tool: any file the Hub's account can read (EN29), and a catalogued error when the path names none. */
 export async function sendFileTool(ctx: SendContext, args: Record<string, unknown>): Promise<ToolResult> {
   if (ctx.chat === null || ctx.message == null) return said(line("mcpNoChat"), true);
   const asked = typeof args.path === "string" ? args.path : "";
   if (!asked) return said(line("mcpSendMissing"), true);
-  // A path of the agent's own is read from its working folder, the turn's.
-  const path = isAbsolute(asked) || !ctx.folder ? resolve(asked) : resolve(ctx.folder, asked);
   // The machine running the turn, an added one by the name it joined with (IH10).
   const sql = connect(ctx.home, machineLogin(thisMachine(ctx.home)), undefined, 1);
   try {
-    const name = basename(path);
-    let bytes: Uint8Array;
-    try { bytes = new Uint8Array(readFileSync(path)); } catch { return said(line("mcpSendMissing"), true); }
+    const file = namedFile(asked, ctx.folder);
+    if (!file) return said(line("mcpSendMissing"), true);
+    const { name, bytes } = file;
     const at = ctx.clock.now();
     await sql.begin(async (tx) => {
       const chat = (await tx`select platform from chats where id = ${ctx.chat}` as { platform: Platform }[])[0]!;

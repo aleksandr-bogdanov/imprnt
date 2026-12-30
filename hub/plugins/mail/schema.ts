@@ -171,6 +171,8 @@ export const MAIL_SCHEMA = [
      message_id text not null,
      state text not null,
      at timestamptz not null)`,
+  // Its attachments in their order, each a file kept in the store with its bytes as they were when it was shown.
+  `alter table mail_drafts add column if not exists uploads bigint[] not null default '{}'`,
   // What a person said about their mail in their own words, given to the reader (ML29). A case is about 1 mail, by what it
   // was and who sent it. One with no mail is a wish about all of it.
   `create table if not exists mail_words (

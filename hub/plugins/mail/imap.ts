@@ -38,6 +38,7 @@ export type Value = string | Buffer | null | Value[];
 
 /** How long a host may say nothing while a command waits for it. A large mail that keeps coming is no silence. */
 const SILENCE_MS = 60_000;
+const PIECE = 64 * 1024;
 /** How many mails one command asks for. */
 const BATCH = 25;
 
@@ -123,7 +124,8 @@ export class Imap {
   private constructor(private readonly socket: Socket, private readonly silence: number) {
     socket.on("data", (d: Buffer) => this.got(d));
     socket.on("error", (e: Error) => this.end(e.message));
-    socket.on("close", () => this.end("connection closed"));
+    // While a mail is still going out, a host that hangs up is seen by its end alone.
+    for (const gone of ["end", "close"]) socket.on(gone, () => this.end("connection closed"));
   }
 
   private got(d: Buffer): void { if (!d.length) return; this.quiet?.refresh(); this.chunks.push(d); this.held += d.length; if (this.held >= this.need) this.wake?.(); }
@@ -205,13 +207,23 @@ export class Imap {
     try { return await work(); } finally { clearTimeout(this.quiet); }
   }
 
+  /** Hands over a mail a piece at a time: one that goes slowly is no silence. */
+  private async give(mail: string): Promise<void> {
+    const all = Buffer.from(mail);
+    for (let i = 0; i < all.length && !this.broken; i += PIECE) {
+      if (!this.socket.write(all.subarray(i, i + PIECE))) await new Promise<void>((resolve) => { this.wake = resolve; this.socket.once("drain", resolve); });
+      this.wake = null;
+      this.quiet?.refresh();
+    }
+  }
+
   private async answered(command: string, no: MailTrouble, rest: string[]): Promise<Value[][]> {
     const tag = `a${++this.tag}`;
     this.socket.write([tag, command].join(" ") + "\r\n");
     const out: Value[][] = [];
     for (;;) {
       const r = await this.response();
-      if (words(r[0]) === "+" && rest.length) { this.socket.write(rest.shift()! + "\r\n"); continue; }
+      if (words(r[0]) === "+" && rest.length) { await this.give(rest.shift()! + "\r\n"); continue; }
       if (words(r[0]) !== tag) {
         out.push(r);
         const what = words(r[2]).toUpperCase();

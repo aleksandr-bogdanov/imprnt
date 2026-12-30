@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { shown } from "../../src/chat/test-discord.ts";
 import { doneAll, onDone } from "../../src/test-home.ts";
@@ -12,6 +12,12 @@ import { asks, mailSet, PROVEN, reads, verdict, type MailSet, over } from "./tes
 import { FakeSmtp } from "./test-smtp.ts";
 
 afterEach(doneAll);
+
+/** The parts of a sent mail that are files, read as the Hub reads a stranger's mail. */
+const attached = (raw: string) => {
+  const edge = /boundary="([^"]+)"/.exec(raw)?.[1];
+  return edge ? raw.split(`--${edge}`).slice(2, -1).map((p) => { const cut = p.indexOf("\r\n\r\n"); return { head: p.slice(0, cut), bytes: decodePart(Buffer.from(p.slice(cut + 4)), "base64") }; }) : [];
+};
 
 const SEND = line("buttonMailSend");
 /** A mail that waits for an answer, and the server answers go out by. */
@@ -87,6 +93,60 @@ test("[ML36] [ML37] a text too long is refused whole, an answer that goes elsewh
     expect(await s.draft("Hello.")).toEqual({ text: line("mailDraftNever"), refused: true });
   }
 });
+
+test("[ML35] [ML36] [ML39] a draft shows its files, and the mail and its copy carry them as they were shown, also in a changed draft", async () => {
+  const s = await waiting(), path = join(s.h.t.root, "Ku\u0308ndigung.pdf"), was = Buffer.from(Array.from({ length: 5_000 }, (_, i) => (i * 7) % 256));
+  writeFileSync(path, was);
+  const draft = async (more: Record<string, unknown>) => { const got = await s.use({ action: "draft", mail: s.mail, ...more }, s.flat); await s.h.run(5); return got; };
+  expect((await draft({ text: "One.", files: [path] })).refused).toBe(false);
+  expect(s.drafts().at(-1)!.content).toContain(`**${line("mailDraftFile")}** Kündigung.pdf, 5 KB`);
+  const posted = s.h.discord.messages.flatMap((m) => m.posted ?? []);
+  expect(posted.map((f) => [f.name, was.equals(Buffer.from(f.bytes!))])).toEqual([["Kündigung.pdf", true]]);
+  // Neither a change of the file nor its end reaches the mail, and it is shown in the chat once.
+  writeFileSync(path, "other");
+  await draft({ text: "Two." });
+  rmSync(path);
+  expect(s.h.discord.postedFiles(s.flat.place!).length).toBe(1);
+  expect(s.drafts().at(-1)!.content).toContain("Kündigung.pdf, 5 KB");
+  expect(s.smtp.commands).toEqual(["EHLO [127.0.0.1]", "QUIT", "EHLO [127.0.0.1]", "QUIT"]);
+  // A refusal keeps them for the next press.
+  s.smtp.fault = { when: /^RCPT/, how: "450 later" };
+  await s.presses(s.flat, "Two.", SEND);
+  await s.presses(s.flat, "Two.", SEND);
+  expect(s.smtp.taken.length).toBe(1);
+  const copy = s.f.mails.find((m) => m.in.has("Sent Messages"))!.raw.toString();
+  for (const raw of [s.smtp.taken[0]!.raw, copy]) {
+    const [file, ...more] = attached(raw);
+    expect([more, file!.bytes.equals(was)]).toEqual([[], true]);
+    expect(file!.head).toContain("filename*=UTF-8''K%C3%BCndigung.pdf");
+  }
+}, 60_000);
+
+test("[ML36] a file that is not there, or a mail larger than its host takes, makes no draft and says so; an empty list takes the files off", async () => {
+  const s = await waiting(), path = join(s.h.t.root, "plan.pdf");
+  writeFileSync(path, "x".repeat(60_000));
+  const draft = async (files: string[]) => { const got = await s.use({ action: "draft", mail: s.mail, text: "Hello.", files }, s.flat); await s.h.run(5); return got; };
+  expect(await draft([path, "/nowhere/a.pdf"])).toEqual({ text: line("mailDraftNoFile", { path: "/nowhere/a.pdf" }), refused: true });
+  s.smtp.size = 70_000;
+  expect((await draft([path])).refused).toBe(true);
+  expect([s.drafts().length, s.h.discord.postedFiles(s.flat.place!).length]).toEqual([0, 0]);
+  s.smtp.size = 100_000;
+  expect((await draft([path])).refused).toBe(false);
+  await draft([]);
+  await s.presses(s.flat, "Hello.", SEND);
+  expect(s.smtp.taken.map((t) => attached(t.raw).length)).toEqual([0]);
+}, 60_000);
+
+test("[ML39] a line that breaks before the whole mail was handed over sent nothing, so the button works again", async () => {
+  const s = await waiting(), path = join(s.h.t.root, "large.bin");
+  writeFileSync(path, Buffer.alloc(12 * 1024 * 1024, 1));
+  await s.use({ action: "draft", mail: s.mail, text: "Hello.", files: [path] }, s.flat);
+  await s.h.run(5);
+  s.smtp.breaksIn = true;
+  await s.presses(s.flat, "Hello.", SEND);
+  for (let i = 0; i < 50 && !s.drafts().at(-1)!.content.includes("Not sent"); i++) { await Bun.sleep(50); await s.h.run(2); }
+  expect([s.smtp.taken.length, s.drafts().find((m) => m.content.includes("Hello."))!.buttons]).toEqual([0, [SEND]]);
+}, 60_000);
 
 test("[ML39] a refusal says why and the button works again; a line that broke at the end is never tried again", async () => {
   const s = await waiting();
