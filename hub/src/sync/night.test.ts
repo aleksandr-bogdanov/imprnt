@@ -56,7 +56,6 @@ test("[PC30][CT17] a pre-turn Git lookup ends when its turn is stopped", async (
   chmodSync(git, 0o755);
   h.discord.say(chat.place, "111", "Hello");
   expect(await until(h, () => existsSync(marker))).toBe(true);
-  const { readFileSync } = await import("node:fs");
   const pid = Number(readFileSync(marker, "utf8"));
   const stop = () => { try { process.kill(-pid, "SIGKILL"); } catch {} };
   onDone(async () => stop());

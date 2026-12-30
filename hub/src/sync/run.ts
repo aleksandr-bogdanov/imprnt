@@ -65,9 +65,6 @@ export interface RunResult { off: boolean; copies: CopyResult[] }
 const NAME = /^[^\0]+$/;
 
 /** One run over the copies `only` keeps, every copy when none. */
-/** A copy's time limit, ended sooner by the caller's own stop. */
-const withStop = (l: { signal: AbortSignal; end: () => void }, signal?: AbortSignal) => (signal ? { ...l, signal: AbortSignal.any([l.signal, signal]) } : l);
-
 export async function syncRun(d: SyncDeps, only?: (c: Copy) => boolean): Promise<RunResult> {
   const s = readSettings(d.home.settings).settings;
   if (s.vaultSync === "off") return { off: true, copies: [] };
@@ -76,7 +73,7 @@ export async function syncRun(d: SyncDeps, only?: (c: Copy) => boolean): Promise
   // Each copy has one time limit, from the first work on it, the zone's first clone included, to the look at what it
   // has not sent after its last pass (SY17).
   const limits = new Map<string, { signal: AbortSignal; end: () => void }>();
-  const limit = (c: Copy) => limits.get(c.id) ?? limits.set(c.id, withStop(timeLimit(d.clock, s.longestRun), d.signal)).get(c.id)!;
+  const limit = (c: Copy) => limits.get(c.id) ?? limits.set(c.id, timeLimit(d.clock, s.longestRun, d.signal)).get(c.id)!;
   try {
     for (const c of all.filter((c) => c.kind === "vault")) out.push(await record(d, c, await guarded(c, () => oneCopy(d, c, s, limit(c).signal)), s));
     const zones = all.filter((c) => c.kind === "zone");
@@ -248,7 +245,6 @@ async function copyWork(d: SyncDeps, c: Copy, s: Settings, o: Opened, signal: Ab
 export async function send(d: SyncDeps, c: Copy, s: Settings, o: Opened, branch: string, signal: AbortSignal): Promise<CopyResult> {
   const g = o.git;
   const theirs = `refs/remotes/${REMOTE}/${branch}`;
-  let sent = 0;
   let taken = 0;
   for (let i = 0; i < s.sendTries; i++) {
     const target = local(c) ? await zoneTarget(d, signal) : null;
@@ -259,12 +255,12 @@ export async function send(d: SyncDeps, c: Copy, s: Settings, o: Opened, branch:
     if (behind === null) return failed(c, "syncReasonFailed", { taken });
     if (behind > 0) {
       const merged = await mergeIn(d, c, o, theirs, signal);
-      if (merged) return { ...merged, taken: merged.state === "failed" ? taken + behind : taken, sent };
+      if (merged) return { ...merged, taken: merged.state === "failed" ? taken + behind : taken, sent: 0 };
       taken += behind;
     }
     const ahead = await count(g, `${theirs}..HEAD`);
     if (ahead === null) return failed(c, "syncReasonFailed", { taken });
-    if (ahead === 0) return { copy: c.id, state: "ok", sent, taken };
+    if (ahead === 0) return { copy: c.id, state: "ok", sent: 0, taken };
     const again = (await o.check()) ?? (local(c) ? await zoneTarget(d, signal) : null);
     if (typeof again === "string") return failed(c, again, { taken });
     const merges = await agentMerges(g, `${theirs}..HEAD`);
@@ -273,7 +269,7 @@ export async function send(d: SyncDeps, c: Copy, s: Settings, o: Opened, branch:
     if (pushed.code === 0) {
       // Each agent's merge sent is now on the main machine, where its Undo reverts it, and only now is it offered (SY24).
       for (const m of merges) await askUndo(d, c, m.notes, m.commit);
-      return { copy: c.id, state: "ok", sent: sent + ahead, taken };
+      return { copy: c.id, state: "ok", sent: ahead, taken };
     }
     if (pushed.stopped) return failed(c, "syncReasonTime", { taken });
     const said = pushed.out + pushed.err;
@@ -591,4 +587,3 @@ async function record(d: SyncDeps, c: Copy, r: CopyResult, s: Settings): Promise
 
 /** A stored line as its words. */
 export const said = (s: Said): string => saidOf(s);
-

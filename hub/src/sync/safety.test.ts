@@ -297,8 +297,7 @@ releaseTest("[SY21][SY16][SY17] git-annex runs with git's protected settings and
 }, SLOW);
 
 test("[IH30] a machine that does not answer the count of what it has not synced never counts as having none", async () => {
-  const { r, attic } = await withAttic(["Mara Lind"]);
-  void attic;
+  const { r } = await withAttic(["Mara Lind"]);
   const counted = syncedCopies(r.h.t.home, r.h.t.programs, r.h.t.clock, r.h.sql).unsynced("attic", 5_000);
   for (let i = 0; i < 200 && !(await r.h.sql`select 1 from sync_requests where machine = 'attic'`).length; i++) await Bun.sleep(10);
   r.h.t.clock.advance(32 * 60_000);

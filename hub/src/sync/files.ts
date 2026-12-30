@@ -266,7 +266,7 @@ export async function receivePart(f: Files, key: string, from: number, stream: R
 // ---- How long the reference keeps a version (SY26).
 
 /** How long the main machine's reference keeps a version after it stopped being current (SY26; a setting to come, SY27). */
-export const KEEP_OLDER_MS = 90 * 24 * 60 * 60_000;
+const KEEP_OLDER_MS = 90 * 24 * 60 * 60_000;
 
 /**
  * When each older version of a reference and each part there was dated, on the main machine's own clock: a version
@@ -285,25 +285,25 @@ function readAging(f: Files): Aging {
 }
 
 /**
- * Drops from the main machine's reference each version older than `keep` (SY26): the version every file has in the
+ * Drops from the main machine's reference each version older than 90 days (SY26): the version every file has in the
  * reference's line now is current and kept for good, and so is every version the line names, whatever its age. Any
  * other version is older from the moment the main machine finds its line no longer names it, or, for bytes that arrived
- * before any line named them, finds them stored; it is dropped once it has been older for `keep` and every added
+ * before any line named them, finds them stored; it is dropped once it has been older for 90 days and every added
  * machine has synced its copy since (`synced`, the earliest of their last good rounds), so a machine that was away and
  * still holds it takes the line that replaced or removed it first and never brings it back. A version named again is
- * current again, and its age starts anew when it next stops being. A part that has not grown for `keep`, or whose key is
- * stored already, goes too. The backup keeps what it took. A line that cannot be read drops nothing. The keys dropped.
+ * current again, and its age starts anew when it next stops being. A part that has not grown for 90 days, or whose key is
+ * stored already, goes too. The backup keeps what it took. A line that cannot be read drops nothing.
  */
-export async function expire(ref: Files, now: number, synced: number, keep = KEEP_OLDER_MS): Promise<string[]> {
+async function expire(ref: Files, now: number, synced: number): Promise<void> {
   const was = readAging(ref), next: Aging = { versions: {}, parts: {} };
   const named = async () => { const h = await headOf(ref); const t = h ? await treeOf(ref, h) : new Map() as Tree; return t ? new Set(t.values()) : null; };
   const current = await named();
-  if (!current) return [];
+  if (!current) return;
   const old: string[] = [];
   for (const key of await storedKeys(ref)) {
     if (current.has(key)) continue;
     const since = was.versions[key] ?? now;
-    if (now - since >= keep && synced > since) old.push(key); else next.versions[key] = since;
+    if (now - since >= KEEP_OLDER_MS && synced > since) old.push(key); else next.versions[key] = since;
   }
   const dir = partsOf(ref), parts = readdirSync(dir).filter(validKey);
   const held = await located(ref, parts);
@@ -311,16 +311,15 @@ export async function expire(ref: Files, now: number, synced: number, keep = KEE
     const size = partOf(ref, key);
     if (inHome(ref.home, join(dir, key), "file") !== "ok") continue;
     const [then, since] = was.parts[key] ?? [-1, now], grown = then === size ? since : now;
-    if (held.has(key) || now - grown >= keep) rmSync(join(dir, key), { force: true });
+    if (held.has(key) || now - grown >= KEEP_OLDER_MS) rmSync(join(dir, key), { force: true });
     else next.parts[key] = [size, grown];
   }
   // The line is read again just before the drop: a version a line named meanwhile is current, and stays.
   const still = old.length ? await named() : current;
-  if (!still) return [];
+  if (!still) return;
   const gone = old.filter((k) => !still.has(k));
   if (gone.length) must((await ref.opened.annex(["dropkey", "--force", "--batch"], { stdin: new TextEncoder().encode(gone.join("\n") + "\n") })).code === 0);
   writeInHome(ref.home, agingFile(ref), JSON.stringify(next), { mode: 0o600 });
-  return gone;
 }
 
 /**
@@ -691,7 +690,7 @@ async function keyOfFile(path: string, signal: AbortSignal): Promise<string | nu
  * last shared file is (SZ12); the reference keeps their bytes as it keeps any older version (SY26). A name git leaves out of the commit stays in the folder,
  * reported, and is never recorded, so never removed.
  */
-async function save(f: Files, dir: string): Promise<{ kept: Kept; bad: BadFile[]; saved: boolean }> {
+async function save(f: Files, dir: string): Promise<{ kept: Kept; bad: BadFile[] }> {
   const before = readKept(f), s = lstatSync(dir);
   const fresh = !sameFolder(before, s, stampOf(dir));
   const mark = fresh || !before?.stamp ? stamp(dir) : before.stamp;
@@ -716,15 +715,14 @@ async function save(f: Files, dir: string): Promise<{ kept: Kept; bad: BadFile[]
     tree.delete(p);
     if (seen[p]) { delete seen[p]; bad.push({ file: p, why: "name" }); }
   }
-  let saved = false;
   if (!sameTree(tree, headTree!)) {
     const made = await commitOf(f, tree, head ? [head] : [], "Saved files");
     for (const p of made.dropped) if (seen[p]) { delete seen[p]; bad.push({ file: p, why: "name" }); }
-    if (!sameTree(made.tree, headTree!)) { await moveHead(f, made.commit, head); saved = true; }
+    if (!sameTree(made.tree, headTree!)) await moveHead(f, made.commit, head);
   }
   const kept: Kept = { folder: `${s.dev}:${s.ino}:${s.birthtimeMs}`, ino: s.ino, stamp: mark, files: seen };
   writeKept(f, kept);
-  return { kept, bad, saved };
+  return { kept, bad };
 }
 
 /**

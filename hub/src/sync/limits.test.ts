@@ -189,8 +189,7 @@ releaseTest("[SY24][SY18] Undo of a shared note's merge counts as done only once
 }, SLOW);
 
 test("[IH30] Retire machine waits for a machine's fresh count no longer than its press may take: no answer by then is refused as unsynced, and jobs are admitted there again", async () => {
-  const { r, attic } = await withAttic(["Mara Lind"]);
-  void attic;
+  const { r } = await withAttic(["Mara Lind"]);
   {
     const conn = r.h.sql;
     const vaultCopies = syncedCopies(r.h.t.home, r.h.t.programs, r.h.t.clock, r.h.sql);

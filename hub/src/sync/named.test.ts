@@ -8,7 +8,7 @@ import { addOnePerson, makeVault } from "../chat/people.ts";
 import { fakePlatforms } from "../chat/test-chats.ts";
 import { FakeDiscord } from "../chat/test-discord.ts";
 import { FakeTelegram } from "../chat/test-telegram.ts";
-import { coreServerEnv, startOf } from "../engines/driver.ts";
+import { coreServerEnv } from "../engines/driver.ts";
 import { inHome, machineLogin, namedVaults, nameVault, personFolder, vaultPath } from "../home.ts";
 import { twoMachines } from "../machines/test-machines.ts";
 import { connect } from "../store/postgres.ts";

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect } from "bun:test";
 import { releaseTest } from "../test-gate.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

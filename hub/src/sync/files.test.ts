@@ -1,12 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
 import { releaseTest } from "../test-gate.ts";
 import { createHash } from "node:crypto";
-import { chmodSync, cpSync, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { join, relative } from "node:path";
 import { connect as netConnect } from "node:net";
 import { doneAll } from "../test-home.ts";
 import { keyPairs, syncedCopies } from "./copies.ts";
-import { loggedGit, put, recordingAnnex, syncRig, ZONE, type Rig } from "./test-sync.ts";
+import { loggedGit, put, syncRig, ZONE, type Rig } from "./test-sync.ts";
 import { syncRun } from "./run.ts";
 import { syncTick } from "./loop.ts";
 import { retire } from "../machines/retire.ts";

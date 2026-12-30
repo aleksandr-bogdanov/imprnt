@@ -25,8 +25,6 @@ import { holdingVault, openRepo, syncFolder, timeLimit, type GitOut, type Opened
 // request records (SY07). The backend's work ends with its request, and at Longest run on one copy at most (SY17); the
 // Board holds a git request open that long (board/server.ts).
 
-const SERVICES = new Set(["/info/refs", "/git-upload-pack", "/git-receive-pack"]);
-
 /** The machine a request proves it is, by its Basic name and key, or null. */
 async function caller(sql: SQL, request: Request): Promise<string | null> {
   const auth = request.headers.get("authorization") ?? "";
@@ -46,7 +44,7 @@ async function caller(sql: SQL, request: Request): Promise<string | null> {
 export async function gitEndpoint(d: { home: Home; sql: SQL; programs: Machine; clock: Clock }, request: Request): Promise<Response | null> {
   const url = new URL(request.url);
   const m = url.pathname.match(/^\/git\/(?:vault\/(\d+)|zone)(\/info\/refs|\/git-upload-pack|\/git-receive-pack)$/);
-  if (!m || !SERVICES.has(m[2]!)) return null;
+  if (!m) return null;
   const machine = await caller(d.sql, request);
   if (!machine) return new Response(null, { status: 401, headers: { "www-authenticate": 'Basic realm="imprnt"' } });
   // The body goes to a file of the Hub's own from now on, whatever its size, while the repository is looked up: the Hub
