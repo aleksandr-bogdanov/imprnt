@@ -20,7 +20,6 @@ import { navOf } from "./html.ts";
 
 export interface StatusData {
   now: Date;
-  machine: string;
   /** When the last check that ended ended, or null. */
   lastChecked: Date | null;
   running: boolean;

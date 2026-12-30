@@ -30,12 +30,9 @@ const hidden = (name: string, value: string | number) => `<input type="hidden" n
 /** A machine's card on Settings, which a press on its working chats comes back to. */
 const cardId = (machine: string) => `machine-${esc(machine)}`;
 
-/**
- * The Use button that sets a machine's Max working chats to its recommended number, from a page of the settings'
- * `version` (SL12 SL28); `from` names the page that answers a press that saved, when it is not Settings.
- */
-export const useButton = (page: Page, machine: string, fits: number, version: string, from?: "status") =>
-  `<form method="post" action="/machines/slots-use">${hidden("machine", machine)}${hidden("fits", fits)}${hidden("version", version)}${from ? hidden("from", from) : ""}<button type="submit"${from ? "" : ` formaction="/machines/slots-use#${cardId(machine)}"`}>${t(page, "buttonUseSlots", { fits })}</button></form>`;
+/** Settings applies the recommendation from this version and returns to the machine's card (SL12 SL28). */
+const useButton = (page: Page, machine: string, fits: number, version: string) =>
+  `<form method="post" action="/machines/slots-use">${hidden("machine", machine)}${hidden("fits", fits)}${hidden("version", version)}<button type="submit" formaction="/machines/slots-use#${cardId(machine)}">${t(page, "buttonUseSlots", { fits })}</button></form>`;
 
 /**
  * One machine's working chats as the store and the settings hold them: its numbers, how many it may run, the number
@@ -145,8 +142,7 @@ export async function slotsPress(sql: SQL, file: string, read: Read, action: "sl
   if (seconds && (!/^\d+$/.test(seconds) || Number(seconds) < 1 || Number(seconds) > 3600)) {
     return { notice: line("settingsBad", { setting: line("machineSendAgain"), reason: line("badSeconds", { min: 1, max: 3600 }) }), kept: { machine, typed: { ...typed, sendAgain: seconds }, version } };
   }
-  const slots = Object.fromEntries(Object.entries(typed).filter(([k]) => k !== "sendAgain")) as Typed;
-  const r = await underSettingsLock(sql, () => saveMachineSlots(file, version, machine, slots as Partial<Record<keyof MachineSlots, string>>));
+  const r = await underSettingsLock(sql, () => saveMachineSlots(file, version, machine, typed));
   if (!r.ok) return { notice: r.line, kept: { machine, typed: { ...typed, ...(seconds ? { sendAgain: seconds } : {}) }, version } };
   // A machine not heard from yet is kept as not in touch: its time is none of its own.
   if (seconds) await sql`insert into in_touch (machine, at, send_again_after) values (${machine}, to_timestamp(0), ${Number(seconds)})

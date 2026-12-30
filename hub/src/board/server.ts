@@ -344,7 +344,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const shown = shownWarnings(stored, store?.warnings ?? []);
     // Each answer is drawn from its own read: another look at Status while this one waits on Grafana changes only `held`.
     const view = held = {
-      machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
+      lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
       reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { plugins: store.plugins, costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
       maxWorking: Object.fromEntries((store?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])), period: line("periodDays", { days: settings.spendPeriod }),
       freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
@@ -366,7 +366,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const page = pageOf();
     const settings = readSettings(home.settings).settings;
     const data: StatusData = {
-      ...(held ?? { machine, lastChecked: lastFinished, warningsUnread: false, freshMinutes: settings.freshCheckAfter, topOnly: true }),
+      ...(held ?? { lastChecked: lastFinished, warningsUnread: false, freshMinutes: settings.freshCheckAfter, topOnly: true }),
       now: clock.now(), running: true, failed: false, pressed: true,
     };
     const body = api.apiCall.getStore() ? null : statusPage(page, data);
@@ -471,7 +471,6 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (api.apiCall.getStore() && (place.tab === "keys" || place.tab === "people")) return await setupData(page, { ...base, ...(sub !== undefined ? { sub } : {}) }, part);
     // Each tab reads only what it draws.
     const panes: NonNullable<SettingsView["panes"]> = { keysUnset: keys?.unset, keysSet: keys?.set, ...(engineProblems ? { engineProblems } : {}),
-      slots: Object.fromEntries((joined ?? []).map((c) => [c.row.machine, machineSlots(r, c.row.machine).maxWorking])),
       machinesNeed: cards?.some((c) => c.row.state === "asking" || c.available !== undefined || c.update?.state === "failed") ?? false };
     if (place.tab === "agents") {
       const offers = await read(sql => engineOfferData(sql, [...new Set(r.agents.presets.map(p => p.engine))], confirm));
@@ -1343,7 +1342,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   const apiBoard: api.ApiBoard<FileChannel> = {
     answer,
     meta: async () => { await lookUp(); return api.metaOf(pageOf(), machine); },
-    summary: async () => { await lookUp(); return api.summaryOf({ home, machine, now: () => clock.now(), page: pageOf, read, lastEnded, shownWarnings,
+    summary: async () => { await lookUp(); return api.summaryOf({ home, now: () => clock.now(), page: pageOf, read, lastEnded, shownWarnings,
       check: () => ({ running: running !== null, last }), grafanaUp: () => up !== null }); },
   };
 

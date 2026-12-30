@@ -150,7 +150,7 @@ function setupOf(page: Page, a: Agents, d: ChatPageData, lists: ReturnType<typeo
     fact("setup", ln(page, "chatEngine"), setup ? presetName(setup.base) : nr),
     fact("engine", ln(page, "chatEngineLabel"), setup ? engineName(setup.preset.engine) : nr),
     fact("model", ln(page, "chatModel"), setup ? setup.model : nr),
-    ...(d.ranOn && setup && d.ranOn === setup.model ? [] : [fact("ranOn", ln(page, "chatRanOn"), d.ranOn ?? nr)]),
+    ...(c.ran_on && setup && c.ran_on === setup.model ? [] : [fact("ranOn", ln(page, "chatRanOn"), c.ran_on ?? nr)]),
     ...(effort ? [fact("effort", ln(page, "chatEffort"), effort === "default" ? ln(page, "chatEffortEngine") : effort)] : []),
     fact("platform", ln(page, "chatPlatform"), c.server_name ? ln(page, "discordServerName", { server: c.server_name }) : ln(page, c.platform === "discord" ? "platformDiscord" : "platformTelegram")),
     fact("provider", ln(page, "chatProvider"), setup ? setup.preset.provider : nr),

@@ -18,7 +18,6 @@ import type { Item, Meta, Summary } from "./types.ts";
 /** What the summary needs of the running Board: its reads, and its own state of the check. */
 export interface SummaryBoard {
   home: Home;
-  machine: string;
   now(): Date;
   page(): Page;
   read<T>(f: (sql: SQL) => Promise<T>): Promise<T | undefined>;

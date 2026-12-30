@@ -262,14 +262,12 @@ export interface ChatPageData {
   held?: Date | null;
   running: boolean;
   agent?: { starting?: boolean; running: boolean; fresh: boolean; at: Date | null };
-  /** The model the chat's last turn really ran on, as the engine reported it, else as the Hub asked it (BD29). */
-  ranOn: string | null;
   /** `kind` marks the Hub's own lines and a worker's or council's report, which the page shows quieter. */
   history: { id: number; who: string | null; text: string; answer: string | null; at: Date; kind?: string }[];
   more: boolean;
   /** Its slowest answers: the message, its times, and what the Hub said meanwhile, each line at its time (BD41). */
   slowest: { id: number; text: string; received: Date; acked: Date | null; started: Date | null; answered: Date; delivered: Date | null; said: { at: Date; text: string }[] }[];
-  cost: { sum: number | null; plan: boolean; any: boolean };
+  cost: { sum: number | null; plan: boolean };
   /** Its cost over its whole life, as `cost` is over the Spend period (BD58). */
   total: ChatPageData["cost"];
   /** The Spend period, as its label names it: "7 days" (LG17). */
@@ -301,8 +299,8 @@ export const spendSince = (now: Date, days: number): Date => new Date(now.getTim
 
 /** A chat's cost over the Spend period from what its turns recorded; a sum of no price is no 0 (BD58 LG17). */
 export async function costOf(sql: SQL, chat: number | string, since: Date): Promise<ChatPageData["cost"]> {
-  const rows = await sql`select sum(cost)::float8 as sum, count(*)::int as n, bool_or(pays = 'plan') as plan from turns where chat = ${chat} and at >= ${since}` as { sum: number | null; n: number; plan: boolean | null }[];
-  return { sum: rows[0]?.sum ?? null, plan: !!rows[0]?.plan, any: (rows[0]?.n ?? 0) > 0 };
+  const rows = await sql`select sum(cost)::float8 as sum, bool_or(pays = 'plan') as plan from turns where chat = ${chat} and at >= ${since}` as { sum: number | null; plan: boolean | null }[];
+  return { sum: rows[0]?.sum ?? null, plan: !!rows[0]?.plan };
 }
 
 export function costWords(page: Page, c: ChatPageData["cost"]): string {
@@ -367,7 +365,7 @@ export async function chatData(sql: SQL, id: number, before: number | null, s: S
     people: accountIds.length ? Object.fromEntries((await sql`select a.account, p.name from accounts a join people p on p.id = a.person where a.platform = 'discord' and a.account = any(${sql.array(accountIds, "text")})` as { account: string; name: string }[]).map((r) => [r.account, r.name])) : {},
   };
   return {
-    chat, running, ranOn: chat.ran_on,
+    chat, running,
     held: heldFor(await heldMessages(sql)).get(id),
     agent: { ...health,
       starting: (await sql`select 1 from jobs where chat = ${id} and machine = ${chat.machine} and kind = 'session' and stopped_at is null and pid is null limit 1`).length > 0,
@@ -495,7 +493,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
       `<div class="row">${button(page, `/chats/${c.id}/harvest-again#harvest`, "buttonTryAgain")}</div>`, "chat-needs") : "") +
     d.moves.map((m) => card(`<div class="row"><p class="spacer">${esc(m.label)}</p>${m.cancellable ? button(page, `/jobs/${m.id}/stop`, "buttonCancel", true) : ""}</div>`, "chat-move")).join("");
   // The model of the last answer shows when nothing recorded it or it differs from the setup's (BD29 BD35).
-  const ranOn: [string, string][] = d.ranOn && setup && d.ranOn === setup.model ? [] : [[t(page, "chatRanOn"), d.ranOn ? esc(d.ranOn) : nr]];
+  const ranOn: [string, string][] = c.ran_on && setup && c.ran_on === setup.model ? [] : [[t(page, "chatRanOn"), c.ran_on ? esc(c.ran_on) : nr]];
   // An engine with no efforts for its model has no row for one.
   const effort = setup ? effortOf(setup, d.listed) : undefined;
   const rows: [string, string][] = [

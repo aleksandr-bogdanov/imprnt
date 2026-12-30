@@ -157,7 +157,7 @@ async function quota(sql: SQL, page: Page, read: Read, p: Provider, now: Date): 
   if (p.key) {
     const since = new Date(now.getTime() - read.settings.spendPeriod * 86_400_000);
     const r = (await sql`select sum(cost)::float8 as sum from turns where provider = ${p.provider} and at >= ${since}` as { sum: number | null }[])[0];
-    const out = `<div class="st-quota">${windowRow(page, t(page, "quotaSpent", { days: read.settings.spendPeriod, cost: costWords(page, { sum: r?.sum ?? null, plan: false, any: true }) }), null)}</div>`;
+    const out = `<div class="st-quota">${windowRow(page, t(page, "quotaSpent", { days: read.settings.spendPeriod, cost: costWords(page, { sum: r?.sum ?? null, plan: false }) }), null)}</div>`;
     return out + (await notesOf(sql, page, read, p, now)).map((n) => `<p class="note strong">${n.line}</p>`).join("");
   }
   const notes = await notesOf(sql, page, read, p, now);
@@ -209,7 +209,7 @@ export async function daysOf(sql: SQL, page: Page, p: Provider): Promise<{ day: 
 
 /** One day of a provider's use as its page says it (LG20). */
 export const dayWords = (page: Page, d: { day: string; turns: number; tokens: number; cost: number | null; plan: boolean }) =>
-  t(page, "providerDay", { day: d.day, turns: counted(d.turns), tokens: counted(d.tokens), cost: costWords(page, { sum: d.cost, plan: d.plan, any: true }) });
+  t(page, "providerDay", { day: d.day, turns: counted(d.turns), tokens: counted(d.tokens), cost: costWords(page, { sum: d.cost, plan: d.plan }) });
 
 /**
  * The chats on a provider, each with its tokens over the Spend period (LG17 LG20): the ones that used some, most first,

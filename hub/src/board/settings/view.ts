@@ -34,7 +34,6 @@ export interface Panes {
   /** The rules for shared notes, on their own sub-page (SZ07). */ rules?: string;
   /** The machines' cards, join requests and update note (BD50 BD51). */ machines?: string;
   /** Whether a machine waits to join, an update waits, or a machine is not seen: the Machines tab's needs-you marker. */ machinesNeed?: boolean;
-  /** Each joined machine's most working chats, by its ID, for the Machines tab's status line (SL10). */ slots?: Record<string, number>;
   /** How many joined machines miss each engine or fail its check, for the Agents tab's status (IH16). */ engineProblems?: Partial<Record<string, number>>;
 }
 
