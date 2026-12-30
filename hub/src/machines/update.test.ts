@@ -396,7 +396,11 @@ test("[IH29][BD50] repair upgrades an old store before recovering an abandoned u
   await r.sql`update updates set state = 'running'`;
   // An installed store from before the recovery columns, with chats unavailable to migrate it.
   const admin = connect(r.t.home, ADMIN_LOGIN, undefined, 1);
-  try { await admin.unsafe("alter table updates drop column before_version, drop column programs"); }
+  try {
+    // The annotations view reads before_version, which this older store lacks.
+    await admin`drop view hub_v1_annotations`;
+    await admin`alter table updates drop column before_version, drop column programs`;
+  }
   finally { await admin.close(); }
   r.parts.up.delete("chats");
   let recovery: Promise<void> | null = null;
@@ -406,6 +410,7 @@ test("[IH29][BD50] repair upgrades an old store before recovering an abandoned u
   };
   await superPass(r.deps, r.state);
   await expect(recovery).resolves.toBeUndefined();
+  expect((await r.sql`select to_regclass('hub_v1_annotations') is not null as restored`)[0].restored).toBe(true);
   expect((await r.sql`select state, cause from updates`)[0]).toEqual({ state: "failed", cause: { key: "updateCauseInterrupted" } });
   // An old row has no prior-version snapshot: it must not pretend to restore a version it never recorded.
   expect(r.t.runner.ran).toEqual([]);
