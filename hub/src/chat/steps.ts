@@ -50,7 +50,7 @@ const NOTES = new Set(["id", "note"]);
 
 /** A file by its name, a vault note by its name with no ending; none when removing secrets left only the ending. */
 function nameOf(path: string, note: boolean): string {
-  const name = clean(path.split(/[\\/]/).filter(Boolean).at(-1) ?? "");
+  const name = redact(path, note).split(/[\\/]/).at(-1)?.replace(/\s+/g, " ").trim() ?? "";
   if (/^\.\w{1,5}$/.test(name)) return "";
   return note || /(?:^|\/)wiki\//.test(path) ? name.replace(/\.md$/, "") : name;
 }
@@ -72,7 +72,7 @@ function given(input: Record<string, unknown> | undefined, fields: string[]): st
  * A tool's server and its own name, as each engine names an MCP server's tool: `mcp__server__tool`, or `server_tool` as
  * OpenCode writes it. A tool of the engine's own has no server.
  */
-function toolOf(name: string): { server: string | null; tool: string } {
+export function toolOf(name: string): { server: string | null; tool: string } {
   const mcp = name.match(/^mcp__(.+?)__(.+)$/) ?? name.match(/^([^_]+)_(.+)$/);
   return mcp ? { server: mcp[1]!, tool: mcp[2]! } : { server: null, tool: name };
 }

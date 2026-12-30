@@ -1,5 +1,5 @@
-import { cleaned } from "../secrets/redact.ts";
-import { detailOf, stepsOf, trailOf, type CardEvent } from "./steps.ts";
+import { cleaned, redact } from "../secrets/redact.ts";
+import { detailOf, stepsOf, toolOf, trailOf, type CardEvent } from "./steps.ts";
 export { clean, stepLine, type CardEvent } from "./steps.ts";
 export { cleaned, redact } from "../secrets/redact.ts";
 import type { SQL } from "bun";
@@ -58,7 +58,13 @@ export async function cardEvent(sql: SQL, message: number, e: TurnEvent, at: Dat
   // command, and a tool reported only once it ran has no ID to wait for.
   // One the engine gives no ID gets the Hub's own, ordered by its start, so it has its clock all the same (SR05).
   const command = e.kind === "tool" && e.name !== "update_plan" ? e.id ?? `hub:${at.toISOString()}:${Math.random().toString(36).slice(2, 8)}` : null;
-  const step = JSON.stringify(cleaned([kept]));
+  const safe = cleaned(kept) as CardEvent;
+  if (kept.input && safe.input) {
+    const { server, tool } = toolOf(kept.name!);
+    const field = tool === "search" ? "open" : tool === "documents" && kept.input.action === "open" ? "id" : null;
+    if (server === "imprnt" && field && typeof kept.input[field] === "string") safe.input[field] = redact(kept.input[field], true);
+  }
+  const step = JSON.stringify([safe]);
   const goesOn = kept.message ?? null;
   await sql`update cards set events = case when ${goesOn}::text is not null and events @> jsonb_build_array(jsonb_build_object('message', ${goesOn}::text))
               then (select jsonb_agg(case when x->>'message' = ${goesOn} then ${step}::text::jsonb->0 else x end order by n) from jsonb_array_elements(events) with ordinality as t(x, n))

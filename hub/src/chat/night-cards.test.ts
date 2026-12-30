@@ -147,6 +147,22 @@ test("[BD41] the slow-answer history retains delivered card explanations after c
 }, 120_000);
 
 
+test("[PC17][PC18] progress shows long vault names with digits while keeping commands and links redacted", async () => {
+  const { h, c, m, deps } = await waiting();
+  const id = (await h.message(m.id)).id, at = h.t.clock.now();
+  await h.sql`update chats set detail = 'trail' where id = ${c.id}`;
+  await openCard(h.sql, c.id, id, at);
+  const note = "garden-spring-planting-plan-2031", doc = "garden-tools-receipt-2031-04";
+  await cardEvent(h.sql, id, { kind: "tool", name: "mcp__imprnt__search", input: { open: `plants/${note}.md` } }, at);
+  await cardEvent(h.sql, id, { kind: "tool", name: "imprnt_documents", input: { action: "open", id: `orders/${doc}` } }, at);
+  await cardEvent(h.sql, id, { kind: "tool", name: "Bash", input: { command: `fetch ${doc} https://example.org/private` } }, at);
+  await keepCards(deps, c.id);
+  const text = (await h.card(m.id))!.text;
+  expect(text).toContain(note);
+  expect(text.split(doc)).toHaveLength(2);
+  expect(text).not.toContain("private");
+}, 120_000);
+
 test("[PC17][PC19] a long note heading still posts one fitted progress card", async () => {
   const { h, c, m, deps } = await waiting();
   const message = (await h.message(m.id)).id;

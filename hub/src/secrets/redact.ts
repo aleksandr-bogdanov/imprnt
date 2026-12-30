@@ -12,10 +12,10 @@ const SECRET = [
   /\b(?=[A-Za-z0-9_\-]*\d)(?=[A-Za-z0-9_\-]*[A-Za-z])[A-Za-z0-9_\-]{24,}\b/g,
 ];
 
-/** Links and anything shaped like a token removed, and nothing else changed (PC18). */
-export function redact(text: string): string {
+/** Vault names often contain dates. Only the length-and-digits heuristic would mistake them for tokens (PC18). */
+export function redact(text: string, vaultName = false): string {
   let out = text;
-  for (const re of SECRET) out = out.replace(re, (all, key) => (typeof key === "string" && all.startsWith(key) ? `${key}""` : ""));
+  for (const re of vaultName ? SECRET.slice(0, -1) : SECRET) out = out.replace(re, (all, key) => (typeof key === "string" && all.startsWith(key) ? `${key}""` : ""));
   return out;
 }
 
