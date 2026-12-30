@@ -24,19 +24,19 @@ interface List { mail: number; name: string }
 const ENDED: Record<How, LineKey> = {
   done: "mailQDone", left: "mailQLeft", notLeft: "mailQNotLeft", kept: "mailQKept", answered: "mailQAnswered", moved: "mailQMoved", closed: "mailQClosed", replaced: "mailQReplaced", spam: "mailQSpam", again: "mailQAgain", elsewhere: "mailQElsewhere", skipped: "mailQSkipped",
 };
-const settled = (over: Partial<Record<QuestionRow["state"], LineKey>>) => (q: QuestionRow): Line | null => {
-  const s = q.subject as MailSubject | null, key = s?.ended ? ENDED[s.ended] : q.state === "approved" && s?.step ? "mailQSkipped" : over[q.state];
+export const settled = (q: Pick<QuestionRow, "kind" | "state" | "subject" | "shows">): Line | null => {
+  const s = q.subject as MailSubject | null, key = s?.ended ? ENDED[s.ended] : q.kind === "mail-open" && q.state === "approved" ? s?.step ? "mailQSkipped" : "mailQDone" : null;
   // Its first line says what is to do, which only one that was skipped still is.
   const shows = s?.step ? [...(key === "mailQSkipped" ? [s.step] : []), ...q.shows.split("\n").slice(1)].join("\n") : q.shows;
   return key === "mailQElsewhere" ? line(key, { line: shows, chat: s?.to ?? "" }) : key ? line(key as "mailQDone", { line: shows }) : null;
 };
 // The mail loop acts on each press: it alone knows the mailbox. So a kind here runs nothing itself.
 const own = { ownTool: true as const, async run() {}, pendingStates: ["chosen", "withdrawn"] as QuestionRow["state"][] };
-registerKind("mail-open", { ...own, small: true, look: pressed, settled: settled({ approved: "mailQDone" }) });
+registerKind("mail-open", { ...own, small: true, look: pressed, settled });
 // What the 1 press for all came to (ML70): it asks nothing.
 registerKind("mail-all", { ...own, tells: true, look: pressed, settled: (q) => q.state === "open" ? null : q.shows as Line });
 // It asks nothing: a mail told with the one it waits with.
-registerKind("mail-told", { ...own, small: true, look: pressed, settled: settled({}) });
+registerKind("mail-told", { ...own, small: true, look: pressed, settled });
 
 /** What a look at a mail's message does: its text, an answer, or leaving its sender's list. Nothing of it is decided. */
 async function pressed(deps: KindDeps, row: QuestionRow, index: number, words?: string): Promise<void> {
