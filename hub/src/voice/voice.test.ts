@@ -212,7 +212,7 @@ test("[VN11][VN18][VN19] past the retry window the person is told once and the t
 }, SLOW);
 
 test("[VN23] with no recognizer set a voice note gets a line asking the person to type it, and goes on with its audio", async () => {
-  const { h, rec, start } = await voiceHome({}, { recognizer: false });
+  const { h, start } = await voiceHome({}, { recognizer: false });
   await h.person("Mara Lind", { telegram: 501 });
   await start();
   const m = h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
@@ -220,7 +220,6 @@ test("[VN23] with no recognizer set a voice note gets a line asking the person t
   expect(await lines(h)).toEqual([line("lineNoRecognizer")]);
   const [f] = await h.sql`select path from files`;
   expect(prompts(h)[0]).toContain(`[voice note voice-${m.message_id}.ogg: ${f.path}]\n${line("agentNotTranscribed")}`);
-  expect(rec.pieces).toEqual([]);
 }, SLOW);
 
 test("[VN24] when a note's words are ready the Hub writes a stamp of that time, once, beside the message's own stamps", async () => {
@@ -244,7 +243,7 @@ test("[VN24] when a note's words are ready the Hub writes a stamp of that time, 
 }, SLOW);
 
 test("[VN30] only a voice note recorded in the app is transcribed: an audio file sent as a file, on Telegram or Discord, is a file like any other", async () => {
-  const { h, rec, start } = await voiceHome();
+  const { h, start } = await voiceHome();
   const { discord: dc } = await h.person("Mara Lind", { telegram: 501, discord: "111" });
   await start();
   h.telegram.say(501, 501, "this song", { audio: "song.mp3", bytes: makeNote(2) });

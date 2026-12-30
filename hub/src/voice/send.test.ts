@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { closeChat } from "../chat/jobs.ts";
 import { chatHome, setting, type ChatHome } from "../chat/test-chats.ts";
 import { doneAll } from "../test-home.ts";
-import { imageSize, partsOf, sendFileTool } from "./send.ts";
+import { imageSize, partsOf } from "./send.ts";
 import { makeImage } from "./test-voice.ts";
 import { line } from "../text/catalog.ts";
 
@@ -115,8 +115,6 @@ test("[VN26] a Telegram picture outside sendPhoto's limits, its width and height
 test("[MS31][VN26] a reply to a file the chat sent carries that file: the agent gets the reply's words and the file's place, with its bytes as they were sent", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
-  const elsewhere = join(h.t.root, "elsewhere.txt");
-  writeFileSync(elsewhere, "from the machine");
   h.script({ steps: [{ write: "report.pdf" }, sendFile("report.pdf"), { text: "here" }] });
   await h.start();
   h.discord.say(dc!.place, "111", "make me the report");
@@ -137,12 +135,10 @@ test("[MS31][VN26] a reply to a file the chat sent carries that file: the agent 
  * A Discord chat whose agent sent report.pdf, with the chat's folder for received files a link out of the Hub's home,
  * and a reply to that post read: its file's first save has failed.
  */
-async function replyFailsOnce(): Promise<{ h: ChatHome; chat: number; outside: string; files: string }> {
+async function replyFailsOnce(): Promise<{ h: ChatHome; chat: number; files: string }> {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { fileWait: 600, retryWait: 1 });
-  const elsewhere = join(h.t.root, "elsewhere.txt");
-  writeFileSync(elsewhere, "from the machine");
   h.script({ steps: [{ write: "report.pdf" }, sendFile("report.pdf"), { text: "here" }] });
   await h.start();
   h.discord.say(dc!.place, "111", "make me the report");
@@ -159,7 +155,7 @@ async function replyFailsOnce(): Promise<{ h: ChatHome; chat: number; outside: s
   expect([f.saved_at, f.tries]).toEqual([null, 1]);
   expect(f.cause).toBe(line("copyLinked"));
   expect(readdirSync(outside)).toEqual([]);
-  return { h, chat: dc!.id, outside, files };
+  return { h, chat: dc!.id, files };
 }
 
 test("[MS31] a reply to a file the chat sent saves it as any download: a save that fails is tried again, and the agent gets the file", async () => {
