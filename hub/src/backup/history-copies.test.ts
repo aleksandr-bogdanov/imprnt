@@ -48,7 +48,7 @@ releaseTest("[X25][BK16][BK35][BD57] select an older daily copy for reading and 
   expect(general.config).toContain("[testdest]");
   const page = await r.board.get("/backup", CLOSE);
   expect(page.html).toContain(`href="/backup?copy=${first.id}#restore"`);
-  expect(page.text).toContain("at testdest");
+  expect(page.text).toContain("on testdest");
   const selected = await r.board.get(`/backup?copy=${first.id}`, CLOSE);
   expect(selected.text).toContain(line("backupCopyRecovery"));
   expect((await r.board.get(`/backup?copy=${first.id}&history=1`, CLOSE)).text).toContain("The old apple recipe");
