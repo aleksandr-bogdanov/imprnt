@@ -34,9 +34,13 @@ The behaviour is written down in [`specs/`](specs/): pages `1xx` are Core, `2xx`
 
 Run the Hub's tests from `hub/` with `bun run test`, never a bare `bun test`. It runs four test files at a time, each on its own database port, with the fake platforms and engines.
 
-- `bun run test src/chat/turns.test.ts src/sync`: only the files or folders a change touches. Use this while working.
-- `bun run test`: every file, the run before a merge.
+- `bun run test src/chat/turns.test.ts src/sync`: only the files or folders a change touches. Use this while working and before a merge.
+- `bun run test`: every file but the slow tests. Run it only before a release.
 - `bun run test --gate`: adds the slow tests marked `releaseTest`, the release gate. Run it before a release that is not a beta.
+
+On a Mac with 16 GB of memory add `--jobs 2` to a run of every file.
+
+A new test starts from `t.installed()` (`hub/src/test-home.ts`), a copy of the file's first install; `t.install()` installs for real and is only for tests of the install itself.
 
 ## License
 
