@@ -33,22 +33,13 @@ test("[X25][MS04] large history moves in bounded transactions and intake never w
   const { h, chat, settings } = await setup(10_000);
   const rows = await oldMessages(h.sql, settings, h.t.clock.now());
   expect(rows).toHaveLength(9_970);
-  const writer = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
-  let release!: () => void, entered!: () => void;
-  const held = new Promise<void>(r => { release = r; });
-  const ready = new Promise<void>(r => { entered = r; });
-  const writing = writer.begin(async tx => {
-    await tx`update chats set name = name where id = ${chat.id}`;
-    entered();
-    await held;
-  });
-  await ready;
+  const writer = await writerOn(h, Number(chat.id));
   const moving = moveHistory(h.sql, h.t.home.settings, rows, h.t.clock.now());
   try {
     // A blocked batch waits once with no lock held and tries again; the mover never waits on the writer itself.
     const outcome = await Promise.race([moving.then(() => "done"), Bun.sleep(HISTORY_FLOOR_WAIT + 700).then(() => "blocked")]);
     expect(outcome).toBe("done");
-  } finally { release(); await writing; await moving; await writer.close(); }
+  } finally { await writer.done(); await moving; }
   expect((await h.sql`select count(*)::int as n from messages where moved_at is not null`)[0].n).toBe(0);
   // An audit trigger records how many messages each transaction changed, without mocking the mover.
   const admin = connect(h.t.home, ADMIN_LOGIN, undefined, 1);
