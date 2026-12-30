@@ -28,6 +28,8 @@ export const SLOT_SCHEMA = [
      machine text primary key,
      pressure boolean not null default false,
      at timestamptz not null)`,
+  // Until when a machine starts no new agent, so a restart cuts none off; past it, starts go on by themselves (IH29).
+  `alter table slot_state add column if not exists quiet_until timestamptz`,
   // Each per-message answer held for memory, once per message, which the Board counts by week (SL15).
   `create table if not exists memory_holds (
      message bigint primary key,

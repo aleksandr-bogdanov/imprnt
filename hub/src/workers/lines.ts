@@ -26,7 +26,7 @@ export const chatsWithWorkers = async (sql: SQL): Promise<number[]> =>
 const isOver = (w: WorkerRow) => w.state !== "waiting" && w.state !== "working";
 
 /** What holds a report only until the chat gets to it, so its answer comes by itself; any other cause needs the alert now. */
-const PASSES: ReadonlySet<string> = new Set<LineKey>(["waitSessionHas", "waitEarlier", "waitMachineFull", "waitCompacting", "waitCompactingOnly", "waitUnknown"]);
+const PASSES: ReadonlySet<string> = new Set<LineKey>(["waitSessionHas", "waitEarlier", "waitMachineFull", "waitUpdating", "waitCompacting", "waitCompactingOnly", "waitUnknown"]);
 
 export async function keepWorkers(deps: CardDeps, chatId: number): Promise<void> {
   const { sql, clock } = deps;

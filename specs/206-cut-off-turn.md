@@ -4,7 +4,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 
 ## In one minute
 
-- A **turn** is one answer of a chat's agent to one message. A turn is **cut off** when it ends with no answer. Causes: a restart of the Hub or the machine, a dead engine, no memory, no database, or a stop. `CT04` `CT09`
+- A **turn** is one answer of a chat's agent to one message. A turn is **cut off** when it ends with no answer. Causes: a restart of the Hub or the machine, a dead engine, no memory, no database, or a stop. An update waits for running turns first ([`IH29`](200-install-hub.md)). `CT04` `CT09`
 - The original message is **never sent to the model again**. `CT03`
 - **If** the turn only **read, searched or planned**, it **carries on by itself**, and one chat line says what broke. A turn the person **stopped** never carries on by itself. `CT04`
 - **If** it **may have changed files or sent something**, the chat **asks, with two buttons**: **Carry on** and **Leave it** ([`AP`](212-approve.md)). `CT09` `CT11` `CT12`

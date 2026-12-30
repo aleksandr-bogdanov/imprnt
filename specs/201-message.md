@@ -45,7 +45,7 @@ flowchart TD
 ```
 
 > [!warning] Not true yet
-> - `MS15` `MS10` not built: the wait lines Chat moving, Hub update, Work paused, Session starting and Session starting again. No code shows them.
+> - `MS15` `MS10` not built: the wait lines Chat moving, Work paused, Session starting and Session starting again. No code shows them.
 > - `MS01` `MS03` `MS04` `MS06` `MS08` `MS11` `MS12` `MS13` `MS15` `MS20` `MS21` `MS24` `MS25` `MS26` `MS27`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - Table rows or settings marked for `MS32` are not yet verified in full.
 
@@ -122,10 +122,10 @@ Each wait reason shows on the status card, after the time. The first that holds 
 |---|---|---|
 | Chat paused on the Board | this chat is paused. Press Resume on its Board page | `MS15` |
 | Chat moving 🔲 | this chat is moving to {machine}, and your message is kept and answered when the move ends. | `MS15` |
-| Hub update 🔲 | the Hub is updating. Your message is kept and I answer right after, usually within {minutes} min. | `MS15` |
 | Chat being archived ([`CH`](204-chats.md)) | this chat is being archived, so no answer comes here | `MS15` |
 | Work paused ([`CT`](206-cut-off-turn.md)) 🔲 | work in this chat is paused ({cause}). Your message is kept and answered when it resumes. | `MS15` |
 | Machine out of touch ⚠️ | {machine} is off or offline. I answer once  {machine} is back Button **Withdraw** ⚠️ | `MS24` `MS32` |
+| Hub update ([`IH29`](200-install-hub.md)) ✅ | the Hub is updating. Your message is kept and I answer right after | `MS15` |
 | Session starting again 🔲 | this chat is not running on {machine} now, and the Hub there is starting it again. Your message is kept. | `MS10` |
 | Card, withdrawn ✅ | **Withdrawn.** The agent will not see this message. | `MS32` |
 | Effort refused by the engine ([`EN25`](207-engines-and-presets.md)) | its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. ({fix}: Choose one of {efforts} on the Board. · Choose Default (none) on the Board. · Change the preset's effort in Settings > AI presets. {efforts} never holds the refused effort.) | `MS15` `MS25` |

@@ -1,5 +1,7 @@
 import type { SQL } from "bun";
+import type { Clock } from "../clock.ts";
 import { machineSlots, readSettings, type Read } from "../settings/settings.ts";
+import { line } from "../text/catalog.ts";
 
 // Page 205's slots, counted in one place: room for one running agent on one machine. Each kept-running chat holds one
 // of its own all the time, for its session and the work done in that session; every other agent, a per-message turn, a
@@ -78,7 +80,7 @@ export interface Waiter { message?: number; request?: number; person: boolean; s
 /** A job asking for a slot: `own` when it runs in its chat's kept-running session, the session itself included. */
 export interface SlotAsk { chat: number; kind: string; machine: string; at: Date; own?: boolean; waiter?: Waiter }
 
-interface WaitRow { key: string; chat: number; owner: number; person: boolean; since: Date; why: "slots" | "memory" | "own" }
+interface WaitRow { key: string; chat: number; owner: number; person: boolean; since: Date; why: "slots" | "memory" | "own" | "update" }
 
 /**
  * The work that waits for a slot now, a person's message first and then the oldest (SL13 SL23): each stored waiter
@@ -121,6 +123,13 @@ export async function takeSlot(tx: SQL, asked: SlotAsk, file: string): Promise<"
     return new Date(row[0]!.since);
   };
   const leave = async () => { if (key !== null) await tx`delete from slot_waits where machine = ${ask.machine} and key = ${key}`; };
+  // A machine about to restart starts no agent (IH29). A photo's reader is part of a turn that runs already, and a
+  // kept-running chat's idle session holds up no restart.
+  if (ask.kind !== "image" && ask.kind !== "session"
+    && (await tx`select 1 from slot_state where machine = ${ask.machine} and quiet_until > ${ask.at}`).length) {
+    await wait("update");
+    return "full";
+  }
   const holding = await reserved(tx, read, ask.machine);
   // While a council runs, its chat's machine keeps one slot for that chat, so it still answers (CO27): counted as a
   // kept-running chat's own slot is, so the machine still has its spare slots beyond them for the seats, other chats,
@@ -180,15 +189,55 @@ export async function holders(sql: SQL, read: Read, machine: string, running = f
   return [...new Set([...own, ...live])].sort();
 }
 
-/** Whether a message waits for a slot now, and why: no slot free, or memory pressure (SL19 SL15). */
-export async function waitOf(sql: SQL, message: number): Promise<"slots" | "memory" | null> {
+/** Whether a message waits for a slot now, and why: no slot free, memory pressure, or the Hub's restart (SL19 SL15 IH29). */
+export async function waitOf(sql: SQL, message: number): Promise<"slots" | "memory" | "update" | null> {
   const why = (await waiting(sql, { message }))[0]?.why;
-  return why === undefined ? null : why === "memory" ? "memory" : "slots";
+  return why === undefined ? null : why === "own" ? "slots" : why;
 }
 
-/** Whether any work of a chat waits for a slot now (SL20). */
-export async function chatWaits(sql: SQL, chat: number): Promise<boolean> {
-  return (await waiting(sql, { chat })).length > 0;
+/** What any work of a chat waits for now: the Hub's restart, or a slot (SL20 IH29). */
+export async function chatWaits(sql: SQL, chat: number): Promise<"update" | "slots" | null> {
+  const first = (await waiting(sql, { chat }))[0];
+  return first ? (first.why === "update" ? "update" : "slots") : null;
+}
+
+/**
+ * How long a restart waits for running agents. A turn has no time limit of its own (MS13), so this is the length at
+ * which one attempt counts as long (WK12): after it the restart goes on and cuts off what still runs (CT04).
+ */
+export const QUIET_MOST_MS = 30 * 60_000;
+
+/** How long the pause outlives a waiter that died: it is renewed each second while someone waits. */
+const QUIET_RENEWED_MS = 60_000;
+
+/** Holds a machine's agent starts for this long, or lets them go with 0 (IH29). */
+export async function holdStarts(sql: SQL, machine: string, at: Date, ms: number): Promise<void> {
+  const until = ms ? new Date(at.getTime() + ms) : null;
+  await sql.begin(async (tx) => {
+    // Admission's own lock: an agent let in before the hold is in the store once this returns.
+    await tx`select pg_advisory_xact_lock(hashtext(${`imprnt-hub-slots:${machine}`}))`;
+    await tx`insert into slot_state (machine, at, quiet_until) values (${machine}, ${at}, ${until})
+             on conflict (machine) do update set quiet_until = excluded.quiet_until`;
+  });
+}
+
+/**
+ * Holds a machine's agent starts and waits until no agent works there: none is left, or the names of the work that
+ * still runs once the wait is over (IH29). An idle kept-running session works on nothing. The caller holds the starts
+ * on for its restart or lets them go.
+ */
+export async function quiet(sql: SQL, machine: string, clock: Clock, waiting?: (names: string[]) => void): Promise<string[]> {
+  const most = clock.now().getTime() + QUIET_MOST_MS;
+  for (let first = true; ; first = false) {
+    const now = clock.now();
+    await holdStarts(sql, machine, now, QUIET_RENEWED_MS);
+    const left = (await sql`select j.label, c.name from jobs j left join chats c on c.id = j.chat
+      where j.machine = ${machine} and j.stopped_at is null and j.engine is not null and j.kind <> 'session' order by j.id` as { label: string; name: string | null }[])
+      .map((j) => j.name === null ? j.label : line("quietJob", { job: j.label, chat: j.name }));
+    if (!left.length || now.getTime() >= most) return left;
+    if (first) waiting?.(left);
+    await new Promise<void>((resolve) => { const stop = clock.every(1000, () => { stop(); resolve(); }); });
+  }
 }
 
 /** The people whose message waits for a shared slot on a machine now (SL21). */

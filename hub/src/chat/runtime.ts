@@ -45,7 +45,7 @@ import { keepSessions } from "./kept.ts";
 import { joinsLeft } from "../zone/join.ts";
 import { rulesLeft } from "../zone/board.ts";
 import { sessionJobs, stopAdopted } from "./jobs.ts";
-import { leaveLine, slotsFrom } from "../slots/slots.ts";
+import { holdStarts, leaveLine, slotsFrom } from "../slots/slots.ts";
 import { chatsWithWaits, keepWaits, newWaits } from "../messages/messages.ts";
 import { slotsTicker } from "../slots/memory.ts";
 import { chatsWithShows, keepShows } from "../secrets/chat.ts";
@@ -257,8 +257,9 @@ export function startChats(given: ChatsDeps): Chats {
 
   // Nothing of this machine is admitted, a download, a transcription, lifecycle work or a turn, before what its previous
   // process left is known held or over (CT17); a start whose recovery fails tries it again at the next tick.
+  // Then the restart that new agents waited for is over (IH29).
   let recovery: Promise<void> | null = parts.turns ? null : Promise.resolve();
-  const recovered = () => (recovery ??= onStart(cut).catch((e) => { recovery = null; throw e; }));
+  const recovered = () => (recovery ??= onStart(cut).then(() => holdStarts(sql, deps.machine, clock.now(), 0)).catch((e) => { recovery = null; throw e; }));
   const tick = async () => {
     if (ticking || stopped) return;
     ticking = true;

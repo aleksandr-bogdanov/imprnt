@@ -9,6 +9,7 @@ import { FakeHarvester, household, press, read, startLife, until } from "../chat
 import { line } from "../text/catalog.ts";
 import { doneAll } from "../test-home.ts";
 import { MB } from "./probe.ts";
+import { holdStarts, quiet, QUIET_MOST_MS } from "./slots.ts";
 import { raiseIn } from "../store/store.ts";
 
 // Page 205's slots through the chats' runtime: the fake platforms, the fake engine, the fake memory probe, the Hub's own
@@ -625,4 +626,44 @@ test("[SL24] only what the kept-running chats run in their own slots counts towa
     try { process.kill(-proc.pid, "SIGKILL"); } catch {}
     await proc.exited;
   }
+}, SLOW);
+
+test("[IH29] the pause for a restart by hand gives up naming what still runs, and one whose restart never comes ends by itself", async () => {
+  const { h, mara } = await household();
+  const taxes = await chatOf(h, mara.id, "Taxes");
+  // A kept-running agent that works on nothing holds up no restart.
+  await chatOf(h, mara.id, "Garden", true);
+  const recipes = await chatOf(h, mara.id, "Recipes");
+  expect(await soon(h, async () => (await h.sql`select 1 from jobs where kind = 'session' and stopped_at is null`).length === 1)).toBe(true);
+  expect(await quiet(h.sql, h.t.machine, h.t.clock)).toEqual([]);
+  await holdStarts(h.sql, h.t.machine, h.t.clock.now(), 0);
+  const first = gate(h, "first");
+  const a = h.discord.say(taxes.place, "111", "what is due in March?");
+  expect(await soon(h, async () => (await h.message(a.id))?.acked_at != null)).toBe(true);
+  const told: string[][] = [];
+  let left: string[] | null = null;
+  void quiet(h.sql, h.t.machine, h.t.clock, (names) => told.push(names)).then((names) => { left = names; });
+  const names = [line("quietJob", { job: line("jobTurn"), chat: "Taxes" })];
+  for (let i = 0; i < 200 && !told.length; i++) await Bun.sleep(10);
+  expect(told).toEqual([names]);
+  h.t.clock.advance(QUIET_MOST_MS);
+  expect(await soon(h, () => left !== null)).toBe(true);
+  expect(left!).toEqual(names);
+  // The one who waited is gone, with nothing let go: within the minute a new message is answered.
+  h.script({ steps: [{ text: "A soup." }] });
+  const b = h.discord.say(recipes.place, "111", "a soup for tonight?");
+  expect(await soon(h, async () => (await h.sql`select 1 from slot_waits where why = 'update'`).length === 1)).toBe(true);
+  expect(await answered(h, b.id)).toBe(false);
+  await h.run(61, ["turn"]);
+  expect(await soon(h, () => answered(h, b.id))).toBe(true);
+  first.open();
+  expect(await soon(h, () => answered(h, a.id))).toBe(true);
+}, SLOW);
+
+test("[IH29][IH24] imprnt hub quiet returns at once when nothing runs and holds new answers for the restart", async () => {
+  const { h } = await household();
+  const minutes = 10;
+  expect(h.t.cli(["quiet"])).toEqual({ code: 0, out: `${line("quietDone", { minutes })}\n`, err: "" });
+  const [{ held }] = await h.sql`select quiet_until > now() + interval '9 minutes' as held from slot_state where machine = ${h.t.machine}`;
+  expect(held).toBe(true);
 }, SLOW);

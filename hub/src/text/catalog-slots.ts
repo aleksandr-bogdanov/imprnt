@@ -7,12 +7,15 @@ import { board, type Entry } from "./entry.ts";
 export const SLOT_LINES = {
   // Page 201's wait reason for a message that finds every slot taken (MS15 SL19).
   waitMachineFull: board("the machine that runs this chat is already answering as many chats as it can ({slots}): {holders}. Your message is kept."),
+  // And for one that waits for the Hub's restart (MS15 IH29).
+  waitUpdating: board("the Hub is updating. Your message is kept and I answer right after"),
   slotsOtherPrograms: board("other programs on it"),
   // General, once, when the kept-running chats take every slot (SL21).
   lineSlotsKeptFull: board("A machine is short of memory, so some chats are waiting for memory."),
   typeSlotsKeptFull: board("Chats waiting for memory"),
   // The Board's chat state (SL20 SL26).
   stateWaitingMemory: board("Waiting for memory"),
+  stateWaitingUpdate: board("Waiting for the Hub's update"),
   stateOverMemoryKept: board("Restarting: memory limit reached"),
   stateOverMemoryPerMessage: board("Stopped: memory limit reached"),
   // The settings file the machine cards save into, when a link stands in its place (SL10).

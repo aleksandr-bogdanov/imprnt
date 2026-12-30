@@ -269,6 +269,8 @@ export async function reasonFor(sql: SQL, m: { id: number; chat: number; acked_a
   if (own?.paused) return { key: "waitPaused" };
   if (own?.state === "archiving") return { key: "waitArchiving" };
   if (away) return { key: "waitMachine", slots: { machine: chat.machine } };
+  const slot = await waitOf(sql, m.id);
+  if (slot === "update") return { key: "waitUpdating" };
   // A refused login, a used-up plan, no credit, a provider whose last try failed: the chat's own setup says (MS25 LG28).
   const row = (await sql`select * from chats where id = ${m.chat}` as ChatRow[])[0];
   const held = row ? await waitCause(sql, s, row, now, m.original_kind ?? m.kind ?? "person") : null;
@@ -277,7 +279,6 @@ export async function reasonFor(sql: SQL, m: { id: number; chat: number; acked_a
   const reader = (await sql`select what from warnings where key = ${warningKey(chat.machine, "effort-refused", readerSubject(m.chat))}` as { what: Said }[])[0];
   if (reader) return { key: "waitEffort", slots: { cause: reader.what.slots!.cause! } };
   // No slot free on its machine, or its memory under pressure: it names the chats that hold the slots (SL19 SL15).
-  const slot = await waitOf(sql, m.id);
   if (slot) {
     const names = await holders(sql, s, chat.machine, slot === "memory");
     // Under memory pressure with no agent of the Hub's running, what fills the machine is other programs.
@@ -362,7 +363,7 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
         reason = await reasonFor(sql, m, chat, read, false, now);
         reasonLimit = "held";
       } else if (await waitOf(sql, m.id)) {
-        // So does a message that waits for a slot, while it waits (SL19).
+        // So does a message that waits for a slot, or for the Hub's restart, while it waits (SL19 IH29).
         reason = await reasonFor(sql, m, chat, read, false, now);
         reasonLimit = "slot";
       }

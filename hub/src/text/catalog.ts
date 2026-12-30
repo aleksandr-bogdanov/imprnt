@@ -45,6 +45,7 @@ const LINES = {
     "  imprnt hub check               run the Hub's check and print its warnings",
     "  imprnt hub board               start the Board",
     "  imprnt hub chats               run the household's chats: read Discord and Telegram, answer, post",
+    "  imprnt hub quiet               before restarting by hand: start no new answers here and wait until the running ones finish",
     "  imprnt hub mcp                 serve the Hub's own MCP tools over stdio, for an engine",
     "  imprnt hub restore --recovery <file> [--machine <name>]   bring this machine back from the backup, with the recovery file",
     "  imprnt hub services [start|stop|restart <part>] --json   this machine's Hub programs and logs, for the Mac app",
@@ -57,6 +58,10 @@ const LINES = {
   mcpUnknownTool: cli("{tool} is not a tool of the Hub."),
   mcpBadRequest: cli("one JSON-RPC object per line"),
   failed: cli("{reason} [{code}]"),
+  quietWaiting: cli("quiet: new messages wait. Still running: {jobs}."),
+  quietJob: cli("{job} in {chat}"),
+  quietDone: cli("quiet: nothing is running. Restart the Hub within {minutes} minutes; after that, waiting messages are answered."),
+  quietGaveUp: cli("quiet: still running after {minutes} minutes: {jobs}. New messages are answered again."),
   chatsRunning: cli("chats: running, on {apps}."),
 
   // Page 200, the install.

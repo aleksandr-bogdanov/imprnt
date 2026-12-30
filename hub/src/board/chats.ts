@@ -274,8 +274,8 @@ export interface ChatPageData {
   period: string;
   moves: { id: number; label: string; cancellable: boolean }[];
   reconnect: boolean;
-  /** Its work waits for a slot or for memory on its machine now (SL20). */
-  waits?: boolean;
+  /** Its work waits for a slot or for memory on its machine now, or for the Hub's restart there (SL20 IH29). */
+  waits?: "update" | "slots" | null;
   /** It was stopped over its own memory limit, and its agent has not started since (SL26). */
   overMemory?: boolean;
   /** The efforts each model's engine, on the version the chat's machine runs, listed, by engine, provider and model: the setup form's choices (EN25). */
@@ -408,7 +408,7 @@ export async function stopTurns(sql: SQL, chat: number, restart = false): Promis
 function agentState(d: ChatPageData): LineKey {
   const c = d.chat;
   return c.paused ? "stateNotRunningPaused" : d.overMemory ? (d.kept ? "stateOverMemoryKept" : "stateOverMemoryPerMessage")
-    : !d.agent?.fresh ? "stateOutOfTouch" : d.waits ? "stateWaitingMemory" : d.running ? "stateAnswering" : d.agent.running ? "stateRunning" : d.agent.starting ? "stateStarting" : "stateNotRunning";
+    : !d.agent?.fresh ? "stateOutOfTouch" : d.waits ? (d.waits === "update" ? "stateWaitingUpdate" : "stateWaitingMemory") : d.running ? "stateAnswering" : d.agent.running ? "stateRunning" : d.agent.starting ? "stateStarting" : "stateNotRunning";
 }
 
 /** A chat's state on its own page, worded by the one function the Chats list words it with (BD70). */

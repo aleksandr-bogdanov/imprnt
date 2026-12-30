@@ -41,6 +41,7 @@ import { gateCore } from "./workers/core-gate.ts";
 import { moveOldValues } from "./secrets/store.ts";
 import { retiredAtStart } from "./secrets/handover.ts";
 import { FakeProbe, systemProbe, type MemoryProbe } from "./slots/probe.ts";
+import { holdStarts, quiet, QUIET_MOST_MS } from "./slots/slots.ts";
 import { startChatRepairs, startSupervisor, storeWhenUp } from "./repair/runtime.ts";
 import { hostPrograms } from "./bun-run.ts";
 import { loadPlugins } from "./plugins/registry.ts";
@@ -50,7 +51,10 @@ import { openRouterModels } from "./engines/openrouter.ts";
 // chooses the seams: IMPRNT_HUB_FAKES=1 picks the fake services, the fake Tailscale and the fake memory probe, as every
 // test sets it. Its runner only records commands, so its install takes a person at a terminal on every platform alike.
 
-const COMMANDS = ["uninstall", "install", "check", "board", "chats", "repair", "update", "mcp", "tool", "core", "restore", "services", "help"];
+const COMMANDS = ["uninstall", "install", "check", "board", "chats", "repair", "update", "quiet", "mcp", "tool", "core", "restore", "services", "help"];
+
+/** How long starts stay held for a deploy by hand once nothing runs: the time an update gives one of its own commands. */
+const DEPLOY_MS = 10 * 60_000;
 
 interface Seams { services: (home: Home) => Services; tailscale: Tailscale; runner: Runner; probe: MemoryProbe; terminal?: () => boolean }
 
@@ -339,6 +343,19 @@ async function run(argv: string[]): Promise<number> {
       const sql = connect(home, machineLogin(machine), undefined, 1);
       try { await runUpdate({ home, sql, machine, clock: systemClock, log, runner: s.runner, services: s.services(home), version: hubVersion }); } finally { await sql.close(); }
       return 0;
+    }
+    case "quiet": {
+      // For a restart by hand. The pause ends by itself, so a deploy that never comes leaves nothing held (IH29).
+      if (rest.length) throw new HubError("BAD_ARGUMENTS", line("badArgument", { word: rest[0]!, command }));
+      const sql = connect(home, machineLogin(machine), undefined, 1);
+      try {
+        const left = await s.services(home).running("chats")
+          ? await quiet(sql, machine, systemClock, (jobs) => show("out", line("quietWaiting", { jobs: jobs.join(", ") }))) : [];
+        await holdStarts(sql, machine, systemClock.now(), left.length ? 0 : DEPLOY_MS);
+        if (left.length) { show("err", line("quietGaveUp", { minutes: QUIET_MOST_MS / 60_000, jobs: left.join(", ") })); return 1; }
+        show("out", line("quietDone", { minutes: DEPLOY_MS / 60_000 }));
+        return 0;
+      } finally { await sql.close(); }
     }
     case "restore": {
       // A whole machine back from the backup, with the recovery file alone (BK16), before anything of the Hub starts:

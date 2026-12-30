@@ -58,6 +58,7 @@ export const MACHINE_LINES = {
   updateFailed: board("{machine} failed to update: {cause}. Still on {version}"),
   updateRetry: board("Try again"),
   updateStepAsked: board("waiting to start"),
+  updateStepWaiting: board("waiting for running answers to finish"),
   updateStepInstalling: board("installing update"),
   updateStepRestarting: board("restarting the Hub"),
   updateCauseInterrupted: board("the update was interrupted and the installed version could not be checked"),

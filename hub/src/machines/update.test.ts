@@ -271,6 +271,59 @@ test("[BD50] two update programs started for one request: only one claims it and
   expect((await h.sql`select state from updates`).map((u: { state: string }) => u.state)).toEqual(["done"]);
 }, SLOW);
 
+for (const long of [false, true]) test(`[IH29][MS15][CT04] an update waits for a running answer before it installs, and a message sent meanwhile is answered once, after the restart${long ? "; an answer that runs too long is cut off" : ""}`, async () => {
+  const h = await chatHome();
+  const { makeFolders, startLife } = await import("../chat/test-lifecycle.ts");
+  await makeFolders(h);
+  const mara = await h.person("Mara Lind", { discord: "111" });
+  const taxes = await h.chat(mara.id, "discord", "Taxes"), garden = await h.chat(mara.id, "discord", "Garden");
+  await startLife(h);
+  const gate = join(h.t.root, "answer.json");
+  h.script({ steps: [{ wait: gate }] });
+  const a = h.discord.say(taxes.place, "111", "what is due in March?");
+  const soon = async (ok: () => Promise<boolean> | boolean) => {
+    for (let i = 0; i < 200 && !(await ok()); i++) { await h.run(1, ["turn"]); await Bun.sleep(25); }
+    return await ok();
+  };
+  expect(await soon(async () => (await h.message(a.id))?.acked_at != null)).toBe(true);
+  await offer(h);
+  await askUpdate(h.sql, h.t.clock.now());
+  const calls: string[] = [];
+  let version = "1.0.0", up = true;
+  const services: Services = { starts: false, running: async (p) => p === "chats" && up,
+    start: async (p) => { calls.push(`start ${p}`); if (p === "chats") { await startLife(h); up = true; } return "started"; },
+    stop: async (p) => { calls.push(`stop ${p}`); if (p === "chats") { up = false; await h.stop(); } },
+    startUpdate: async () => {}, programs: async () => [], stopProgram: async () => {}, removeProgram: async () => {} };
+  const sql = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
+  onDone(() => sql.close({ timeout: 0 }));
+  let over = false;
+  const update = runUpdate({ home: h.t.home, sql, machine: h.t.machine, clock: h.t.clock, log: h.t.log, services, version: () => version,
+    runner: { run: async (c) => { calls.push(c[0]!); version = "1.1.0"; return 0; } } }).finally(() => { over = true; });
+  const step = async () => (await h.sql`select step from updates`)[0].step;
+  for (let i = 0; i < 200 && (await step()) !== "updateStepWaiting"; i++) await Bun.sleep(10);
+  expect(await step()).toBe("updateStepWaiting");
+  for (let i = 0; i < 200 && !(await h.sql`select 1 from slot_state where quiet_until is not null`).length; i++) await Bun.sleep(10);
+  // Another chat's message waits though a slot is free, and its card says why.
+  h.script({ steps: [{ text: "In May." }] });
+  const b = h.discord.say(garden.place, "111", "when do I plant tomatoes?");
+  expect(await soon(async () => (await h.card(b.id))?.text.includes(line("waitUpdating")) ?? false)).toBe(true);
+  const { testBoard } = await import("../board/test-board.ts");
+  expect((await (await testBoard(h.t)).get(`/chats/${garden.id}`)).text).toContain(line("stateWaitingUpdate"));
+  expect(calls).toEqual([]);
+  expect(h.t.engines.calls().length).toBe(1);
+  if (long) h.t.clock.advance(30 * 60_000);
+  else writeFileSync(gate, JSON.stringify([{ text: "The return." }]));
+  expect(await soon(() => over)).toBe(true);
+  await update;
+  expect(calls).toEqual(["npm", "imprnt-hub", "stop chats", "start chats"]);
+  expect((await h.sql`select state from updates`)[0].state).toBe("done");
+  expect(await soon(async () => (await h.message(b.id)).delivered_at !== null)).toBe(true);
+  expect((await h.said("discord", garden.place)).filter((t) => t.includes("In May."))).toHaveLength(1);
+  const first = await h.message(a.id);
+  if (long) expect(first.outcome).toBe("cut");
+  else expect(first).toMatchObject({ answer: "The return.", outcome: null });
+}, SLOW);
+
 test("[IH17][SR04] an update keeps repair until chats run again, then checks its restart", async () => {
   const h = await chatHome();
   await offer(h);

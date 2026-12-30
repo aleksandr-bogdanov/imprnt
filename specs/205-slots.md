@@ -75,7 +75,7 @@ flowchart TD
 - A chat **in the middle of an answer** is never stopped to make room. The waiting chat gets the slot after that answer. ✅ `SL14`
 - **If** the system reports **memory pressure**, the machine starts **no new per-message answer** until it eases. Kept-running chats still answer. The Board counts these holds for the week, so a number set too high shows. A Linux system that boots with pressure reporting off, as Raspberry Pi OS does, is under pressure when the memory it counts as available is less than a tenth of all its memory. ✅ `SL15`
 - **While** a message waits for a slot, its chat **says why**. It names the chats that hold the slots, never by id. ✅ `SL19`
-- **While** a chat waits for a slot, the Board says it waits for a slot. ⚠️ `SL20`
+- **While** a chat waits for a slot, the Board says it waits for a slot, or for the Hub's update ([`IH29`](200-install-hub.md)). ⚠️ `SL20`
 - **If** chats wait because kept-running chats fill every slot, the person's General **says so once**. ⚠️ `SL21`
 - **When** a slot frees, a person's message goes first, then other work, **oldest first**. ⚠️ `SL23`
 - An agent starting or ending puts **no line** in any chat. ⚠️ `SL25`
@@ -89,6 +89,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | General, kept-running chats fill the slots ⚠️ | A machine is short of memory, so some chats are waiting for memory. | `SL21` |
 | Board, chat state | Running · Answering · Starting · Paused | `SL01` `SL18` |
 | Board, chat waits for a slot ⚠️ | Waiting for memory | `SL20` |
+| Board, chat waits for the Hub's update ✅ | Waiting for the Hub's update | `SL20` |
 | Board, kept-running chat over its own limit | Restarting: memory limit reached | `SL26` |
 | Board, per-message chat over its own limit | Stopped: memory limit reached | `SL26` |
 | Board, chat page, Keep running ✅ | Keep ready: the AI stays in memory between messages, so replies start a few seconds sooner | `SL01` |

@@ -9,6 +9,7 @@ import type { Part, Services } from "../services.ts";
 import type { Said } from "../store/store.ts";
 import type { LineKey } from "../text/catalog.ts";
 import { expectedMachines } from "./machines.ts";
+import { holdStarts, quiet } from "../slots/slots.ts";
 import { managerEnv } from "../service-manager.ts";
 
 // Update on the Board (IH29 BD50): one update request per machine the Hub expects. Each machine's own runtime takes its
@@ -178,7 +179,25 @@ async function recover(d: Updating, id: number, before: string | null, ran: Part
   });
 }
 
+/** The update's two commands, ten minutes each, and its restarts: past this the starts go on by themselves. */
+const HELD_MS = 25 * 60_000;
+
+/**
+ * Lets the agents working here finish before anything is replaced under them (IH29). The request stays asked meanwhile,
+ * so an updater that dies in the wait has changed nothing and the next one waits again. A join runs no chats yet.
+ */
 async function claimedUpdate(d: Updating): Promise<void> {
+  const { sql, machine } = d;
+  if (d.deferStart || !(await d.services.running("chats"))) return await takeUpdate(d);
+  if (!(await sql`update updates set step = 'updateStepWaiting' where machine = ${machine} and state = 'asked' returning id`).length) return;
+  try {
+    await quiet(sql, machine, d.clock);
+    await holdStarts(sql, machine, d.clock.now(), HELD_MS);
+    await takeUpdate(d);
+  } finally { await holdStarts(sql, machine, d.clock.now(), 0).catch(() => { /* it ends by itself */ }); }
+}
+
+async function takeUpdate(d: Updating): Promise<void> {
   const { sql } = d;
   const [request] = await sql`select target_version from updates where machine = ${d.machine} and state = 'asked' order by id limit 1`;
   if (!request) return;
