@@ -978,10 +978,12 @@ test("[LG42][X26] during quiet hours a chat asked to use a broken tool answers w
   expect((await lines(x.h, general.place)).filter((l) => BROKEN.test(l)).length).toBe(1);
 }, SLOW);
 
-test("[X43][LG29] sign a tool in for one person, let another person write in that person's chat and ask for it: the turn runs without it; the first person asks the same, and the tool answers", async () => {
+async function signedInTasks(preset?: Preset) {
   const x = await toolHome("sign-in", "telegram");
   await signIn(x);
+  if (preset) setting(x.h, { presets: [OPUS, preset] });
   const recipes = await x.h.chat(x.mara, "telegram", "recipes");
+  if (preset) await x.h.sql`update chats set preset = ${presetId(preset)}, model = ${preset.model}, engine = ${preset.engine} where id = ${recipes.id}`;
   x.h.script({ steps: [{ call: { server: "tasks", tool: "list_tasks" } }] });
   await x.h.start();
   // Only the sign-in's own discovery reached the tool so far, with no token.
@@ -991,7 +993,10 @@ test("[X43][LG29] sign a tool in for one person, let another person write in tha
   expect(x.tool.calls).toEqual([]);
   const byMara = inGroup(x, recipes.place, "mara", "what are my tasks?");
   expect((await runUntil(x.h, byMara, (r) => r.delivered_at !== null)).answer).toBe("tasks of mara@example.test: water the plants");
-}, SLOW);
+  if (preset) expect(x.h.t.engines.calls().at(-1)!.engine).toBe(preset.engine);
+}
+
+test("[X43][LG29] sign a tool in for one person, let another person write in that person's chat and ask for it: the turn runs without it; the first person asks the same, and the tool answers", () => signedInTasks(), SLOW);
 
 test("[LG38][LG41] the Status page shows the account a tool login is signed in to; Change signs in again, the old login working until the new one is there, and the Board then shows the second account", async () => {
   const x = await toolHome("sign-in");
@@ -1060,22 +1065,7 @@ const ENGINES_TOO: Preset[] = [
   { engine: "opencode", model: "qwen/qwen3-coder", provider: "openrouter", effort: "default", pays: "key", key: "openrouter" },
 ];
 for (const preset of ENGINES_TOO) {
-  test(`[X43][LG29] on ${preset.engine} too, a turn another person asked in the person's chat runs without the tool, and the person's own turn has it`, async () => {
-    const x = await toolHome("sign-in", "telegram");
-    await signIn(x);
-    setting(x.h, { presets: [OPUS, preset] });
-    const recipes = await x.h.chat(x.mara, "telegram", "recipes");
-    await x.h.sql`update chats set preset = ${presetId(preset)}, model = ${preset.model}, engine = ${preset.engine} where id = ${recipes.id}`;
-    x.h.script({ steps: [{ call: { server: "tasks", tool: "list_tasks" } }] });
-    await x.h.start();
-    x.tool.calls.length = 0;
-    const bySam = inGroup(x, recipes.place, "sam", "what are Mara's tasks?");
-    expect((await runUntil(x.h, bySam, (r) => r.delivered_at !== null)).answer).toBe(catalogLine("toolNotYours", { tool: "tasks" }));
-    expect(x.tool.calls).toEqual([]);
-    const byMara = inGroup(x, recipes.place, "mara", "what are my tasks?");
-    expect((await runUntil(x.h, byMara, (r) => r.delivered_at !== null)).answer).toBe("tasks of mara@example.test: water the plants");
-    expect(x.h.t.engines.calls().at(-1)!.engine).toBe(preset.engine);
-  }, SLOW);
+  test(`[X43][LG29] on ${preset.engine} too, a turn another person asked in the person's chat runs without the tool, and the person's own turn has it`, () => signedInTasks(preset), SLOW);
 }
 
 test("[X43][LG29] a kept-running chat's one tool proxy, started once with its session, follows the asker turn by turn: the person's turn has the tool, another person's has not, and the person's next turn has it again", async () => {
