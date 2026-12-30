@@ -101,7 +101,7 @@ async function turnBy(x: ToolHome, asker: number, chat = x.desk): Promise<number
 /** A person signs the tool in as a person does: the link from the Hub, the tool's own site, the redirect back to the Hub. */
 async function signIn(x: ToolHome, person = x.mara): Promise<string> {
   const read = readSettings(x.h.t.home.settings);
-  const { link } = await startSignIn(x.h.sql, x.h.t.home, read, x.h.t.machine, x.h.t.clock, toolOf(read.agents, person, "tasks")!);
+  const { link } = await startSignIn(x.h.sql, x.h.t.home, x.h.t.machine, x.h.t.clock, toolOf(read.agents, person, "tasks")!);
   const back = await x.auth.signIn(link);
   return await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code"));
 }
@@ -581,7 +581,7 @@ test("[LG06] Cancel pressed while a sign-in is still being prepared wins: it nev
 
 test("[LG06] Cancel waits for a sign-in being finalized before it touches any sign-in row, so a Cancel and a callback never hold each other's rows", async () => {
   const x = await toolHome("sign-in");
-  await startSignIn(x.h.sql, x.h.t.home, readSettings(x.h.t.home.settings), x.h.t.machine, x.h.t.clock, specOf(x));
+  await startSignIn(x.h.sql, x.h.t.home, x.h.t.machine, x.h.t.clock, specOf(x));
   const other = connect(x.h.t.home, machineLogin(x.h.t.machine), undefined, 1);
   onDone(() => other.close());
   let release!: () => void;
@@ -614,7 +614,7 @@ test("[LG30] two sign-ins of the same tool coming back at once both end: one ins
   await signIn(x);
   const read = readSettings(x.h.t.home.settings);
   const backs: URL[] = [];
-  for (let i = 0; i < 2; i++) backs.push(await x.auth.signIn((await startSignIn(x.h.sql, x.h.t.home, read, x.h.t.machine, x.h.t.clock, specOf(x))).link));
+  for (let i = 0; i < 2; i++) backs.push(await x.auth.signIn((await startSignIn(x.h.sql, x.h.t.home, x.h.t.machine, x.h.t.clock, specOf(x))).link));
   // Each callback on a connection of its own, as the Board's requests are; the login's row is held while both reach
   // it, as a renewal or a Change holding it would.
   const own = () => { const c = connect(x.h.t.home, machineLogin(x.h.t.machine), undefined, 1); onDone(() => c.close()); return c; };

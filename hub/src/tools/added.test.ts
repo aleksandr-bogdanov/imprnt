@@ -28,7 +28,7 @@ test("[LG29] a chat on an added machine reaches its person's tool through the pr
   // The household's settings reach the added machine by themselves (IH12).
   expect(await x.until(() => !!readSettings(x.a.home.settings).agents.people[String(x.mara.id)]?.mcp?.tasks)).toBe(true);
   const read = readSettings(x.h.t.home.settings);
-  const { link } = await startSignIn(x.h.sql, x.h.t.home, read, x.h.t.machine, x.h.t.clock, toolOf(read.agents, x.mara.id, "tasks")!);
+  const { link } = await startSignIn(x.h.sql, x.h.t.home, x.h.t.machine, x.h.t.clock, toolOf(read.agents, x.mara.id, "tasks")!);
   const back = await auth.signIn(link);
   expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe(line("toolSignedIn", { tool: "tasks" }));
   const token = readTokens(x.h.t.home, x.mara.id, "tasks")!.access;
@@ -63,7 +63,7 @@ test("[LG29][SE10] an added machine whose settings copy names the tool's old add
   await x.atticServices.stop("chats");
   at(tool.url);
   const read = readSettings(x.h.t.home.settings);
-  const { link } = await startSignIn(x.h.sql, x.h.t.home, read, x.h.t.machine, x.h.t.clock, toolOf(read.agents, x.mara.id, "tasks")!);
+  const { link } = await startSignIn(x.h.sql, x.h.t.home, x.h.t.machine, x.h.t.clock, toolOf(read.agents, x.mara.id, "tasks")!);
   const back = await auth.signIn(link);
   expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe(line("toolSignedIn", { tool: "tasks" }));
   const login = async () => (await x.h.sql`select state, version from tool_logins`).map((r: any) => `${r.state} ${r.version}`);

@@ -128,7 +128,7 @@ export async function toolPress(sql: SQL, read: Read, home: Home, machine: strin
   // The tool section gives this cause once, including after a press.
   if (!("origin" in returnAddress(home))) return { said: "" };
   try {
-    const { link } = await startSignIn(sql, home, read, machine, clock, spec);
+    const { link } = await startSignIn(sql, home, machine, clock, spec);
     return { said: line("toolOpenLink"), link };
   } catch (e) {
     return { said: line("toolSignInFailed", { why: e instanceof OAuthRefused ? e.why : line("toolWhyNetwork") }) };

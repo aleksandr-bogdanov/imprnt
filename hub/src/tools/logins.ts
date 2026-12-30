@@ -1,11 +1,8 @@
 import { returnAddress, returnProblem } from "./return-address.ts";
 import type { SQL } from "bun";
-import { chmodSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Clock } from "../clock.ts";
 import type { Agents, ToolLogin } from "../engines/presets.ts";
-import { HubError } from "../errors.ts";
-import { linkFree, writeInHome, type Home } from "../home.ts";
+import type { Home } from "../home.ts";
 import { askMain, joinedTo } from "../machines/joined.ts";
 import { keyHash } from "../machines/machines.ts";
 import { readSettings, type Read } from "../settings/settings.ts";
@@ -128,7 +125,7 @@ async function askedBy(sql: SQL, read: Read, body: ToolAsk): Promise<ToolSpec | 
 export async function signInFor(sql: SQL, home: Home, read: Read, machine: string, clock: Clock, body: ToolAsk): Promise<{ link: string } | null> {
   const spec = await askedBy(sql, read, body);
   if (!spec || spec.login !== "sign-in") return null;
-  try { return { link: (await startSignIn(sql, home, read, machine, clock, spec)).link }; } catch { return null; }
+  try { return { link: (await startSignIn(sql, home, machine, clock, spec)).link }; } catch { return null; }
 }
 
 /**
@@ -222,16 +219,6 @@ export async function storeAskLinks(tx: SQL, app: ChatApp | undefined, chat: Cha
   }
 }
 
-/**
- * Where the browser comes back to: the Board (LG30), which on an added machine is the main machine's, at the address
- * the household joined it by.
- */
-export const redirectOf = (_read: Read, home: Home, _machine: string): string => {
-  const address = returnAddress(home);
-  if (!("origin" in address)) throw new OAuthRefused(returnProblem(address));
-  return `${address.origin}/tools/callback`;
-};
-
 /** A tool sign-in on its way by its name in the store, which holds its PKCE verifier and client secret (SE04). */
 const signInName = (person: number, tool: string, id: number): string => `signins/${person}/${tool}/${id}`;
 
@@ -262,8 +249,10 @@ async function endSignIns(sql: SQL, home: Home, ended: { id: number | string; pe
  * link only if it is still there, so a Cancel pressed meanwhile wins (LG06). Throws OAuthRefused with why when the tool
  * cannot be signed in, or the sign-in was cancelled.
  */
-export async function startSignIn(sql: SQL, home: Home, read: Read, machine: string, clock: Clock, spec: ToolSpec): Promise<{ id: number; link: string }> {
-  const redirect = redirectOf(read, home, machine);
+export async function startSignIn(sql: SQL, home: Home, machine: string, clock: Clock, spec: ToolSpec): Promise<{ id: number; link: string }> {
+  const address = returnAddress(home);
+  if (!("origin" in address)) throw new OAuthRefused(returnProblem(address));
+  const redirect = `${address.origin}/tools/callback`;
   const { verifier, challenge } = pkce();
   const state = nonce();
   const id = Number((await sql`insert into tool_signins (person, tool, state, nonce, redirect, asked_at)
@@ -423,7 +412,7 @@ async function expireSignIns(d: ToolDeps, read: Read): Promise<void> {
 async function freshLink(sql: SQL, home: Home, read: Read, machine: string, clock: Clock, spec: ToolSpec): Promise<string> {
   const board = boardAddress(read.settings, joinedTo(home)?.main ?? machine);
   if (joinedTo(home)) return (await askMain<{ link: string }>(home, "/secrets/signin", { person: spec.person, tool: spec.name }))?.link ?? board;
-  try { return (await startSignIn(sql, home, read, machine, clock, spec)).link; } catch { return board; }
+  try { return (await startSignIn(sql, home, machine, clock, spec)).link; } catch { return board; }
 }
 
 /**
