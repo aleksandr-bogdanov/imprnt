@@ -11,7 +11,7 @@ import { recordCheck, tables, warnings, type MachineHealth } from "../store/stor
 import { household, until } from "../chat/test-lifecycle.ts";
 import { said } from "../text/said.ts";
 import { doneAll, freePort, onDone, testHome, testPlatform } from "../test-home.ts";
-import { rigOf } from "../repair/test-repair.ts";
+import { rigOf, type RepairRig } from "../repair/test-repair.ts";
 import { grafanaApi } from "./api.ts";
 import { dockerStartup } from "./startup.ts";
 import { realRunner, type Runner } from "../runner.ts";
@@ -28,6 +28,11 @@ import { lineLike } from "../test-lines.ts";
 afterEach(doneAll);
 
 const SLOW = 120_000;
+
+async function nextCheck(r: RepairRig) {
+  r.minutes(61);
+  await r.pass();
+}
 
 interface Rig { h: ChatHome; docker: FakeDocker; fake: FakeGrafana; g: GrafanaDeps; port: number }
 
@@ -94,8 +99,7 @@ test("[GF01] the Board's onboarding line when Docker is missing has Install, whi
   const ran: string[][] = [];
   const runner = { run: async (c: string[]) => { ran.push(c); docker = installFakeDocker(h.t.bin, join(h.t.root, "docker")); return 0; } };
   const r = rigOf(h.t, h.sql);
-  h.t.clock.advance(61 * 60_000);
-  await r.pass();
+  await nextCheck(r);
   expect((await r.warnings()).filter((w) => w.kind === "grafana-no-docker").map((w) => w.text)).toEqual([line("grafanaNoDocker", { machine: h.t.machine })]);
   const b = await testBoard(h.t, { runner });
   expect((await b.get("/")).text).toContain(line("buttonInstall"));
@@ -410,8 +414,7 @@ test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one c
   expect((await r.h.sql`select count(*)::int as n from hub_v1_turns` as { n: number }[])[0]!.n).toBe(0);
   // The next check keeps the write-once numeric record even after the views leave it out.
   const repair = rigOf(r.h.t, r.h.sql);
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect((await r.h.sql`select count(*)::int as n from turns` as { n: number }[])[0]!.n).toBe(1);
 }, SLOW);
 
@@ -537,8 +540,7 @@ releaseTest("[GF21] after an update each dashboard's queries run once, as Grafan
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api!, version: () => version } });
   r.g.version = () => version;
   await installed(r);
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   // Every query of the Hub's own dashboards runs, with All and with a named chat, as the reader.
   const reader = connect(r.h.t.home, GRAFANA_LOGIN, undefined, 1);
   onDone(() => reader.close({ timeout: 0 }));
@@ -559,23 +561,19 @@ releaseTest("[GF21] after an update each dashboard's queries run once, as Grafan
   expect((await queryWarnings(r)).length).toBe(0);
   // Somebody's change reads a view that no longer exists, inside a collapsed row; the update to 0.5.0 runs it.
   r.fake.edit("imprnt-hub-today", (d) => { (d.panels as unknown[]).push({ type: "row", collapsed: true, panels: [{ targets: [{ rawSql: "select chat from hub_v0_gone where $__timeFilter(at)" }] }] }); });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect((await queryWarnings(r)).length).toBe(0);
   version = "0.5.0";
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(await queryWarnings(r) as string[]).toEqual([line("grafanaChartsFail", { dashboard: "Today", n: "1", version: "0.5.0" })]);
   const b = await testBoard(r.h.t);
   expect((await b.get("/")).text).toContain("Today: 1 charts fail after the update to 0.5.0. Fix with an agent");
   // Still failing at the next check, with no other update: the warning stays.
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(await queryWarnings(r) as string[]).toEqual([line("grafanaChartsFail", { dashboard: "Today", n: "1", version: "0.5.0" })]);
   // Fixed by somebody: the next check finds it fixed and the warning goes, with no other update.
   r.fake.edit("imprnt-hub-today", (d) => { (d.panels as unknown[]).pop(); });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect((await queryWarnings(r)).length).toBe(0);
 }, SLOW);
 
@@ -593,14 +591,12 @@ test("[GF03][IH37] a view a later release adds while Grafana's step waited becom
   const reads = async () => { try { await reader.unsafe("select n from hub_v2_probe"); return true; } catch { return false; } };
   expect(await reads()).toBe(false);
   const runs = r.docker.calls().filter((c) => c[0] === "run").length;
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(await reads()).toBe(true);
   expect((await repair.history()).filter((x) => x.includes(`repaired by choosing to ${line("repairGrafanaInstall")}.`))).toEqual([expect.stringContaining(line("repairGrafanaReader"))]);
   // Renewing the grants makes no container again, and once renewed the next check finds nothing to repair.
   expect(r.docker.calls().filter((c) => c[0] === "run").length).toBe(runs);
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect((await repair.history()).filter((x) => x.includes(`repaired by choosing to ${line("repairGrafanaInstall")}.`))).toHaveLength(1);
 }, SLOW);
 
@@ -612,15 +608,13 @@ test("[GF17][SR08] Grafana that differs from its settings is one repair: self-re
   expect(saveSettings(r.h.t.home.settings, { grafanaMemory: "1024" }, readSettings(r.h.t.home.settings).version).ok).toBe(false);
   expect(saveSettings(r.h.t.home.settings, { grafanaFrontMemory: "65" }, readSettings(r.h.t.home.settings).version).ok).toBe(false);
   set(r.h.t.home, { grafanaMemory: "512" });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(r.docker.container(OWN.grafana)!.memory).toBe(512 * 1024 * 1024);
   expect(r.docker.container(OWN.front)!.memory).toBe(64 * 1024 * 1024);
   expect((await repair.history()).filter((x) => x.includes(`repaired by choosing to ${line("repairGrafanaInstall")}.`))).toEqual([expect.stringContaining(line("problemGrafanaDiffers", { machine: r.h.t.machine, what: "its memory limit" }))]);
   // With Install steps off it is left as it is, and the Board says so.
   set(r.h.t.home, { installSteps: "off", grafanaFrontMemory: "32" });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(r.docker.container(OWN.front)!.memory).toBe(64 * 1024 * 1024);
   expect((await repair.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual([line("repairPermissionOff", { Problem: `Grafana on ${r.h.t.machine} does not match its settings: its memory limit`, repair: "set up Grafana again" })]);
 }, SLOW);
@@ -631,14 +625,13 @@ test("[GF23] Docker not running is one warning that the dashboards are down, wit
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api!, platform: "linux" } });
   r.docker.change((s) => { s.running = false; });
   const runs = r.docker.calls().filter((c) => c[0] === "run").length;
-  for (let i = 0; i < 3; i++) { r.h.t.clock.advance(61 * 60_000); await repair.pass(); }
+  for (let i = 0; i < 3; i++) await nextCheck(repair);
   expect((await repair.warnings()).filter((w) => w.kind.startsWith("grafana-")).map((w) => w.text)).toEqual([`Dashboards are unavailable because ${line("chartsDockerStoppedValue")} on ${r.h.t.machine}. Start Docker on ${r.h.t.machine}.`]);
   expect((await repair.history()).filter((x) => x.includes("repaired"))).toEqual([]);
   expect((await repair.warnings()).filter((w) => w.kind.startsWith("repair-"))).toEqual([]);
   expect(r.docker.calls().filter((c) => c[0] === "run").length).toBe(runs);
   r.docker.change((s) => { s.running = true; });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect((await repair.warnings()).filter((w) => w.kind === "grafana-docker-stopped")).toEqual([]);
 }, SLOW);
 
@@ -648,13 +641,11 @@ test("[SR27] when Grafana answers after a restore, the Hub imports the saved das
   r.fake.dashboards.set("mine", { uid: "mine", title: "Mine", version: 3 });
   r.fake.edit("imprnt-hub-today", (d) => { d.description = "Our own"; });
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api! } });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   // The machine comes back from the backups: Grafana's own data is gone, the store holds what it saved.
   r.fake.dashboards.clear();
   await afterRestore(r.h.sql);
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(r.fake.dashboards.get("mine")!.title).toBe("Mine");
   expect(r.fake.dashboards.get("imprnt-hub-today")!.description).toBe("Our own");
   // Still somebody's change after the restore: a new version of it is asked, never written over (GF04).
@@ -663,8 +654,7 @@ test("[SR27] when Grafana answers after a restore, the Hub imports the saved das
   expect(r.fake.dashboards.get("imprnt-hub-today")!.description).toBe("Our own");
   // Imported once: a dashboard a person deletes later stays deleted.
   r.fake.dashboards.delete("mine");
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(r.fake.dashboards.has("mine")).toBe(false);
 }, SLOW);
 
@@ -676,8 +666,7 @@ test("[GF16] a container or network with the Hub's Grafana names that the Hub di
   expect(r.docker.calls().filter((c) => ["inspect", "rm", "run"].includes(c[0]!))).toEqual([]);
   expect(r.docker.container(OWN.grafana)).toEqual(theirs);
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api! } });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect((await repair.warnings()).filter((w) => w.kind === "grafana-taken").length).toBe(1);
   expect(r.fake.writes).toEqual([]);
   // A network of its name that is not its own: the same.
@@ -720,8 +709,7 @@ test("[GF17] the port compared is the one the settings ask for now: a changed Po
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api! } });
   const next = freePort();
   set(r.h.t.home, { grafanaPort: String(next) });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(r.docker.container(OWN.front)!.binding).toEqual({ host: "127.0.0.1", port: next });
   expect(grafanaAt(r.h.t.home)!.port).toBe(next);
 }, SLOW);
@@ -733,15 +721,13 @@ test("[X08][GF04][SR08] with Install steps off, a dashboard deleted from Grafana
   set(r.h.t.home, { installSteps: "off" });
   r.fake.dashboards.delete("imprnt-hub-spending");
   const writes = r.fake.writes.length;
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(r.fake.dashboards.has("imprnt-hub-spending")).toBe(false);
   expect(r.fake.writes.length).toBe(writes);
   expect((await repair.warnings()).filter((w) => w.kind === "repair-off").length).toBe(1);
   // On again: written back once.
   set(r.h.t.home, { installSteps: "on" });
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(r.fake.dashboards.has("imprnt-hub-spending")).toBe(true);
   // A save by a person after the Hub read the version: the Hub's write names the older version and is refused.
   const api = (await apiOf(r.g, grafanaAt(r.h.t.home)!))!;
@@ -761,8 +747,7 @@ test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Gra
   r.fake.up = false;
   const runs = () => r.docker.calls().filter((c) => c[0] === "run" && c.includes(OWN.grafana)).length;
   const before = runs();
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(runs()).toBe(before);
   expect((await b.get("/")).html).not.toContain("<iframe");
   r.fake.up = true;
@@ -776,13 +761,11 @@ test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Gra
   expect(runs()).toBe(before);
   expect(await r.h.sql`select 1 from hub_v1_repairs where kind = 'grafana'`).toHaveLength(0);
   r.fake.datasource = false;
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect(runs()).toBe(before + 1);
   // Answering again with its connection: the repair is proven, one line, and the frames come back.
   r.fake.datasource = true;
-  r.h.t.clock.advance(61 * 60_000);
-  await repair.pass();
+  await nextCheck(repair);
   expect((await repair.warnings()).filter((w) => w.kind.startsWith("repair-"))).toEqual([]);
   expect(await r.h.sql`select repairs from hub_v1_repairs where kind = 'grafana'`).toEqual([{ repairs: 1 }]);
   expect((await b.get("/")).html).toContain("<iframe");
@@ -830,20 +813,19 @@ releaseTest(`[GF21][GF22] accepting new dashboard SQL after the update check run
   const grafana = { api: r.g.api!, files: r.g.files, version: r.g.version };
   const repair = rigOf(r.h.t, r.h.sql, { grafana });
   await installed(r);
-  const check = async () => { r.h.t.clock.advance(61 * 60_000); await repair.pass(); };
-  await check();
+  await nextCheck(repair);
   r.fake.edit("imprnt-hub-today", (d) => { d.description = "Our version"; });
   version = "0.5.0";
   files = files.map((f) => f.uid !== "imprnt-hub-today" ? f : {
     ...f, hash: "new-sql", json: { ...f.json, panels: [{ targets: [{ rawSql: "select missing_column from hub_v1_answers" }] }] },
   });
-  await check(); // Ask about the changed dashboard.
-  await check(); // Check the still-installed old SQL for this release.
+  await nextCheck(repair); // Ask about the changed dashboard.
+  await nextCheck(repair); // Check the still-installed old SQL for this release.
   expect(await queryWarnings(r)).toEqual([]);
   expect((await r.h.sql`select version from grafana_state`)[0].version).toBe(version);
   const api = (await apiOf(r.g, grafanaAt(r.h.t.home)!))!;
   expect(await answerNewVersion(r.g, api, "imprnt-hub-today", "new-sql", true)).toBe(true);
-  await check();
+  await nextCheck(repair);
   expect(await queryWarnings(r) as string[]).toEqual([line("grafanaChartsFail", { dashboard: "Today", n: "1", version: "0.5.0" })]);
   expect(r.fake.dashboards.get("imprnt-hub-today-yours")!.description).toBe("Our version");
 }, SLOW);
@@ -1013,8 +995,7 @@ test("[GF02][GF17] simultaneous configuration differences each keep one warning 
   r.fake.connection.user = "wrong-reader";
   const subjects = ["grafana:bindings", "grafana:environment:GF_USERS_DEFAULT_THEME", "grafana:network", "front:bindings", "front:contents:front.conf", "grafana:datasource:url", "grafana:datasource:user"].map((s) => `grafana:${s}`).sort();
   for (let n = 0; n < 2; n++) {
-    r.h.t.clock.advance(61 * 60_000);
-    await repair.pass();
+    await nextCheck(repair);
     expect((await warnings(r.h.sql)).filter((w) => w.kind === "repair-off").map((w) => w.key.slice(w.key.indexOf("/repair-off:") + "/repair-off:".length)).sort()).toEqual(subjects);
   }
   // Looking never repairs, and the same cause never grows an extra warning at a later check.
@@ -1209,14 +1190,14 @@ for (const platform of ["darwin", "linux"] as const) test(`[IH34][GF23] ${platfo
   const runs = r.docker.calls().filter((c) => c[0] === "run").length;
   await repair.pass();
   if (platform === "darwin") {
-    for (let i = 0; i < 2; i++) { r.h.t.clock.advance(61 * 60_000); await repair.pass(); }
+    for (let i = 0; i < 2; i++) await nextCheck(repair);
     const b = await testBoard(r.h.t);
     expect((await b.get("/")).text).toContain(line("grafanaDockerSignIn", { machine: r.h.t.machine }));
     expect((await repair.warnings()).filter((w) => w.kind === "grafana-docker-stopped")).toHaveLength(1);
     expect(r.docker.container(OWN.front)!.running).toBe(false);
     expect(r.docker.calls().filter((c) => c[0] === "run").length).toBe(runs);
     r.docker.signIn(r.h.t.fakeHome);
-    r.h.t.clock.advance(61 * 60_000); await repair.pass();
+    await nextCheck(repair);
   }
   expect(r.docker.container(OWN.grafana)!.running).toBe(true);
   expect(r.docker.container(OWN.front)!.running).toBe(true);
