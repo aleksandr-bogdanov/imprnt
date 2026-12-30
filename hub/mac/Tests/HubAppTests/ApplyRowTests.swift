@@ -7,34 +7,40 @@ import XCTest
 
 // A setting's row in a window off every screen, over a Board that answers when the test lets it.
 
-/// A Board that holds "Attempts before warning" and answers a press after a wait.
-private final class SlowBoard: Transport, @unchecked Sendable {
+/// A settings Board that reflects the last press after a delay.
+final class SlowBoard: Transport, @unchecked Sendable {
   static let name = "repairTries"
+  private let chats: Bool
   private let lock = NSLock()
-  private var _held = "3"
-  private var _posted: [String] = []
-  var held: String { lock.withLock { _held } }
-  /// The values the presses carried, in order.
-  var posted: [String] { lock.withLock { _posted } }
+  private var _posted: [[String: [String]]] = []
+  var posted: [[String: [String]]] { lock.withLock { _posted } }
+  var repairTries: [String] { posted.map { $0[Self.name]![0] } }
 
-  /// The Household tab with the value held in place of the fixture's.
-  func page() throws -> Data {
+  init(chats: Bool = false) { self.chats = chats }
+
+  private func page() throws -> Data {
+    let last = posted.last
+    var held: [String: [String]] = [:]
+    if chats {
+      for s in ProgressScene.Setting.allCases { held[s.rawValue] = last?[s.rawValue] }
+    } else {
+      held[Self.name] = [last.map { $0[Self.name]![0] } ?? "3"]
+    }
     func put(_ node: Any) -> Any {
       if let list = node as? [Any] { return list.map(put) }
       guard var o = node as? [String: Any] else { return node }
-      if o["name"] as? String == Self.name { o["value"] = [held] }
+      if let name = o["name"] as? String, let value = held[name] { o["value"] = value }
       return o.mapValues(put)
     }
-    return try JSONSerialization.data(withJSONObject: put(JSONSerialization.jsonObject(with: fixture("settings-household"))))
+    return try JSONSerialization.data(withJSONObject: put(JSONSerialization.jsonObject(with: fixture(chats ? "settings-chats" : "settings-household"))))
   }
 
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
     let http = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["content-type": "application/json"])!
     if request.httpMethod == "POST" {
-      try await Task.sleep(for: .milliseconds(300))
-      let body = try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: [String: [String]]]
-      let value = body["fields"]![Self.name]![0]
-      lock.withLock { _posted.append(value); _held = value }
+      try await Task.sleep(for: .milliseconds(chats ? 200 : 300))
+      let fields = (try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: [String: [String]]])["fields"]!
+      lock.withLock { _posted.append(fields) }
       return (try page(), http)
     }
     let path = request.url!.path()
@@ -87,14 +93,14 @@ private struct Shown: View {
       model.apply([input], in: form, source: "form:\(form.id)/\(input.name)", key: "form:" + form.id) {}
     })
     pause(0.5)
-    XCTAssertEqual(board.posted, ["4"])
+    XCTAssertEqual(board.repairTries, ["4"])
   }
 
   func testAStepperMovedUpAndBackSendsNothing() throws {
     let (board, model) = try row()
     for by in [1.0, 1, -1, -1] { try step(by) }
     pause(2)
-    XCTAssertEqual(board.posted, [])
+    XCTAssertEqual(board.repairTries, [])
     XCTAssertTrue(model.drafts.forms.isEmpty)
   }
 
@@ -104,7 +110,7 @@ private struct Shown: View {
     while model.pressing.isEmpty { pause(0.01) }
     try step(-1)
     pause(2.2)
-    XCTAssertEqual(board.posted, ["4", "3"])
+    XCTAssertEqual(board.repairTries, ["4", "3"])
     XCTAssertTrue(model.said.values.allSatisfy { !$0.refused })
     XCTAssertTrue(model.drafts.forms.isEmpty)
   }
