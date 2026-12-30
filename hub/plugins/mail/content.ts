@@ -9,7 +9,7 @@ import { cut as cutTo, cutLinks, decodePart, partsOf, textParts, type Part } fro
 // A mail's text as a person would see it, with the text of its attachments, fetched fresh from the
 // mailbox each time it is needed (ML17 ML18 ML26).
 
-export interface Attachment { name: string; size: number; section: string; type: string; encoding: string; /** False when nothing of it was read. */ read: boolean; /** It opens only with a password. */ locked: boolean; /** It can only be run, so it is named and never opened. */ runs: boolean }
+export interface Attachment { name: string; size: number; section: string; type: string; encoding: string; /** Null when the reading limit left it untried. */ read: boolean | null; /** It opens only with a password. */ locked: boolean; /** It can only be run, so it is named and never opened. */ runs: boolean }
 export interface Content { text: string; cut: boolean; attachments: Attachment[]; /** The text of each attachment that has one. */ files: { name: string; text: string; cut: boolean }[]; /** The hosts its links lead to. */ links: string[] }
 
 /** The most characters of 1 mail's text a model gets (ML17). */
@@ -59,7 +59,8 @@ export async function contentOf(imap: Imap, at: Spot, most: number, sees: string
   const files: Content["files"] = [];
   let left = whole ? most : 0;
   for (const a of attachments) {
-    if (left <= 0 || time() <= 0 || a.runs || a.size > MOST_FILE_BYTES) continue;
+    if (a.runs || a.size > MOST_FILE_BYTES) continue;
+    if (left <= 0 || time() <= 0) { a.read = null; continue; }
     const found = await wordsOf({ kind: "file", name: a.name, encoding: a.encoding, most: left, sees, full }, await sent(imap, at, a), time());
     if (!found) continue;
     a.locked = found.locked === true;

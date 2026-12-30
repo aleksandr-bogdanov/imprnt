@@ -91,6 +91,19 @@ test("[ML04] the mail tool works only in the mailbox's person's own turns", asyn
   expect((await h.sql`select 1 from mail_requests`).length).toBe(0);
 });
 
+test("[ML17] the reader hears of a broken attachment but no failure for one past the reading limit", async () => {
+  const { h, comes, look, prompts, use, id } = await mailSet();
+  reads(h, { Files: verdict() });
+  const file = (name: string, text: string) => `Content-Type: application/octet-stream\r\nContent-Disposition: attachment; filename="${name}"\r\n\r\n${text}`;
+  comes("Files", multipart("mixed", [file("broken.pdf", "bad"), file("long.txt", "word ".repeat(5000)), file("last.txt", "Last page.")]));
+  await look();
+  const prompt = prompts().at(-1)!, facts = prompt.split(line("mailReaderMail"))[0]!;
+  expect(facts).toContain("broken.pdf");
+  expect(facts).not.toContain("last.txt");
+  expect(prompt).toContain("last.txt");
+  expect((await use({ action: "open", mail: await id("Files") })).text).toContain("Last page.");
+});
+
 test("[ML18] a mail stays unread and is never kept: found by any word in it, opened fresh, its attachment saved for the turn", async () => {
   const { h, f, flat, person, look, use, id, comes } = await mailSet();
   reads(h, { Letter: verdict(), Other: verdict() });
