@@ -246,7 +246,7 @@ export const DEFAULTS = (): Settings => ({
   idleTime: 2,
   recognizer: "none",
   recognizerModel: "",
-  pieceLength: 60,
+  pieceLength: 30,
   retryWait: 5,
   retryWindow: 24,
   imageReader: null,

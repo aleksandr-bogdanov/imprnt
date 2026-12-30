@@ -67,7 +67,7 @@ flowchart TD
 - The agent sees a voice note **only once its words exist**, unless the message went on without them (`VN36`). It gets the place of the audio file, then the words, **marked as a voice note's words**, so it knows the text was spoken and may hold recognition mistakes. ⚠️ `VN02`
 - **One recognizer** serves the whole household. Nobody is asked for consent. ✅ `VN03`
 - The recognizer runs on the household's machines (**Parakeet** by default, installed by the installer) or as a cloud service. **Deepgram** is supported out of the box. Its provider and model are settings. On Linux the installer's ffmpeg command needs sudo: it runs on the person's terminal, and without one the voice part refuses before asking and names it to run by hand ([`IH24`](200-install-hub.md)). ⚠️ `VN04`
-- A note longer than the **piece length** (60 s by default) is cut into pieces at the quietest moment. A piece length of 0 sends the whole note in one piece. ✅ `VN05`
+- A note longer than the **piece length** (30 s by default) is cut into pieces at the quietest moment. A piece length of 0 sends the whole note in one piece. ✅ `VN05`
 - While it transcribes, the status card says **"transcribing your voice note"**. While it downloads, **"downloading what you sent"**. A reply waiting on its original's media shows the same reason, including a later reply whose original media was already marked missing. Media already marked missing shows this reason only through the waiting message's own **File wait** ([`MS30`](201-message.md)); after it, the message goes on without that media, and its card names what holds it now. ✅ `VN21`
 - With no recognizer set, a voice note gets a line that asks the person to type it. ✅ `VN23`
 - **Deepgram set with no key** stops no voice note: Parakeet transcribes them where it is installed, until the key is there. Where it is not, each note waits and is tried again as after any failure (`VN07`). The setting's row says which of the two happens and leads to the key. A recognizer set without what it needs always says so on its row. ✅ `VN04`
@@ -133,7 +133,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 |---|---|---|---|
 | Turn voice messages into text | Which recognizer the household uses: its provider, model and, for a cloud one, its key. | none: voice notes are not transcribed, and the person is asked to type | Board, set by the installer |
 | Transcription model ✅ | Which of the recognizer's models transcribes (`VN04`). | the recognizer's own default: nova-3 for Deepgram | Board |
-| Split long voice messages every | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
+| Split long voice messages every | How long one piece of a voice note is. 0 sends the whole note. | 30 s | Board |
 | Retry transcription after | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
 | Report a late file after | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
 | Describe photos with ✅ | The preset that looks at a photo and describes it in words, only for a chat whose own model cannot see images (`VN20`); a model that can see always gets the photo itself. Shown only while some preset cannot see images. | the household's cheapest model that sees images | Board |

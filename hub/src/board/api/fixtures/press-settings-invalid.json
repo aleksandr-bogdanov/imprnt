@@ -1015,9 +1015,9 @@
             "key": "pieceLength",
             "label": "Split long voice messages every",
             "value": [
-              "60"
+              "30"
             ],
-            "default": "60",
+            "default": "30",
             "help": "Shorter pieces are easier for a small machine.",
             "advanced": true,
             "fine": true,
