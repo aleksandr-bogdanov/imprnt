@@ -45,8 +45,10 @@ export function grafanaApi(base: string, host: string, password: string, signal?
     async datasource(uid, expected) {
       try {
         const r = await call(`/api/datasources/uid/${encodeURIComponent(uid)}`);
-        if (!r.ok) return ["missing"];
+        if (r.status === 404) return ["missing"];
+        if (!r.ok) return ["health"];
         const actual = await r.json() as Record<string, unknown>;
+        if (actual.uid !== uid) return ["health"];
         const differences: string[] = [];
         for (const [key, value] of Object.entries(expected)) {
           if (value && typeof value === "object") {

@@ -10,9 +10,8 @@ import { aimed, apiOf, dashboardsDue, datasourceSettings, differences, grafanaAt
 // Grafana at each check run of the main machine (GF17 GF23 GF01 GF16 GF21 SR08 SR27). Looking writes nothing: Docker
 // missing is said with an Install button and Docker not running with one warning, neither repaired; a name of its taken
 // by something the Hub did not make, or an address that is not this machine's Tailscale address, is one warning and
-// nothing is touched. Else each difference of Grafana's from what the settings ask now, Grafana not answering or its
-// database connection not provisioned, is a problem self-repair repairs with Grafana's install step; its dashboards
-// to write, a new version to ask about, or a restore's saved ones are the same step's, under the same permission. The
+// nothing is touched. Missing or different settings need Grafana's install step. A failed probe needs another check.
+// Dashboard writes, new versions and saved dashboards use the same permission. The
 // queries' check is a warning; the update it was for, the time zone and the saved dashboards are kept once the
 // warnings are settled.
 
@@ -48,9 +47,12 @@ export function grafanaObserver(base: Omit<GrafanaDeps, "sql" | "clock" | "machi
       if (at) {
         const api = await apiOf(d, at);
         if (!api) { if (!problems.length) problems.push({ what: "repairGrafanaFiles", part: "grafana", again: true }); }
-        else if (!(await api.answers())) problems.push({ what: "repairGrafanaHealth", part: "grafana", again: true });
+        else if (!(await api.answers())) problems.push({ what: "repairGrafanaHealth", part: "grafana" });
         else {
-          for (const key of await api.datasource("imprnt-hub", datasourceSettings(aim.at))) problems.push({ what: "repairGrafanaProvisioning", part: "grafana", key: `datasource:${key}`, again: true });
+          for (const key of await api.datasource("imprnt-hub", datasourceSettings(aim.at))) {
+            const what = key === "health" ? "repairGrafanaHealth" : key === "missing" ? "repairGrafanaProvisioning" : "repairGrafanaConnection";
+            problems.push({ what, part: "grafana", key: `datasource:${key}`, again: key !== "health" });
+          }
           if (!problems.length) {
             answering = true;
             if (await dashboardsDue(d, api)) {
@@ -83,14 +85,18 @@ export function grafanaObserver(base: Omit<GrafanaDeps, "sql" | "clock" | "machi
       // A table or view Grafana's login cannot read is renewed by the same install step, whatever else differs (GF03).
       if (at && await readerBehind(o.sql)) problems.push({ what: "repairGrafanaReader", part: "grafana" });
       for (const p of problems) {
+        const probe = p.what === "repairGrafanaHealth";
         repairs.push({
           kind: "grafana", part: `${p.part}:${p.key ?? p.what}`, permission: "installSteps", partName: { key: "repairPartGrafana" },
-          problem: { key: "problemGrafanaDiffers", slots: { machine, what: { key: p.what } } },
-          repair: { key: "repairGrafanaInstall" },
+          problem: probe ? { key: "problemConnection", slots: { platform: { key: "repairPartGrafana" }, machine } }
+            : { key: "problemGrafanaDiffers", slots: { machine, what: { key: p.what } } },
+          repair: { key: probe ? "repairGrafanaCheck" : "repairGrafanaInstall" },
           async run(): Promise<Tried> {
+            // The next observation retries the probe. Recovery alone earns no repair credit.
+            if (probe) return { ok: false, cause: { key: "repairGrafanaHealth" } };
             const r = await installGrafana(d, p.again ? [p.part] : []);
             if (!r.ok) return { ok: false, cause: { key: "repairCauseCreate" } };
-            // Made again because it did not answer: only a later look that finds it answering proves the repair.
+            // Only a later look proves that provisioning worked.
             return p.again ? { ok: "pending", cause: { key: "repairCauseNoAnswer" } } : { ok: true };
           },
         });

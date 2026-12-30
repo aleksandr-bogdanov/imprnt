@@ -745,7 +745,7 @@ test("[X08][GF04][SR08] with Install steps off, a dashboard deleted from Grafana
   expect(r.fake.dashboards.get("imprnt-hub-today")!.description).toBe("Saved meanwhile");
 }, SLOW);
 
-releaseTest("[GF01][GF09][SR08] Grafana that does not answer, or whose database connection was not provisioned, is a repair that makes it again; meanwhile the Board shows no frame", async () => {
+test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Grafana, a missing database connection is provisioned again", async () => {
   const r = await rig();
   await installed(r);
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api! } });
@@ -754,21 +754,29 @@ releaseTest("[GF01][GF09][SR08] Grafana that does not answer, or whose database 
   const before = runs();
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
-  expect(runs()).toBe(before + 1);
-  // Still not answering after its tries: the Board frames nothing and links nothing.
-  for (const m of [5, 30]) { r.h.t.clock.advance(m * 60_000); await repair.pass(); }
+  expect(runs()).toBe(before);
   const b = await testBoard(r.h.t);
   expect((await b.get("/")).html).not.toContain("<iframe");
   r.fake.up = true;
+  r.fake.connectionHealthy = false;
+  r.h.t.clock.advance(5 * 60_000);
+  await repair.pass();
+  r.fake.connectionHealthy = true;
+  r.h.t.clock.advance(5 * 60_000);
+  await repair.pass();
+  expect((await b.get("/")).html).toContain("<iframe");
+  expect(runs()).toBe(before);
+  expect(await r.h.sql`select 1 from hub_v1_repairs where kind = 'grafana'`).toHaveLength(0);
   r.fake.datasource = false;
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
-  expect(runs()).toBeGreaterThan(before + 3);
+  expect(runs()).toBe(before + 1);
   // Answering again with its connection: the repair is proven, one line, and the frames come back.
   r.fake.datasource = true;
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
   expect((await repair.warnings()).filter((w) => w.kind.startsWith("repair-"))).toEqual([]);
+  expect(await r.h.sql`select repairs from hub_v1_repairs where kind = 'grafana'`).toEqual([{ repairs: 1 }]);
   expect((await b.get("/")).html).toContain("<iframe");
 }, SLOW);
 
