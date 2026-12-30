@@ -29,10 +29,16 @@ struct HubProgramsPage: View {
         // Start while any program is stopped, Stop while any runs: a Hub half up offers both.
         if let s, s.hub {
           if s.parts.contains(where: { !$0.running }) {
-            ChangeButton(title: Lines.macStartHub, change: .start, part: nil, prominent: true)
+            Button { Task { await app.change(.start) } } label: { Text(verbatim: Lines.macStartHub) }
+              .disabled(app.changing != nil)
+              .buttonStyle(.borderedProminent)
+              .busy(app.changing == .start)
           }
           if s.parts.contains(where: \.running) {
-            ChangeButton(title: Lines.macStopHub, change: .stop, part: nil, prominent: false) { askingStop = true }
+            Button { askingStop = true } label: { Text(verbatim: Lines.macStopHub) }
+              .disabled(app.changing != nil)
+              .buttonStyle(.bordered)
+              .busy(app.changing == .stop)
           }
         }
       }
@@ -72,31 +78,6 @@ private struct ProgramsTable: View {
           .disabled(!part.running || app.changing != nil)
       }
     }
-  }
-}
-
-/// A change of this Mac's programs: a spinner beside it while it runs, never two at once.
-struct ChangeButton: View {
-  @Environment(AppModel.self) private var app
-  let title: String
-  let change: HubServices.Change
-  let part: String?
-  let prominent: Bool
-  /// Asks first instead of changing at once, where the change asks a yes.
-  var ask: (() -> Void)? = nil
-
-  var body: some View {
-    let busy = app.changing == change.rawValue + (part ?? "")
-    let button = Button {
-      if let ask { ask() } else { Task { await app.change(change, part: part) } }
-    } label: {
-      Text(verbatim: title)
-    }
-    .disabled(app.changing != nil)
-    Group {
-      if prominent { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
-    }
-    .busy(busy)
   }
 }
 

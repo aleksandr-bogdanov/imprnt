@@ -87,7 +87,7 @@ struct Waiting: Identifiable {
   // This Mac (MA20).
   let hub = HubServices()
   private(set) var services: ServicesAnswer?
-  private(set) var changing: String?
+  private(set) var changing: HubServices.Change?
   private(set) var servicesSaid: String?
   /// The log shown under Logs, by its part.
   var logShown: String?
@@ -511,7 +511,7 @@ struct Waiting: Identifiable {
 
   func change(_ change: HubServices.Change, part: String? = nil) async {
     guard changing == nil else { return }
-    changing = change.rawValue + (part ?? "")
+    changing = change
     servicesSaid = nil
     let answer = await hub.change(change, part: part)
     changing = nil
