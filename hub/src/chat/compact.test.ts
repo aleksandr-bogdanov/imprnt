@@ -270,7 +270,9 @@ test("[EN22][EN15] a change asked after an engine change is worked out on the ne
   expect(harvester.runs).toMatchObject([{ engine: "codex" }]);
 }, SLOW);
 
-test("[EN22] an engine change whose old engine's program is missing writes its handover and harvests on the new one, as a turn would refuse to start there", async () => {
+for (const named of [false, true]) test(named
+  ? "[EN22] an engine change whose old setup cannot run has the new one write the handover from the recent history, then harvests on it"
+  : "[EN22] an engine change whose old engine's program is missing writes its handover and harvests on the new one, as a turn would refuse to start there", async () => {
   const harvester = new FakeHarvester();
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
@@ -280,13 +282,20 @@ test("[EN22] an engine change whose old engine's program is missing writes its h
   rmSync(join(h.t.bin, "claude"));
   const calls = h.t.engines.calls().length;
   h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
-  const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
-  expect((await tool(ctx, "chat_change", { setup: "gpt-5.5" })).refused).toBe(false);
+  const ctx = await ownTurn(h, named ? mara.discord!.id : chat.id, mara.id, named ? "switch budget to codex" : "switch to codex");
+  const args = named ? { chat: "Budget", setup: "gpt-5.5" } : { setup: "gpt-5.5" };
+  expect((await tool(ctx, "chat_change", args)).refused).toBe(false);
   await approve(h);
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
   expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
   expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex", model: "gpt-5.5" }]);
-  expect(h.t.engines.calls().slice(calls).map((c) => c.engine)).toEqual(["codex"]);
+  const handover = h.t.engines.calls().slice(calls);
+  expect(handover.map((c) => c.engine)).toEqual(["codex"]);
+  if (named) {
+    expect(handover[0]!.args).not.toContain("resume");
+    expect(handover[0]!.stdin).toContain("Our grocery budget is 400 a month.");
+    expect(handover[0]!.stdin).toContain("The budget is 400 a month.");
+  }
 }, SLOW);
 
 test("[BD54][EN15] an archived chat's setup change is applied, never marked done unapplied", async () => {
@@ -604,29 +613,6 @@ test("[EN22] an engine change stands when the harvest after it fails: the chat s
   expect(harvester.runs.length).toBe(1);
   expect((await chatNamed(h, "Budget"))!.changing).toBe(false);
   expect(await unharvested(h.sql, (await chatNamed(h, "Budget"))!)).toBe(true);
-}, SLOW);
-
-test("[EN22] an engine change whose old setup cannot run has the new one write the handover from the recent history, then harvests on it", async () => {
-  const harvester = new FakeHarvester();
-  harvester.saves = ["finances/budget"];
-  const { h, mara } = await household({ harvester });
-  setting(h, { presets: [OPUS, CODEX] });
-  const chat = await talked(h, mara.id, "Budget");
-  // Claude Code's program is gone from this machine: the old setup cannot run.
-  rmSync(join(h.t.bin, "claude"));
-  const calls = h.t.engines.calls().length;
-  h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
-  const ctx = await ownTurn(h, mara.discord!.id, mara.id, "switch budget to codex");
-  expect((await tool(ctx, "chat_change", { chat: "Budget", setup: "gpt-5.5" })).refused).toBe(false);
-  await approve(h);
-  expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
-  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
-  expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex", model: "gpt-5.5" }]);
-  const handover = h.t.engines.calls().slice(calls);
-  expect(handover.map((c) => c.engine)).toEqual(["codex"]);
-  expect(handover[0]!.args).not.toContain("resume");
-  expect(handover[0]!.stdin).toContain("Our grocery budget is 400 a month.");
-  expect(handover[0]!.stdin).toContain("The budget is 400 a month.");
 }, SLOW);
 
 test("[EN12] the Hub never switches a chat's setup by itself: when the setup now names another engine than the one approved, or the approved preset is gone, the chat waits and says why, once", async () => {
