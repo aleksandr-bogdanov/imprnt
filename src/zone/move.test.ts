@@ -48,7 +48,7 @@ test("[SZ14][SZ12][SZ22][SZ17] Core's move command shares a note with its raw re
   expect(t.read("wiki/life/heating.md")).toContain("[[household/life/boiler]]");
   const mark = (dir: string) => gitOut(dir, "log", "-1", "--format=%B").match(new RegExp(`^${PAIR_TRAILER}: (\\w+)/2$`, "m"))?.[1];
   expect(mark(t.vault)).toBe(mark(zone)!);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
   // Undo of the share brings both back.
   undo(t.vault, r.json.commit);
   expect([t.has("wiki/life/boiler.md"), zhas("life/boiler.md"), t.read("wiki/life/heating.md").includes("[[life/boiler]]")]).toEqual([true, false, true]);
@@ -131,7 +131,7 @@ test("[SZ32] a shared note renamed by the move command: every link to it in the 
   expect(r.kind).toBe("rename");
   expect(zread("orgs/allsure.md")).toContain("[[household/life/motor-insurance]]");
   expect(t.read("wiki/life/car-notes.md")).toContain("[[household/life/motor-insurance]]");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[SZ30] a note that mixes household and personal facts is split once: each half lands where it belongs", () => {
@@ -161,7 +161,7 @@ test("[SZ12][SZ22][SZ38] sharing an archive document's card: the card is in the 
   expect(gitOut(zone, "ls-files")).not.toContain("_files/");
   undo(t.vault, r.commit!);
   expect([t.has(file), zhas(`_files/${name}`), t.has(`wiki/${id}.md`)]).toEqual([true, false, true]);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[SZ34][SZ14] two excerpts of one record shared the same day each keep their own name: both notes move, nothing is lost", () => {
@@ -222,7 +222,7 @@ test("[SZ16] taking a note back is never refused because another shared note use
   expect([r.kind, r.records]).toEqual(["back", []]);
   expect(t.read("wiki/life/boiler.md")).toContain(`[[${a.kept[0]}]]`);
   expect(zread("life/heating.md")).toContain("Heated by Boiler.");
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => ["source-gone", "broken-link", "shared-links-private"].includes(f.kind))).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => ["source-gone", "broken-link", "shared-links-private"].includes(f.kind))).toEqual([]);
 });
 
 test("[SZ12] a record named by a bare path in source moves back with its note, and the source names its new place", () => {
@@ -233,7 +233,7 @@ test("[SZ12] a record named by a bare path in source moves back with its note, a
   const r = move(t.vault, { note: "household/life/boiler", to: "own", now: NOW });
   expect(r.records).toEqual([`raw/${a.kept[0]!.slice("household/_raw/".length)}`]);
   expect(t.field("wiki/life/boiler.md", "source")).toEqual([r.records[0]!]);
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "source-gone")).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => f.kind === "source-gone")).toEqual([]);
 });
 
 test("[SZ22] the zone's _files/ as the sync's git-annex repository is where a shared card's file goes", () => {
@@ -260,11 +260,11 @@ test("[SZ22][DC26] a household document's new card follows the zone's decision, 
   const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card, evergreen: true, area: "life", where: "shared" }], now: NOW });
   if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
   expect(a.kept[0]).toMatchObject({ card: "household/documents/life/car-registration", file: `${Z}/documents/life/car-registration.pdf` });
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
   const r = move(t.vault, { note: "household/documents/life/car-registration", to: "household/documents/life/car-papers", now: NOW });
   expect(r.records).toEqual(["household/documents/life/car-papers.pdf"]);
   expect([zhas("documents/life/car-papers.pdf"), zhas("documents/life/car-registration.pdf")]).toEqual([true, false]);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[SZ06] the zone's folder, the way to it and its git folder are the vault's own: a zone behind a link is never written", () => {

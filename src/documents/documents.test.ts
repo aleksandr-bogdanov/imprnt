@@ -62,7 +62,7 @@ test("[DC01][IG49][DC26][DC10] a passport photo: its card in its area with the n
   expect(files()).toEqual([]);
   expect(raws()).toEqual([]);
   expect(t.status()).toBe("");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC28][DC27][IG49][IG34] a payslip: its card in the archive by the year it was issued, its file in files/ outside git; no issued year, the year it is added; no area needed", () => {
@@ -78,7 +78,7 @@ test("[DC28][DC27][IG49][IG34] a payslip: its card in the archive by the year it
   expect(b.kept[0]!.card).toBe("documents/archive/2026/water-bill");
   const c = savedDocs(addAs([{ file: bytes("letter"), ext: ".pdf", document: "yes", card: card("Tax letter", `Letter to ${MARA}.`, { issued: "2025-02-03" }), area: "finances" }]));
   expect(c.kept[0]!.card).toBe("documents/archive/2025/tax-letter");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC26][DC07] an evergreen file needs its own extension, never the card's .md, and a name that looks like a fingerprint is read from the card", () => {
@@ -90,7 +90,7 @@ test("[DC26][DC07] an evergreen file needs its own extension, never the card's .
   const a = savedDocs(addAs([{ ...passport(), card: card("Passport 2034", PASSPORT_BODY) }]));
   expect(a.kept[0]!.file).toBe("wiki/documents/life/passport-2034.jpg");
   expect(savedDocs(addAs([{ ...passport(), card: card("Passport 2034", PASSPORT_BODY) }])).already.map((k) => k.card)).toEqual(["documents/life/passport-2034"]);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC02][IG29] a card holds the data exactly as the model gave it, its marks too; code sets its one file, and the file never changes; no note turns into a card", () => {
@@ -299,7 +299,7 @@ test("[DC12][DC26][IG34] a new passport takes the old one's name: the old card i
   // The bundle's proof of what was sent follows the old passport; the note's link keeps the place, now the new passport.
   expect(t.field(`wiki/documents/bundles/visa-pack.md`, "parts")).toEqual([`[[${ARCH}/passport]]`]);
   expect(t.read("wiki/life/travel.md")).toContain("[[documents/identity/passport]]");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
   undo(t.vault, a.commit!);
   expect(t.read(`${place}.md`)).toBe(before.card);
   expect(new Uint8Array(readFileSync(join(t.vault, `${place}.jpg`)))).toEqual(PHOTO);
@@ -320,7 +320,7 @@ test("[DC12] a replaced evergreen document whose successor is archive leaves for
   expect(t.read(`wiki/${ARCH}/passport.md`)).toContain("C4X9-81273");
   expect(t.read("wiki/life/travel.md")).toContain(`[[${ARCH}/passport]]`);
   expect(files()).toHaveLength(2);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
   // A save of the old card that leaves replaced_by out keeps it; one that changes it is refused.
   const old = t.read(`wiki/${ARCH}/passport.md`);
   const without = old.replace(/^replaced_by: .*\n/m, "").replace("{ambiguous}.", "{ambiguous}. Checked.");
@@ -345,7 +345,7 @@ test("[DC12][DC02] one call replacing two evergreen documents that one bundle li
   expect(t.field(`wiki/${ARCH}/passport.md`, "replaced_by")).toEqual(["[[documents/life/passport]]"]);
   expect(t.field(`wiki/${ARCH}/licence.md`, "replaced_by")).toEqual(["[[documents/life/licence]]"]);
   expect(readFileSync(join(t.vault, "wiki/documents/life/licence.jpg"), "utf8")).toBe("new licence");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC12] an evergreen successor kept already, added again with replaces, takes the old card's path and file name; links to its own old path follow it", () => {
@@ -363,7 +363,7 @@ test("[DC12] an evergreen successor kept already, added again with replaces, tak
   expect(t.field(`wiki/${ARCH}/passport.md`, "replaced_by")).toEqual(["[[documents/life/passport]]"]);
   expect(t.field(`wiki/${ARCH}/passport.md`, "file")).toEqual([`[[files/2026/11/passport-${fp(PHOTO)}.jpg]]`]);
   expect(t.read("wiki/life/travel.md")).toContain("[[documents/life/passport]]");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
   undo(t.vault, a.commit!);
   expect(new Uint8Array(readFileSync(join(t.vault, PASS_FILE)))).toEqual(PHOTO);
   expect(t.has("wiki/documents/life/second-passport.md")).toBe(true);
@@ -376,7 +376,7 @@ test("[DC27] two switches in one call that one note links both: the note follows
   saved(t.saveAs({ notes: [{ text: plain("Rent", `${MARA} pays rent, see [[${ARCH}/lease]] and [[${ARCH}/payslip]].`), area: "life" }] }));
   savedDocs(addAs([lease({ evergreen: true }), { ...payslip(), evergreen: true }]));
   expect(t.read("wiki/life/rent.md")).toContain("see [[documents/life/lease]] and [[documents/life/payslip]].");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC12] a replaced card whose name is taken in its archive year is refused, naming both, and nothing is written", () => {
@@ -416,7 +416,7 @@ test("[DC12][DC22] an archive document is deleted only on the person's yes, neve
   const back = openDocument(t.vault, id);
   expect(back.file).toBe(file);
   expect(readFileSync(back.at, "utf8")).toBe("lease");
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind.startsWith("file-"))).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => f.kind.startsWith("file-"))).toEqual([]);
   // A card another note links stays until that link is changed.
   saved(t.saveAs({ notes: [{ text: plain("Rent plans", `${MARA} rents, see [[${id}]].`), area: "life" }] }));
   const linked = remove(t.vault, { id, yes: true, now: NOW });
@@ -440,7 +440,7 @@ test("[DC22][DC26] deleting an evergreen document takes its file in the same com
   expect(back.file).toBe(PASS_FILE);
   expect(back.present).toBe(true);
   expect(new Uint8Array(readFileSync(back.at))).toEqual(PHOTO);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC27][DC26] switching a kept document between archive and evergreen moves its card and file in one commit that Undo reverts; only an explicit word switches", () => {
@@ -462,7 +462,7 @@ test("[DC27][DC26] switching a kept document between archive and evergreen moves
   expect(t.read("wiki/life/rent.md")).toContain("[[documents/life/lease]]");
   // The archive copy stays in files/, which is written once.
   expect(files()).toEqual([archived]);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
   // And back to the archive, with a new card text in the same call.
   const down = savedDocs(addAs([lease({ evergreen: false, card: card("Lease", `Lease of ${MARA}. Ended.`), read: openDocument(t.vault, "documents/life/lease").card.fingerprint })]));
   expect(down.updated).toEqual([{ part: 0, card: `${ARCH}/lease`, file: archived }]);
@@ -475,7 +475,7 @@ test("[DC27][DC26] switching a kept document between archive and evergreen moves
   expect(t.has("wiki/documents/life/lease.md")).toBe(false);
   expect(t.read("wiki/life/rent.md")).toContain(`[[${ARCH}/lease]]`);
   expect(openDocument(t.vault, `${ARCH}/lease`).file).toBe(archived);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC12][DC22] a document that replaced another, or is a bundle's part, is deleted on a yes: the card that pointed at it drops the pointer in the same commit", () => {
@@ -493,7 +493,7 @@ test("[DC12][DC22] a document that replaced another, or is a bundle's part, is d
   savedDocs(addAs([lease({ file: bytes("the pack"), card: card("Pack", `For ${MARA}.`), madeFrom: [`${ARCH}/letter-one`, `${ARCH}/letter-two`] })]));
   saved(remove(t.vault, { id: `${ARCH}/letter-one`, yes: true, now: NOW }));
   expect(t.field("wiki/documents/bundles/pack.md", "parts")).toEqual([`[[${ARCH}/letter-two]]`]);
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
 });
 
 test("[DC20][IG49] a received file put together from other documents is a bundle by the model's or the person's word; otherwise it is not", () => {
@@ -606,7 +606,7 @@ test("[DC02] a card whose original is not in files/, such as one written by hand
   writeFileSync(join(t.vault, "raw", "texts", "2026-11-01-scan-abc123.md"), "A scan's text.");
   mkdirSync(join(t.vault, "wiki", "documents", "life"), { recursive: true });
   writeFileSync(join(t.vault, "wiki", "documents", "life", "scan.md"), card("Scan", `Of ${MARA}.`).replace("\n---\n", '\nfile: "[[raw/texts/2026-11-01-scan-abc123]]"\n---\n'));
-  const around = check(t.vault, { now: NOW }).around;
+  const around = check(t.vault).around;
   const reasons = around.broken.flatMap((b) => b.reasons);
   expect(reasons.map((r) => [r.code, r.note])).toContainEqual(["CARD_FILE", "documents/life/scan"]);
 });
@@ -628,7 +628,7 @@ test("[DC26][X39] git keeps an evergreen file even when the person's global igno
   undo(t.vault, b.around.commit!);
   expect(new Uint8Array(readFileSync(join(t.vault, PASS_FILE)))).toEqual(PHOTO);
   expect(a.commit).not.toBeNull();
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC27][DC12][DC26] a card in an area that names its file in files/, as an older vault keeps it, moves to the archive on a switch or a replacement, and its file stays in files/", () => {
@@ -648,7 +648,7 @@ test("[DC27][DC12][DC26] a card in an area that names its file in files/, as an 
   expect(t.field(`wiki/${ARCH}/policy.md`, "file")).toEqual([`[[${policyFile}]]`]);
   expect(files()).toEqual(expect.arrayContaining([contractFile, policyFile]));
   expect(readFileSync(join(t.vault, contractFile), "utf8")).toBe("contract");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC12][DC26] a new passport whose file name differs from the old one's only by case keeps the old spelling: git holds one file, under the name its card names, with the new bytes", () => {
@@ -661,7 +661,7 @@ test("[DC12][DC26] a new passport whose file name differs from the old one's onl
   expect(gitOut(t.vault, "ls-files", "wiki/documents/life").split("\n").filter(Boolean)).toEqual([spelled, "wiki/documents/life/passport.md"]);
   expect(gitOut(t.vault, "show", `HEAD:${spelled}`)).toBe("new passport photo");
   expect(new Uint8Array(readFileSync(join(t.vault, `files/2026/11/passport-${fp(PHOTO)}.JPG`)))).toEqual(PHOTO);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC22][DC12] a hand copy of an evergreen card naming the same file: deleting the copy leaves the original card and its file", () => {
@@ -672,7 +672,7 @@ test("[DC22][DC12] a hand copy of an evergreen card naming the same file: deleti
   expect(t.has("wiki/documents/life/passport.md")).toBe(true);
   expect(new Uint8Array(readFileSync(join(t.vault, PASS_FILE)))).toEqual(PHOTO);
   expect(gitOut(t.vault, "ls-files")).toContain(PASS_FILE);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[DC22][DC12] a hand copy naming the same file in another letter case: deleting the copy leaves the original card and its file", () => {
@@ -696,7 +696,7 @@ test("[DC28] a kept archive card re-added with its issued year corrected moves t
   expect(t.field("wiki/documents/archive/2025/lease.md", "issued")).toEqual(["2025-03-01"]);
   expect(t.field("wiki/documents/archive/2025/lease.md", "file")).toEqual([`[[${file}]]`]);
   expect(t.read("wiki/life/rent.md")).toContain("[[documents/archive/2025/lease]]");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
   undo(t.vault, a.commit!);
   expect(t.has(`wiki/${ARCH}/lease.md`)).toBe(true);
   expect(t.has("wiki/documents/archive/2025/lease.md")).toBe(false);

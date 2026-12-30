@@ -147,7 +147,7 @@ export function save(folder: string, req: SaveRequest, placed?: Map<SaveItem, st
   // The zone is held with the vault from the first read to the last write, so no sync changes it in between (SZ17 SY18).
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.now ?? new Date();
-    return saveIn(vault, { ...req, now }, commitAround(vault, now), undefined, placed);
+    return saveIn(vault, { ...req, now }, commitAround(vault), undefined, placed);
   });
 }
 
@@ -189,7 +189,7 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   const zone = zoneOf(vault, settings);
   const shapes = readShapes(splitRules(rules).own).shapes;
   // Vault Check's reading of the vault before the save: its notes, and its findings to tell a new problem by (IG05).
-  const base = see(vault, now);
+  const base = see(vault);
   const notes = new Map(base.notes.map((n) => [n.id, n]));
   const reasons: Reason[] = [];
   const say: Say = (code, rule, note, words) => reasons.push({ code, rule, note, words });
@@ -374,7 +374,7 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   // A moved card leaves its old path, unless a card of this save takes it (DC27 DC12).
   for (const p of plans) if (p.from && !plans.some((q) => q.path === `wiki/${p.from}.md`)) writes.push({ path: `wiki/${p.from}.md`, bytes: null });
   const old = new Set(base.findings.map(findingKey));
-  const after = see(vault, now, writes);
+  const after = see(vault, writes);
   const fresh = after.findings.filter((f) => !old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind) && f.kind !== "shared-links-private");
   // No shared note links a private note once the save is written: one this save writes, a link there already or to a
   // note that cannot be read included, and any other shared note a link of which this save turns private. The edge rule

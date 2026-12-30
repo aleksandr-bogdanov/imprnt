@@ -196,7 +196,7 @@ function undoCommand(argv: string[]): number {
   if (!p.words.length) throw new CoreError("BAD_ARGUMENTS", line("noCommits"));
   const vault = vaultOf(p);
   try {
-    const done = undoAll(vault, p.words, new Date(), valueOf(p, "--mark"));
+    const done = undoAll(vault, p.words, valueOf(p, "--mark"));
     if (json) show("out", line("json", { json: JSON.stringify({ status: "undone", undone: done }) }));
     else show("out", ...done.map((d) => line("undone", { commit: d.undone, by: [d.commit, d.zone].filter(Boolean).join(", ") })));
     return 0;

@@ -35,16 +35,16 @@ const outsideGit = (f: Finding) => FILE_KINDS.has(f.kind) && f.about[0]!.startsW
  * commit marked as written outside the Save tool, and runs the Save tool's checks on it. Nothing is blocked: the changes
  * that break a check are listed with the reason, for the agent to fix in the same turn or undo (X39 IG02 IG43 RL27).
  */
-export const commitAround = (vault: string, now: Date): Around => seeAround(vault, now).around;
+export const commitAround = (vault: string): Around => seeAround(vault).around;
 
 /** The same, with what Vault Check found once those changes were committed, for a caller that goes on with it under the same lock. */
-export function seeAround(vault: string, now: Date): { around: Around; seen: Seen } {
+export function seeAround(vault: string): { around: Around; seen: Seen } {
   return locked(vault, () => {
     // Settings that do not parse refuse the call before anything is committed, so the edits wait for their audit.
     const settings = readSettings(vault);
     const parent = head(vault);
     const commit = commitOutside(vault);
-    const after = see(vault, now);
+    const after = see(vault);
     const files = after.findings.filter(outsideGit).map((f) => ({ ...reasonOf(f), rule: "X39" }));
     if (!commit) return { around: { commit, broken: [], files }, seen: after };
 
@@ -55,7 +55,7 @@ export function seeAround(vault: string, now: Date): { around: Around; seen: See
     const was = new Map(changed.map(({ path, status }) => [path, status === "A" ? null : shown.get(path) ?? ""]));
     // An evergreen file is a binary, read as bytes so its old fingerprint is checked against what git held (DC26 VC39).
     const before: FileWrite[] = [...was].map(([path, bytes]) => ({ path, bytes: bytes !== null && isDocumentFile(path) ? showBytes(vault, parent!, path) : bytes }));
-    const old = new Set(see(vault, now, before).findings.map(findingKey));
+    const old = new Set(see(vault, before).findings.map(findingKey));
     const byNote = new Map<string, Reason[]>();
     const add = (r: Reason) => byNote.set(r.note, [...(byNote.get(r.note) ?? []), r]);
     for (const f of after.findings) if (!old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind) && !outsideGit(f)) add(reasonOf(f));

@@ -277,10 +277,10 @@ test("[IG46] notes in a shared repository still protect a private raw record the
 
 test("[X37] the last change skips Vault Check files and names the save", () => {
   const a = saved(save(vault, { notes: [{ text: plain("Boiler"), area: "life" }], now: NOW }));
-  const c = check(vault, { now: NOW });
+  const c = check(vault);
   expect(c.commit).not.toBeNull();
   expect(changes(vault, { limit: 1 }).map((x) => x.commit)).toEqual([a.commit!]);
   expect(changes(vault, { limit: 1 })[0]!.notes).toEqual(["life/boiler"]);
   // Listing does not change the ability to undo a check by its commit.
-  expect(undo(vault, c.commit!, NOW).commit).toBe(head());
+  expect(undo(vault, c.commit!).commit).toBe(head());
 });

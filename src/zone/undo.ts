@@ -61,7 +61,7 @@ export function notAlone(vault: string, commit: string): void {
  * to one of the shared notes outside these changes is there (naming who), when a revert would clash, or when it
  * changes nothing. The caller holds the vault and the zone and has committed what was written around core.
  */
-export function undoPairs(vault: string, zone: Zone, pairs: Pair[], me: string | undefined, now: Date, mark?: string): { commit: string; zone?: string } {
+export function undoPairs(vault: string, zone: Zone, pairs: Pair[], me: string | undefined, mark?: string): { commit: string; zone?: string } {
   const root = zone.root;
   const ours = new Set(pairs.flatMap((p) => (p.zone ? [p.zone] : [])));
   let vt = git(vault, ["rev-parse", "HEAD^{tree}"]).trim();
@@ -86,7 +86,7 @@ export function undoPairs(vault: string, zone: Zone, pairs: Pair[], me: string |
     ...treeWrites(root, `${zone.folder}/`, zt),
     ...filesBack(vault, zone, pairs),
   ];
-  const back = repaired(vault, zone, writes, now, movedBy(vault, zone, pairs));
+  const back = repaired(vault, zone, writes, movedBy(vault, zone, pairs));
   if (!writes.length) throw new CoreError("ALREADY_UNDONE", "these changes are undone already: undoing them again changes nothing. Nothing was changed.");
   const subject = (dir: string, sha: string) => git(dir, ["log", "-1", "--format=%s", sha]).trim();
   const first = pairs[0]!;
@@ -171,7 +171,7 @@ function movedBy(vault: string, zone: Zone, pairs: Pair[]): Map<string, string> 
  * may use stays, as every record does while a note that may use it cannot be read (SZ10 SZ38 SZ12). Returns where it
  * took each note back to.
  */
-function repaired(vault: string, zone: Zone, writes: FileWrite[], now: Date, moved: Map<string, string>): Map<string, string> {
+function repaired(vault: string, zone: Zone, writes: FileWrite[], moved: Map<string, string>): Map<string, string> {
   const textOf = (path: string) => {
     const w = writes.find((x) => x.path === path);
     if (w) return w.bytes === null ? null : Buffer.from(w.bytes).toString("utf8");
@@ -189,7 +189,7 @@ function repaired(vault: string, zone: Zone, writes: FileWrite[], now: Date, mov
   const made = new Set(writes.filter((w) => w.bytes !== null && note(w) && !existsSync(join(vault, w.path))).map((w) => idOf(w.path)));
   const across = new Map([...moved].filter(([to, from]) => gone.has(to) && made.has(from)));
   for (let round = 0; round < 3; round++) {
-    const seen = see(vault, now, writes);
+    const seen = see(vault, writes);
     let changed = false;
     for (const n of seen.notes) {
       if (isShared(zone, n.id)) continue;

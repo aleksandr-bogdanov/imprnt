@@ -10,7 +10,7 @@ import { RULES_FILE } from "../rules/change.ts";
 import { search } from "../search/search.ts";
 import { gitOut, refusal } from "../test-scratch.ts";
 import { undo } from "../undo/undo.ts";
-import { MARA, note, NOW, plain, refused, saved, testVault, type TestVault } from "./test-vault.ts";
+import { MARA, note, plain, refused, saved, testVault, type TestVault } from "./test-vault.ts";
 
 let t: TestVault;
 beforeEach(() => { t = testVault(); });
@@ -150,7 +150,7 @@ test("[IG48] a note that still carries a review_by date saves and is reported no
   saved(t.saveAs({ notes: [{ text: plain("Passport", `Of ${MARA}.`, { review_by: "2026-01-01" }), area: "life" }] }));
   const a = saved(t.saveAs({ notes: [t.upd("life/passport", plain("Passport", `The passport of ${MARA}.`, { review_by: "2026-01-01" }))] }));
   expect(a.around.broken).toEqual([]);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
 });
 
 test("[IG05] a reminder never refuses a save: a tag that looks like another", () => {
@@ -255,7 +255,7 @@ test("[IG20] code picks the path from the type, the area or the project, and an 
 
 test("[IG23] a new tag needs no approval, Vault Check adds it to the tag list, and the rules give the tag's form", () => {
   saved(t.saveAs({ notes: [{ text: plain("Bike", `Of ${MARA}.`, { tags: ["bike-repair"] }), area: "life" }] }));
-  check(t.vault, { now: NOW });
+  check(t.vault);
   expect(readTagList(t.read(TAGS_FILE)).known).toContain("bike-repair");
   expect(CORE_RULES).toContain("Give each note the best-fitting tags from the tag list. If none fits, make a new one: lowercase words joined by hyphens, one idea per tag.");
 });
@@ -263,7 +263,7 @@ test("[IG23] a new tag needs no approval, Vault Check adds it to the tag list, a
 test("[IG26][VC12] a note that links no other note saves, and Vault Check reminds; a link by the display name is broken", () => {
   expect(CORE_RULES).toContain("Link the notes a note is about, such as the person or its project.");
   saved(t.saveAs({ notes: [{ text: plain("Lonely", "Links nothing."), area: "life" }] }));
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "unlinked").map((f) => f.about)).toEqual([["life/lonely"]]);
+  expect(see(t.vault).findings.filter((f) => f.kind === "unlinked").map((f) => f.about)).toEqual([["life/lonely"]]);
   expect(codes(t.saveAs({ notes: [{ text: plain("Named", "About [[Mara Lind]]."), area: "life" }] }))).toEqual(["BROKEN_LINK"]);
 });
 

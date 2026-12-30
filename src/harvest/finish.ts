@@ -63,7 +63,7 @@ export function finish(h: HarvestHandle, req: FinishRequest = {}): FinishAnswer 
         const fail = (reasons: string[]): FinishAnswer => ({ status: "failed", reasons, text: HARVEST_WORDS.failed(reasons), around: around.filter(hasAround) });
         const reasons = verdict(r, now, req.unsaved ?? [], around);
         if (reasons.length) return fail(reasons);
-        return merged(vault, r, now, around, fail);
+        return merged(vault, r, around, fail);
       } finally {
         endRecord(vault, h.id);
         ended = true;
@@ -83,13 +83,13 @@ function verdict(r: HarvestRecord, now: Date, unsaved: string[], around: Around[
   if (r.outstanding.length) reasons.push(FAILURE.notRedone(r.outstanding));
   try { requireReadable(r.tree); } catch (e) { return [...reasons, why(e)]; }
   // What the harvester wrote into its copy around the tools counts like a save, committed and checked as any core call does (X39).
-  try { around.push(commitAround(r.tree, now)); } catch (e) { return [...reasons, FAILURE.unwritten(why(e))]; }
+  try { around.push(commitAround(r.tree)); } catch (e) { return [...reasons, FAILURE.unwritten(why(e))]; }
   const deleted = deletedNotes(r).map(idOf);
   if (deleted.length) reasons.push(FAILURE.deleted(deleted));
   return reasons;
 }
 
-function merged(vault: string, r: HarvestRecord, now: Date, around: Around[], fail: (reasons: string[]) => FinishAnswer): FinishAnswer {
+function merged(vault: string, r: HarvestRecord, around: Around[], fail: (reasons: string[]) => FinishAnswer): FinishAnswer {
   const tip = head(r.tree)!;
   // A vault whose settings cannot be read fails the harvest with the reason, before its zone is looked for (HV21).
   try { requireReadable(vault); } catch (e) { return fail([why(e)]); }
@@ -99,7 +99,7 @@ function merged(vault: string, r: HarvestRecord, now: Date, around: Around[], fa
   // repositories hold once it is published (SZ09 SZ17).
   return holdingBoth(vault, zone, () => {
     try { requireReadable(vault); } catch (e) { return fail([why(e)]); }
-    try { around.push(commitAround(vault, now)); } catch (e) { return fail([FAILURE.unwritten(why(e))]); }
+    try { around.push(commitAround(vault)); } catch (e) { return fail([FAILURE.unwritten(why(e))]); }
     // A write into the copy after the finish step, such as by a tool still running, is not what was finished (HV21).
     // The harvest's own view of the zone is its own repository, checked as it is joined (SZ09).
     const status = git(r.tree, ["status", "--porcelain", "--", ".", ...(zone?.rules ? [`:(exclude)${zone.folder}`] : [])]);
@@ -115,7 +115,7 @@ function merged(vault: string, r: HarvestRecord, now: Date, around: Around[], fa
     if (commits.length || trailers || shared.writes.length) {
       const message = `Harvest: ${saved.length ? saved.map((n) => n.title).join(", ") : "nothing new"}${trailers ? `\n\n${trailers}` : ""}`;
       let joined;
-      try { joined = joinBranch(vault, r, { message, keepEmpty: !!trailers, now }); } catch (e) { return fail([FAILURE.checkUnfinished(why(e))]); }
+      try { joined = joinBranch(vault, r, { message, keepEmpty: !!trailers }); } catch (e) { return fail([FAILURE.checkUnfinished(why(e))]); }
       // The vault's side stays: a clash on a note fails the harvest, and the vault is not touched (HV33).
       if ("clashes" in joined) return fail([FAILURE.sameLines(joined.clashes.map(idOf))]);
       const before = new Set(r.findings);

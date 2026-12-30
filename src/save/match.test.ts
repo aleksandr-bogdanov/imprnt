@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { see } from "../check/findings.ts";
 import { CORE_RULES } from "../rules/core-rules.ts";
 import type { SaveAnswer } from "./save.ts";
-import { MARA, note, NOW, plain, saved, testVault, type TestVault } from "./test-vault.ts";
+import { MARA, note, plain, saved, testVault, type TestVault } from "./test-vault.ts";
 
 let t: TestVault;
 beforeEach(() => { t = testVault(); });
@@ -52,7 +52,7 @@ test("[IG10] names match without case or accents, across alphabets, and a one-wo
 test("[IG09][VC24] a new note with another note's title saves: whether it is a duplicate is the model's call, and Vault Check reports the same title", () => {
   saved(t.saveAs({ notes: [{ text: plain("Boiler", `Of ${MARA}.`), area: "life" }] }));
   expect(similar(t.saveAs({ notes: [{ text: plain("BOILER", `The office one, near ${MARA}.`), area: "work" }] }))).toEqual([["work/boiler", "life/boiler", "title"]]);
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "duplicate").map((f) => f.about)).toEqual([["life/boiler", "work/boiler"]]);
+  expect(see(t.vault).findings.filter((f) => f.kind === "duplicate").map((f) => f.about)).toEqual([["life/boiler", "work/boiler"]]);
 });
 
 test("[IG15] a renamed person keeps the file name, and the old name moves to the other names", () => {

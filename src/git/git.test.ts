@@ -36,7 +36,7 @@ test("[X39][VC37] replacing a tracked note folder with a file stages its deletio
     writeFileSync(join(t.vault, "wiki/life/trip"), "Travel checklist");
     const r = saved(t.saveAs({ notes: [{ text: plain("Garden"), area: "life" }] }));
     expect(r.around.commit).not.toBeNull();
-    expect(see(t.vault, new Date()).findings.map((f) => f.words).join(" ")).toContain("not a note");
+    expect(see(t.vault).findings.map((f) => f.words).join(" ")).toContain("not a note");
     expect(gitOut(t.vault, "show", `${r.around.commit}:wiki/life/trip`)).toBe("Travel checklist");
     expect(t.has("wiki/life/garden.md")).toBe(true);
     expect(t.status()).toBe("");

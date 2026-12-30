@@ -129,7 +129,7 @@ export type Joined =
  * vault's as it is now with the branch's own changes. A check that cannot finish throws, and nothing is joined. The
  * caller holds the vault.
  */
-export function joinBranch(vault: string, b: Branch, opts: { message: string; keepEmpty: boolean; now: Date }): Joined {
+export function joinBranch(vault: string, b: Branch, opts: { message: string; keepEmpty: boolean }): Joined {
   const current = head(vault)!;
   git(b.tree, ["checkout", "-q", "--detach", current]);
   const merge = gitRun(b.tree, ["merge", "--no-ff", "--no-commit", "-q", b.branch]);
@@ -156,7 +156,7 @@ export function joinBranch(vault: string, b: Branch, opts: { message: string; ke
   // What the vault added or removed meanwhile is in the joined copy too.
   for (const p of inVault) if (!atStart.has(p) && !existsSync(join(b.tree, p))) linkInto(vault, b.tree, p);
   for (const p of inTree) if (atStart.has(p) && !inVault.has(p)) rmSync(join(b.tree, p));
-  const result = check(b.tree, { now: opts.now });
+  const result = check(b.tree);
   return { tip: head(b.tree)!, findings: result.findings, added, removed };
 }
 

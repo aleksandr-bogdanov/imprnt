@@ -8,7 +8,7 @@ import { walk } from "../vault/records.ts";
 import { gitOut } from "../test-scratch.ts";
 import { undo } from "../undo/undo.ts";
 import { fileSource } from "./source-file.ts";
-import { MARA, NOW, plain, refused, saved, testVault, type TestVault } from "./test-vault.ts";
+import { MARA, plain, refused, saved, testVault, type TestVault } from "./test-vault.ts";
 
 let t: TestVault;
 beforeEach(() => { t = testVault(); });
@@ -41,14 +41,14 @@ test("[IG31][IG30] every note made from a raw record names it in its source fiel
   saved(t.saveAs({ notes: [{ text: plain("Deposit", `Of ${MARA}.`), area: "finances" }], source: { what: "letter", text: "Dear tenant, the rent rises to 950 EUR." } }));
   expect(sourcesOf("wiki/finances/deposit.md")).toEqual([`[[${record}]]`]);
   expect(walk(t.vault, "raw")).toEqual([record]);
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "unused-record")).toEqual([]);
+  expect(see(t.vault).findings.filter((f) => f.kind === "unused-record")).toEqual([]);
 });
 
 test("[IG06][VC17] an update's text is written as given: a source it leaves out is no longer named, and a record no note names is only a reminder", () => {
   const a = saved(t.saveAs({ notes: [{ text: plain("Rent", `Paid by ${MARA}.`), area: "finances" }], source: { what: "pasted text", text: "Rent 900." } }));
   saved(t.saveAs({ notes: [t.upd("finances/rent", plain("Rent", `Paid by ${MARA}, monthly.`))] }));
   expect(sourcesOf("wiki/finances/rent.md")).toEqual([]);
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "unused-record").map((f) => f.about)).toEqual([[a.kept[0]!]]);
+  expect(see(t.vault).findings.filter((f) => f.kind === "unused-record").map((f) => f.about)).toEqual([[a.kept[0]!]]);
 });
 
 test("[IG36][IG37] code writes no note from a source's shape: a mail's header lines are never people, and only the model's note is saved", () => {
@@ -80,7 +80,7 @@ test("[IG41] a typed fact keeps nothing, a forwarded letter is kept in raw/, and
   expect(sourcesOf("wiki/health/dentist.md")).toEqual(voice.kept.map((p) => `[[${p}]]`));
   // Git keeps the transcript and never the audio.
   expect(t.status()).toBe("");
-  expect(see(t.vault, NOW).findings).toEqual([]);
+  expect(see(t.vault).findings).toEqual([]);
   expect(CORE_RULES).toContain("A person's own typed messages are kept as nothing: the note's source names the chat and the time. Text the person gives but did not write in the chat, such as a forwarded message, a letter or a meeting transcript, is kept as it came");
 });
 
@@ -111,7 +111,7 @@ test("[VC39][IG05] a files/ path in a note's prose is no missing file unless it 
   saved(t.saveAs({ notes: [{ text: plain("Upload", `${MARA} wants the upload moved.`), area: "work" }], source: { what: "chat export", text: "put the upload under files/uploads/a.png please" } }));
   // A kept chat names a file only in its talk, such as an example of how core names one: the save goes through.
   saved(t.saveAs({ notes: [{ text: plain("Naming", `${MARA} asked how kept files are named.`), area: "work" }], source: { what: "chat export", text: "A kept scan is named like files/2026/11/lease-abc123.pdf, with its fingerprint." } }));
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "file-missing")).toEqual([]);
+  expect(see(t.vault).findings.filter((f) => f.kind === "file-missing")).toEqual([]);
   const r = refused(t.saveAs({ notes: [{ text: plain("Scan", `${MARA} scanned it: files/2026/11/scan-abc123.pdf.`), area: "work" }] }));
   expect(r.reasons.map((x) => x.words).join(" ")).toContain("scan-abc123.pdf, which is not there");
 });
@@ -142,7 +142,7 @@ test("[IG39][IG46] Undo leaves a shared raw record for a yes after both saves ar
   // A file in files/ stays until the sweep.
   for (const p of first.kept.filter((p) => p.startsWith("files/"))) expect(t.has(p)).toBe(true);
   expect(t.status()).toBe("");
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "unused-record")).toEqual([expect.objectContaining({ about: [record] })]);
+  expect(see(t.vault).findings.filter((f) => f.kind === "unused-record")).toEqual([expect.objectContaining({ about: [record] })]);
 });
 
 test("[IG27] a text file that starts with a byte order mark is kept byte for byte, the mark and all", () => {
@@ -179,7 +179,7 @@ test("[IG05][VC39] a link to a kept file whose name holds a space is read whole,
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "Scan-abcdef notes.pdf"), "a scan put in by hand");
   saved(t.saveAs({ notes: [{ text: plain("Scans", `${MARA} keeps [[files/2026/11/Scan-abcdef notes.pdf]].`), area: "life" }] }));
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind.startsWith("file-"))).toEqual([]);
+  expect(see(t.vault).findings.filter((f) => f.kind.startsWith("file-"))).toEqual([]);
 });
 
 test.each(["reuse", "undo removal twice"])("[IG39][IG46] Undo keeps a record whose adding save still stands: %s", (mode) => {
@@ -213,5 +213,5 @@ test.each(["restored adding save", "reused after removal"])("[IG35][IG39][IG46] 
   undo(t.vault, target);
   expect(t.read(record)).toBe(source.text);
   expect(t.status()).toBe("");
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "unused-record")).toEqual([expect.objectContaining({ about: [record] })]);
+  expect(see(t.vault).findings.filter((f) => f.kind === "unused-record")).toEqual([expect.objectContaining({ about: [record] })]);
 });

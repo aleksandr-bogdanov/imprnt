@@ -25,7 +25,7 @@ const write = (path: string, text: string) => {
 test("[X39][RL27] a broken write around the Save tool is committed too and listed with the reason, and Undo reverts that commit", () => {
   write("wiki/life/untagged.md", plain("Untagged", `About ${MARA}.`, { tags: [] }));
   write("wiki/life/kind.md", plain("Kind", "Links [[people/nobody]].", { kind: "preference" }));
-  const a = commitAround(t.vault, NOW);
+  const a = commitAround(t.vault);
   expect(a.commit).toBe(t.head());
   const listed = Object.fromEntries(a.broken.map((b) => [b.note, b.reasons.map((r) => [r.code, r.rule])]));
   expect(listed).toEqual({
@@ -42,7 +42,7 @@ test("[X39] a script that drops a table row from a note is no break, and a chang
   write("wiki/life/prices.md", t.read("wiki/life/prices.md").replace("| Cake | 4 EUR |\n", ""));
   chmodSync(join(t.vault, a.kept[0]!), 0o644); // Deliberate tampering bypasses the original's protection.
   writeFileSync(join(t.vault, a.kept[0]!), "changed");
-  const around = commitAround(t.vault, NOW);
+  const around = commitAround(t.vault);
   expect(around.broken).toEqual([]);
   expect(around.files.map((r) => r.words)).toEqual([expect.stringContaining("is not the file")]);
 });
@@ -58,24 +58,24 @@ const audited = () => ({ commit: gitOut(t.vault, "log", "-1", "--format=%H", "--
 
 test("[X39] Vault Check first commits what was written around core, runs the Save tool's checks on it, and answers with it", () => {
   breakLink();
-  expect(dropped(check(t.vault, { now: NOW }).around)).toEqual(audited());
+  expect(dropped(check(t.vault).around)).toEqual(audited());
 });
 
 test("[X39] a setting changed with the CLI's code first commits what was written around core, with what it breaks", () => {
   breakLink();
-  expect(dropped(changeSetting(t.vault, "lockWaitSeconds", "3", NOW).around)).toEqual(audited());
+  expect(dropped(changeSetting(t.vault, "lockWaitSeconds", "3").around)).toEqual(audited());
 });
 
 test("[X39] setup run on an existing vault first commits what was written around core, with what it breaks", () => {
   breakLink();
-  expect(dropped(setup({ vault: t.vault, fullName: "Mara Lind", now: NOW }).around)).toEqual(audited());
+  expect(dropped(setup({ vault: t.vault, fullName: "Mara Lind" }).around)).toEqual(audited());
 });
 
 test("[X39] a call that writes, on settings that do not parse, refuses before it commits anything: the hand edits wait, unaudited, for Undo or a fix", () => {
   breakLink();
   write(".imprnt/settings.json", "{");
   const head = t.head();
-  for (const call of [() => check(t.vault, { now: NOW }), () => t.saveAs({ notes: [{ text: plain("Kettle", `Of ${MARA}.`), area: "life" }] }), () => changeSetting(t.vault, "lockWaitSeconds", "3", NOW)]) {
+  for (const call of [() => check(t.vault), () => t.saveAs({ notes: [{ text: plain("Kettle", `Of ${MARA}.`), area: "life" }] }), () => changeSetting(t.vault, "lockWaitSeconds", "3")]) {
     expect(refusal(call).code).toBe("BAD_SETTINGS");
   }
   expect(t.head()).toBe(head);

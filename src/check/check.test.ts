@@ -17,7 +17,6 @@ let vault: string;
 beforeEach(() => { s = scratch(); vault = setup({ fullName: "Mara Lind" }).vault; });
 afterEach(() => s.done());
 
-const NOW = new Date(2026, 10, 11, 12, 0, 0);
 const BODY = "The boiler in the cellar was serviced by a firm the person trusts, and the next visit is due in spring.";
 
 /** Writes a file into the vault by hand, as a person or a script would. */
@@ -29,7 +28,7 @@ const read = (path: string) => readFileSync(join(vault, path), "utf8");
 /** A note that breaks no rule: tags, a summary, a link to the person note and a real body. */
 const note = (title: string, o: { fm?: string[]; body?: string; tags?: string } = {}) =>
   ["---", "type: note", `summary: About ${title}.`, `tags: ${o.tags ?? "[home]"}`, ...(o.fm ?? []), "---", "", `# ${title}`, "", o.body ?? `${BODY} [[people/mara-lind]]`, ""].join("\n");
-const run = (): CheckResult => check(vault, { now: NOW });
+const run = (): CheckResult => check(vault);
 const of = (r: CheckResult, kind: Kind) => r.findings.filter((f) => f.kind === kind).map((f) => f.words);
 const settings = (change: object) => put(".imprnt/settings.json", settingsWith(vault, change));
 const fp = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex").slice(0, 6);
@@ -360,7 +359,7 @@ test("[IG19] frontmatter is read in the forms notes use: comments, null, quoted 
   expect(index).toContain("- [[life/attic]] Folded over two lines.\n");
   expect(index).toContain("- [[finances/rent]] Kept as written. Tags: transaction, c#\n");
   expect(index).toContain("- [[finances/fee]] A fee, paid: yearly. Tags: transaction, c#\n");
-  const seen = see(vault, NOW).notes;
+  const seen = see(vault).notes;
   expect(seen.map((n) => n.problem)).toEqual([null, null, null, null, null]);
   const fields = (id: string) => seen.find((n) => n.id === id)!.fields;
   expect([fields("life/attic").summary, fields("finances/rent").summary]).toEqual(["Folded over two lines.", "Kept as written.\n"]);
@@ -379,7 +378,7 @@ test("[IG19] frontmatter that does not parse is named with its line, never guess
   ];
   for (const [i, [lines]] of cases.entries()) put(`wiki/life/bad-${i}.md`, `---\ntype: note\n${lines}\n---\n\n# Bad ${i}\n`);
   put("wiki/life/open.md", "---\ntype: note\n\n# Open\n");
-  const notes = see(vault, NOW).notes;
+  const notes = see(vault).notes;
   expect(cases.map((_, i) => notes.find((n) => n.id === `life/bad-${i}`)!.problem)).toEqual(cases.map(([, p]) => p));
   expect(notes.find((n) => n.id === "life/open")!.problem).toBe("the frontmatter has no closing --- line");
 });
@@ -424,7 +423,7 @@ test("[VC02][VC10] the same vault gives the same findings, each with kind, note 
   expect(second.findings).toEqual(first.findings);
   expect(second.commit).toBeNull();
   expect([".imprnt/index.md", ".imprnt/tags.md", ".imprnt/review.md"].map(read)).toEqual(files);
-  expect(see(copy, NOW).findings).toEqual(first.findings);
+  expect(see(copy).findings).toEqual(first.findings);
   expect(first.findings).toEqual([
     { kind: "broken-link", about: ["life/a", "people/nobody"], words: line("brokenLink", { note: "Attic", name: "people/nobody" }) },
     { kind: "unlinked", about: ["life/a"], words: line("unlinked", { note: "Attic" }) },
@@ -451,7 +450,7 @@ test("[VC10][VC18][VC24] two runs tell findings apart by the notes and links the
   put(RULES_FILE, read(RULES_FILE).replace("Search the vault first", "Search when you like"));
   const copy = join(s.root, "joined");
   cpSync(vault, copy, { recursive: true });
-  const [here, there] = [see(vault, NOW).findings, see(copy, NOW).findings];
+  const [here, there] = [see(vault).findings, see(copy).findings];
   expect(there.map(findingKey)).toEqual(here.map(findingKey));
   expect(there.find((f) => f.kind === "core-rules")!.words).toBe(line("coreRules", { vault: "joined", state: "edited" }));
 });
@@ -469,7 +468,7 @@ test("[VC03][RL13] the check never changes a note or the Vault Rules: it writes 
   expect(read(RULES_FILE)).toBe(rules);
   // A run that only computes writes nothing at all.
   rmSync(join(vault, ".imprnt", "index.md"));
-  see(vault, NOW);
+  see(vault);
   expect(existsSync(join(vault, ".imprnt", "index.md"))).toBe(false);
 });
 

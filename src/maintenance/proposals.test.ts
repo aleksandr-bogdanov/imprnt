@@ -12,7 +12,7 @@ const k = useMaintenance();
 
 const org = (title: string, body: string, extra: Record<string, string | string[]> = {}) =>
   note({ type: "org", kind: "vendor", summary: "The bakery on Elm Street.", tags: ["food"], ...extra }, title, body);
-const findings = () => check(k.t.vault, { now: later(30) }).findings;
+const findings = () => check(k.t.vault).findings;
 const set = (changed: Partial<Settings>) => k.put(SETTINGS_FILE, settingsWith(k.t.vault, changed));
 const PAIR = "pair:orgs/lindkvist-bakery|orgs/lindqvist-bakery";
 

@@ -244,7 +244,7 @@ test("[VC23] Vault Check reports what each engine kept in its own memory, outsid
     [join(box.s.home, ".gemini", "GEMINI.md")]: "# Notes\n\n- not a memory\n\n## Gemini Added Memories\n- likes boats\n- has a cat\n",
   };
   for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); }
-  const words = check(vault, { now: NOW }).findings.filter((f) => f.kind === "model-memory").map((f) => f.words);
+  const words = check(vault).findings.filter((f) => f.kind === "model-memory").map((f) => f.words);
   expect(words).toEqual([
     line("modelMemory", { engine: "Claude Code", count: "2" }),
     line("modelMemory", { engine: "Codex", count: "1" }),

@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { see } from "../check/findings.ts";
 import { makeSmall } from "./change.ts";
 import { linksIn, parseNote } from "../notes/note.ts";
-import { MARA, note, NOW, plain } from "../save/test-vault.ts";
+import { MARA, note, plain } from "../save/test-vault.ts";
 import { undo } from "../undo/undo.ts";
 import { linkFirst } from "./links.ts";
 import { later, LONG, useMaintenance } from "./test-maintenance.ts";
@@ -73,7 +73,7 @@ test("[VU41][IG16] broken table links read escaped aliases and preserve headings
   const text = k.t.read("wiki/life/schedule.md");
   expect(text).toContain("| [[people/bo\\|Bo]] | 17:30 |\n| [[people/bo#Visits\\|Bo]] | 18:30 |\n| [[people/bo\\|Bo]] | 19:30 |");
   expect(linksIn(text)).toEqual(["people/bo", "people/bo", "people/bo"]);
-  expect(see(k.t.vault, NOW).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
+  expect(see(k.t.vault).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
 });
 
 test("[VU41][VU35] a broken link that names a file name exactly one note has, as a relative path, a folder path or with its extension, is pointed at that note, its own note too; a link Vault Check opens stays, and any other broken link stays a finding", () => {
@@ -111,7 +111,7 @@ test("[VU21][RL28] a change cannot write fields outside the note's declared shap
   const text = plain("Receipt", undefined, { tags: ["receipt"], amount: "25 EUR", category: "food" });
   const s = k.start();
   const tree = readRecord(s.run).tree;
-  const a = makeSmall(tree, NOW, { key: "shape", what: "write receipt", small: true, writes: [{ path: "wiki/life/receipt.md", text }], reads: [], rests: [] }, see(tree, NOW));
+  const a = makeSmall(tree, { key: "shape", what: "write receipt", small: true, writes: [{ path: "wiki/life/receipt.md", text }], reads: [], rests: [] }, see(tree));
   expect("refused" in a && a.refused.join(" ")).toContain("category");
   k.done(k.end(s));
   expect(k.t.has("wiki/life/receipt.md")).toBe(false);
@@ -122,7 +122,7 @@ test("[IG04] a change cannot write into a shared folder", () => {
   k.put(".imprnt/settings.json", JSON.stringify({ ...settings, sharedFolders: ["wiki/household"] }));
   const s = k.start();
   const tree = readRecord(s.run).tree;
-  const a = makeSmall(tree, NOW, { key: "shared", what: "write shared note", small: true, writes: [{ path: "wiki/household/boiler.md", text: plain("Boiler") }], reads: [], rests: [] }, see(tree, NOW));
+  const a = makeSmall(tree, { key: "shared", what: "write shared note", small: true, writes: [{ path: "wiki/household/boiler.md", text: plain("Boiler") }], reads: [], rests: [] }, see(tree));
   expect("refused" in a && a.refused).toContain("boiler.md is in a shared folder, which only the shared zone writes");
   k.done(k.end(s));
   expect(k.t.has("wiki/household/boiler.md")).toBe(false);

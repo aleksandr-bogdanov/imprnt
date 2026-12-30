@@ -91,8 +91,8 @@ export function startRun(folder: string, req: StartRequest = {}): RunState {
       locked(old.tree, () => endRecord(vault, old.id));
       dropBranch(vault, old);
     }
-    const commit = commitAround(vault, now);
-    const findings = see(vault, now).findings.map(findingKey);
+    const commit = commitAround(vault);
+    const findings = see(vault).findings.map(findingKey);
     const b = makeBranch(vault, newBranchId(vault, now), "maintenance");
     // The shared notes are a repository of their own, so the run's copy gets its own view of them, as a harvest's does.
     try { stageZone(zoneOf(vault, readSettings(vault)), b.tree); } catch (e) { dropBranch(vault, b); throw e; }
@@ -113,7 +113,7 @@ export function startRun(folder: string, req: StartRequest = {}): RunState {
 /** The run's first work on its copy: code's own fixes, each its own commit, then the questions. */
 function fixAndFind(vault: string, r: RunRecord, now: Date, around: Around): RunState {
   const isSettled = settledBefore(vault);
-  let seen = see(r.tree, now);
+  let seen = see(r.tree);
   // Each fix is computed from the copy as the fixes before it left it, so two fixes of one note both hold; Vault Check
   // reads the copy again only after a fix went in.
   const small = (fixer: (seen: Base) => Change[]) => {
@@ -122,8 +122,8 @@ function fixAndFind(vault: string, r: RunRecord, now: Date, around: Around): Run
       const c = fixer(seen).find((x) => !tried.has(x.key) && !isSettled(x));
       if (!c) return;
       tried.add(c.key);
-      const made = makeSmall(r.tree, now, c, seen);
-      if ("done" in made) { r.fixed.push(made.done); seen = see(r.tree, now); }
+      const made = makeSmall(r.tree, c, seen);
+      if ("done" in made) { r.fixed.push(made.done); seen = see(r.tree); }
       else if ("refused" in made) r.refused.push({ what: c.what, why: made.refused });
     }
   };
@@ -178,7 +178,7 @@ function answerIn(vault: string, r: RunRecord, req: AnswerRequest, now: Date): R
   for (const j of req.judgements ?? []) {
     const cand = r.candidates.find((c) => c.id === j.candidate);
     if (!cand) { open.push({ what: String(j.candidate), why: [W.noQuestion(String(j.candidate))] }); continue; }
-    const seen = see(r.tree, now);
+    const seen = see(r.tree);
     const made = judge({ seen, settings: readSettings(r.tree) }, cand, j);
     // A judgement code cannot make into a change leaves the question open, for the model to answer again.
     if ("refused" in made) { open.push({ what: cand.question, why: made.refused }); continue; }
@@ -192,7 +192,7 @@ function answerIn(vault: string, r: RunRecord, req: AnswerRequest, now: Date): R
     const c = made.change;
     // A change the checks refuse leaves its question open too, for a judgement that adds no problem (VU21).
     if (!c.small) {
-      const p = propose(vault, r.tree, r.base, r.written, now, c, seen, `p${r.nextProposal}-${c.key.split(":")[0]}`);
+      const p = propose(vault, r.tree, r.base, r.written, c, seen, `p${r.nextProposal}-${c.key.split(":")[0]}`);
       if ("refused" in p) { open.push({ what: c.what, why: p.refused }); continue; }
       close();
       if ("proposal" in p) { r.nextProposal++; r.proposals.push(p.proposal); }
@@ -202,7 +202,7 @@ function answerIn(vault: string, r: RunRecord, req: AnswerRequest, now: Date): R
     if (waiting.length) { open.push({ what: c.what, why: [W.waitingFor(waiting.map((p) => p.change.what))] }); continue; }
     const moved = movedInVault(vault, r.base, c.writes.map((w) => w.path), r.written);
     if (moved.length) { close(); refused.push({ what: c.what, why: [W.changedDuringRun(moved.map((p) => basename(p)))] }); continue; }
-    const done = makeSmall(r.tree, now, c, seen);
+    const done = makeSmall(r.tree, c, seen);
     if ("refused" in done) { open.push({ what: c.what, why: done.refused }); continue; }
     close();
     if ("done" in done) r.fixed.push(done.done);
@@ -210,19 +210,19 @@ function answerIn(vault: string, r: RunRecord, req: AnswerRequest, now: Date): R
   // Each answer rests on its notes as this call leaves them, so the run's own small fix does not bring a question back.
   if (settled.length) {
     const answers = settled.map((c) => ({ key: c.id, rests: c.notes.map((n) => readText(r.tree, `wiki/${n.id}.md`)!), what: c.question }));
-    locked(vault, () => { around.push(commitAround(vault, now)); recordSettled(vault, answers, now, W.settledCommit(answers.length)); });
+    locked(vault, () => { around.push(commitAround(vault)); recordSettled(vault, answers, now, W.settledCommit(answers.length)); });
   }
   for (const a of req.answers ?? []) {
     const p = r.proposals.find((x) => x.id === a.proposal);
     if (!p) { open.push({ what: a.proposal, why: [W.noQuestion(a.proposal)] }); continue; }
     r.proposals = r.proposals.filter((x) => x.id !== p.id);
     if (a.answer === "no") {
-      locked(vault, () => { around.push(commitAround(vault, now)); recordSettled(vault, [p.change], now, W.noCommit(p.change.what)); });
+      locked(vault, () => { around.push(commitAround(vault)); recordSettled(vault, [p.change], now, W.noCommit(p.change.what)); });
       continue;
     }
     const done = locked(vault, () => {
-      around.push(commitAround(vault, now));
-      const d = approve(vault, r.tree, r.base, r.written, now, p);
+      around.push(commitAround(vault));
+      const d = approve(vault, r.tree, r.base, r.written, p);
       if ("done" in d) catchUp(vault, r, W.caughtUp(p.change.what));
       return d;
     });
@@ -266,18 +266,18 @@ export function endRun(h: RunHandle, req: EndRequest = {}): EndAnswer {
       try {
         requireReadable(vault);
         requireReadable(r.tree);
-        around.push(commitAround(vault, now));
+        around.push(commitAround(vault));
         catchUpZone(zone, r.tree, readSettings(vault).person);
-        const joined = joinBranch(vault, r, { message: W.runMessage(r.fixed.length), keepEmpty: false, now });
+        const joined = joinBranch(vault, r, { message: W.runMessage(r.fixed.length), keepEmpty: false });
         if ("clashes" in joined) return [W.clash(joined.clashes)];
         // A session may have named a pending removal since start. Check the joined text and history under the vault lock.
-        const eligible = new Set(sweepFixes(r.tree, see(r.tree, now), now, readSettings(r.tree).fileSweepDays, joined.removed).map((c) => c.key));
+        const eligible = new Set(sweepFixes(r.tree, see(r.tree), now, readSettings(r.tree).fileSweepDays, joined.removed).map((c) => c.key));
         const retained = joined.removed.filter((p) => !eligible.has(`sweep:${p}`));
         if (retained.length) {
           writeVault(r.tree, retained.map((p) => ({ path: p, bytes: readFileSync(join(vault, p)) })), "Kept files newly mentioned during Maintenance");
           joined.removed = joined.removed.filter((p) => eligible.has(`sweep:${p}`));
           r.fixed = r.fixed.filter((c) => !retained.some((p) => c.key === `sweep:${p}`));
-          joined.findings = check(r.tree, { now }).findings;
+          joined.findings = check(r.tree).findings;
           joined.tip = head(r.tree)!;
         }
         const old = new Set(r.findings);

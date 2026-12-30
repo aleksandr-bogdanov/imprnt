@@ -224,7 +224,7 @@ test("[SZ22][SZ07] a shared note keeps its raw record in the zone's _raw/; Searc
   expect(t.has("raw/texts")).toBe(false);
   expect(zread("life/car-insurance.md")).toContain(`source: ["[[${a.kept[0]}]]"]`);
   expect(gitOut(zone, "ls-files")).toContain("_raw/texts/");
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(t.vault).findings).toEqual([]);
   expect(search(t.vault, "decide").hits).toEqual([]);
 });
 
@@ -257,7 +257,7 @@ test("[SZ27][VC25][IG44] one note per person, company or thing: a new own note f
   undo(t.vault, a.commit!);
   const b = saved(t.saveAs({ notes: [{ text: own(`Slow to answer ${MARA}, says [[household/orgs/allsure]].`), where: "own" }] }));
   expect(b.similar).toBeUndefined();
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "duplicate")).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => f.kind === "duplicate")).toEqual([]);
 });
 
 test("[SZ09] a harvest saves through the same tool under the same rules: a new note without where is the writer's own", () => {
@@ -342,7 +342,7 @@ test("[SZ10][SZ38] Undo of a share leaves no shared note linking a private one, 
   expect(zread("life/heating.md")).toContain("Like Boiler, see");
   expect(zhas(`${record.slice("household/".length)}.md`) || zhas(record.slice("household/".length))).toBe(true);
   expect(t.has(a.kept[0]!)).toBe(true);
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "shared-links-private" || f.kind === "source-gone")).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => f.kind === "shared-links-private" || f.kind === "source-gone")).toEqual([]);
 });
 
 test("[SZ09] a harvest reads and writes the zone through its own view: the zone changes only at its finish, and a failed harvest leaves it as it was", () => {
@@ -438,14 +438,14 @@ test("[SZ18] Vault Check's own words for a shared note that links nothing never 
   writeFileSync(join(zone, "garden.md"), plain("Garden", "The garden."));
   gitOut(zone, "-c", "user.name=Mara Lind", "-c", "user.email=m@example.invalid", "add", "-A");
   gitOut(zone, "-c", "user.name=Mara Lind", "-c", "user.email=m@example.invalid", "commit", "-q", "-m", "by hand");
-  const found = check(t.vault, { now: NOW }).findings.filter((f) => f.about[0] === "household/garden");
+  const found = check(t.vault).findings.filter((f) => f.about[0] === "household/garden");
   expect(found.map((f) => f.kind)).toEqual(["unlinked"]);
   expect(found[0]!.words).toBe(line("unlinked", { note: "Garden" }));
 });
 
 test("[SZ35] the zone holds no index, tag list or review list on disk: Vault Check builds them in the vault's own .imprnt/", () => {
   sharedPair();
-  check(t.vault, { now: NOW });
+  check(t.vault);
   const all = gitOut(zone, "ls-files", "--others", "--cached", "--ignored", "--exclude-standard").split("\n").filter(Boolean);
   expect(all.filter((p) => /(^|\/)(\.imprnt|index\.md|tags\.md|review\.md|_needs-review\.md)/.test(p))).toEqual([]);
   expect(existsSync(join(zone, ".imprnt"))).toBe(false);

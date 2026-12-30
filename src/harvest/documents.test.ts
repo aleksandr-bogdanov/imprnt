@@ -85,7 +85,7 @@ test("[DC12][DC27][HV34] in a harvest, a replaced evergreen document and a switc
   expect(k.t.has("wiki/documents/life/passport.jpg")).toBe(false);
   expect(k.t.field("wiki/documents/archive/2024/passport.md", "replaced_by")).toEqual(["[[documents/archive/2026/passport]]"]);
   expect(walk(k.t.vault, "files").map((p) => k.t.read(p)).sort()).toEqual(["new photo", "old photo"]);
-  expect(check(k.t.vault, { now: NOW }).findings).toEqual([]);
+  expect(check(k.t.vault).findings).toEqual([]);
   expect(k.t.status()).toBe("");
 }, 60_000);
 

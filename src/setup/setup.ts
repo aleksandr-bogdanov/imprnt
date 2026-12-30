@@ -23,8 +23,6 @@ import { line, type Line } from "../text/catalog.ts";
 export interface SetupOptions extends VaultChoice {
   /** The account's full name; read from the machine account when not given. */
   fullName?: string;
-  /** The moment of the run, for the check of what was written around core; the clock when not given. */
-  now?: Date;
 }
 
 export interface SetupResult {
@@ -79,7 +77,7 @@ export function setup(opts: SetupOptions = {}): SetupResult {
     }
     initRepo(target, person);
     // Setup writes, so on a vault that exists it first commits what was written around core (X39).
-    if (existed) around = commitAround(target, opts.now ?? new Date());
+    if (existed) around = commitAround(target);
     writeVault(target, writes, existed ? "Setup: added what the vault was missing" : "Setup: a new vault");
     // Setup is how core is installed, so it puts core's part of the Vault Rules in place, as a commit of its own (RL11).
     const rules = installCoreRules(target);

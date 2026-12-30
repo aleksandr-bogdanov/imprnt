@@ -14,11 +14,6 @@ import { findingKey, readText, type Finding, type Seen, type SharedName } from "
 import { tagListWith, TAGS_FILE } from "./tags.ts";
 import { line } from "../text/catalog.ts";
 
-export interface CheckOptions {
-  /** The moment the check runs; the clock when not given. */
-  now?: Date;
-}
-
 export interface CheckResult {
   findings: Finding[];
   /** Notes that only share another name, for Vault Maintenance; never a finding (VC35). */
@@ -36,12 +31,11 @@ export interface CheckResult {
  * Vault Check: lists every finding, then rewrites its three files in `.imprnt/` (the index, the tag list and its own part
  * of the review list) in one write, and never a note (VC03). A finding is no failure: it is in the answer.
  */
-export function check(folder: string, opts: CheckOptions = {}): CheckResult {
+export function check(folder: string): CheckResult {
   const vault = openVault(folder);
   return locked(vault, () => {
-    const now = opts.now ?? new Date();
     const { around, zoneAround, seen, writes, before } = attempt(() => [], () => {
-      const { around, seen: read } = seeAround(vault, now);
+      const { around, seen: read } = seeAround(vault);
       // The zone's copy too: Vault Check reads both, so what it reports is what both repositories hold (X32).
       const zoneAround = commitZoneOutside(zoneOf(vault, settingsOrDefaults(vault)), settingsOrDefaults(vault).person);
       const p = plan(vault, read);

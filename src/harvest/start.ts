@@ -68,9 +68,9 @@ export function start(folder: string, req: StartRequest = {}): StartAnswer {
       dropBranch(vault, old);
     }
     let around: Around;
-    try { around = commitAround(vault, now); } catch (e) { return failed([FAILURE.couldNotStart(why(e))]); }
+    try { around = commitAround(vault); } catch (e) { return failed([FAILURE.couldNotStart(why(e))]); }
     let keys: string[];
-    try { keys = see(vault, now).findings.map(findingKey); } catch (e) { return failed([FAILURE.checkUnfinished(why(e))]); }
+    try { keys = see(vault).findings.map(findingKey); } catch (e) { return failed([FAILURE.checkUnfinished(why(e))]); }
     const id = newBranchId(vault, now);
     let b: Branch | undefined;
     try {

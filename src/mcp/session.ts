@@ -114,10 +114,10 @@ export class Session {
       case "save": return save(this.vault, this.saveRequest(a));
       case "search": return this.search(a);
       case "rules": return { rules: rulesFor(this.vault) };
-      case "check": return check(this.vault, { now: this.now() });
+      case "check": return check(this.vault);
       case "harvest": return this.harvest(a);
       case "documents": return WRITES.has(a.action) ? this.documents(this.vault, a) : this.findDocuments(a);
-      case "undo": return a.commit === undefined ? changes(this.vault, { note: a.note, limit: a.limit }) : undo(this.vault, a.commit, this.now());
+      case "undo": return a.commit === undefined ? changes(this.vault, { note: a.note, limit: a.limit }) : undo(this.vault, a.commit);
       case "maintenance": return this.maintenance(a);
     }
   }

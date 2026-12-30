@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { check } from "../check/check.ts";
 import { note, plain, saved, withZone } from "../save/test-vault.ts";
 import { gitOut } from "../test-scratch.ts";
-import { later, useMaintenance } from "./test-maintenance.ts";
+import { useMaintenance } from "./test-maintenance.ts";
 
 const k = useMaintenance();
 
@@ -30,5 +30,5 @@ test("[VU09][IG04] a run in a vault with shared notes reads them: a private note
   expect(van).toContain("Covered by [[household/life/car-insurance]].\n\n## Costs");
   expect(gitOut(zone, "rev-parse", "HEAD")).toBe(zoneHead);
   expect(gitOut(zone, "status", "--porcelain")).toBe("");
-  expect(check(k.t.vault, { now: later(30) }).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
+  expect(check(k.t.vault).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
 });

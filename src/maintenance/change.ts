@@ -36,7 +36,7 @@ export type Base = ReturnType<typeof see>;
  * Why a change is refused, empty when it is allowed, or null when the folder already holds it: every new
  * problem it would add, all at once (VU21).
  */
-function refusals(dir: string, now: Date, c: Change, base: Base, checkDir = dir): string[] | null {
+function refusals(dir: string, c: Change, base: Base, checkDir = dir): string[] | null {
   if (toWrites(c.writes).every((w) => {
     const path = join(dir, w.path);
     return w.bytes === null ? !existsSync(path) : existsSync(path) && readFileSync(path).equals(Buffer.from(w.bytes));
@@ -50,7 +50,7 @@ function refusals(dir: string, now: Date, c: Change, base: Base, checkDir = dir)
   const map = (s: string) => c.moved?.[s] ?? s;
   const written = new Set(c.writes.map((w) => noteIdOf(w.path)));
   const old = new Set(base.findings.map((f) => findingKey((f.kind === "duplicate" || written.has(f.about[0]!)) ? { ...f, about: f.about.map(map) } : f)));
-  const fresh = see(checkDir, now, toWrites(c.writes)).findings.filter((f) => !old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind));
+  const fresh = see(checkDir, toWrites(c.writes)).findings.filter((f) => !old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind));
   out.push(...fresh.map((f) => W.newProblem(f.words)));
 
   // The Save tool's checks of each note it writes, against what that note broke before.
@@ -68,8 +68,8 @@ function refusals(dir: string, now: Date, c: Change, base: Base, checkDir = dir)
 }
 
 /** Makes a small fix on the run's copy as its own commit, or refuses it and writes nothing (VU23 VU29). */
-export function makeSmall(tree: string, now: Date, c: Change, base: Base): { done: Done } | { refused: string[] } | { nothing: true } {
-  const why = refusals(tree, now, c, base);
+export function makeSmall(tree: string, c: Change, base: Base): { done: Done } | { refused: string[] } | { nothing: true } {
+  const why = refusals(tree, c, base);
   if (why === null) return { nothing: true };
   if (why.length) return { refused: why };
   const r = writeVault(tree, toWrites(c.writes), messageOf(c));
@@ -102,8 +102,8 @@ const pathsOf = (c: Change) => [...new Set([...c.writes.map((w) => w.path), ...c
  * every path it reads or writes, so a yes after a change to any of them is refused (VU27). A path the vault changed
  * since the run started is not proposed: the run's copy no longer holds what the vault holds.
  */
-export function propose(vault: string, tree: string, base: string, written: Record<string, string | null>, now: Date, c: Change, seen: Base, id: string): { proposal: Proposal } | { refused: string[] } | { nothing: true } {
-  const why = refusals(tree, now, c, seen);
+export function propose(vault: string, tree: string, base: string, written: Record<string, string | null>, c: Change, seen: Base, id: string): { proposal: Proposal } | { refused: string[] } | { nothing: true } {
+  const why = refusals(tree, c, seen);
   if (why === null) return { nothing: true };
   if (why.length) return { refused: why };
   const moved = movedInVault(vault, base, pathsOf(c), written);
@@ -135,13 +135,13 @@ function shown(path: string, was: string | null, now: string | null): Proposal["
  * proposal (VU27), checked against the run's copy, then committed in the vault, where it stays whatever the run does
  * (VU30), and the same on the run's copy, so its branch joins the vault with no clash.
  */
-export function approve(vault: string, tree: string, base: string, written: Record<string, string | null>, now: Date, p: Proposal): { done: Done } | { refused: string[] } | { nothing: true } {
+export function approve(vault: string, tree: string, base: string, written: Record<string, string | null>, p: Proposal): { done: Done } | { refused: string[] } | { nothing: true } {
   const late = [...movedInVault(vault, base, p.read.map((r) => r.path), written), ...p.read.filter((r) => fpAt(tree, r.path) !== r.tree).map((r) => r.path)].map((p) => basename(p));
   if (late.length) return { refused: [W.tooLate(late)] };
   const c = p.change;
-  const seen = see(vault, now);
+  const seen = see(vault);
   // Preserve the proposal's branch text, but check its writes against every note now in the live vault.
-  const why = refusals(tree, now, c, seen, vault);
+  const why = refusals(tree, c, seen, vault);
   if (why === null) return { nothing: true };
   if (why.length) return { refused: why };
   const { commit } = writeVault(vault, toWrites(c.writes), messageOf(c));

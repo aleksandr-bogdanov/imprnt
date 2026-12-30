@@ -308,7 +308,7 @@ test("[HV35][VC09] a reminder is no problem of a harvest: one tag written two wa
   const h = k.begin();
   saved(k.put(h, { notes: [{ text: plain("Passport", `The passport of ${MARA}.`, { tags: ["garden"] }), area: "life" }] }));
   expect(k.ok(k.done(h)).notes.length).toBe(1);
-  expect(check(k.t.vault, { now: NOW }).findings.map((f) => f.kind).sort()).toEqual(["alike-tags"]);
+  expect(check(k.t.vault).findings.map((f) => f.kind).sort()).toEqual(["alike-tags"]);
 });
 
 test("[HV35][VC09] the joined result is checked as the copy holds it: a stray the harvest left among the notes fails it", () => {
@@ -377,10 +377,10 @@ test("[HV33][HV22] when the vault's side changed the same lines meanwhile, the v
 test("[HV33] the index, tag list and review list are never merged: the vault's side stays and Vault Check rebuilds them", () => {
   const h = k.begin();
   saved(k.put(h, { notes: [{ text: plain("Boiler", `The boiler of ${MARA}.`, { tags: ["heating"] }), area: "life" }] }));
-  check(h.tree, { now: NOW });
+  check(h.tree);
   writeFileSync(join(h.tree, REVIEW_FILE), "# Review list\n\n- A line the harvest wrote.\n");
   saved(k.t.saveAs({ notes: [{ text: plain("Car", `The car of ${MARA}.`, { tags: ["transport"] }), area: "life" }] }));
-  check(k.t.vault, { now: NOW });
+  check(k.t.vault);
   writeFileSync(join(k.t.vault, REVIEW_FILE), "# Review list\n\n- A line the person wrote.\n");
   const f = k.ok(k.done(h));
   expect(f.notes.map((n) => n.id)).toEqual(["life/boiler"]);

@@ -103,7 +103,7 @@ export function add(folder: string, req: AddRequest, placed?: Map<SaveItem, stri
   const vault = openVault(folder);
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.now ?? new Date();
-    return addIn(vault, req.parts, req, now, commitAround(vault, now), placed);
+    return addIn(vault, req.parts, req, now, commitAround(vault), placed);
   });
 }
 

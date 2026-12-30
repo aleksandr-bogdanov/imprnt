@@ -32,20 +32,20 @@ export interface UndoResult {
  * record a note still links, so no link breaks (IG46). A change that touched the shared zone is undone in both
  * repositories or neither (SZ17).
  */
-export function undo(folder: string, commit: string, now: Date = new Date(), mark?: string): UndoResult {
+export function undo(folder: string, commit: string): UndoResult {
   const vault = openVault(folder);
   const zone = zoneOf(vault, settingsOrDefaults(vault));
   // The zone is held with the vault from the first read to the last write (SZ17).
   return holdingBoth(vault, zone, () => {
     const pair = zone?.rules ? pairOf(vault, zone, commit) : (notAlone(vault, commit), null);
-    if (!pair?.zone) return revert(vault, pair?.vault ?? commit, now);
-    const around = audited(vault, now);
-    return { ...undoPairs(vault, zone!, [pair], settingsOrDefaults(vault).person, now, mark), around };
+    if (!pair?.zone) return revert(vault, pair?.vault ?? commit);
+    const around = audited(vault);
+    return { ...undoPairs(vault, zone!, [pair], settingsOrDefaults(vault).person), around };
   });
 }
 
-function revert(vault: string, commit: string, now: Date): UndoResult {
-  const around = prepared(vault, now);
+function revert(vault: string, commit: string): UndoResult {
+  const around = prepared(vault);
   const sha = commitOf(vault, commit);
   const { stays } = previewRevert(vault, sha, "HEAD");
   const r = gitRun(vault, ["revert", "--no-edit", sha]);
@@ -103,9 +103,9 @@ export function previewRevert(vault: string, sha: string, tip: string): { tree: 
 }
 
 // Undo writes, so it first commits what was written around core and runs the Save tool's checks on it (X39).
-function prepared(vault: string, now: Date): Around {
+function prepared(vault: string): Around {
   for (const top of ["wiki", "raw"]) if (existsSync(join(vault, top))) requireReadable(vault, top);
-  return audited(vault, now);
+  return audited(vault);
 }
 
 /**
@@ -113,9 +113,9 @@ function prepared(vault: string, now: Date): Around {
  * run, so it is committed as it is and the settings are named as what it breaks, for this Undo or a later one to mend
  * (X37 X39).
  */
-function audited(vault: string, now: Date): Around {
+function audited(vault: string): Around {
   try {
-    return commitAround(vault, now);
+    return commitAround(vault);
   } catch (e) {
     if (!(e instanceof CoreError) || e.code !== "BAD_SETTINGS") throw e;
     return { commit: commitOutside(vault), broken: [{ note: SETTINGS_FILE, reasons: [{ code: "BAD_SETTINGS", rule: "X39", note: SETTINGS_FILE, words: e.message }] }], files: [] };
@@ -184,7 +184,7 @@ function madeTheVault(vault: string): Set<string> {
  * revert is previewed on what the ones before it leave, so one that cannot be undone refuses them all with nothing
  * reverted.
  */
-export function undoAll(folder: string, commits: string[], now: Date = new Date(), mark?: string): { undone: string; commit: string; zone?: string }[] {
+export function undoAll(folder: string, commits: string[], mark?: string): { undone: string; commit: string; zone?: string }[] {
   const vault = openVault(folder);
   const settings = settingsOrDefaults(vault);
   const zone = zoneOf(vault, settings);
@@ -193,13 +193,13 @@ export function undoAll(folder: string, commits: string[], now: Date = new Date(
     const pairs = commits.map((c) => ({ c, pair: zone?.rules ? pairOf(vault, zone, c) : (notAlone(vault, c), null) }))
       .filter(({ c, pair }) => { const key = pair ? `${pair.vault}\u0000${pair.zone}` : c; return !keys.has(key) && !!keys.add(key); });
     if (!pairs.some((p) => p.pair?.zone)) {
-      prepared(vault, now);
+      prepared(vault);
       let tip = git(vault, ["rev-parse", "HEAD^{tree}"]).trim();
       for (const { c, pair } of pairs) tip = previewRevert(vault, commitOf(vault, pair?.vault ?? c), tip).tree;
-      return pairs.map(({ c, pair }) => ({ undone: c, commit: revert(vault, pair?.vault ?? c, now).commit }));
+      return pairs.map(({ c, pair }) => ({ undone: c, commit: revert(vault, pair?.vault ?? c).commit }));
     }
-    audited(vault, now);
-    const r = undoPairs(vault, zone!, pairs.map(({ c, pair }) => pair ?? { vault: commitOf(vault, c), zone: null }), settings.person, now, mark);
+    audited(vault);
+    const r = undoPairs(vault, zone!, pairs.map(({ c, pair }) => pair ?? { vault: commitOf(vault, c), zone: null }), settings.person, mark);
     return pairs.map(({ c }) => ({ undone: c, commit: r.commit, zone: r.zone }));
   });
 }

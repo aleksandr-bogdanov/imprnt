@@ -476,7 +476,7 @@ test("[IG50][RC24] an Archive section's records are no finding and never searche
   put("wiki/projects/garden-shed.md", ["---", "type: project", "summary: Building the garden shed.", "tags: [home]", "status: active",
     "owner: \"[[people/mara-lind]]\"", "updated: 2026-11-01", "---", "", "# Garden shed", "", "The shed is half built. [[people/mara-lind]]", "",
     "## Archive", "", "- [[raw/transcripts/2026-10-01-build-log-a1b2c3]]", "- [[raw/texts/2026-10-05-meeting-d4e5f6]]", ""].join("\n"));
-  expect(see(vault, new Date(2026, 10, 12)).findings.filter((f) => f.about[0] === "projects/garden-shed")).toEqual([]);
+  expect(see(vault).findings.filter((f) => f.about[0] === "projects/garden-shed")).toEqual([]);
   for (const o of [{}, { hits: 50, paragraphs: 5 }]) expect(search(vault, "trellis cedar", o).total).toBe(0);
   const links = ["raw/transcripts/2026-10-01-build-log-a1b2c3", "raw/texts/2026-10-05-meeting-d4e5f6"];
   expect(links.map((l) => openRecord(vault, l))).toEqual(Object.entries(records).map(([path, text]) => ({ path, text })));

@@ -95,7 +95,7 @@ export function move(folder: string, req: MoveRequest): MoveAnswer {
 
 function planAndMove(vault: string, zone: Zone, person: string | undefined, req: MoveRequest): MoveAnswer {
   const now = req.now ?? new Date();
-  const base = see(vault, now);
+  const base = see(vault);
   const notes = new Map(base.notes.map((n) => [n.id, n]));
   const n = notes.get(req.note);
   if (!n) throw new CoreError("NOT_FOUND", `No note has the ID ${req.note}. Nothing was moved.`);
@@ -156,7 +156,7 @@ function planAndMove(vault: string, zone: Zone, person: string | undefined, req:
 
   // The move leaves no broken link or record and no shared note it writes that links a private note (SZ10 SZ12).
   const old = new Set(base.findings.map(findingKey));
-  const after = see(vault, now, writes);
+  const after = see(vault, writes);
   const touched = new Set([to, ...texts.keys()]);
   const fresh = [
     ...edgeBreaks(zone, after, touched, base),

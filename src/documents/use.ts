@@ -58,7 +58,7 @@ export function sent(folder: string, req: SentRequest): SaveAnswer {
   const vault = openVault(folder);
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.at ?? new Date();
-    const around = commitAround(vault, now);
+    const around = commitAround(vault);
     const card = readCards(vault).find((c) => c.id === req.id);
     if (!card) return { status: "refused", around, reasons: [{ code: "NOT_A_CARD", rule: "DC24", note: req.id, words: REASONS.noCard(req.id) }] };
     // The proof names whom and which chat, on its one line (DC24).
@@ -88,7 +88,7 @@ export function remove(folder: string, req: RemoveRequest): SaveAnswer {
   const vault = openVault(folder);
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.now ?? new Date();
-    const around = commitAround(vault, now);
+    const around = commitAround(vault);
     const cards = readCards(vault);
     const card = cards.find((c) => c.id === req.id);
     if (!card) return { status: "refused", around, reasons: [{ code: "NOT_A_CARD", rule: "DC12", note: req.id, words: REASONS.noCard(req.id) }] };

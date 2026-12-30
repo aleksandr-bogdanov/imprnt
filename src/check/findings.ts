@@ -84,11 +84,11 @@ const foldersOf = (path: string) => path.split("/").slice(1, -1).map((_, i, part
 export const isNamed = (named: Set<string>, path: string) => named.has(path) || named.has(stripExt(path)) || foldersOf(path).some((f) => named.has(f));
 
 /**
- * Reads the vault and lists every finding, with code alone: no model, no network, no clock but the one given, and the
+ * Reads the vault and lists every finding, with code alone. It uses no model, network or clock, so the
  * same vault always gives the same answer (VC02). It writes nothing. With `planned`, it reads the vault as it would be
  * after those writes (a null removes the file), so the Save tool refuses exactly what Vault Check would find (IG05 X39).
  */
-export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
+export function see(vault: string, planned: FileWrite[] = []): Seen {
   const settings = readSettings(vault);
   const shared = settings.sharedFolders.map((f) => f.slice("wiki/".length) + "/");
   const sharedOf = (id: string) => shared.find((s) => id.startsWith(s));

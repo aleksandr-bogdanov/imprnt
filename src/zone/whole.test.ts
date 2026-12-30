@@ -96,7 +96,7 @@ test("[SZ12][SZ38] Undo of sharing a note made from a photo brings the photo bac
   expect([t.has(file), zhas(`_files/${basename(file)}`)]).toEqual([false, true]);
   undo(t.vault, r.commit!);
   expect([t.has(file), zhas(`_files/${basename(file)}`), t.has("wiki/life/boiler-photo.md")]).toEqual([true, false, true]);
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind.startsWith("file") || f.kind === "source-gone")).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => f.kind.startsWith("file") || f.kind === "source-gone")).toEqual([]);
 });
 
 test("[SZ38] Undo of a share takes the person's own links back with the note: a private note made after the share links it where it is again", () => {
@@ -105,7 +105,7 @@ test("[SZ38] Undo of a share takes the person's own links back with the note: a 
   saved(t.saveAs({ notes: [{ text: plain("Service log", `For ${MARA}, see [[household/life/boiler]].`), area: "life", where: "own" }] }));
   undo(t.vault, r.commit!);
   expect(t.read("wiki/life/service-log.md")).toContain("[[life/boiler]]");
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
 });
 
 test("[SZ38] removing a shared note a note links by its bare name is never refused: the bare link becomes its name", () => {
@@ -169,7 +169,7 @@ test("[SZ09][SZ22] a harvest's view of the zone holds the zone's files kept once
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
   expect(existsSync(join(h.tree, a.kept[0]!.file))).toBe(true);
-  expect(check(h.tree, { now: NOW }).findings.filter((f) => f.kind.startsWith("file") || f.kind === "card-no-file")).toEqual([]);
+  expect(check(h.tree).findings.filter((f) => f.kind.startsWith("file") || f.kind === "card-no-file")).toEqual([]);
   finish(h.harvest, { now: NOW, unsaved: ["nothing"] });
 });
 
@@ -371,7 +371,7 @@ test("[SZ10] a link under a folder named like the records names a note first: a 
   const r = refused(t.saveAs({ notes: [{ text: plain("Boiler", "Covered by [[files/warranty]], serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] }));
   expect(r.reasons.map((x) => x.code)).toEqual(["SHARED_LINKS_PRIVATE"]);
   byHand("life/car-insurance.md", insurance("Insured by [[household/orgs/allsure]], see [[files/warranty]]."));
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "shared-links-private").map((f) => f.about)).toEqual([["household/life/car-insurance", "files/warranty"]]);
+  expect(check(t.vault).findings.filter((f) => f.kind === "shared-links-private").map((f) => f.about)).toEqual([["household/life/car-insurance", "files/warranty"]]);
 });
 
 test("[SZ22] a shared note that names a private raw record in its Archive section is found and refused, as one naming it in its source", () => {
@@ -380,7 +380,7 @@ test("[SZ22] a shared note that names a private raw record in its Archive sectio
   const r = refused(t.saveAs({ notes: [{ text: plain("Boiler", `Serviced by [[household/orgs/allsure]].\n\n## Archive\n\n- [[${record}]]`), area: "life", where: "shared" }] }));
   expect(r.reasons.map((x) => x.words)).toEqual([`The save would leave a new problem that Vault Check finds: ${line("sharedPrivateRecord", { note: "Boiler" })}`]);
   byHand("life/car-insurance.md", insurance(`Insured by [[household/orgs/allsure]].\n\n## Archive\n\n- [[${record}]]`));
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "shared-private-record").map((f) => f.about)).toEqual([["household/life/car-insurance"]]);
+  expect(check(t.vault).findings.filter((f) => f.kind === "shared-private-record").map((f) => f.about)).toEqual([["household/life/car-insurance"]]);
 });
 
 test("[SZ38] Undo of a share under a new name takes the person's own links back to the ID the note had, from the move's receipt", () => {
@@ -390,7 +390,7 @@ test("[SZ38] Undo of a share under a new name takes the person's own links back 
   undo(t.vault, r.commit!);
   expect([t.has("wiki/life/boiler.md"), zhas("life/furnace.md")]).toEqual([true, false]);
   expect(t.read("wiki/life/service-log.md")).toContain("[[life/boiler]]");
-  expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
+  expect(check(t.vault).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
 });
 
 test("[SZ38] removing a shared note a thing names as its owner is never refused: the owner field holds the name in plain words, in the same save", () => {
@@ -453,7 +453,7 @@ test("[X32] Maintenance receipts name each turn's own published changes only: a 
   // The second turn: exactly those, never the approval's twin the join brought in.
   expect(told(1)).toEqual([...fixes, t.head()]);
   // The second turn's Undo takes back its fixes and leaves the first turn's approval as it was.
-  for (const c of [...told(1)].reverse()) undo(t.vault, c, NOW);
+  for (const c of [...told(1)].reverse()) undo(t.vault, c);
   expect(t.read("wiki/life/boiler.md")).not.toContain("The boiler.");
   expect(t.has("wiki/life/roses-2.md")).toBe(false);
   // The same note written again and merged again in a later run: a change of its own, in its turn's receipt.

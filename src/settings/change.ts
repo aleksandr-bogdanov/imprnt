@@ -43,12 +43,12 @@ function parsed(name: keyof Settings, text: string): unknown {
  * with what it breaks (X39). The vault's person goes through the rename of SU15, so its note follows. An unknown name
  * is refused with the list of the ones there are.
  */
-export function changeSetting(folder: string, name: string, text: string, now: Date = new Date()): { line: Line; around: Around } {
+export function changeSetting(folder: string, name: string, text: string): { line: Line; around: Around } {
   const vault = openVault(folder);
   if (!(SETTING_NAMES as string[]).includes(name)) throw new CoreError("UNKNOWN_SETTING", line("unknownSetting", { name, names: SETTING_NAMES.join(", ") }));
   const key = name as keyof Settings;
   return locked(vault, () => {
-    const around = commitAround(vault, now);
+    const around = commitAround(vault);
     if (key === "person") {
       const to = text.trim();
       return { line: line(setPerson(vault, to) === null ? "settingSame" : "settingChanged", { name, value: to }), around };
