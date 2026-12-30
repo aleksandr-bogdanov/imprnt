@@ -419,6 +419,8 @@ test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one c
 async function seeded(r: Rig) {
   const p = await r.h.person("Mara Lind", { discord: "111" });
   const chat = Number(p.discord!.id), m = r.h.t.machine, sql = r.h.sql;
+  // Put the household at noon so the last ten hours belong to Today even around UTC midnight.
+  await sql`update hub_zone set zone = 'UTC' || (extract(hour from now() at time zone 'UTC')::int - 12)`;
   const ago = (h: number) => new Date(Date.now() - h * 3_600_000);
   const iso = (h: number) => ago(h).toISOString();
   const answered = await message(r.h, chat, p.id, iso(3), iso(3), iso(2.9), "seed-1");
