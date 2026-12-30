@@ -1,3 +1,5 @@
+import { ln } from "./api/parts.ts";
+import type { ChatRow as ChatRowView } from "./api/types.ts";
 import { numberInput } from "./settings/fields.ts";
 import { effectiveSetup } from "../logins/state.ts";
 import type { SQL } from "bun";
@@ -45,24 +47,31 @@ export interface ChatListRow extends ChatRow {
 const STATES: Record<string, LineKey> = { open: "stateOpen", making: "stateMaking", archiving: "stateArchiving", archived: "stateArchived", deleting: "stateDeleting" };
 const platformName = (p: string) => line(p === "discord" ? "platformDiscord" : "platformTelegram");
 
-/**
- * What a chat runs on, as the Chats list shows it: the setup's name, then, small, only what differs from that setup: the
- * model it really ran on (BD29), its own effort, and an added machine. The setup's own values are on the chat's page.
- */
-function runsOn(page: Page, a: Agents, c: ChatListRow): string {
+/** What a chat runs on: the setup's name, then only what differs from it (BD29). */
+export function runsOnNow(page: Page, a: Agents, c: ChatListRow): Pick<ChatRowView, "runsOn" | "runsOnMore" | "switching" | "engine" | "model" | "preset" | "effort" | "machine"> {
   const to = c.switching ? findPreset(a, c.switching) : undefined;
-  return runsOnNow(page, a, c) + (to ? `<small class="sub">${t(page, "chatsSwitchingTo", { setup: presetName(to) })}</small>` : "");
+  const switching = to ? { switching: ln(page, "chatsSwitchingTo", { setup: presetName(to) }) } : {};
+  const machine = c.machine_name ?? c.machine;
+  const s = setupOf(a, c);
+  if (!s) return { runsOn: ln(page, "chatRunsOnNothing"), runsOnMore: [], ...switching, engine: "", model: "", preset: "", machine };
+  // A chat runs its preset whole; only the model its last answer named may differ, such as a newer version (EN03 EN28).
+  const model = c.ran_on ?? s.model;
+  return {
+    runsOn: presetName(s.base),
+    runsOnMore: [
+      ...(model !== s.base.model ? [ln(page, "chatsRunsOnModel", { model })] : []),
+      ...(c.machine_kind === "added" ? [ln(page, "chatsRunsOnMachine", { machine })] : []),
+    ],
+    ...switching,
+    engine: engineName(s.preset.engine), model, preset: presetName(s.base), machine,
+  };
 }
 
-function runsOnNow(page: Page, a: Agents, c: ChatListRow): string {
-  const s = setupOf(a, c);
-  if (!s) return `<span class="soft">${t(page, "chatRunsOnNothing")}</span>`;
-  const model = c.ran_on ?? s.model;
-  const parts = [
-    ...(model !== s.base.model ? [t(page, "chatsRunsOnModel", { model })] : []),
-    ...(c.machine_kind === "added" ? [t(page, "chatsRunsOnMachine", { machine: c.machine_name ?? c.machine })] : []),
-  ];
-  return `${esc(presetName(s.base))}${parts.length ? `<small class="sub">${parts.join(", ")}</small>` : ""}`;
+function runsOn(page: Page, a: Agents, c: ChatListRow): string {
+  const x = runsOnNow(page, a, c);
+  const name = x.engine ? esc(x.runsOn) : `<span class="soft">${esc(x.runsOn)}</span>`;
+  return name + (x.runsOnMore.length ? `<small class="sub">${esc(x.runsOnMore.join(", "))}</small>` : "") +
+    (x.switching ? `<small class="sub">${esc(x.switching)}</small>` : "");
 }
 
 /**

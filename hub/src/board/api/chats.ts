@@ -1,33 +1,12 @@
-import { engineName, setupOf } from "../../chat/setup.ts";
-import { findPreset, presetName, type Agents } from "../../engines/presets.ts";
+import type { Agents } from "../../engines/presets.ts";
 import { when as heldUntil } from "../../logins/state.ts";
 import type { Page } from "../html.ts";
-import { GROUPS, groupOf, heldFor, platformOf, statusLine, chatStatuses, type ChatListRow, type Held } from "../chats.ts";
+import { GROUPS, groupOf, heldFor, platformOf, runsOnNow, statusLine, chatStatuses, type ChatListRow, type Held } from "../chats.ts";
 import { ln, press, when } from "./kit.ts";
 import type { ChatRow, ChatsView, Item } from "./types.ts";
 
 // Chats as data (BD26 BD31 BD32 BD33 BD69 BD70 CH53 AM17): every chat with its state and what it runs on, in the page's
 // groups, the archived ones apart with Reopen, and every chat once more as values a program groups and sorts itself.
-
-/** What a chat runs on: the setup's name, then only what differs from it (BD29). */
-function runsOn(page: Page, a: Agents, c: ChatListRow): Pick<ChatRow, "runsOn" | "runsOnMore" | "switching" | "engine" | "model" | "preset" | "effort" | "machine"> {
-  const to = c.switching ? findPreset(a, c.switching) : undefined;
-  const switching = to ? { switching: ln(page, "chatsSwitchingTo", { setup: presetName(to) }) } : {};
-  const machine = c.machine_name ?? c.machine;
-  const s = setupOf(a, c);
-  if (!s) return { runsOn: ln(page, "chatRunsOnNothing"), runsOnMore: [], ...switching, engine: "", model: "", preset: "", machine };
-  // A chat runs its preset whole; only the model its last answer named may differ, such as a newer version (EN03 EN28).
-  const model = c.ran_on ?? s.model;
-  return {
-    runsOn: presetName(s.base),
-    runsOnMore: [
-      ...(model !== s.base.model ? [ln(page, "chatsRunsOnModel", { model })] : []),
-      ...(c.machine_kind === "added" ? [ln(page, "chatsRunsOnMachine", { machine })] : []),
-    ],
-    ...switching,
-    engine: engineName(s.preset.engine), model, preset: presetName(s.base), machine,
-  };
-}
 
 /** A chat as a row: its state in the list's words, and the Board's presses for it: Stop while a turn runs, Reopen, and Reconnect where only the Board can (BD59 CH53). */
 export function chatRow(page: Page, a: Agents, c: ChatListRow & { reconnect?: boolean }, held: Held[] = [], zone = page.zone): ChatRow {
@@ -41,7 +20,7 @@ export function chatRow(page: Page, a: Agents, c: ChatListRow & { reconnect?: bo
     : ln(page, "boardMessageHeld", { from: m.from, chat: m.chat, plan: m.plan, time: heldUntil(m.until, zone) }));
   return {
     id: `chat:${c.id}`, chat: Number(c.id), name: c.name, person: c.person_name, platform: platformOf(c), ...(c.server_name ? { server: c.server_name } : {}),
-    state: { line: s.line, state: s.state }, ...runsOn(page, a, c),
+    state: { line: s.line, state: s.state }, ...runsOnNow(page, a, c),
     last, lastLine: last ? last.line : ln(page, "chatsLastNone"),
     controls: [
       // A running turn's Stop, the chat page's same press (BD59).
