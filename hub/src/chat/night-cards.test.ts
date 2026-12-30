@@ -92,6 +92,28 @@ test("[BD41] slow-answer history keeps changing slot holders and deduplicates un
   expect((await h.sql`select removed from cards where message = ${message}`)[0].removed).toBe(true);
 }, 120_000);
 
+test("[CT04][PC02][PC08] automatic recovery finishes the original card only once the continuation's answer lands", async () => {
+  const { h, c, m, deps } = await waiting();
+  const id = (await h.message(m.id)).id;
+  const at = h.t.clock.now();
+  await openCard(h.sql, c.id, id, at);
+  await keepCards(deps, c.id);
+  const original = await h.card(m.id);
+  await h.sql`update chats set after_answer = 'remove' where id = ${c.id}`;
+  await h.sql`update messages set outcome = 'cut' where id = ${id}`;
+  await h.sql`insert into messages (chat, platform_id, person, kind, text, received_at, carry_of, carried)
+              values (${c.id}, 'resume', ${c.person}, 'carry-on', 'Continue', ${at}, ${id}, 1)`;
+  await keepCards(deps, c.id);
+  expect((await h.card(m.id))?.buttons).toHaveLength(1);
+  await h.start({ parts: { read: false, turns: true, post: false } });
+  await runUntil(h, "resume", r => r.answer !== null);
+  await keepCards(deps, c.id);
+  expect((await h.card(m.id))?.id).toBe(original!.id);
+  await postChat(deps, c.id);
+  await keepCards(deps, c.id);
+  expect(await h.card(m.id)).toBeNull();
+}, 120_000);
+
 test("[PC12] Remove posts the done line even when delivery precedes the first card", async () => {
   const { h, c, m, deps } = await waiting();
   await h.sql`update chats set after_answer = 'remove' where id = ${c.id}`;

@@ -492,7 +492,8 @@ export async function orphans(d: CutDeps): Promise<void> {
       // Shown gone: stopped on request when a person asked a stop of it, on its card or the Board, before its Hub
       // died, as its own process would have ended it (CT04 CT06); else by a restart of the Hub under this boot, else
       // the machine's own. A chat being archived asks either way.
-      const stopped = (await sql`select 1 from cards where message = ${rec.message} and stop_asked
+      const stopped = (await sql`select 1 from messages m join cards c on c.message = case when m.carried > 0 then m.carry_of else m.id end
+                                 where m.id = ${rec.message} and c.stop_asked
                                  union all select 1 from jobs where id = ${rec.job} and stop_asked and stop_by in ('board', 'page')`).length > 0;
       const broke: LineKey = stopped ? "brokeStopped" : rec.broke ?? (rec.boot === boot ? "brokeHubRestarted" : "brokeHubStopped");
       const ended = stopped ? "stopped" : rec.handed ? "cut" : "never";

@@ -138,7 +138,8 @@ export async function releaseRecoveredJobs(sql: SQL, machine: string): Promise<v
 /** After owner-specific recovery, give every remaining saved engine job a working Stop (CH17 CT17). */
 export async function adoptEngineJobs(sql: SQL, machine: string, boot: string, holder: string | null = null): Promise<void> {
   // Card presses survive their reader. Reconcile them even when the turn runs in a kept session.
-  await sql`update jobs j set stop_asked = true from turn_records r join cards c on c.message = r.message
+  await sql`update jobs j set stop_asked = true from turn_records r join messages m on m.id = r.message
+    join cards c on c.message = case when m.carried > 0 then m.carry_of else m.id end
     where r.job = j.id and j.machine = ${machine} and j.stopped_at is null and c.stop_asked`;
   const rows = await sql`select j.id as job, p.pid, p.boot, p.owner_pid from engine_processes p
     join jobs j on j.id = p.job or j.id in (select r.job from turn_records r where r.id = p.record and r.ended is null)

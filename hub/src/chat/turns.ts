@@ -75,7 +75,7 @@ export async function stamp(sql: SQL, message: number, which: Stamp, at: Date): 
   return rows.length > 0;
 }
 
-interface MessageRow { id: number; chat: number; platform_id: string; person: number | null; sender: string | null; kind: string; text: string; from_name?: string | null; from_person_name?: string | null; taken?: boolean; outcome?: string | null; sent_at: Date | null; reply_to: string | null; received_at: Date; answer: string | null; answered_at: Date | null; files_missing: boolean; album: string | null; original_kind?: string | null; carry_of?: number | null; held?: string | null }
+interface MessageRow { id: number; chat: number; platform_id: string; person: number | null; sender: string | null; kind: string; text: string; from_name?: string | null; from_person_name?: string | null; taken?: boolean; outcome?: string | null; sent_at: Date | null; reply_to: string | null; received_at: Date; answer: string | null; answered_at: Date | null; files_missing: boolean; album: string | null; original_kind?: string | null; carry_of?: number | null; carried?: number; held?: string | null }
 interface FileRow { id: number; message: number; ref: string | null; kind: FileKind; name: string; path: string | null; saved_at: Date | null; told_missing: boolean; missed_by: number | null; went_with: number | null; /** Its text goes in the message itself. */ whole: boolean; too_big: boolean; description: string | null; came_at: Date | null; deleted_at: Date | null; copy_path: string | null; copied_at: Date | null }
 
 /** The time a line to the agent shows, in the household's time zone. */
@@ -280,6 +280,8 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
   const { sql, clock } = deps;
   const settings = readSettings(deps.turn.home.settings);
   const { message } = next;
+  // The original card keeps showing progress and taking Stop during automatic recovery (PC02 PC30).
+  const card = message.carried && message.carry_of ? message.carry_of : message.id;
   const { preset, model, id: presetId } = chosen;
   let turnDir: string | null = null;
   // The folder whose Core server tells the turn's writes, read as the turn runs: a session ended before the turn's end
@@ -295,7 +297,7 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     void deps.apps[chat.platform]?.typing(chat.place);
     // A person's message gets its card as the turn starts, before the engine says anything (PC03).
     if (message.kind === "person") await openCard(sql, chat.id, message.id, clock.now());
-    deps.running?.set(Number(message.id), stop);
+    deps.running?.set(Number(card), stop);
     const fresh = !chat.session || chat.session_preset !== presetId;
     // Stop, an archive, a delete and shutdown end the turn's own engine and the image reader's alike (CH17 CH23 PC30).
     // A kept-running turn ends with its session, which the runtime's stop ends: that is the Hub's stop of the turn (EN33).
@@ -358,7 +360,7 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     const forCard = cardTexts();
     const onEvent = (e: TurnEvent) => {
       // Every step the engine takes goes onto the card, in order; only a tool or a text is a step on it (PC04).
-      if (message.kind === "person") { const at = clock.now(), step = forCard(e); stamps = stamps.then(() => cardEvent(sql, message.id, step, at)); }
+      if (message.kind === "person" || (message.carried && message.original_kind === "person")) { const at = clock.now(), step = forCard(e); stamps = stamps.then(() => cardEvent(sql, card, step, at)); }
       if (zone && e.kind === "tool" && /imprnt/.test(e.name) && namesZone(e.input, zone)) usedShared = true;
       const step = e.kind === "text" || e.kind === "tool" || (e.kind === "end" && e.ok && !!e.text?.trim());
       if (e.kind === "end" && !step) return;
@@ -410,7 +412,7 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     let taken = true;
     if (folder && record !== null) taken = await endWrites({ ...deps.turn, bun: deps.turn.hub.bun, machine: deps.machine }, { person: Number(chat.person), chat: Number(chat.id), folder, record, signal: deps.ending });
     if (record !== null) recordLeft(record);
-    deps.running?.delete(Number(message.id));
+    deps.running?.delete(Number(card));
     // The turn's own folder goes with the turn, however it ends: what it made that counts is in the answer and the vault.
     if (turnDir && (taken || folder !== turnDir) && linkFree(dirname(deps.turn.work), turnDir) !== "refused") rmSync(turnDir, { recursive: true, force: true });
   }

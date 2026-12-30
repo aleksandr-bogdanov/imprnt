@@ -376,9 +376,19 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
 async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null }, card: CardRow, s: Settings, now: Date, behind = 0): Promise<void> {
   const { sql } = deps;
   if (card.next_try_at && new Date(card.next_try_at) > now) return;
+  // An automatic continuation answers on the original card. Only the continuation owns the answer posts.
+  let answerId = m.id;
+  if (m.outcome === "cut" && !card.stop_cause) {
+    const [carry] = await sql`select id, answer, outcome, delivered_at from messages
+                              where carry_of = ${m.id} and carried > 0 order by id desc limit 1`;
+    if (carry) {
+      answerId = carry.id;
+      m = { ...m, outcome: carry.outcome, answer: carry.answer, delivered_at: carry.delivered_at };
+    }
+  }
   const posts = await sql`select count(*)::int as n, count(*) filter (where delivered_at is null)::int as open, max(delivered_at) as last,
                           coalesce(max(tries) filter (where delivered_at is null), 0)::int as tries
-                          from posts where message = ${m.id} and kind = 'answer'` as { n: number; open: number; last: Date | null; tries: number }[];
+                          from posts where message = ${answerId} and kind = 'answer'` as { n: number; open: number; last: Date | null; tries: number }[];
   // An answer that posts nothing beside its preview landed when the turn ended.
   const quiet = posts[0]!.n === 0 && m.answer === "" && m.delivered_at ? m.delivered_at : null;
   const p = quiet ? { n: 1, open: 0, last: quiet, tries: 0 } : posts[0]!;
