@@ -178,13 +178,13 @@ releaseTest("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it ch
   // A heading the household writes is part of the rule text, never where it ends.
   const text = `${PAGE_221}\n\n## Pets\n\n7. Pets: household.`;
   const preview = await board.post("/zone", { text, language: "German" });
-  expect(preview.text).toContain("Change the rules for shared notes to this?");
+  expect(preview.text).toContain(catalogLine("zoneRulesPreview"));
   expect(readFileSync(join(x.zone("Sam Okafor"), "_rules.md"), "utf8")).toBe(before);
   const version = preview.html.match(/name="version" value="([0-9a-f]+)"/)![1]!;
   // A yes on a preview of rules that changed since runs nothing.
   const other = await board.post("/zone", { text: `${PAGE_221}\n8. Plants: household.`, language: "English" });
   await board.post("/zone", { text: `${PAGE_221}\n8. Plants: household.`, language: "English", yes: "yes", version: other.html.match(/name="version" value="([0-9a-f]+)"/)![1]! });
-  expect((await board.post("/zone", { text, language: "German", yes: "yes", version })).text).toContain("changed the rules since this preview");
+  expect((await board.post("/zone", { text, language: "German", yes: "yes", version })).text).toContain(catalogLine("zoneRulesStale"));
   const again = await board.post("/zone", { text, language: "German" });
   const yes = await board.post("/zone", { text, language: "German", yes: "yes", version: again.html.match(/name="version" value="([0-9a-f]+)"/)![1]! });
   expect(yes.text).toContain(catalogLine("zoneRulesSaved"));
