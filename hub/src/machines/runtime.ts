@@ -117,7 +117,9 @@ export function startMachine(d: MachineDeps): MachineRuntime {
     })().catch((e) => { d.log.write("error", "logStepFailed", { reason: String((e as Error)?.message ?? e) }); }).finally(() => { engineWork = null; });
     await d.sql`update machines set version = ${version} where machine = ${d.machine} and version is distinct from ${version}`;
     // An update asked of this machine runs as its own program, which these chats only ask for (IH17 IH29).
-    if (d.services.starts && (await d.sql`select 1 from updates where machine = ${d.machine} and state in ('asked', 'running')`).length) await d.services.startUpdate();
+    // One that holds the machine's lock works already, or waits for running agents, and needs no second one beside it.
+    if (d.services.starts && (await d.sql`select 1 from updates where machine = ${d.machine} and state in ('asked', 'running')`).length
+      && (await d.sql`select pg_try_advisory_xact_lock(hashtext(${`update:${d.machine}`})) as free`)[0].free) await d.services.startUpdate();
   };
   const stopTick = d.clock.every(1000, () => {
     if (running || stopped) return;

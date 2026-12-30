@@ -202,8 +202,8 @@ export async function chatWaits(sql: SQL, chat: number): Promise<"update" | "slo
 }
 
 /**
- * How long a restart waits for running agents. A turn has no time limit of its own (MS13), so this is the length at
- * which one attempt counts as long (WK12): after it the restart goes on and cuts off what still runs (CT04).
+ * How long a restart waits for running agents. A turn has no time limit of its own (MS13), so this is the length
+ * after which one attempt counts as long unless a person changes it (WK12): past it the restart goes on and cuts off what still runs (CT04).
  */
 export const QUIET_MOST_MS = 30 * 60_000;
 

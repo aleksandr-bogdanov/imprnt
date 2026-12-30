@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll, onDone } from "../test-home.ts";
-import { askUpdate, restoreCommand, runUpdate, updateCommand, installCommand } from "./update.ts";
+import { askUpdate, restoreCommand, runUpdate, updateCommand, installCommand, withUpdateLock } from "./update.ts";
 import { connect } from "../store/postgres.ts";
 import { machineLogin } from "../home.ts";
 import type { Part, Services } from "../services.ts";
@@ -322,6 +322,23 @@ for (const long of [false, true]) test(`[IH29][MS15][CT04] an update waits for a
   const first = await h.message(a.id);
   if (long) expect(first.outcome).toBe("cut");
   else expect(first).toMatchObject({ answer: "The return.", outcome: null });
+}, SLOW);
+
+test("[IH29] while an update program works or waits, the machine's runtime starts no second one", async () => {
+  const h = await chatHome();
+  const { FakeParts } = await import("../repair/test-repair.ts");
+  const { startMachine } = await import("./runtime.ts");
+  const { FakeRegistry } = await import("./releases.ts");
+  await offer(h);
+  await askUpdate(h.sql, h.t.clock.now());
+  const services = new FakeParts(h.t.home.logs);
+  const runtime = startMachine({ home: h.t.home, sql: h.sql, clock: h.t.clock, machine: h.t.machine, log: h.t.log, services, tailscale: h.t.tailscale, version: () => "1.0.0", registry: new FakeRegistry("1.1.0"), programs: h.t.programs });
+  onDone(() => runtime.stop());
+  const ticks = async (n: number) => { for (let i = 0; i < n; i++) { h.t.clock.advance(1000); await runtime.idle(); } };
+  await withUpdateLock(h.t.home, h.t.machine, async () => { await ticks(3); });
+  expect(services.calls).not.toContain("update");
+  await ticks(1);
+  expect(services.calls).toContain("update");
 }, SLOW);
 
 test("[IH17][SR04] an update keeps repair until chats run again, then checks its restart", async () => {
