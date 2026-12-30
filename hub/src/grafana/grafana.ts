@@ -5,7 +5,6 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { HubError } from "../errors.ts";
-import { said } from "../text/said.ts";
 import type { Clock } from "../clock.ts";
 import { ADMIN_LOGIN, DATABASE_NAME, DATABASE_PORT, linkFree, writeInHome, type Home } from "../home.ts";
 import { ensureLogin, quiet } from "../install.ts";
@@ -15,7 +14,7 @@ import { hubVersion } from "../machines/machines.ts";
 import type { Machine } from "../prerequisites.ts";
 import { readSettings, type Settings } from "../settings/settings.ts";
 import { connect } from "../store/postgres.ts";
-import type { Finding, Said, WarningSaid } from "../store/store.ts";
+import type { Finding, Said } from "../store/store.ts";
 import { shownTime } from "../chat/turns.ts";
 import { machineShown } from "../sync/copies.ts";
 import type { Tailscale } from "../tailscale.ts";
@@ -389,9 +388,9 @@ export async function apiOf(d: GrafanaDeps, at: GrafanaAt): Promise<GrafanaApi |
 export interface File { uid: string; title: string; hash: string; json: Dashboard }
 
 /** The Hub's dashboards as its files hold them. */
-export function dashboardFiles(dir = DASHBOARD_DIR): File[] {
-  return readdirSync(dir).filter((n) => n.endsWith(".json")).sort().map((n) => {
-    const text = readFileSync(join(dir, n), "utf8");
+export function dashboardFiles(): File[] {
+  return readdirSync(DASHBOARD_DIR).filter((n) => n.endsWith(".json")).sort().map((n) => {
+    const text = readFileSync(join(DASHBOARD_DIR, n), "utf8");
     const json = JSON.parse(text) as Dashboard;
     return { uid: json.uid, title: json.title.replace(WORD, (_m, key: string) => line(key as Parameters<typeof line>[0])), hash: createHash("sha256").update(text).digest("hex").slice(0, 16), json };
   });

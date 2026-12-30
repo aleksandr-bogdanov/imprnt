@@ -88,7 +88,6 @@ function main(dir: string, args: string[]): number {
   const s = JSON.parse(readFileSync(join(dir, STATE), "utf8")) as DockerState;
   const save = () => writeFileSync(join(dir, STATE), JSON.stringify(s));
   const out = (t: string) => process.stdout.write(t);
-  if (args[0] === "--version") { out("Docker version 27.3.1, build ce12230\n"); return 0; }
   if (s.denied) { process.stderr.write("permission denied while trying to connect to the Docker daemon socket\n"); return 1; }
   if (!s.running) { process.stderr.write("Cannot connect to the Docker daemon. Is the docker daemon running?\n"); return 1; }
   if (s.hangs?.some((h) => args.join(" ").startsWith(h))) { appendFileSync(join(dir, HANGING), `${process.pid}\n`); return HANG; }
@@ -179,11 +178,6 @@ if (import.meta.main) {
 function other(dir: string, name: string | undefined, args: string[]): number {
   const fake = new FakeDocker(dir);
   appendFileSync(join(dir, CALLS), JSON.stringify([name, ...args]) + "\n");
-  if (name === "systemctl" && args[1] === "docker.service") {
-    const yes = args[0] === "is-enabled" ? fake.state().bootEnabled : args[0] === "is-active" ? fake.state().running : false;
-    process.stdout.write((args[0] === "is-enabled" ? (yes ? "enabled" : "disabled") : (yes ? "active" : "inactive")) + "\n");
-    return yes ? 0 : 1;
-  }
   if (name === "sudo" && args.join(" ") === "--non-interactive systemctl enable --now docker.service") {
     fake.change((s) => { s.bootEnabled = true; }); fake.start(); return 0;
   }

@@ -8,8 +8,6 @@ import { DATABASE_NAME, DATABASE_PORT } from "../home.ts";
 export class FakeGrafana {
   dashboards = new Map<string, Dashboard>();
   writes: { uid: string; overwrite: boolean }[] = [];
-  /** The basic credentials each call came with. */
-  auth = new Set<string>();
   up = true;
   healthReady = () => true;
   afterWrite?: (uid: string) => void;
@@ -28,7 +26,6 @@ export class FakeGrafana {
     hostname: "127.0.0.1", port: 0,
     fetch: async (req) => {
       if (!this.up) return new Response("", { status: 503 });
-      this.auth.add(req.headers.get("authorization") ?? "");
       const u = new URL(req.url);
       if (u.pathname === "/api/health") return Response.json({ database: "ok", version: "11.3.0" }, { status: this.healthReady() ? 200 : 503 });
       if (u.pathname === "/api/datasources/uid/imprnt-hub") return this.datasource ? Response.json(this.connection) : Response.json({ message: "Data source not found" }, { status: 404 });
