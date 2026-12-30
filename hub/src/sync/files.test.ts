@@ -181,6 +181,14 @@ releaseTest("[SZ12][SY21][X42] a shared file taken back leaves every other perso
     expect(readFileSync(join(vaultPath(home, mara), "files/shared.png"), "utf8")).toBe("shared bytes");
     expect(files(join(vaultPath(home, ivo), "files"))).toEqual([]);
   }
+  // An engine of Ivo's on the attic writes the taken-back file's key as a pointer into his shared files.
+  const text = `/annex/objects/${key("shared bytes")}\n`;
+  put(join(vaultPath(attic!.t.home, ivo), ZONE), "_files/back.png", text);
+  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
+  for (const home of [r.h.t.home, attic!.t.home]) for (const p of [mara, ivo]) {
+    expect(files(join(vaultPath(home, p), ZONE, "_files"))).toEqual(["back.png"]);
+    expect(readFileSync(join(vaultPath(home, p), ZONE, "_files/back.png"), "utf8")).toBe(text);
+  }
 }, SLOW);
 
 releaseTest("[SY21][SY14] two machines that send at once both succeed in their round", async () => {
@@ -570,26 +578,6 @@ releaseTest("[SY21][DC26] a file that arrives is read-only and its own copy: a p
   synced(await syncRun(den!.deps)); synced(await syncRun(r.main));
   expect(readFileSync(onMain, "utf8")).toBe("CHANGED4\0 the lease");
   expect(await lacking(r, den!.t, mara, [key("%PDF-1.4\0 the lease"), key("CHANGED4\0 the lease")])).toEqual([]);
-}, SLOW);
-
-releaseTest("[SZ12][SY21][X42] a shared file taken back never comes back into a shared folder from its key", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111", true), ivo = await r.person("Ivo Reed", "222", true);
-  ok(await syncRun(r.main));
-  const [attic] = await joined(r, "attic");
-  put(join(r.vault(mara), ZONE), "_files/shared.png", "secret shared bytes");
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  mkdirSync(join(r.vault(mara), "files"), { recursive: true });
-  renameSync(join(r.vault(mara), ZONE, "_files/shared.png"), join(r.vault(mara), "files/shared.png"));
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  // An engine of Ivo's on the attic writes the taken-back file's key as a pointer into his shared files.
-  const text = `/annex/objects/${key("secret shared bytes")}\n`;
-  put(join(vaultPath(attic!.t.home, ivo), ZONE), "_files/back.png", text);
-  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
-  for (const home of [r.h.t.home, attic!.t.home]) for (const p of [mara, ivo]) {
-    expect(files(join(vaultPath(home, p), ZONE, "_files"))).toEqual(["back.png"]);
-    expect(readFileSync(join(vaultPath(home, p), ZONE, "_files/back.png"), "utf8")).toBe(text);
-  }
 }, SLOW);
 
 releaseTest("[SY21][IH30] a file inside a folder named .git stays on its machine, reported, and that machine cannot be retired while it is there", async () => {
