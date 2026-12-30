@@ -47,7 +47,7 @@ export function grafanaObserver(base: Omit<GrafanaDeps, "sql" | "clock" | "machi
       if (at) {
         const api = await apiOf(d, at);
         if (!api) { if (!problems.length) problems.push({ what: "repairGrafanaFiles", part: "grafana", again: true }); }
-        else if (!(await api.answers())) problems.push({ what: "repairGrafanaHealth", part: "grafana" });
+        else if (!(await api.answers())) problems.push({ what: "repairGrafanaHealth", part: "grafana", again: true });
         else {
           for (const key of await api.datasource("imprnt-hub", datasourceSettings(aim.at))) {
             const what = key === "health" ? "repairGrafanaHealth" : key === "missing" ? "repairGrafanaProvisioning" : "repairGrafanaConnection";
@@ -85,7 +85,8 @@ export function grafanaObserver(base: Omit<GrafanaDeps, "sql" | "clock" | "machi
       // A table or view Grafana's login cannot read is renewed by the same install step, whatever else differs (GF03).
       if (at && await readerBehind(o.sql)) problems.push({ what: "repairGrafanaReader", part: "grafana" });
       for (const p of problems) {
-        const probe = p.what === "repairGrafanaHealth";
+        // Grafana answers and only its database probe failed.
+        const probe = p.what === "repairGrafanaHealth" && !p.again;
         repairs.push({
           kind: "grafana", part: `${p.part}:${p.key ?? p.what}`, permission: "installSteps", partName: { key: "repairPartGrafana" },
           problem: probe ? { key: "problemConnection", slots: { platform: { key: "repairPartGrafana" }, machine } }

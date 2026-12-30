@@ -567,7 +567,7 @@ releaseTest("[GF21] after an update each dashboard's queries run once, as Grafan
   await nextCheck(repair);
   expect(await queryWarnings(r) as string[]).toEqual([line("grafanaChartsFail", { dashboard: "Today", n: "1", version: "0.5.0" })]);
   const b = await testBoard(r.h.t);
-  expect((await b.get("/")).text).toContain("Today: 1 charts fail after the update to 0.5.0. Fix with an agent");
+  expect((await b.get("/")).text).toContain("Today dashboard: 1 charts failing Fix with agent");
   // Still failing at the next check, with no other update: the warning stays.
   await nextCheck(repair);
   expect(await queryWarnings(r) as string[]).toEqual([line("grafanaChartsFail", { dashboard: "Today", n: "1", version: "0.5.0" })]);
@@ -738,7 +738,7 @@ test("[X08][GF04][SR08] with Install steps off, a dashboard deleted from Grafana
   expect(r.fake.dashboards.get("imprnt-hub-today")!.description).toBe("Saved meanwhile");
 }, SLOW);
 
-test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Grafana, a missing database connection is provisioned again", async () => {
+test("[GF17][GF09][SR08] Grafana that does not answer is made again, a failed database probe is only checked again, and a missing connection is provisioned", async () => {
   const r = await rig();
   // Dashboard links include the port the test Board picks.
   const b = await testBoard(r.h.t);
@@ -746,10 +746,11 @@ test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Gra
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api! } });
   r.fake.up = false;
   const runs = () => r.docker.calls().filter((c) => c[0] === "run" && c.includes(OWN.grafana)).length;
-  const before = runs();
+  const made = runs();
   await nextCheck(repair);
-  expect(runs()).toBe(before);
+  expect(runs()).toBe(made + 1);
   expect((await b.get("/")).html).not.toContain("<iframe");
+  const before = runs();
   r.fake.up = true;
   r.fake.connectionHealthy = false;
   r.h.t.clock.advance(5 * 60_000);
@@ -759,7 +760,8 @@ test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Gra
   await repair.pass();
   expect((await b.get("/")).html).toContain("<iframe");
   expect(runs()).toBe(before);
-  expect(await r.h.sql`select 1 from hub_v1_repairs where kind = 'grafana'`).toHaveLength(0);
+  const repaired = async () => (await r.h.sql`select coalesce(sum(repairs), 0)::int as n from hub_v1_repairs where kind = 'grafana'`)[0].n;
+  expect(await repaired()).toBe(1);
   r.fake.datasource = false;
   await nextCheck(repair);
   expect(runs()).toBe(before + 1);
@@ -767,7 +769,7 @@ test("[GF17][GF09][SR08] failed health checks are retried without rebuilding Gra
   r.fake.datasource = true;
   await nextCheck(repair);
   expect((await repair.warnings()).filter((w) => w.kind.startsWith("repair-"))).toEqual([]);
-  expect(await r.h.sql`select repairs from hub_v1_repairs where kind = 'grafana'`).toEqual([{ repairs: 1 }]);
+  expect(await repaired()).toBe(2);
   expect((await b.get("/")).html).toContain("<iframe");
 }, SLOW);
 
