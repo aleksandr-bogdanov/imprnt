@@ -216,15 +216,6 @@ test("[ML25] [ML31] a mail leaves only after its line landed, also when the Hub 
   expect([f.in("INBOX"), f.in("Seen"), await said(log), h.t.engines.calls().length]).toEqual([[], ["Lease"], ["The lease is signed."], 1]);
 });
 
-test("[ML08] while filing is off mail is told and nothing moves", async () => {
-  const { h, f, log, look, comes, said } = await mailSet("icloud", { files: false });
-  reads(h, { Lease: verdict({ say: "The lease is signed." }) });
-  comes("Lease");
-  await look(2);
-  expect([f.in("INBOX"), await said(log)]).toEqual([["Lease"], ["The lease is signed."]]);
-  expect(f.commands.some((c) => /^UID (COPY|MOVE|STORE)|^CREATE/.test(c))).toBe(false);
-});
-
 test("[ML58] 1 pinned message lists what is open, the soonest first, and is edited in place", async () => {
   const { h, log, look, comes, said, posted, presses, general } = await mailSet();
   const by = addDays(dayIn(h.t.clock.now(), "UTC"), 30);

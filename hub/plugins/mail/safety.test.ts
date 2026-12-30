@@ -92,7 +92,9 @@ test("[ML08] while filing is off nothing is written in the mailbox; switched on,
   const s = await mailSet("icloud", { files: false });
   const { h, f, look, comes, days } = s;
   reads(h, { Before: verdict(), Pay: verdict({ asks: "act", by: "now", say: "Pay." }), After: verdict() });
-  comes("Before"); comes("Pay"); await look(3); await days(3);
+  comes("Before"); await look(2);
+  expect([f.in("INBOX"), await s.said(s.log)]).toEqual([["Before"], ["The office says hello."]]);
+  comes("Pay"); await look(3); await days(3);
   expect(writes(s)).toEqual([]);
   await setFiling(h.deps, s.person, true);
   h.t.clock.advance(1_000);
