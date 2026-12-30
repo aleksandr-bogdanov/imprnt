@@ -67,9 +67,12 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
   // original's words and speaker and its own answer, as history reads it; an original whose carry-on was answered is
   // read through it, so a recovered answer is never passed over (HV07 CT03).
   const rows = await sql`select coalesce(o.kind, m.kind) as kind, coalesce(o.text, m.text) as text, m.answer, coalesce(o.sent_at, o.received_at, m.sent_at, m.received_at) as at,
-                                array(select v.words from voices v join files f on f.id = v.file
-                                      where coalesce(v.went_with, f.went_with, f.message) in (o.id, m.id)
-                                      and v.state = 'done' and v.words is not null order by f.id) as voice_words,
+                                (select jsonb_agg(jsonb_build_object('name', f.name, 'message', f.message, 'words', v.words,
+                                          'at', case when f.message <> coalesce(o.id, m.id) then coalesce(src.sent_at, src.received_at) end,
+                                          'path', coalesce(f.copy_path, f.path), 'deleted', f.deleted_at is not null or (f.copied_at is not null and f.copy_path is null)) order by f.id)
+                                 from files f join messages src on src.id = f.message left join voices v on v.file = f.id
+                                 where coalesce(v.went_with, f.went_with, f.message) in (o.id, m.id)
+                                 and (f.kind = 'photo' or (v.state = 'done' and v.words is not null))) as media,
                                 (select k.label from councils k where k.id = coalesce(o.council, m.council)) as council_label,
                                 (select k.question from councils k where k.id = coalesce(o.council, m.council)) as council_question,
                                 coalesce(o.from_name, m.from_name) as from_name, coalesce(o.from_person_name, m.from_person_name) as from_person_name, p.name
@@ -80,10 +83,19 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
                          and m.id > ${after} and m.id <= ${upTo} and (${since}::timestamptz is null or coalesce(o.sent_at, o.received_at, m.sent_at, m.received_at) >= ${since})
                          and m.outcome is distinct from 'withdrawn'
                          and coalesce(o.outcome, m.outcome) is distinct from 'withdrawn' and reached(coalesce(o.kind, m.kind), coalesce(o.id, m.id))
-                         order by m.id limit ${most}` as { kind: string; text: string; voice_words: string[]; answer: string | null; at: Date; from_name: string | null; from_person_name: string | null; name: string | null; council_label: string | null; council_question: string | null }[];
-  // Transcripts belong to the message that carried them, including late words and recovered turns (HV07 VN34 CT03).
+                         order by m.id limit ${most}` as { kind: string; text: string; answer: string | null; at: Date; from_name: string | null; from_person_name: string | null; name: string | null; council_label: string | null; council_question: string | null;
+                           media: { name: string; message: number; words: string | null; at: string | null; path: string | null; deleted: boolean }[] | null }[];
+  // The original may already be harvested. Late words travel with their carrier but keep their own time (VN34).
   const talk: Talk[] = rows.map((r) => ({ who: isAgentMessage(r.kind) ? speakerOf(r) : r.name, answer: r.answer,
-    text: [talkText(r), ...r.voice_words.map((words) => line("agentVoiceWords", { words }))].filter(Boolean).join("\n"), at: new Date(r.at).toISOString() }));
+    text: [talkText(r), ...(r.media ?? []).map(f => {
+      if (f.words !== null) {
+        const text = line("agentVoiceWords", { words: f.words });
+        return f.at ? line("agentHistoryMessage", { sender: `${f.name} (#${f.message})`, time: new Date(f.at).toISOString(), text }) : text;
+      }
+      const kind = line("agentKindPhoto"), name = f.name;
+      if (f.deleted || !f.path) return line(f.deleted ? "agentFileDeleted" : "agentFileMissing", { kind, name });
+      return line(f.at ? "agentLateFile" : "agentFile", { kind, name, path: f.path });
+    })].filter(Boolean).join("\n"), at: new Date(r.at).toISOString() }));
   // Questions can change after their message was harvested. Compare their exact state and version, independent
   // of message IDs and clocks, so a late press, edit or delivery is still due (HV07 AP15). A question
   // about mail holds a stranger's words (ML30).

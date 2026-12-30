@@ -35,9 +35,19 @@ for (const stage of ['handover', 'admission']) test(`[X04][EN22][EN32][X35] a fa
   expect((await h.sql`select changing from chats where id = ${chat.id}`)[0].changing).toBe(true);
 }, 120_000);
 
-test('[LG08][CH49] a refused compact harvest keeps its existing pending retry', async () => {
+test('[LG08][CH49][HV07][VN34][VN13] a refused compact harvest reads late words at their recording time and a photo-only album, and stays pending', async () => {
   const { h, mara } = await household({ start: false });
   const chat = await h.chat(mara.id, 'discord', 'Recipes');
+  const at = h.t.clock.now(), sent = new Date(at.getTime() - 3_600_000);
+  const [voice, follow, album] = await h.sql`insert into messages (chat, person, platform_id, text, received_at, sent_at, answer)
+    values (${chat.id}, ${mara.id}, 'voice', '', ${at}, ${sent}, 'ok'), (${chat.id}, ${mara.id}, 'follow', 'Later', ${at}, ${at}, 'ok'),
+           (${chat.id}, ${mara.id}, 'album', '', ${at}, ${at}, 'ok') returning id`;
+  const [audio] = await h.sql`insert into files (message, ref, kind, name, path)
+    values (${voice.id}, 'a', 'voice', 'note.ogg', '/audio/note.ogg'), (${album.id}, 'b', 'photo', 'side.jpg', '/photos/side.jpg'),
+           (${album.id}, 'c', 'photo', 'front.jpg', '/photos/front.jpg') returning id`;
+  await h.sql`insert into voices (file, state, words, went_on, went_with, next_try_at)
+              values (${audio.id}, 'done', 'Plant beans', ${voice.id}, ${follow.id}, ${at})`;
+  await h.sql`update chats set harvested_to = ${voice.id} where id = ${chat.id}`;
   const id = await request(h.sql, { chat: chat.id, kind: 'compact', args: { harvest: true }, at: h.t.clock.now() });
   await h.sql`update requests set step = 'harvesting' where id = ${id}`;
   const harvester = new FakeHarvester();
@@ -48,6 +58,10 @@ test('[LG08][CH49] a refused compact harvest keeps its existing pending retry', 
   await Promise.all(runs);
   expect(harvester.runs).toHaveLength(1);
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe('open');
+  const talk = harvester.runs[0]!.talk;
+  expect(talk[0]!.text).toContain(sent.toISOString());
+  expect(talk[0]!.text).toContain("Plant beans");
+  expect(talk[1]!.text).toEqual(["side.jpg", "front.jpg"].map(name => line("agentFile", { kind: line("agentKindPhoto"), name, path: `/photos/${name}` })).join("\n"));
 }, 120_000);
 
 /** A talked-in chat on Claude Code whose plan is used up, with a Codex setup to change to, and one pass of the chats' conversation work. */
