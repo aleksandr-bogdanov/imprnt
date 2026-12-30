@@ -8,33 +8,19 @@ import SwiftUI
 // Most rows are events, which have no chat, time taken or cost, so those columns are shown only on request and What,
 // the one every row fills, takes the width left.
 
-/// A row of the table: something that runs or ran, or happened.
-struct ActivityEntry: Identifiable, Hashable, Sendable {
-  let row: ActivityRow
-
-  var id: String { row.id }
-  // The values the columns sort by.
-  var at: String? { row.at }
-  var what: String { row.what }
-  var kind: String { row.kind.word }
-  var chat: String { row.chat }
-  var machine: String { row.machine }
-  var cost: Double? { row.cost }
-}
-
 struct ActivityScreen: View {
   @Environment(AppModel.self) private var app
   @AppStorage("activity.show") private var show = ActivityRow.Show.all.rawValue
   /// The part of Status's history shown, from Older; nil for the newest.
   @State private var older: String?
   @State private var selection: Set<String> = []
-  private var kept = KeptTable<ActivityEntry>("activity", sorts: [
-    ("time", KeyPathComparator(\ActivityEntry.at, comparator: EmptyLast<String>(), order: .reverse)),
-    ("what", KeyPathComparator(\ActivityEntry.what)),
-    ("kind", KeyPathComparator(\ActivityEntry.kind)),
-    ("chat", KeyPathComparator(\ActivityEntry.chat)),
-    ("machine", KeyPathComparator(\ActivityEntry.machine)),
-    ("cost", KeyPathComparator(\ActivityEntry.cost, comparator: EmptyLast<Double>(), order: .reverse)),
+  private var kept = KeptTable<ActivityRow>("activity", sorts: [
+    ("time", KeyPathComparator(\ActivityRow.at, comparator: EmptyLast<String>(), order: .reverse)),
+    ("what", KeyPathComparator(\ActivityRow.what)),
+    ("kind", KeyPathComparator(\ActivityRow.kind.word)),
+    ("chat", KeyPathComparator(\ActivityRow.chat)),
+    ("machine", KeyPathComparator(\ActivityRow.machine)),
+    ("cost", KeyPathComparator(\ActivityRow.cost, comparator: EmptyLast<Double>(), order: .reverse)),
   ])
 
   var body: some View {
@@ -56,7 +42,7 @@ struct ActivityScreen: View {
       .navigationTitle(Place.activity.title)
       .navigationSubtitle(activity.running.isEmpty ? "" : Lines.macRunningCount(n: String(activity.running.count)))
       .toolbar { toolbar(selected: selected, status: status) }
-      .onChange(of: app.work, initial: true) { follow(activity) }
+      .onChange(of: app.work, initial: true) { follow() }
   }
 
   @ViewBuilder private func content(_ activity: Activity, workers: PageModel, chats: PageModel) -> some View {
@@ -64,8 +50,8 @@ struct ActivityScreen: View {
       PageContent(model: workers)
     } else {
       let filter = ActivityRow.Show(rawValue: show) ?? .all
-      let running = activity.running.filter { filter.keeps($0.kind) }.map(ActivityEntry.init).sorted(using: kept.order)
-      let earlier = activity.earlier.filter { filter.keeps($0.kind) }.map(ActivityEntry.init).sorted(using: kept.order)
+      let running = activity.running.filter { filter.keeps($0.kind) }.sorted(using: kept.order)
+      let earlier = activity.earlier.filter { filter.keeps($0.kind) }.sorted(using: kept.order)
       table(running: running, earlier: earlier, all: activity.running + activity.earlier)
     }
   }
@@ -102,13 +88,13 @@ struct ActivityScreen: View {
 
   // MARK: - The table
 
-  private func table(running: [ActivityEntry], earlier: [ActivityEntry], all: [ActivityRow]) -> some View {
-    Table(of: ActivityEntry.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
+  private func table(running: [ActivityRow], earlier: [ActivityRow], all: [ActivityRow]) -> some View {
+    Table(of: ActivityRow.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
       TableColumn(Lines.macColTime, value: \.at, comparator: EmptyLast<String>()) { e in
         // What runs says for how long. The rest as Mail lists mail: today the time, earlier the day; the whole time is
         // in the tooltip and the inspector.
         TimelineView(.periodic(from: .now, by: 30)) { _ in
-          Text(verbatim: e.row.running ? e.row.took(now: app.formats.now).map(Formats.duration) ?? "" : e.at.map { app.formats.listed($0) } ?? "")
+          Text(verbatim: e.running ? e.took(now: app.formats.now).map(Formats.duration) ?? "" : e.at.map { app.formats.listed($0) } ?? "")
             .monospacedDigit()
             .foregroundStyle(.secondary)
         }
@@ -119,7 +105,7 @@ struct ActivityScreen: View {
       TableColumn(Lines.macColWhat, value: \.what) { WhatCell(entry: $0, busy: busy($0)) }
         .width(min: 200, ideal: 560)
         .customizationID("what")
-      TableColumn(Lines.macColKind, value: \.kind) { Text(verbatim: $0.kind).foregroundStyle(.secondary) }
+      TableColumn(Lines.macColKind, value: \.kind.word) { Text(verbatim: $0.kind.word).foregroundStyle(.secondary) }
         .width(min: 50, ideal: 60, max: 70)
         .customizationID("kind")
       TableColumn(Lines.chatsColChat, value: \.chat) { Text(verbatim: $0.chat) }
@@ -133,7 +119,7 @@ struct ActivityScreen: View {
       TableColumn(Lines.macTook) { e in
         // A running row's time grows while it shows.
         TimelineView(.periodic(from: .now, by: 30)) { _ in
-          Text(verbatim: e.row.took(now: app.formats.now).map(Formats.duration) ?? "").monospacedDigit()
+          Text(verbatim: e.took(now: app.formats.now).map(Formats.duration) ?? "").monospacedDigit()
         }
       }
       .width(min: 75, ideal: 80, max: 90)
@@ -210,8 +196,8 @@ struct ActivityScreen: View {
     else { Task { await model.pressToBar(action, source: row.id + "/stop") } }
   }
 
-  private func busy(_ e: ActivityEntry) -> Bool {
-    e.row.stop != nil && owner(e.row).pressing.contains(e.row.id + "/stop")
+  private func busy(_ e: ActivityRow) -> Bool {
+    e.stop != nil && owner(e).pressing.contains(e.id + "/stop")
   }
 
   private func openChat(_ ids: Set<String>, _ all: [ActivityRow]) {
@@ -227,7 +213,7 @@ struct ActivityScreen: View {
   }
 
   /// A worker opened from elsewhere is selected.
-  private func follow(_ activity: Activity) {
+  private func follow() {
     guard let work = app.work, !selection.contains(work) else { return }
     selection = [work]
   }
@@ -236,24 +222,23 @@ struct ActivityScreen: View {
 /// What ran: its task or the warning's title and state, and beside it its state only when it is not the normal one,
 /// a failure with its warning sign (MA13).
 private struct WhatCell: View {
-  let entry: ActivityEntry
+  let entry: ActivityRow
   let busy: Bool
 
   var body: some View {
-    let row = entry.row
     HStack(spacing: 6) {
       if busy { ProgressView().controlSize(.mini) }
-      else if row.running { Image(systemName: StateMark.symbol(.on)).foregroundStyle(StateMark.tint(.on)) }
+      else if entry.running { Image(systemName: StateMark.symbol(.on)).foregroundStyle(StateMark.tint(.on)) }
       // A long line wraps to a second rather than losing its end (MA24).
-      Text(verbatim: row.what).lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
-      if let state = row.state {
+      Text(verbatim: entry.what).lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+      if let state = entry.state {
         Group {
-          if row.bad { StateMark(state: .bad, line: state) } else { Text(verbatim: state).foregroundStyle(.secondary) }
+          if entry.bad { StateMark(state: .bad, line: state) } else { Text(verbatim: state).foregroundStyle(.secondary) }
         }
         .lineLimit(1)
         .fixedSize()
       }
     }
-    .help(row.help ?? row.what)
+    .help(entry.help ?? entry.what)
   }
 }
