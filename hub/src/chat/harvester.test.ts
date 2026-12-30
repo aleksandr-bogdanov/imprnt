@@ -138,7 +138,7 @@ test("[CH49][HV20][HV22] model claims never replace Core's result, and an unfini
   expect(await h.sql`select shows from questions where kind = 'zone-undo'`).toEqual([] as never);
 }, 180_000);
 
-releaseTest("[EN22][EN32] a held old plan harvests through the new engine before an engine change or fallback handover", async () => {
+releaseTest("[EN22][EN32] when the old plan is held, an engine change or fallback hands over first and harvests on the new engine afterwards", async () => {
   for (const fallback of [false, true]) {
     const next = fallback ? DEFAULT_PRESET : CODEX;
     const { h, chat, mara } = await home();
@@ -147,9 +147,11 @@ releaseTest("[EN22][EN32] a held old plan harvests through the new engine before
     h.script({ cases: [{ when: "Harvest conversation", steps: [start, finish] }], steps: [{ text: "Continue with the budget." }] });
     await request(h.sql, { chat: chat.id, kind: "change", args: fallback ? { fallback: "on", preset: presetId(next) } : { preset: presetId(next) }, at: h.t.clock.now() });
     expect(await until(h, async () => !!(await chatNamed(h, "Budget"))?.compacted_at, 250)).toBe(true);
-    expect((await h.sql`select engine from jobs where chat = ${chat.id} and kind = 'harvest'`)[0].engine).toBe(next.engine);
     const after = (await chatNamed(h, "Budget"))!;
     expect(fallback ? after.fallback : after.preset).toBe(presetId(next));
+    expect(await until(h, async () => !!(await chatNamed(h, "Budget"))?.harvested_to, 250)).toBe(true);
+    expect(await h.sql`select kind, engine from jobs where chat = ${chat.id} and kind in ('handover', 'harvest') order by id`)
+      .toEqual([{ kind: "handover", engine: next.engine }, { kind: "harvest", engine: next.engine }]);
     await h.stop({ endTurns: true });
   }
 }, 180_000);
