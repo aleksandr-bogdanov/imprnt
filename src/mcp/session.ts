@@ -10,7 +10,6 @@ import { answerRun, endRun, startRun } from "../maintenance/run.ts";
 import type { Answer, AnswerRequest } from "../maintenance/run.ts";
 import type { Judgement } from "../maintenance/types.ts";
 import { parseNote } from "../notes/note.ts";
-import { readRules } from "../rules/rules.ts";
 import type { Fact } from "../save/facts.ts";
 import { save, type SaveItem, type SaveRequest, type SaveSource } from "../save/save.ts";
 import { fileSource, readNamedFile } from "../save/source-file.ts";
@@ -114,7 +113,7 @@ export class Session {
     switch (name) {
       case "save": return save(this.vault, this.saveRequest(a));
       case "search": return this.search(a);
-      case "rules": return this.rules();
+      case "rules": return { rules: rulesFor(this.vault) };
       case "check": return check(this.vault, { now: this.now() });
       case "harvest": return this.harvest(a);
       case "documents": return WRITES.has(a.action) ? this.documents(this.vault, a) : this.findDocuments(a);
@@ -167,10 +166,6 @@ export class Session {
     if (a.open !== undefined) return openNamed(folder, String(a.open));
     needs(a.question, "a question, or open with a note's ID", "search");
     return search(folder, a.question, { hits: a.hits, paragraphs: a.paragraphs, gapCut: a.gapCut, offset: a.next });
-  }
-
-  private rules(): unknown {
-    return { rules: rulesFor(this.vault) };
   }
 
   private harvest(a: Args): unknown {

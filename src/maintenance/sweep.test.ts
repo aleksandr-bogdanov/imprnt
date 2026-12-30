@@ -288,7 +288,6 @@ for (const recentOnly of [false, true]) test(`[VU37] a sweep rechecks ${recentOn
   const s = k.start(new Date());
   expect(s.fixed.map((f) => f.key)).toContain(`sweep:${held.file}`);
   const other = new Session(k.t.vault);
-  await other.call("rules", {});
   const saved = await other.call("save", { notes: [{ text: plain("Evidence", `Original evidence: ${held.file.split("/").pop()}. ${MARA}`), area: "life" }] }) as { status: string };
   expect(saved.status).toBe("saved");
   if (recentOnly) expect((await other.call("save", { notes: [{ id: "life/evidence", remove: true }] }) as { status: string }).status).toBe("saved");

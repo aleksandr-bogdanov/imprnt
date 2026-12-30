@@ -14,7 +14,7 @@ let t: TestVault;
 let s: Session;
 // Any answer, read loosely as the model reads it.
 const call = async (name: string, args: object): Promise<any> => s.call(name, args);
-beforeEach(async () => { t = testVault(); s = new Session(t.vault, () => NOW); await call("rules", {}); });
+beforeEach(() => { t = testVault(); s = new Session(t.vault, () => NOW); });
 afterEach(() => t.s.done());
 
 const card = (title: string) =>
@@ -88,7 +88,6 @@ test("[VU27] a merge's yes is refused once another session changed one of its no
   const judged = await call("maintenance", { action: "answer", run: m.run, judgements: [{ candidate: "pair:life/roses|life/tulips", same: true, keep: "life/roses" }] });
   const [proposal] = judged.proposals;
   const other = new Session(t.vault, () => NOW);
-  await other.call("rules", {});
   const text = plain("Tulips", `Yellow and white ones for ${MARA}.`, { aliases: ["Flowers"] });
   expect((await other.call("save", { notes: [t.upd("life/tulips", text)] }) as { status: string }).status).toBe("saved");
   const before = t.head();

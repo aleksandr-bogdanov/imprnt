@@ -100,7 +100,6 @@ test("[IG01][SU19][RC01][RL05][RL10][RL08] through the tools alone a model reads
 test("[IG38] the Save tool takes at most one source and refuses an empty one", async () => {
   made();
   const srv = server(box);
-  await srv.tool("rules");
   const two = await srv.tool("save", { notes: [{ text: plain("Car"), area: "life" }], source: [{ what: "a", text: "x" }, { what: "b", text: "y" }] });
   expect(two.isError).toBe(true);
   expect(two.answer.error.code).toBe("BAD_ARGUMENTS");
@@ -115,7 +114,6 @@ test("[IG38] the Save tool takes at most one source and refuses an empty one", a
 test("[SU16] a writing call first commits what was written around core, marked as written outside the Save tool", async () => {
   made();
   const srv = server(box);
-  await srv.tool("rules");
   mkdirSync(join(vault, "wiki", "life"), { recursive: true });
   writeFileSync(join(vault, "wiki", "life", "by-hand.md"), plain("By hand", "Links [[people/nobody]]."));
   const s = await srv.tool("save", { notes: [{ text: plain("Bike"), area: "life" }], message: "The bike" });
@@ -208,7 +206,6 @@ test("[X05] a tool that refuses answers with its stable code and its real reason
 test("[SU19][VU02] without the hub a model harvests, keeps a document and tidies, all through the tools, the run named by its id as start answered it", async () => {
   made();
   const srv = server(box);
-  await srv.tool("rules");
   const h = (await srv.tool("harvest", { action: "start" })).answer;
   expect(h.status).toBe("started");
   expect(h.text).toContain("Harvest steps");
@@ -236,7 +233,6 @@ test("[SU19][VU02] without the hub a model harvests, keeps a document and tidies
 test("[DC13][DC02][DC20] a bundle the model made is added naming its documents: code records them in order, refuses one that is no card, and Undo removes its card; the tool builds none", async () => {
   made();
   const srv = server(box);
-  await srv.tool("rules");
   const fileOf = (name: string) => { const f = join(box.s.root, `${slug(name)}.pdf`); writeFileSync(f, `%PDF ${name}`); return f; };
   const cardOf = (name: string) => CARD.replace("# Passport", `# ${name}`).replace('"The passport of Mara Lind."', `"The ${name} of Mara Lind."`);
   const ids: string[] = [];
@@ -269,7 +265,6 @@ test("[DC13][DC02][DC20] a bundle the model made is added naming its documents: 
 test("[SU19] a harvest reads its own writes: search, open and the documents' find and open see its working copy", async () => {
   made();
   const srv = server(box);
-  await srv.tool("rules");
   const h = (await srv.tool("harvest", { action: "start" })).answer;
   await srv.tool("save", { harvest: h.harvest, notes: [{ text: plain("Boat", `The boat of ${MARA}.`), area: "life" }] });
   expect((await srv.tool("search", { question: "boat" })).answer.total).toBe(0);
@@ -291,7 +286,6 @@ test("[SU19] a harvest reads its own writes: search, open and the documents' fin
 test("[HV34] a harvest's documents remove is left out with the answer a removal through save gets, and the harvest still saves", async () => {
   made();
   const srv = server(box);
-  await srv.tool("rules");
   const scan = join(box.s.root, "passport.jpg");
   writeFileSync(scan, new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0x13]));
   const card = (await srv.tool("documents", { action: "add", parts: [{ file: scan, document: "yes", card: CARD, area: "life" }] })).answer.kept[0].card;
@@ -308,7 +302,6 @@ test("[HV34] a harvest's documents remove is left out with the answer a removal 
 test("[SU19] a harvest save the door cannot prepare counts as refused and fails the harvest unless redone; a corrected retry clears it", async () => {
   made();
   const srv = server(box);
-  await srv.tool("rules");
   const note = { text: plain("Boat", `The boat of ${MARA}.`), area: "life" };
   const a = (await srv.tool("harvest", { action: "start" })).answer;
   const bad = await srv.tool("save", { harvest: a.harvest, notes: [note], source: { what: "a transcript", file: join(box.s.root, "missing.txt") } });
@@ -334,7 +327,6 @@ test("[SU19] a harvest save the door cannot prepare counts as refused and fails 
 test("[IG01][X05] a source file of text is kept in the raw records, in git; only a binary goes to files/, and a file that cannot be read says why", async () => {
   made();
   const srv = server(box);
-  await srv.tool("rules");
   const talk = join(box.s.root, "talk.txt");
   writeFileSync(talk, "We talked about the boat.\n");
   const t = (await srv.tool("save", { notes: [{ text: plain("Boat", `The boat of ${MARA}.`), area: "life" }], source: { what: "a transcript", file: talk } })).answer;
@@ -392,7 +384,6 @@ test("[SU19] a harvest another session started saves from this one", async () =>
 test("[X37] a fresh session finds the change to undo: the Undo tool lists recent changes with their time, words and notes, one note's alone when asked", async () => {
   made();
   const a = server(box);
-  await a.tool("rules");
   const d = (await a.tool("save", { notes: [{ text: plain("Dentist", `The dentist of ${MARA} is on Friday.`), area: "health" }], message: "The dentist's appointment" })).answer;
   await a.tool("save", { notes: [{ text: plain("Bike", `The bike of ${MARA}.`), area: "life" }], message: "The bike" });
   await a.close();

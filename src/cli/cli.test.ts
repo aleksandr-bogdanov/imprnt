@@ -225,7 +225,6 @@ test("[X39] the CLI's settings and setup first commit what was written around co
 
 test("[X39] CLI Save shows file findings when a kept document was edited outside Core", async () => {
   const session = new Session(vault);
-  await session.call("rules", {});
   const doc = await session.call("documents", { action: "add", parts: [{ file: file("letter.pdf", "original bytes"), document: "yes", area: "life", card: note({ type: "document", summary: "Booking letter.", tags: ["papers"], owner: MARA, issuer: "City office", issued: "2026-11-01" }, "Booking letter", `For ${MARA}.`) }] }) as { status: string; kept: { file: string }[] };
   expect(doc.status).toBe("saved");
   chmodSync(join(vault, doc.kept[0]!.file), 0o644); // Deliberate tampering bypasses the original's protection.
