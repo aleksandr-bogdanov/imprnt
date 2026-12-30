@@ -103,29 +103,27 @@ export function personInstructions(page: Page, home: Home, person: PersonChats, 
       `<input type="hidden" name="chat" value="${chat ?? ""}"><div class="seg pl-seg" role="group" aria-label="${label}">` +
       options.map(([to, words]) => `<button type="submit" name="to" value="${to}" aria-pressed="${to === now}"${to === now ? " disabled" : ""}>${words}</button>`).join("") + `</div></form>`;
   };
-  const body = [person].map((person) => {
-    const { over, old } = d;
-    const list = d.instructions;
-    const items = list.map(({ instruction: p, where: at, all: now, chats, apart }, i) => {
-      const card = `instruction-${person.id}-${i + 1}`;
-      const forAll = t(page, "instructionForAll");
-      const all = `<div class="pl-row"><span class="pl-k">${forAll}</span>${switches(person.id, p, null, now, forAll, card)}</div>`;
-      const each = chats.map((c) => {
-        const label = t(page, "instructionForChat", { chat: c.name });
-        return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, c.now, label, card)}</li>`;
-      }).join("");
-      // The chats' own switches stay open while any chat has a choice of its own, so a press there does not hide it.
-      return `<li class="pl-card" id="${card}"><p class="pl-where"><strong>${esc(at)}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
-        (each ? `<details class="more"${apart ? " open" : ""}><summary>${apart ? t(page, "instructionPerChat", { n: apart }) : t(page, "instructionEachChat")}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
-        `<details class="more"><summary>${t(page, "instructionEdit")}</summary>${form(person.id, p)}</details></li>`;
+  const { over, old } = d;
+  const list = d.instructions;
+  const items = list.map(({ instruction: p, where: at, all: now, chats, apart }, i) => {
+    const card = `instruction-${person.id}-${i + 1}`;
+    const forAll = t(page, "instructionForAll");
+    const all = `<div class="pl-row"><span class="pl-k">${forAll}</span>${switches(person.id, p, null, now, forAll, card)}</div>`;
+    const each = chats.map((c) => {
+      const label = t(page, "instructionForChat", { chat: c.name });
+      return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, c.now, label, card)}</li>`;
     }).join("");
-    return `<div class="pl-person">` + (over ? `<p class="note strong">${t(page, "instructionsOverWarning", { person: person.name, over, limit: INSTRUCTION_CHARACTERS })}</p>` : "") +
-      (old.length ? `<p class="note">${t(page, old.length === 1 ? "instructionsOldOne" : "instructionsOld", { chats: listed(old) })}</p>` : "") +
-      (list.length ? `<ul class="cards wide pl-list">${items}</ul>` : `<p class="empty">${t(page, "instructionsNone")}</p>`) +
-      (() => { const mine = draft && draft.person === String(person.id) ? draft : undefined;
-        return `<details class="section" id="instruction-new-${person.id}"${mine ? " open" : ""}><summary><h3>${t(page, "instructionNew")}</h3></summary><div class="in">${form(person.id, mine)}</div></details></div>`; })();
+    // The chats' own switches stay open while any chat has a choice of its own, so a press there does not hide it.
+    return `<li class="pl-card" id="${card}"><p class="pl-where"><strong>${esc(at)}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
+      (each ? `<details class="more"${apart ? " open" : ""}><summary>${apart ? t(page, "instructionPerChat", { n: apart }) : t(page, "instructionEachChat")}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
+      `<details class="more"><summary>${t(page, "instructionEdit")}</summary>${form(person.id, p)}</details></li>`;
   }).join("");
-  return `<p class="hint pl-about">${t(page, "instructionsAbout", { person: person.name })}</p>` + body;
+  const mine = draft && draft.person === String(person.id) ? draft : undefined;
+  return `<p class="hint pl-about">${t(page, "instructionsAbout", { person: person.name })}</p>` +
+    `<div class="pl-person">` + (over ? `<p class="note strong">${t(page, "instructionsOverWarning", { person: person.name, over, limit: INSTRUCTION_CHARACTERS })}</p>` : "") +
+    (old.length ? `<p class="note">${t(page, old.length === 1 ? "instructionsOldOne" : "instructionsOld", { chats: listed(old) })}</p>` : "") +
+    (list.length ? `<ul class="cards wide pl-list">${items}</ul>` : `<p class="empty">${t(page, "instructionsNone")}</p>`) +
+    `<details class="section" id="instruction-new-${person.id}"${mine ? " open" : ""}><summary><h3>${t(page, "instructionNew")}</h3></summary><div class="in">${form(person.id, mine)}</div></details></div>`;
 }
 
 type Form = (name: string) => string;
@@ -134,8 +132,7 @@ type Form = (name: string) => string;
 function withInstructions(a: Agents, person: string, instructions: Instruction[]): Agents | { refused: Line } {
   const over = instructionOverflow(instructions);
   if (over) return { refused: line("instructionsOver", { over, limit: INSTRUCTION_CHARACTERS }) };
-  const own: PersonSetup = { ...(a.people[person] ?? {}) };
-  if (instructions.length) own.instructions = instructions; else delete own.instructions;
+  const own: PersonSetup = { ...a.people[person], instructions };
   const read = agentsFromFile({ ...a, people: { ...a.people, [person]: own } });
   return "reason" in read ? { refused: line("defaultNotSaved", { reason: read.reason }) } : read.agents;
 }
