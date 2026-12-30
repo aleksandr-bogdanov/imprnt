@@ -78,10 +78,10 @@ export async function lateWords(sql: SQL, chat: number, person: number | null, m
  * waits for it; after that the message goes on without it, and what holds it is something else (MS15).
  */
 export async function mediaWait(sql: SQL, message: number, now: Date, fileWaitMs: number): Promise<"waitDownloading" | "waitTranscribing" | null> {
-  const files = await sql`select f.kind, f.saved_at, f.too_big, f.told_missing, v.state, (select received_at from messages where id = ${message}) as received_at
+  const files = await sql`select f.saved_at, f.too_big, f.told_missing, v.state, (select received_at from messages where id = ${message}) as received_at
                           from files f left join voices v on v.file = f.id
                           where f.message = ${message} or f.message in
-                            (select o.id from messages m join messages o on o.chat = m.chat and o.platform_id = m.reply_to and o.kind = 'replied' where m.id = ${message})` as { kind: string; saved_at: Date | null; too_big: boolean; told_missing: boolean; state: string | null; received_at: Date }[];
+                            (select o.id from messages m join messages o on o.chat = m.chat and o.platform_id = m.reply_to and o.kind = 'replied' where m.id = ${message})` as { saved_at: Date | null; too_big: boolean; told_missing: boolean; state: string | null; received_at: Date }[];
   const waits = (f: (typeof files)[number]) => !f.told_missing || now.getTime() - new Date(f.received_at).getTime() < fileWaitMs;
   if (files.some((f) => !f.saved_at && !f.too_big && waits(f))) return "waitDownloading";
   if (files.some((f) => f.state === "waiting" || f.state === "failed")) return "waitTranscribing";

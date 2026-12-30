@@ -41,7 +41,7 @@ export async function dueVoices(deps: Pick<VoiceDeps, "sql" | "clock">): Promise
   return rows.map((r) => Number(r.file));
 }
 
-type Note = VoiceRow & MediaRow & { path: string; sent_at: Date | null; told_failed: boolean; told_window: boolean };
+type Note = VoiceRow & MediaRow & { path: string; sent_at: Date | null; told_failed: boolean };
 
 /**
  * One try of one note, as a job of its chat: an archive or a delete stops it and waits for it, and a chat closed admits
@@ -58,8 +58,8 @@ export async function transcribeVoice(deps: VoiceDeps, file: number): Promise<vo
 
 /** A note with what its lines and warnings name, while its words are not ready. */
 async function noteOf(sql: SQL, file: number): Promise<Note | undefined> {
-  return (await sql`select v.*, f.id, f.message, f.kind, f.name, f.path, m.chat, m.person, m.received_at, m.sent_at, c.platform, c.name as chat_name, p.name as person_name,
-                    v.told_window as told_window from voices v join files f on f.id = v.file join messages m on m.id = f.message join chats c on c.id = m.chat
+  return (await sql`select v.*, f.id, f.message, f.kind, f.name, f.path, m.chat, m.person, m.received_at, m.sent_at, c.platform, c.name as chat_name, p.name as person_name
+                    from voices v join files f on f.id = v.file join messages m on m.id = f.message join chats c on c.id = m.chat
                     left join people p on p.id = m.person where v.file = ${file} and v.state in ('waiting', 'failed')` as Note[])[0];
 }
 

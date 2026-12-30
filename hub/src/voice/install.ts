@@ -64,7 +64,7 @@ export function parakeetCommands(dir: string, platform: NodeJS.Platform, arch: s
  * The voice part; true when it set a recognizer up, null when it was chosen but not set up, a command failed or was
  * refused, its folder behind a link or its setting refused, and it said why; false otherwise. Asked only while none is set, so a second install changes nothing.
  */
-export async function voiceStage(deps: InstallDeps, arch: string = process.arch): Promise<boolean | null> {
+export async function voiceStage(deps: InstallDeps): Promise<boolean | null> {
   const { say, home } = deps;
   const now = readSettings(home.settings);
   if (now.settings.recognizer !== "none") { say(line("installVoiceSame", { recognizer: now.settings.recognizer })); return false; }
@@ -83,7 +83,7 @@ export async function voiceStage(deps: InstallDeps, arch: string = process.arch)
   if (linked) { say(line("installVoiceBehindLink", { path: linked[0] })); return null; }
   const commands = [
     ...(ffmpegOf(deps.programs) ? [] : FFMPEG[deps.platform] ?? []),
-    ...(chosen === "parakeet" ? parakeetCommands(voiceDir(home), deps.platform, arch) : []),
+    ...(chosen === "parakeet" ? parakeetCommands(voiceDir(home), deps.platform, process.arch) : []),
   ];
   if (commands.length) {
     say(line("installVoiceCommands", { recognizer: chosen }), ...commands.map((c) => line("installCommand", { command: shown(c) })));
