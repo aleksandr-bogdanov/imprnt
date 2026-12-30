@@ -8,7 +8,7 @@ import { FAKE_MAIL } from "./boxes.ts";
 import { decodePart, headersOf, headerWords } from "./parse.ts";
 import { asWritten, FAKE_SMTP } from "./send.ts";
 import { handOver, letter, quotedPrintable } from "./smtp.ts";
-import { mailSet, PROVEN, reads, verdict, type MailSet, over } from "./test-mail.ts";
+import { asks, mailSet, PROVEN, reads, verdict, type MailSet, over } from "./test-mail.ts";
 import { FakeSmtp } from "./test-smtp.ts";
 
 afterEach(doneAll);
@@ -31,14 +31,6 @@ async function waiting(more: Record<string, unknown> = {}, kind: "icloud" | "gma
   });
 }
 
-/** Writes in the chat of the drafts as its person, and waits for its agent's turn, which fetches the mail first. */
-async function says(s: MailSet, text: string): Promise<void> {
-  const before = s.prompts().length;
-  s.h.discord.say(s.flat.place!, "1", text);
-  for (let i = 0; i < 60 && s.prompts().length === before; i++) { await s.h.run(1, ["turn"]); await Bun.sleep(60); }
-  await s.h.run(3);
-}
-
 test("[ML35] [ML36] [ML39] only the press sends, exactly the text shown, once, in its thread, with a copy that ends the wait", async () => {
   const s = await waiting({ lines: [PROVEN, "References: <first@example.com>"] });
   const text = "Guten Tag,\n\n.ja, *gern* für 108 €.\n\nGrüße";
@@ -47,7 +39,7 @@ test("[ML35] [ML36] [ML39] only the press sends, exactly the text shown, once, i
   expect(shown!.buttons).toEqual([SEND]);
   for (const part of ["office@example.com", "Re: Prüfung", "me@example.org", asWritten("discord", text)]) expect(shown!.content).toContain(part);
   // A yes in words is a message like any other, and no action of the tool sends.
-  await says(s, "yes, send it");
+  await asks(s, s.flat, "yes, send it");
   expect(await s.use({ action: "send", mail: s.mail }, s.flat)).toEqual({ text: line("mailAskWhat"), refused: true });
   expect((await s.h.sql`select state from questions where kind = 'mail-draft'` as { state: string }[]).map((q) => q.state)).toEqual(["open"]);
   expect(s.smtp.commands).toEqual([]);
@@ -163,7 +155,7 @@ test("[ML66] [ML21] [ML36] Reply starts the agent of the mail's own chat once, w
 
   await s.use({ action: "draft", mail: fee, text: "Yes." }, flat);
   await h.run(3);
-  await says(s, "say it warmer");
+  await asks(s, s.flat, "say it warmer");
   // The agent has the draft and the number of its mail beside those words.
   expect(s.prompts().at(-1)).toContain(`about mail ${fee}]`);
   expect(s.prompts().at(-1)).toContain("| Yes.");

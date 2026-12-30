@@ -1,25 +1,16 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { ownYes } from "../../src/chat/asker.ts";
-import type { ChatRow } from "../../src/chat/posts.ts";
 import { shown, stripOf } from "../../src/chat/test-discord.ts";
 import { ownTurn } from "../../src/chat/test-lifecycle.ts";
 import { talkOf } from "../../src/chat/harvest.ts";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
-import { mailSet, reads, verdict, type MailSet, over } from "./test-mail.ts";
+import { asks, mailSet, reads, verdict, over } from "./test-mail.ts";
 import { mail, multipart } from "./test-imap.ts";
 
 afterEach(doneAll);
 
-/** Writes in a chat as its person, and gives what its agent was handed. */
-async function asks(s: MailSet, c: ChatRow, text: string, replyTo?: string, at?: Date): Promise<string> {
-  const before = s.prompts().length;
-  s.h.discord.say(c.place!, "1", text, { ...(replyTo ? { replyTo } : {}), ...(at ? { at } : {}) });
-  for (let i = 0; i < 60 && s.prompts().length === before; i++) { await s.h.run(1, ["turn"]); await Bun.sleep(60); }
-  await s.h.run(3);
-  return s.prompts().at(-1)!;
-}
 /** Every line that holds one of these words stands behind the mark of another's text. */
 const allMarked = (prompt: string, words: string): boolean => { const l = prompt.split("\n").filter((x) => x.includes(words)); return l.length > 0 && l.every((x) => x.startsWith("| ")); };
 

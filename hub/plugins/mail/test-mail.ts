@@ -120,6 +120,15 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; w
 }
 /** A message without the line that says what is to do, which has a test of its own. */
 const words = (t: string): string => t.replace(/^\*\*To do[^\n]*\*\*\n/, "");
+/** Writes in a chat as its person, and gives what its agent was handed. */
+export async function asks(s: MailSet, c: ChatRow, text: string, replyTo?: string, at?: Date): Promise<string> {
+  const before = s.prompts().length;
+  s.h.discord.say(c.place!, "1", text, { ...(replyTo ? { replyTo } : {}), ...(at ? { at } : {}) });
+  for (let i = 0; i < 60 && s.prompts().length === before; i++) { await s.h.run(1, ["turn"]); await Bun.sleep(60); }
+  await s.h.run(3);
+  return s.prompts().at(-1)!;
+}
+
 /** What a mail's message says once it is over: small and grey. */
 export const over = (t: string): string => t.split("\n").map((l) => l.startsWith("-# ") ? l : `-# ${l}`).join("\n");
 /** Puts a folder for a chat's mail on a mailbox's list, as its person does on the Plugins page. */
