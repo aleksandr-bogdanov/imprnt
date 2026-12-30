@@ -143,8 +143,6 @@ struct Reveal: Equatable {
     app.end(action, on: client.address)
     pressing.remove(source)
     guard app.current(client) else { return }
-    // A read begun while the press was out answers from before its answer.
-    gate.invalidate()
     switch pressed {
     case .answer(let answer):
       take(answer, from: source, form: form, revision: revision, applied: applied)

@@ -28,7 +28,6 @@ struct Waiting: Identifiable {
   /// Why the Board gives no usable answer now; nil while it answers (MA07).
   private(set) var outage: Outage?
   private(set) var summary: Summary? { didSet { badgeDock() } }
-  private(set) var summaryAt: Date?
   private(set) var looking = false
   /// A look asked for while one was under way: it runs again once that one ends.
   private var lookAgain = false
@@ -145,7 +144,7 @@ struct Waiting: Identifiable {
     if address != self.address {
       self.address = address
       client = BoardClient(address: address)
-      meta = nil; summary = nil; summaryAt = nil; pages = [:]; outage = nil; inFlight = []
+      meta = nil; summary = nil; pages = [:]; outage = nil; inFlight = []
       seen = Seen()
       reach = Reachability()
     }
@@ -191,7 +190,6 @@ struct Waiting: Identifiable {
     self.reach = reach
     if let summary = r.summary {
       self.summary = summary
-      summaryAt = .now
       if outage != nil { outage = nil }
       if let m = meta {
         seen = r.seen
@@ -265,7 +263,7 @@ struct Waiting: Identifiable {
   /// no client nothing reads or presses, and this Mac's Hub program is never run. A test gives a client of its own.
   func stage(address: BoardAddress, meta: Meta, summary: Summary?, services: ServicesAnswer?, client: BoardClient? = nil) {
     self.client = client
-    self.address = address; self.meta = meta; self.summary = summary; summaryAt = .now
+    self.address = address; self.meta = meta; self.summary = summary
     self.services = services
     staged = true
   }
