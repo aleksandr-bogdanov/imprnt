@@ -334,28 +334,16 @@ test("[SZ12][SZ14][SZ17] a photo whose folder cannot be changed shares nothing: 
   expect([t.has(file), zhas(`_files/${basename(file)}`), t.has(PAIR_JOURNAL), ownStatus(), gitOut(zone, "status", "--porcelain")]).toEqual([true, false, false, "", ""]);
 });
 
-/** A harvest whose one save wrote a shared note and a private note together, finished: that save's commits in both repositories. */
-const mixedHarvest = () => {
+test.each(["vault", "zone"])("[SZ09][SZ17] a harvest's save into both repositories keeps its pair once published: Undo of its %s commit takes back both notes", (side) => {
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
   const a = harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }, { text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] });
   if (a.status !== "saved" || !a.commit || !a.zoneCommit) throw new Error(`not saved as a pair: ${JSON.stringify(a)}`);
   const f = finish(h.harvest, { now: NOW });
   expect(f.status).toBe("saved");
-  return { vault: a.commit, zone: a.zoneCommit, commits: f.status === "saved" ? f.commits : [] };
-};
-
-test("[SZ09][SZ17] a harvest's save into both repositories keeps its pair once published: Undo of its vault commit takes back both notes", () => {
-  const pair = mixedHarvest();
-  expect(pair.commits).toEqual(expect.arrayContaining([pair.vault, pair.zone]));
+  expect(f.status === "saved" ? f.commits : []).toEqual(expect.arrayContaining([a.commit, a.zoneCommit]));
   expect([t.has("wiki/health/teeth.md"), zhas("life/boiler.md")]).toEqual([true, true]);
-  undo(t.vault, pair.vault);
-  expect([t.has("wiki/health/teeth.md"), zhas("life/boiler.md")]).toEqual([false, false]);
-});
-
-test("[SZ09][SZ17] a harvest's save into both repositories keeps its pair once published: Undo of its zone commit takes back both notes", () => {
-  const pair = mixedHarvest();
-  undo(t.vault, pair.zone);
+  undo(t.vault, side === "vault" ? a.commit : a.zoneCommit);
   expect([t.has("wiki/health/teeth.md"), zhas("life/boiler.md")]).toEqual([false, false]);
 });
 
