@@ -82,52 +82,37 @@ test("[IH04][IH36] a Mac version-aligning join provisions its helper only in the
   }
 }, 120_000);
 
-test("[IH19][IH36] a Linux rerun whose chats start fails keeps the chats registration it found stopped under an older definition", async () => {
+for (const platform of ["linux", "darwin"] as const) test(`[IH19][IH36] a ${platform === "linux" ? "Linux" : "Mac"} rerun whose chats start fails keeps the chats registration it found stopped under an older definition`, async () => {
   const x = await twoMachines();
   const t = x.a;
-  const n = nativeRefresh(t, "linux");
-  const userBus = { runtime: join(t.root, "runtime"), address: `unix:path=${join(t.root, "runtime/bus")}` };
-  n.fake.set({ loaded: {}, userBus });
-  n.environment({ XDG_RUNTIME_DIR: userBus.runtime, DBUS_SESSION_BUS_ADDRESS: userBus.address });
+  const n = nativeRefresh(t, platform);
+  if (platform === "linux") {
+    const userBus = { runtime: join(t.root, "runtime"), address: `unix:path=${join(t.root, "runtime/bus")}` };
+    n.fake.set({ loaded: {}, userBus });
+    n.environment({ XDG_RUNTIME_DIR: userBus.runtime, DBUS_SESSION_BUS_ADDRESS: userBus.address });
+  }
   const queue: unknown[] = ["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); return ""; }];
   const ask = async () => { const a = queue.shift(); return typeof a === "function" ? await (a as () => Promise<string>)() : (a as string) ?? null; };
-  expect(await install({ ...t, platform: "linux", hub: n.hub, services: n.services, vaultCopies: x.copies, version: () => "1.0.0", say() {}, ask, runner: n.runner })).toBe(0);
+  expect(await install({ ...t, platform, hub: n.hub, services: n.services, vaultCopies: x.copies, version: () => "1.0.0", say() {}, ask, runner: n.runner })).toBe(0);
   await n.services.stop("chats");
-  expect(Object.keys(n.fake.state().enabled ?? {}).sort()).toEqual(["imprnt.hub.chats", "imprnt.hub.repair"]);
+  if (platform === "linux") expect(Object.keys(n.fake.state().enabled ?? {}).sort()).toEqual(["imprnt.hub.chats", "imprnt.hub.repair"]);
+  else expect(readdirSync(n.fake.daemons).sort()).toEqual(["imprnt.hub.chats.plist", "imprnt.hub.repair.plist"]);
   // The Hub's program moved, so the rerun renders a changed definition for a registration made before it.
   const moved = { bun: process.execPath, cli: join(t.root, "service-moved.ts") };
   writeFileSync(moved.cli, "setInterval(() => {}, 1000);\n");
-  const services = managerServices({ home: t.home, platform: "linux", programs: t.programs, hub: moved, daemonDirectory: n.fake.daemons, sudoersDirectory: n.fake.sudoers, clock: t.clock });
+  const services = managerServices({ home: t.home, platform, programs: t.programs, hub: moved, daemonDirectory: n.fake.daemons, sudoersDirectory: n.fake.sudoers, clock: t.clock });
+  if (platform === "darwin") expect(await services.registered!("chats")).toBe(false);
   const failure = new Error("chats start failed");
   const start = services.start;
-  services.start = async part => { if (part === "chats") throw failure; return await start(part); };
+  services.start = platform === "linux"
+    ? async part => { if (part === "chats") throw failure; return await start(part); }
+    : async (part, signal) => { if (part === "chats") throw failure; return await start(part, signal); };
   queue.push("added");
-  await expect(install({ ...t, platform: "linux", hub: moved, services, vaultCopies: x.copies, version: () => "1.0.0", say() {}, ask, runner: n.runner })).rejects.toBe(failure);
-  expect(Object.keys(n.fake.state().enabled ?? {}).sort()).toEqual(["imprnt.hub.chats", "imprnt.hub.repair"]);
-  expect(existsSync(join(t.home.services, "imprnt.hub.chats.service"))).toBe(true);
-}, 120_000);
-
-test("[IH19][IH36] a Mac rerun whose chats start fails keeps the chats registration it found stopped under an older definition", async () => {
-  const x = await twoMachines();
-  const t = x.a;
-  const n = nativeRefresh(t, "darwin");
-  const queue: unknown[] = ["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); return ""; }];
-  const ask = async () => { const a = queue.shift(); return typeof a === "function" ? await (a as () => Promise<string>)() : (a as string) ?? null; };
-  expect(await install({ ...t, platform: "darwin", hub: n.hub, services: n.services, vaultCopies: x.copies, version: () => "1.0.0", say() {}, ask, runner: n.runner })).toBe(0);
-  await n.services.stop("chats");
-  expect(readdirSync(n.fake.daemons).sort()).toEqual(["imprnt.hub.chats.plist", "imprnt.hub.repair.plist"]);
-  // The Hub's program moved, so the rerun renders a changed definition for a registration made before it: the system's
-  // copy still names the old one.
-  const moved = { bun: process.execPath, cli: join(t.root, "service-moved.ts") };
-  writeFileSync(moved.cli, "setInterval(() => {}, 1000);\n");
-  const services = managerServices({ home: t.home, platform: "darwin", programs: t.programs, hub: moved, daemonDirectory: n.fake.daemons, sudoersDirectory: n.fake.sudoers, clock: t.clock });
-  expect(await services.registered!("chats")).toBe(false);
-  const failure = new Error("chats start failed");
-  const start = services.start;
-  services.start = async (part, signal) => { if (part === "chats") throw failure; return await start(part, signal); };
-  queue.push("added");
-  await expect(install({ ...t, platform: "darwin", hub: moved, services, vaultCopies: x.copies, version: () => "1.0.0", say() {}, ask, runner: n.runner })).rejects.toBe(failure);
-  expect(readdirSync(n.fake.daemons).sort()).toEqual(["imprnt.hub.chats.plist", "imprnt.hub.repair.plist"]);
+  await expect(install({ ...t, platform, hub: moved, services, vaultCopies: x.copies, version: () => "1.0.0", say() {}, ask, runner: n.runner })).rejects.toBe(failure);
+  if (platform === "linux") {
+    expect(Object.keys(n.fake.state().enabled ?? {}).sort()).toEqual(["imprnt.hub.chats", "imprnt.hub.repair"]);
+    expect(existsSync(join(t.home.services, "imprnt.hub.chats.service"))).toBe(true);
+  } else expect(readdirSync(n.fake.daemons).sort()).toEqual(["imprnt.hub.chats.plist", "imprnt.hub.repair.plist"]);
 }, 120_000);
 
 test("[IH36] a Mac first join whose repair start fails keeps no registration it made", async () => {
