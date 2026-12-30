@@ -88,6 +88,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | {effects}, the last action | The last thing it started was {action}. That may not have finished. | `CT09` |
 | After Carry on | {agent} is carrying on with "{what}". | `CT11` |
 | After Leave it | {agent} won't carry on with "{what}". It is ready for new messages. | `CT12` |
+| To the agent, a message the cut-off turn had read | [The work you were on when you first read the next message was cut off ({broke}). Do not carry on with it unless the next message asks for that. Answer the next message.] | `CT09` [`MS34`](201-message.md) |
 | After Start fresh | {agent} starts fresh and won't carry on with "{what}". Nothing was undone. | `CT13` |
 | Cannot pick it up | {agent} cannot pick this conversation up yet: {why}. Until it can, neither a new message nor the cut-off work starts. ... Or press Start fresh ... | `CT18` |
 | Status card on the message | the "Turn stopped" card line of [`PC`](202-progress.md) | `CT09` |

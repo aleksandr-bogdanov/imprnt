@@ -43,6 +43,7 @@ export const CUTOFF_LINES = {
   actionChangeAny: board("a step that could make changes"),
 
   // What the agent reads when a cut-off turn carries on: the original, inside the Hub's words (CT03 CT04 CT11).
+  agentNotCarriedOn: board("[The work you were on when you first read the next message was cut off ({broke}). Do not carry on with it unless the next message asks for that. Answer the next message.]"),
   agentCarryOn: board("This message was cut off before it was answered ({broke}). Check the current state before you repeat anything you may already have done. The message was:\n{text}"),
 
   // The settings of page 206 (CT02 CT05 CT17).

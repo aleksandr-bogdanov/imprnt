@@ -19,7 +19,7 @@ import { raiseIn, warningKey } from "../store/store.ts";
 import { asJob } from "./jobs.ts";
 import { leaveLine } from "../slots/slots.ts";
 import { engineName, setupGone, setupOf } from "./setup.ts";
-import { line, type Line } from "../text/catalog.ts";
+import { line, type Line, type LineKey } from "../text/catalog.ts";
 import type { ChatApp, FileKind, Platform } from "./app.ts";
 import { AGENT_KINDS, KIND_NAMES, PLATFORM_NAMES } from "./intake.ts";
 import { describePhoto, photoReader, readerSubject } from "../voice/images.ts";
@@ -665,6 +665,10 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   // The tools ask the chats' questions, which are loaded beside this file, so they are read when they are needed.
   const tools = (await import("../mcp/server.ts")).toolNews(deps.turn.home, chat.tools_known ?? null);
   if (!fresh && !during && preset.engine === "claude-code") out.push(...tools.lines);
+  // A message the cut-off turn had read stands in the conversation beside that turn's work, which the agent would go on
+  // with, whatever Stop or the open question about it says (MS34 CT09).
+  const [cut] = message.went_with ? await sql`select broke from turn_records where message = ${message.went_with} and decided = 'asked' order by id desc limit 1` as { broke: LineKey }[] : [];
+  if (cut) out.push(line("agentNotCarriedOn", { broke: line(cut.broke) }));
   // The person's instructions on here and skills, after the Vault Brief (PL09 PL25).
   const start = fresh ? startText(deps.turn.home, chat.person, chat.id) : null;
   if (start) out.push(...start.lines);

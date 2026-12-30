@@ -97,7 +97,10 @@ for (const how of ["the engine dies", "Stop"] as const) test(`[MS34][CT09] a mes
   await delivered(h, second.id);
   expect((await h.message(first.id)).answer).toBeNull();
   expect((await h.message(second.id)).answer).toBe("Got the word.");
-  expect(prompts(h).filter((p) => p.includes("It is mango")).length).toBe(1);
+  const own = prompts(h).filter((p) => p.includes("It is mango"));
+  expect(own.length).toBe(1);
+  // Its turn is told that the work it was read in is not to be gone on with.
+  expect(own[0]).toContain(line("agentNotCarriedOn", { broke: line(how === "Stop" ? "brokeStopped" : "brokeEngine") }));
 }, SLOW);
 
 test("[MS34][MS08] an engine that takes no message during a turn answers it in the next one", async () => {
