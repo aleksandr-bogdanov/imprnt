@@ -82,7 +82,6 @@ export const MACHINE_LINES = {
   gonePreviewNeverSynced: board("{machine} was last seen {time}. Remove it as a lost machine? Its chats and history will be archived, and new ones can be opened. Because it never synced, all data on it will be lost"),
   settingGoneAfter: board("Offer to remove machine after"),
   settingGoneAfterAbout: board("Days an added machine can stay offline before you can choose Remove lost machine"),
-  badDays: board("must be a whole number from {min} days to {max} days"),
 
   // Add a person, on Settings (BD49).
   personAddHeading: board("Add person"),

@@ -120,7 +120,6 @@ export const LOGIN_LINES = {
   lineKeyRefused: board("{provider} refused the key, so messages in {chats} wait. Set it again on the Board."),
   lineKeyWorks: board("{provider} key works again. Answering now."),
   settingRemove: board("Remove"),
-  badDays: board("must be a whole number from {min} days to {max} days"),
   whyPlanLine: board("low-usage thresholds must be whole numbers from 1 to 100 percent, and apply to subscriptions only"),
   badLogins: board("subscription accounts are not formatted properly"),
   badPrices: board("prices are not formatted properly"),
