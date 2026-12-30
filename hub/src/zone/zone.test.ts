@@ -477,33 +477,18 @@ releaseTest("[SZ17] Undo is refused naming who changed the note since, and nothi
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-releaseTest("[SZ17] a turn's receipts its end could not take into the home stay in its folder, through the cleanup of its record too, and their line comes once the home takes them", async () => {
+for (const kept of [false, true]) releaseTest(`[SZ17] ${kept
+  ? "a kept-running session closed while its receipts cannot go into the home keeps its folder, and their line comes once the home takes them"
+  : "a turn's receipts its end could not take into the home stay in its folder, through the cleanup of its record too, and their line comes once the home takes them"}`, async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   // A file where the home keeps waiting receipts: no receipt can be written there.
   const waiting = join(x.h.t.home.root, "zone-receipts");
   writeFileSync(waiting, "");
-  // A turn of its own, whose folder goes with it: not one of a session kept running.
-  await x.h.sql`update chats set kept = false`;
+  if (!kept) await x.h.sql`update chats set kept = false`;
   await turnWith(x, [{ tool: "save", arguments: { notes: [{ text: note("Rent", "Paid for the flat with the [[household/life/heating]]."), area: "life", where: "shared" }] } }]);
+  if (kept) await x.h.sql`update chats set kept = false`;
   // The cleanup of the turn's record runs at every tick, and keeps the folder while its receipts cannot go.
-  for (let i = 0; i < 20; i++) { await x.h.run(1, ["turn"]); await Bun.sleep(30); }
-  expect(await questions(x, "zone-undo")).toEqual([]);
-  rmSync(waiting);
-  let lines = await questions(x, "zone-undo");
-  for (let i = 0; i < 400 && !lines.length; i++) { await x.h.run(1, ["turn"]); await Bun.sleep(30); lines = await questions(x, "zone-undo"); }
-  expect(lines.map((q) => q.shows)).toEqual(["New note: **Rent** · 👥 shared"]);
-  await x.h.stop({ endTurns: true });
-}, SLOW);
-
-releaseTest("[SZ17] a kept-running session closed while its receipts cannot go into the home keeps its folder, and their line comes once the home takes them", async () => {
-  const x = await house(["Mara Lind"]);
-  await heating(x);
-  const waiting = join(x.h.t.home.root, "zone-receipts");
-  writeFileSync(waiting, "");
-  await turnWith(x, [{ tool: "save", arguments: { notes: [{ text: note("Rent", "Paid for the flat with the [[household/life/heating]]."), area: "life", where: "shared" }] } }]);
-  // Its switch turned off: the session is closed at the next ticks, while its receipts still cannot go.
-  await x.h.sql`update chats set kept = false`;
   for (let i = 0; i < 20; i++) { await x.h.run(1, ["turn"]); await Bun.sleep(30); }
   expect(await questions(x, "zone-undo")).toEqual([]);
   rmSync(waiting);
