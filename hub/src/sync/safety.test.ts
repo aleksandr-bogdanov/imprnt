@@ -10,21 +10,12 @@ import { syncedCopies } from "./copies.ts";
 import { said, syncRun } from "./run.ts";
 import { answersHeld } from "./serve.ts";
 import { testBoard } from "../board/test-board.ts";
-import { clashed, commit, loggedGit, put, read, recordingAnnex, sh, syncRig, type Added, type Rig } from "./test-sync.ts";
+import { clashed, commit, loggedGit, put, read, recordingAnnex, sh, syncRig, withAttic, type Added } from "./test-sync.ts";
 import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
 const SLOW = 120_000;
-
-async function withAttic(names: string[]): Promise<{ r: Rig; ids: number[]; attic: Added }> {
-  const r = await syncRig();
-  const ids: number[] = [];
-  for (const [i, n] of names.entries()) ids.push(await r.person(n, String(111 * (i + 1))));
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
-  return { r, ids, attic };
-}
 
 test("[SY07] a copy reached through a link, one whose git folder is elsewhere, and one whose work tree is set elsewhere are never gone into", async () => {
   const { r, ids: [mara, sam, lee], attic } = await withAttic(["Mara Lind", "Sam Okafor", "Lee Brandt"]);

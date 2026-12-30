@@ -140,6 +140,17 @@ export function recordingAnnex(t: TestHome, log: string, code = 0): void {
   chmodSync(file, 0o755);
 }
 
+/** Mara and any other people in the household, with their vaults fetched on the attic. */
+export async function withAttic(names = ["Mara Lind"]) {
+  const r = await syncRig();
+  const ids: number[] = [];
+  for (const [i, n] of names.entries()) ids.push(await r.person(n, String(111 * (i + 1))));
+  const attic = await r.added("attic");
+  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const mara = ids[0]!;
+  return { r, ids, attic, mara, mine: vaultPath(attic.t.home, mara) };
+}
+
 /** The same line of Mara's car note changed on the main machine and on the attic, between two runs. */
 export async function clashed(base = "# Car\n\nPlate KA-123.\n", main = "# Car\n\nPlate KA-124.\n", attic = "# Car\n\nPlate KA-125.\n") {
   const r = await syncRig();

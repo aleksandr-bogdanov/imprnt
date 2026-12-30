@@ -9,7 +9,7 @@ import { vaultPath } from "../home.ts";
 import { syncedCopies } from "./copies.ts";
 import { syncRun } from "./run.ts";
 import { syncTick } from "./loop.ts";
-import { clashed, commit, loggedGit, put, read, sh, syncRig, ZONE } from "./test-sync.ts";
+import { clashed, commit, loggedGit, put, read, sh, syncRig, withAttic, ZONE } from "./test-sync.ts";
 import { said } from "./run.ts";
 import { decide, follow } from "../chat/questions.ts";
 import { answer } from "../mcp/server.ts";
@@ -139,13 +139,9 @@ releaseTest("[SY16] the sync never runs a program a vault's own git settings nam
 }, SLOW);
 
 releaseTest("[SY04] the sync never throws away a change: changes on both sides and changes not saved all end up on both copies, and it never resets, cleans or forces", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const { r, mara, attic, mine } = await withAttic();
   const log = join(attic.t.root, "git.log");
   loggedGit(attic.t, log);
-  const mine = vaultPath(attic.t.home, mara);
   commit(mine, "wiki/life/garden.md", "# Garden\n\nBed 1.\n");
   put(mine, "wiki/life/shed.md", "# Shed\n");
   put(mine, "wiki/people/mara-lind.md", "# Mara Lind\n\nLikes tea.\n");
@@ -166,17 +162,13 @@ releaseTest("[SY04] the sync never throws away a change: changes on both sides a
 }, SLOW);
 
 releaseTest("[SY14] when another machine sent first, the run takes that change and sends again, Send tries at most, and neither change is lost", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const { r, mara, attic, mine } = await withAttic();
   // Each push of the attic finds another machine's change sent just before it, as a machine sending at the same moment.
   const ref = r.vault(mara);
   const body = `n=$(/bin/ls '${ref}/wiki/life' 2>/dev/null | /usr/bin/wc -l | /usr/bin/tr -d ' '); printf 'n%s\\n' "$n" > '${ref}/wiki/life/race-'"$n"'.md'; git -C '${ref}' add -A >/dev/null; git -C '${ref}' -c user.name=x -c user.email=x@x commit -qm race >/dev/null`;
   const race = `if [ "$1" = push ]; then ${body}; fi`;
   loggedGit(attic.t, join(attic.t.root, "git.log"), race);
   mkdirSync(join(ref, "wiki", "life"), { recursive: true });
-  const mine = vaultPath(attic.t.home, mara);
   put(mine, "wiki/life/garden.md", "# Garden\n");
   writeFileSync(r.h.t.home.settings, JSON.stringify({ ...JSON.parse(readFileSync(r.h.t.home.settings, "utf8")), sendTries: 1 }));
   writeFileSync(attic.t.home.settings, readFileSync(r.h.t.home.settings));
@@ -195,11 +187,7 @@ releaseTest("[SY14] when another machine sent first, the run takes that change a
 }, SLOW);
 
 test("[SY11] when two copies changed the index, the tag list or the review list, both sides' lines are kept, with no clash", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
-  const mine = vaultPath(attic.t.home, mara);
+  const { r, mara, attic, mine } = await withAttic();
   commit(mine, ".imprnt/index.md", "# Index\n\n- people/mara-lind\n- life/garden\n");
   commit(mine, ".imprnt/tags.md", "## Tags\n\ngarden\n");
   commit(r.vault(mara), ".imprnt/index.md", "# Index\n\n- people/mara-lind\n- life/car\n");
@@ -288,17 +276,13 @@ function settings(file: string, changes: Record<string, unknown>): void {
 }
 
 test("[SY17] one run keeps one copy Longest run on one copy at most: then its git work there stops, the copy fails, and the next run carries on", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const { r, mara, attic, mine } = await withAttic();
   settings(attic.t.home.settings, { longestRun: 5 });
   // The main machine's Board takes the request and never answers it.
   const stall = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Promise<Response>(() => {}) });
   onDone(async () => { stall.stop(true); });
   const joined = JSON.parse(readFileSync(join(attic.t.home.root, "household.json"), "utf8"));
   writeFileSync(join(attic.t.home.root, "household.json"), JSON.stringify({ ...joined, board: stall.port }));
-  const mine = vaultPath(attic.t.home, mara);
   put(mine, "wiki/life/garden.md", "# Garden\n");
   const running = syncRun(attic.deps);
   await Bun.sleep(500);
@@ -351,11 +335,7 @@ releaseTest("[SY18] the shared zone syncs like a vault, in every person's vault:
 }, ZONE_SLOW);
 
 test("[SY08][SY15] a failed copy is a warning naming the vault and the machine until a run works; after Notice after the person's General gets one line, and another only after a run worked", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
-  const mine = vaultPath(attic.t.home, mara);
+  const { r, mara, attic, mine } = await withAttic();
   const broken = () => sh(mine, "config", "diff.secret.textconv", "cat");
   const mended = () => sh(mine, "config", "--unset", "diff.secret.textconv");
   // As the person reads them: a Hub line without the -# its platform shows it small with.
@@ -407,11 +387,7 @@ test("[SY01] the main machine's copies go only to a joined machine proving itsel
 }, SLOW);
 
 releaseTest("[SY03] vaults with many changes on both sides sync: every change of each side reaches the other", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
-  const mine = vaultPath(attic.t.home, mara);
+  const { r, mara, attic, mine } = await withAttic();
   for (let i = 0; i < 60; i++) {
     commit(mine, `wiki/life/attic-${i}.md`, `# Attic ${i}\n\n${"A line of the attic's note. ".repeat(40)}\n`);
     commit(r.vault(mara), `wiki/life/main-${i}.md`, `# Main ${i}\n\n${"A line of the main machine's note. ".repeat(40)}\n`);
@@ -424,11 +400,7 @@ releaseTest("[SY03] vaults with many changes on both sides sync: every change of
 }, SLOW);
 
 releaseTest("[SY04] a send the main machine refuses, while its copy holds changes it has not saved, loses nothing: it asks the main machine to save them, and the next run sends", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
-  const mine = vaultPath(attic.t.home, mara);
+  const { r, mara, attic, mine } = await withAttic();
   put(r.vault(mara), "wiki/people/mara-lind.md", "# Mara Lind\n\nLikes tea.\n");
   put(mine, "wiki/life/garden.md", "# Garden\n");
   expect((await syncRun(attic.deps)).copies[0]).toMatchObject({ state: "failed", reason: { key: "syncReasonMainBusy" } });

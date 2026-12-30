@@ -6,7 +6,7 @@ import { join, relative } from "node:path";
 import { connect as netConnect } from "node:net";
 import { doneAll } from "../test-home.ts";
 import { keyPairs, syncedCopies } from "./copies.ts";
-import { loggedGit, put, syncRig, ZONE, type Rig } from "./test-sync.ts";
+import { loggedGit, put, syncRig, withAttic, ZONE, type Rig } from "./test-sync.ts";
 import { syncRun } from "./run.ts";
 import { syncTick } from "./loop.ts";
 import { retire } from "../machines/retire.ts";
@@ -85,8 +85,7 @@ releaseTest("[SY21][IH30][DC09] files saved on either side reach the main machin
 }, SLOW);
 
 releaseTest("[SY21][SY16] nothing written in a files folder runs or changes how it syncs, and a hook in the Hub's own git folder stops the copy before it runs", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   const mine = join(vaultPath(attic!.t.home, mara), "files");
   const ran = `#!/bin/sh\n/usr/bin/touch '${join(r.h.t.root, "ran")}'\n`;
   // What an agent could write: git and git-annex hooks, settings that name a program, and attributes that would keep
@@ -117,8 +116,7 @@ releaseTest("[SY21][SY16] nothing written in a files folder runs or changes how 
 }, SLOW);
 
 releaseTest("[SY21][SY04] a file two machines changed keeps both versions, as plain files on every machine, and a later removal travels", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   const main = join(r.vault(mara), "files"), mine = join(vaultPath(attic!.t.home, mara), "files");
   put(main, "scan.pdf", "first version");
   ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
@@ -206,8 +204,7 @@ releaseTest("[SY21][SY14] two machines that send at once both succeed in their r
 }, SLOW);
 
 test("[SY21][IH22][SY16] the files routes check the machine's key before any body, take any size of file and refuse bytes that are not their key's", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   const base = `http://127.0.0.1:${r.board.port}/git/vault/${mara}/annex`;
   const headers = authOf(attic!.t);
   // No key: refused at once, while the body is still being sent.
@@ -349,8 +346,7 @@ releaseTest("[SY21][SY18] a file one person's shared copy saved on the main mach
 }, SLOW);
 
 releaseTest("[SY21][IH30][SY08] a repository of its own inside files/ is left there and reported, and the files beside it sync", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   const mine = join(vaultPath(attic!.t.home, mara), "files");
   put(mine, "2026/scan.pdf", "hidden scan");
   Bun.spawnSync(["git", "init", "-q", join(mine, "2026")], { env: { PATH: attic!.t.bin, HOME: attic!.t.fakeHome } });
@@ -381,8 +377,7 @@ releaseTest("[SY21][SY17][SY08] a file a round could not write is reported by na
 }, SLOW);
 
 releaseTest("[SY21][SY14] a send the main machine refuses once is tried again in the same round", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   // The attic's first push of the round is refused, as when another machine sent first.
   const flag = join(attic!.t.root, "refused-once");
   loggedGit(attic!.t, join(attic!.t.root, "git.log"), `case "$*" in "push "*"/annex refs/heads/main:"*) [ -e '${flag}' ] || { /usr/bin/touch '${flag}'; exit 1; };; esac`);
@@ -460,8 +455,7 @@ releaseTest("[SY21][SY08] a file whose bytes the main machine lost is reported o
 }, SLOW);
 
 releaseTest("[SY21][SY16] the main machine's reference refuses a line that names a file whose bytes it does not hold", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   put(vaultPath(attic!.t.home, mara), "files/base.pdf", "base");
   ok(await syncRun(attic!.deps));
   const ref = referenceGitDir(r.h.t.home, "vault", mara);
@@ -581,8 +575,7 @@ releaseTest("[SY21][DC26] a file that arrives is read-only and its own copy: a p
 }, SLOW);
 
 releaseTest("[SY21][IH30] a file inside a folder named .git stays on its machine, reported, and that machine cannot be retired while it is there", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   const mine = join(vaultPath(attic!.t.home, mara), "files");
   put(mine, "unzipped/.git/report.pdf", "only here");
   put(mine, "seen.pdf", "seen");
@@ -680,8 +673,7 @@ test("[SY21][SY16] a name is refused unless every part of it is portable: no con
 }, SLOW);
 
 releaseTest("[SY21][SY16] the main machine's reference refuses a pushed line with a path outside the files folder, a .git in any spelling, a control character, or two names one disk cannot keep apart", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   put(vaultPath(attic!.t.home, mara), "files/base.pdf", "base");
   ok(await syncRun(attic!.deps));
   const ref = referenceGitDir(r.h.t.home, "vault", mara);
@@ -728,8 +720,7 @@ releaseTest("[SY21][IH22][SY08] a line that names a path outside the files folde
 }, SLOW);
 
 releaseTest("[SY21][IH30][SY08] a file whose name git leaves out of a commit is never removed from its folder or counted as sent, and is reported by name", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   const mine = join(vaultPath(attic!.t.home, mara), "files");
   put(mine, "seen.pdf", "seen");
   put(mine, ".git::$INDEX_ALLOCATION/thesis.pdf", "the only copy of the thesis");
@@ -857,8 +848,7 @@ test("[SY21][SY06] a folder whose identity cannot be proven, with no stamp and n
 }, SLOW);
 
 releaseTest("[SY21][SY04] a file a person changes while the sync is about to write a new version over it is kept as a version of its own", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   put(r.vault(mara), "files/note.pdf", "note v1");
   ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
   const main = join(r.vault(mara), "files"), mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -875,8 +865,7 @@ releaseTest("[SY21][SY04] a file a person changes while the sync is about to wri
 }, SLOW);
 
 releaseTest("[SY21][SY17] temporary files are never in a files folder, and those a stopped round left are cleaned at the start of the next", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
+  const { r, mara, attic } = await withAttic();
   put(r.vault(mara), "files/a.pdf", "a bytes");
   ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
   const gone = Bun.spawn(["/usr/bin/true"]); await gone.exited;

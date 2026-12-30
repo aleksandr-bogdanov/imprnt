@@ -11,7 +11,7 @@ import { warnings } from "../store/store.ts";
 import { syncedCopies } from "./copies.ts";
 import { syncTick } from "./loop.ts";
 import { said, syncRun } from "./run.ts";
-import { commit, loggedGit, put, read, recordingAnnex, sh, syncRig, ZONE } from "./test-sync.ts";
+import { commit, loggedGit, put, read, recordingAnnex, sh, syncRig, withAttic, ZONE } from "./test-sync.ts";
 import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
@@ -23,12 +23,8 @@ function settings(file: string, changes: Record<string, unknown>): void {
 }
 
 releaseTest("[SY19] the permission to keep notes in sync is on by default, a setting on the Board; off, no run happens and the Board warns, until it is on again", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const { r, mara, attic, mine } = await withAttic();
   expect((await r.board.settings()).text).toContain(line("settingsGroupSync"));
-  const mine = vaultPath(attic.t.home, mara);
   put(mine, "wiki/life/garden.md", "# Garden\n");
   settings(attic.t.home.settings, { vaultSync: "off" });
   const log = join(attic.t.root, "git.log");
@@ -46,10 +42,7 @@ releaseTest("[SY19] the permission to keep notes in sync is on by default, a set
 }, SLOW);
 
 releaseTest("[SY10] at every extra sync each machine runs by itself, so a change reaches it with no nudge; a tick before that runs nothing", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const { r, mara, attic } = await withAttic();
   const state = { lastFull: null as number | null };
   await syncTick(attic.deps, state);
   commit(r.vault(mara), "wiki/life/car.md", "# Car\n");
@@ -64,10 +57,7 @@ releaseTest("[SY10] at every extra sync each machine runs by itself, so a change
 }, SLOW);
 
 test("[SY23] Sync now asks every machine and each finishes its own interrupted request on restart", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const { r, mara, attic } = await withAttic();
   expect((await r.board.get("/")).text).toContain("Sync now");
   commit(vaultPath(attic.t.home, mara), "wiki/life/car.md", "# Car\n");
   const now = r.h.t.clock.now().getTime();
@@ -125,10 +115,7 @@ releaseTest("[SY21][X08] a vault's files and the zone's files sync with git-anne
 }, SLOW);
 
 releaseTest("[SY05] the sync never waits for a harvest: it runs while the harvest writes its own branch, and the next run after Core merges it sends the harvest's changes", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const { r, mara, attic } = await withAttic();
   // A harvest on the main machine writes its own branch in a work folder of its own, kept in the git folder (HV33).
   const tree = join(r.vault(mara), ".git", "imprnt-branch", "1", "tree");
   sh(r.vault(mara), "worktree", "add", "-q", "-b", "harvest/1", tree);
@@ -215,10 +202,7 @@ test("[SY08][SY23] what throws in one copy's work fails that copy alone, with it
 }, SLOW);
 
 test("[SY23] a run that breaks still answers every request it took", async () => {
-  const r = await syncRig();
-  await r.person("Mara Lind", "111");
-  const attic = await r.added("attic");
-  await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
+  const { r, attic } = await withAttic();
   // The store loses the table each copy's result is kept in, so the run breaks past any one copy.
   const admin = connect(r.h.t.home, ADMIN_LOGIN, DATABASE_NAME, 1);
   try { await admin`drop table sync_copies cascade`; } finally { await admin.close(); }
