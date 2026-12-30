@@ -31,12 +31,11 @@ export function pgEnv(): Record<string, string> {
 }
 
 /** Runs one of Postgres's programs with an argument array, and refuses with its own words when it fails. */
-export function runPg(name: "initdb" | "pg_ctl", args: string[]): string {
+export function runPg(name: "initdb" | "pg_ctl", args: string[]): void {
   const r = Bun.spawnSync([pgProgram(name), ...args], { env: pgEnv(), stdout: "pipe", stderr: "pipe", stdin: "ignore" });
   if (r.exitCode !== 0) {
     throw new HubError("POSTGRES_FAILED", line("postgresFailed", { program: name, reason: (r.stderr.toString() || r.stdout.toString()).trim() }));
   }
-  return r.stdout.toString();
 }
 
 export const socketPath = (home: Home) => join(home.database, `.s.PGSQL.${DATABASE_PORT}`);
