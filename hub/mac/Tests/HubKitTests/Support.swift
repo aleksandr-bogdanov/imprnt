@@ -45,7 +45,6 @@ final class FakeTransport: Transport, @unchecked Sendable {
       case "/api/v1/meta": name = "meta"
       case "/api/v1/summary": name = "summary"
       case "/api/v1/", "/api/v1": name = "status"
-      case "/api/v1/chats": name = "chats"
       case "/api/v1/seen": name = "press-status-done"
       default: name = path.hasPrefix("/api/v1/chats/") ? "chat-open" : "error-missing"
       }
