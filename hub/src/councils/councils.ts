@@ -221,7 +221,7 @@ async function again(tx: SQL, w: Pick<WorkerRow, "id">, task: string, round: num
  * once, a running one is asked to end through its job, and every answer stays (CO35). Its seats go at once (CO32). A
  * stop on the Board tells the chat in one line (CO38). False when it was over already.
  */
-async function stopIn(tx: SQL, id: number, by: "person" | "board" | "archive", at: Date, chat: ChatRow | null, app?: ChatApp): Promise<boolean> {
+async function stopIn(tx: SQL, id: number, by: "person" | "board" | "archive", at: Date, chat: ChatRow | null): Promise<boolean> {
   const k = (await tx`select * from councils where id = ${id} for update` as CouncilRow[])[0];
   if (!k || !LIVE.includes(k.state)) return false;
   await tx`update councils set state = 'stopped', stop_by = ${by}, done_at = ${at}, seats_gone_at = ${at} where id = ${id}`;
@@ -242,16 +242,16 @@ async function stopIn(tx: SQL, id: number, by: "person" | "board" | "archive", a
                                                 or m.carry_of in (select n.id from messages n where n.council = ${id}))`;
   await tx`update questions set state = 'stale', decided_at = ${at} where kind in ('council-finish', 'council-seat') and (subject->>'council')::bigint = ${id}
            and (state = 'open' or (state in ('chosen', 'withdrawn') and done_at is null))`;
-  if (by === "board" && chat) await storeLine(tx, app, chat, "councilStoppedBoard", { label: k.label }, at);
+  if (by === "board" && chat) await storeLine(tx, undefined, chat, "councilStoppedBoard", { label: k.label }, at);
   return true;
 }
 
 /** The person's stop, or Stop on the Board, which needs no agent and works while the chat's machine is asleep (CO35 CO38). */
-export async function stopCouncil(sql: SQL, id: number, by: "person" | "board", at: Date, apps: Partial<Record<Platform, ChatApp>> = {}): Promise<boolean> {
+export async function stopCouncil(sql: SQL, id: number, by: "person" | "board", at: Date): Promise<boolean> {
   return await sql.begin(async (tx) => {
-    const k = await councilOf(tx, id);
+    const k = by === "board" ? await councilOf(tx, id) : null;
     const chat = k && await chatOf(tx, Number(k.chat));
-    return await stopIn(tx, id, by, at, chat ?? null, chat ? apps[chat.platform] : undefined);
+    return await stopIn(tx, id, by, at, chat);
   });
 }
 
@@ -461,10 +461,10 @@ async function startable(deps: KindDeps, chatId: number, asker: number, plan: Pl
  * archive overtook, leaves it unspent, its question asking again with its buttons, where a later press finds what
  * changed (CO03 CO40 AP19 AP21).
  */
-async function approved(deps: KindDeps, m: { chat: number; asker: number; plan: Plan; link: { chain: number | null; hop: number }; from?: number } | null): Promise<boolean> {
-  const chat = m && await chatOf(deps.sql, m.chat);
+async function approved(deps: KindDeps, m: { chat: number; asker: number; plan: Plan; link: { chain: number | null; hop: number }; from?: number }): Promise<boolean> {
+  const chat = await chatOf(deps.sql, m.chat);
   const read = readSettings(deps.settingsFile);
-  if (!m || !chat || !(await stillRuns(deps.sql, read.agents, read.settings, chat, m.asker, m.plan, hereOf(deps), deps.clock.now()))) return false;
+  if (!chat || !(await stillRuns(deps.sql, read.agents, read.settings, chat, m.asker, m.plan, hereOf(deps), deps.clock.now()))) return false;
   const added = await addCouncil(deps.sql, chat, m.plan, m.asker, deps.clock.now(), m.link, read.settings, m.from ?? null);
   return !!added && !("refused" in added);
 }

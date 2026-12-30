@@ -92,15 +92,14 @@ export function councilsFields(page: Page, a: Agents, person: string, machines: 
 }
 
 export function councilsForm(page: Page, a: Agents, person: string, hidden: string, machines: string[] = []): string {
-  const s = Object.hasOwn(a.people, person) ? a.people[person]! : {};
-  const { council, councils, names: hint } = councilsFields(page, a, person, machines);
+  const { council, councils, seats, names: hint } = councilsFields(page, a, person, machines);
   const names = hint ? `<p class="hint">${hint}</p>` : "";
   const id = esc(person);
   return `<form method="post" action="/presets/councils">${hidden}<input type="hidden" name="person" value="${esc(person)}">` +
     `<div class="field"><label for="council-${id}">${t(page, "personCouncil")}</label><textarea name="council" id="council-${id}" rows="4" autocapitalize="off" spellcheck="false">${esc(council)}</textarea><p class="hint">${t(page, "personCouncilAbout")}</p></div>` +
     `<div class="field"><label for="councils-${id}">${t(page, "personCouncils")}</label><textarea name="councils" id="councils-${id}" rows="4" autocapitalize="off" spellcheck="false">${esc(councils)}</textarea><p class="hint">${t(page, "personCouncilsAbout")}</p></div>` +
     names +
-    `<div class="field"><label for="seats-${id}">${t(page, "personSeats")}</label><div class="with-unit"><input id="seats-${id}" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="${t(page, "councilSeatsPlaceholder", { n: DEFAULT_SEATS })}" name="seats" value="${esc(s.seats ?? "")}">${unitSpan(page, "unitSeats", s.seats ?? "")}</div><p class="hint">${t(page, "personSeatsAbout")}</p></div>` +
+    `<div class="field"><label for="seats-${id}">${t(page, "personSeats")}</label><div class="with-unit"><input id="seats-${id}" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="${t(page, "councilSeatsPlaceholder", { n: DEFAULT_SEATS })}" name="seats" value="${esc(seats)}">${unitSpan(page, "unitSeats", seats)}</div><p class="hint">${t(page, "personSeatsAbout")}</p></div>` +
     `<div class="actions"><button type="submit" formaction="/presets/councils#councils" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
 }
 
@@ -138,8 +137,7 @@ const seatStep = (w: WorkerRow & { answered: boolean }): string =>
  */
 export function councilsSection(page: Page, list: CouncilItem[], a: Agents, shimmer?: () => string): string {
   if (!list.length) return "";
-  const ordered = [...list.filter((k) => LIVE.includes(k.state)), ...list.filter((k) => !LIVE.includes(k.state))];
-  const items = ordered.map((k) => {
+  const items = list.map((k) => {
     const live = LIVE.includes(k.state);
     const seats = k.seats.map((w) => {
       const step = seatStep(w);

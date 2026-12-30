@@ -74,7 +74,7 @@ export async function councilTool(ctx: McpContext | undefined, args: Record<stri
     const name = args.action === "start" ? undefined : words(args.council);
     const named = name ? (await sql`select * from councils where chat = ${chat.id} and lower(label) = lower(${name}) order by id desc limit 1` as CouncilRow[])[0] : undefined;
     if (name && !named) return said(line("mcpCouncilNoSuch", { name }), true);
-    const k = named ?? (await liveCouncil(sql, chat.id)) ?? (await sql`select * from councils where chat = ${chat.id} order by id desc limit 1` as CouncilRow[])[0];
+    const k = args.action === "start" ? undefined : named ?? (await liveCouncil(sql, chat.id)) ?? (await sql`select * from councils where chat = ${chat.id} order by id desc limit 1` as CouncilRow[])[0];
     if (args.action === "inspect") return said(k ? await statusOf(sql, k, read.agents, at) : line("mcpCouncilNone"));
     if (args.action === "stop") {
       if (!k) return said(line("mcpCouncilNone"), true);
