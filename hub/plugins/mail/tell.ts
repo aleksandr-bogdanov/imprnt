@@ -439,11 +439,12 @@ export async function tellIn(d: MailDeps, tx: SQL, person: number, mail: number,
 /** Ends the stay of a mail its person answered elsewhere, and says so in the Mail chat. */
 export async function endTold(d: MailDeps, person: number, mail: number): Promise<void> {
   await d.sql.begin(async (tx) => {
-    const [m] = await tx`select line from mails where id = ${mail} and live is not null for update` as { line: string }[];
+    const [m] = await tx`select line, answer from mails where id = ${mail} and live is not null for update` as Pick<MailRow, "line" | "answer">[];
     if (!m) return;
     const mine = await mailChat(tx, person);
-    await endMail(tx, mail, "answered", d.clock.now());
-    if (mine) await post(tx, mine, "typeMailTold", "told", [mail], line("mailQAnswered", { line: m.line }), d.clock.now());
+    const now = d.clock.now(), words = m.answer?.step ? m.line!.replace(` ${needsLine(m.answer, now)}`, "") : m.line!;
+    await endMail(tx, mail, "answered", now);
+    if (mine) await post(tx, mine, "typeMailTold", "told", [mail], line("mailQAnswered", { line: words }), now);
   });
 }
 

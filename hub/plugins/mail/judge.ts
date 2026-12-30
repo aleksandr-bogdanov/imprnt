@@ -57,14 +57,14 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   const address = m.sender || line("mailNoSender");
   if (false_) before.push(line(false_, { address }));
   if (!false_) {
-    if (x.facts.answered) {
-      before.push(line("mailAnswered"));
-      if (a.needs === "reply") Object.assign(a, { asks: "know", by: null, needs: null } satisfies Partial<Answer>);
-    }
     // A day already past is as near as one can be.
     if (a.asks === "act" && a.by !== null && a.by !== "now" && a.by < x.today) a.by = "now";
     // A mail that says bank details changed comes with the warning before everything it asks (ML54).
     if (a.bank) { Object.assign(a, { asks: "act", by: "now", needs: "check", kind: a.kind === "advert" ? "notice" : a.kind }); before.push(line("mailBankChanged")); }
+    if (x.facts.answered) {
+      before.push(line("mailAnswered"));
+      if (a.asks === "act") Object.assign(a, { asks: "know", by: null, needs: null } satisfies Partial<Answer>);
+    }
   }
   if (!false_ && m.proof === "failed" && a.asks === "act") before.push(line("mailUnconfirmed", { address }));
   // Of a false one the line is the Hub's own alone: neither the reader's words nor a file's name, which its sender chose.

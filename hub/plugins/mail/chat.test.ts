@@ -8,7 +8,7 @@ import { talkOf } from "../../src/chat/harvest.ts";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
 import { mailSet, reads, verdict, type MailSet, over } from "./test-mail.ts";
-import { multipart } from "./test-imap.ts";
+import { mail, multipart } from "./test-imap.ts";
 
 afterEach(doneAll);
 
@@ -61,6 +61,22 @@ test("[ML26] a reply brings that mail, marked, also later; and a mailbox out of 
   const without = await asks(s, s.flat, "so?");
   expect(allMarked(without, "A second thing")).toBe(true);
   expect(without).toContain("[The mail itself could not be read now:");
+});
+
+test("[ML23] [ML65] an answer ends the request about a file, also when the mail is sorted again", async () => {
+  const { h, f, log, comes, look, use, id } = await mailSet("icloud", { files: false, waits: true });
+  const step = "Explain the plan", say = "The plan is locked.";
+  reads(h, { Plan: verdict({ asks: "act", needs: "check", step, say }) });
+  const told = () => h.discord.messages.filter((m) => m.channel_id === log.place && !h.discord.pins.includes(m.id)).map(shown).filter((t) => t.includes(say));
+  comes("Plan"); await look();
+  expect(told()[0]).toContain(step);
+  f.put("Sent Messages", mail({ id: "answer", from: "me@example.org", lines: ["In-Reply-To: <Plan@example.com>"] }), h.t.clock.now(), { sent: true });
+  await look(2);
+  expect(told()).toHaveLength(2);
+  expect(told().join("\n")).not.toContain(step);
+  await use({ action: "old", mails: [await id("Plan")] }); await look(2);
+  expect(told()).toHaveLength(1);
+  expect(told()[0]).not.toContain(step);
 });
 
 test("[ML04] the mail tool works only in the mailbox's person's own turns", async () => {
