@@ -1,19 +1,17 @@
 import { expect, test } from "bun:test";
-import { nearer, pingsOf, placeOf, staysOf, type Judged, type Lead } from "./rules.ts";
+import { nearer, pingsOf, placeOf, staysOf, type Judged, type Kind, type Lead, type Place } from "./rules.ts";
 
 const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, sure: true, bank: false, ...more });
 const lead = (more: Partial<Lead> = {}): Lead => ({ ...j({ asks: "act", by: "2026-03-10" }), arrived: "2026-03-01", live: "act", place: "receipts", ...more });
 const DAY = "2026-03-02";
 
-test("[ML51] a mail rests where the first test that fits says, and its person's keep beats them all", () => {
-  const own = { chat: 1, folder: true };
-  const all: [Partial<Judged>, Lead | null, string][] = [
-    [{ kind: "junk", ...own }, null, "seen"], [{ kind: "advert", ...own }, null, "matter"], [{ kind: "advert", chat: 1 }, lead(), "seen"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "matter"],
-    [{ asks: "know", ...own }, null, "matter"], [{ asks: "know", folder: true }, null, "matter"], [{ kind: "receipt", folder: true }, null, "matter"], [{ kind: "advert", folder: true }, null, "matter"], [{ kind: "receipt", ...own }, null, "matter"], [{ kind: "receipt", chat: 1 }, null, "receipts"], [{ kind: "letter" }, null, "seen"],
-    [{ asks: "know" }, lead(), "receipts"], [{}, lead(), "receipts"], [{ asks: "know", chat: 1 }, null, "seen"], [{ asks: "act", by: "now" }, null, "seen"],
+test("[ML51] a mail rests where the first test that fits says", () => {
+  const all: [Kind, boolean, Place | null, Place][] = [
+    ["junk", true, null, "seen"], ["advert", true, null, "matter"], ["advert", false, "receipts", "seen"], ["reading", true, null, "newsletters"],
+    ["notice", true, null, "matter"], ["receipt", true, null, "matter"], ["receipt", false, null, "receipts"], ["letter", false, null, "seen"],
+    ["notice", false, "receipts", "receipts"], ["notice", false, null, "seen"],
   ];
-  for (const [a, l, place] of all) expect([a, placeOf(j(a), l)]).toEqual([a, place as never]);
-  expect([placeOf(j({ kind: "advert" }), null, true), placeOf(j({ kind: "advert", ...own }), null, true)]).toEqual(["seen", "matter"]);
+  for (const [kind, folder, from, place] of all) expect(placeOf(j({ kind, folder }), from ? { place: from } : null)).toBe(place);
 });
 
 test("[ML31] every mail stays until its person ends it, and only why differs", () => {

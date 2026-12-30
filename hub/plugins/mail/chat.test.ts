@@ -216,6 +216,14 @@ test("[ML22] a follow-up told separately loses its buttons when the first mail i
   expect(h.discord.buttons(map.id)).toHaveLength(0);
 });
 
+test("[ML51] Keep puts a mail in its matter's folder or Seen, even when it would go to Newsletters", async () => {
+  const { h, comes, look, use, id } = await mailSet("icloud", { waits: true });
+  reads(h, { Ad: verdict({ kind: "advert" }), Sale: verdict({ kind: "advert", matter: 1 }), News: verdict({ kind: "reading", matter: 1 }) });
+  comes("Ad"); comes("Sale"); comes("News"); await look();
+  for (const subject of ["Ad", "Sale", "News"]) await use({ action: "done", mail: await id(subject), keep: true });
+  expect(Object.fromEntries((await h.mails()).map((m) => [m.subject, [m.place, m.kept]]))).toEqual({ Ad: ["seen", true], Sale: ["matter", true], News: ["matter", true] });
+});
+
 test("[ML29] a wish is kept in the person's own words and given with every mail", async () => {
   const { h, comes, look, use, prompts } = await mailSet();
   await use({ action: "remember", says: "never tell me about sign-ins" });
