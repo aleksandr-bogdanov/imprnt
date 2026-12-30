@@ -160,7 +160,6 @@ private struct AccountSheetView: View {
 /// Add Tool: whose tool, then the person's own form for it, as their page has it.
 private struct AddToolSheet: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
   @State var person: Int?
 
   var body: some View {
