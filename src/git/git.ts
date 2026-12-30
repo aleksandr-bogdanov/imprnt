@@ -135,10 +135,11 @@ export function stageVault(dir: string): void {
  * readable (VC44 VC05).
  */
 export function stageKept(dir: string, forced: string[], keep: (p: string) => boolean, waits: (p: string) => boolean): void {
+  // Only what differs from the index: what is staged already stays staged, and an unchanged file needs no look.
   // Git lists an untracked nested repository as one entry ending in a slash, without descending into it.
   const paths = [...new Set([
-    ...git(dir, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).split("\0"),
-    ...git(dir, ["ls-files", "-z", "--cached", "--others", "--", ...forced]).split("\0"),
+    ...git(dir, ["ls-files", "-z", "--modified", "--deleted", "--others", "--exclude-standard"]).split("\0"),
+    ...git(dir, ["ls-files", "-z", "--modified", "--deleted", "--others", "--", ...forced]).split("\0"),
   ])].filter((p) => p && !p.endsWith("/") && !isSystemFile(basename(p)) && keep(p));
   const readable = paths.filter((p) => {
     if (!waits(p)) return true;

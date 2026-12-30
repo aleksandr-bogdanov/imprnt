@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { CoreError } from "../errors.ts";
 import { engineMemories } from "../setup/engines.ts";
-import { commitAround, type Around } from "../save/around.ts";
+import { seeAround, type Around } from "../save/around.ts";
 import { home, openVault } from "../vault/locate.ts";
 import { locked } from "../vault/lock.ts";
 import { writeVault, type FileWrite } from "../vault/write.ts";
@@ -10,7 +10,7 @@ import { commitZoneOutside } from "../zone/write.ts";
 import { zoneOf } from "../zone/zone.ts";
 import { SETTINGS_FILE, settingsOrDefaults, vaultBelowLeast } from "../settings/settings.ts";
 import { indexOf, INDEX_FILE, REVIEW_FILE, reviewWith } from "./control.ts";
-import { findingKey, readText, see, type Finding, type SharedName } from "./findings.ts";
+import { findingKey, readText, type Finding, type Seen, type SharedName } from "./findings.ts";
 import { tagListWith, TAGS_FILE } from "./tags.ts";
 import { line } from "../text/catalog.ts";
 
@@ -41,10 +41,10 @@ export function check(folder: string, opts: CheckOptions = {}): CheckResult {
   return locked(vault, () => {
     const now = opts.now ?? new Date();
     const { around, zoneAround, seen, writes, before } = attempt(() => [], () => {
-      const around = commitAround(vault, now);
+      const { around, seen: read } = seeAround(vault, now);
       // The zone's copy too: Vault Check reads both, so what it reports is what both repositories hold (X32).
       const zoneAround = commitZoneOutside(zoneOf(vault, settingsOrDefaults(vault)), settingsOrDefaults(vault).person);
-      const p = plan(vault, now);
+      const p = plan(vault, read);
       return { around, zoneAround, ...p, before: p.writes.map((w) => readText(vault, w.path)) };
     });
     const rewritten = () => writes.filter((w, i) => before[i] !== w.bytes && onDisk(vault, w)).map((w) => w.path);
@@ -72,8 +72,7 @@ export function checkAnswer(r: CheckResult) {
   };
 }
 
-function plan(vault: string, now: Date) {
-  const seen = see(vault, now);
+function plan(vault: string, seen: Seen) {
   // What an engine kept in its own memory, outside the vault, where no search finds it; read, never changed (VC23).
   for (const m of engineMemories({ home: home(), path: "", vars: process.env })) seen.findings.push({ kind: "model-memory", about: [m.id], words: line("modelMemory", { engine: m.engine, count: m.count }), details: { engine: m.engine, count: m.count } });
   // A setting held below the least Core takes now, read as that least: said once, so the person can set it (RL03).

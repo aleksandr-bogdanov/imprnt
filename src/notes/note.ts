@@ -256,6 +256,8 @@ export function outsideCode(text: string): string {
  * `|`, so a path with spaces, brackets or commas stays whole, and without its `#heading` or `#page` part.
  */
 export function linksIn(text: string): string[] {
+  // Most texts hold none, and telling code from text is the slow part of a check.
+  if (!text.includes("[[")) return [];
   return [...outsideCode(text).matchAll(/\[\[([^\n]+?)\]\]/g)].map((m) => readLink(m[1]!).path.split("#")[0]!.trim()).filter(Boolean);
 }
 

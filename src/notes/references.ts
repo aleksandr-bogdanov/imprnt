@@ -14,6 +14,8 @@ const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * `:`, and carries a fingerprint the way core names a kept file, so prose such as `files/index.ts` names nothing.
  */
 export function filesNamedIn(text: string, roots: readonly string[]): string[] {
+  // Most texts name none, and the search below is the slowest part of a check.
+  if (!/files[\\/]/.test(text)) return [];
   const out = new Set<string>();
   const under = (p: string) => p.startsWith("files/");
   for (const t of linksIn(text)) if (under(t)) out.add(t);

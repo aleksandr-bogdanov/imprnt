@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { findingKey, see, type Finding, type WikiNoteRead } from "../check/findings.ts";
+import { findingKey, see, type Finding, type Seen, type WikiNoteRead } from "../check/findings.ts";
 import { cardReasons } from "../documents/cards.ts";
 import { commitOutside, git, head, showBytes, showEach } from "../git/git.ts";
 import { isDocumentFile } from "../documents/cards.ts";
@@ -35,7 +35,10 @@ const outsideGit = (f: Finding) => FILE_KINDS.has(f.kind) && f.about[0]!.startsW
  * commit marked as written outside the Save tool, and runs the Save tool's checks on it. Nothing is blocked: the changes
  * that break a check are listed with the reason, for the agent to fix in the same turn or undo (X39 IG02 IG43 RL27).
  */
-export function commitAround(vault: string, now: Date): Around {
+export const commitAround = (vault: string, now: Date): Around => seeAround(vault, now).around;
+
+/** The same, with what Vault Check found once those changes were committed, for a caller that goes on with it under the same lock. */
+export function seeAround(vault: string, now: Date): { around: Around; seen: Seen } {
   return locked(vault, () => {
     // Settings that do not parse refuse the call before anything is committed, so the edits wait for their audit.
     const settings = readSettings(vault);
@@ -43,7 +46,7 @@ export function commitAround(vault: string, now: Date): Around {
     const commit = commitOutside(vault);
     const after = see(vault, now);
     const files = after.findings.filter(outsideGit).map((f) => ({ ...reasonOf(f), rule: "X39" }));
-    if (!commit) return { commit, broken: [], files };
+    if (!commit) return { around: { commit, broken: [], files }, seen: after };
 
     const changed = changedPaths(vault, parent, commit);
     // Every older version in one git call, since a call per note would take seconds for a thousand notes.
@@ -71,7 +74,7 @@ export function commitAround(vault: string, now: Date): Around {
       // A card written around Documents still names exactly one original, which no other card names (DC02 DC21).
       for (const r of cardReasons(id, cardFields ??= new Map(after.notes.map((o) => [o.id, o.fields])))) add(r);
     }
-    return { commit, broken: [...byNote].map(([note, reasons]) => ({ note, reasons })), files };
+    return { around: { commit, broken: [...byNote].map(([note, reasons]) => ({ note, reasons })), files }, seen: after };
   });
 }
 
