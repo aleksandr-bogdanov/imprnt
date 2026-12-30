@@ -7,6 +7,24 @@ import { CLI, doneAll, onDone } from "../test-home.ts";
 
 afterEach(doneAll, 60_000);
 
+test("[HV37][HV33][X37] a harvest can list recent changes but cannot undo one", async () => {
+  const { h, mara } = await household({ start: false });
+  const vault = realVault(h, mara.id);
+  const commit = Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd: vault }).stdout.toString().trim();
+  const input = [{}, { note: "life/test-note", limit: 1 }, { commit }].map((args, id) =>
+    JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "undo", arguments: args } }));
+  const gate = Bun.spawnSync([process.execPath, CLI, "core", "--home", h.t.home.root, "--harvest", "--",
+    process.execPath, join(h.t.bin, "imprnt"), "mcp", "--vault", vault],
+    { stdin: Buffer.from(input.join("\n") + "\n"), cwd: h.t.root, env: { PATH: h.t.bin, HOME: h.t.fakeHome } });
+  expect(gate.exitCode).toBe(0);
+  const replies = gate.stdout.toString().trim().split("\n").map((s) => JSON.parse(s)).sort((a, b) => a.id - b.id);
+  for (const id of [0, 1]) {
+    expect(replies[id].result.isError).toBeFalsy();
+    expect(JSON.parse(replies[id].result.content[0].text)[0].commit).toBe(commit);
+  }
+  expect(replies[2].result.isError).toBe(true);
+});
+
 /**
  * A chat's gate in front of a Core that records each call, as a chat's engine starts it for the engine in `folder`;
  * `remove` sends the model's own yes to a removal, and `answer` waits for the call to reach Core or for its question.

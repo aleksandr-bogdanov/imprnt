@@ -223,6 +223,7 @@ function harvestCalls() {
       const name = msg.params?.name;
       const a = (msg.params?.arguments ?? {}) as Args;
       if (["search", "recall", "context", "rules"].includes(String(name))) return true;
+      if (name === "undo") return a.commit === undefined;
       if (name === "harvest" && a.action === "start" && starting === undefined && harvest === null) {
         starting = msg.id;
         return true;
