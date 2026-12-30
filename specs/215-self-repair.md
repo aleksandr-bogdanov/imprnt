@@ -86,7 +86,7 @@ Each repair names its permission in the list of [`X08`](000-everywhere.md).
 
 ## What needs a person?
 
-- **If** only a person can fix a problem, the warning says what to do there: press **Sign in** for a missing or expired engine login, **unlock that Mac** for a locked keychain, the program that needs the **admin password** (only after sudo’s non-interactive attempt says a password is required), the **install run again at that machine's terminal** when its macOS service helper cannot be set up without one, or the **free space and the limit** of a full disk. That limit is the **Warn below free space of** setting, compared with the disk's real free space. When vault copies on their way to other machines are waiting on the disk, the warning names their size and says the Hub removes them itself, within about **Longest run on one copy**, so the person knows how much space comes back ([`BD03`](218-the-board.md)). The Hub deletes nothing. A problem a person cannot fix from the Board or a chat is a gap ([`X03`](000-everywhere.md) [`X16`](000-everywhere.md)). ⚠️ `SR16`
+- **If** only a person can fix a problem, the warning says what to do there: press **Sign in** for a missing or expired engine login, **unlock that Mac** for a locked keychain, the program that needs the **admin password**, with the command to run by hand (only after sudo’s non-interactive attempt says a password is required), the **install run again at that machine's terminal** when its macOS service helper cannot be set up without one, or the **free space and the limit** of a full disk. That limit is the **Warn below free space of** setting, compared with the disk's real free space. When vault copies on their way to other machines are waiting on the disk, the warning names their size and says the Hub removes them itself, within about **Longest run on one copy**, so the person knows how much space comes back ([`BD03`](218-the-board.md)). The Hub deletes nothing. A problem a person cannot fix from the Board or a chat is a gap ([`X03`](000-everywhere.md) [`X16`](000-everywhere.md)). ⚠️ `SR16`
 
 ## What if code is not certain?
 
@@ -112,10 +112,10 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Last try failed ✅ | {Problem}. The Hub tried to {repair} {n} times. Last error: {cause}. | `SR11` |
 | Record ✅ | Tried to {repair} at {times}. Next retry: {time}. | `SR11` |
 | A part stops after each start ✅ | {Part} stops right after starting. Last error: {line}. | `SR13` |
-| A permission is off ✅ | {Problem}. The Hub is not allowed to {repair} on its own, so it left it. | [`X08`](000-everywhere.md) |
+| A permission is off ✅ | {Problem}. The Hub is not allowed to {repair} on its own, so it left it. To let the Hub do it, turn on {setting} in Settings > Household settings. | [`X08`](000-everywhere.md) |
 | Engine login ✅ | The {engine} login on {machine} has expired. Press **Sign in**. | `SR16` |
 | Mac keychain ✅ | The keychain on {machine} is locked. Unlock that Mac. | `SR16` |
-| Admin install ✅ | {Machine} needs {program}, which requires an administrator password. | `SR16` |
+| Admin install ✅ | {Machine} needs {program}, which requires an administrator password. Run {command} in Terminal on this machine, then try again. | `SR16` |
 | Code not certain ✅ | {Problem}. Button: **Fix with agent** | `SR20` |
 | Chat, after that press ✅ | I can fix {problem}: {plan}. Button: **Yes** | `SR21` |
 | General, a problem in your own notes ✅ | Someone pressed Fix with agent on {problem} in your notes. I can fix it: {plan}. Button: **Yes** | `SR21` |

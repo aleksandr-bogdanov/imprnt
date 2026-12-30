@@ -31,6 +31,7 @@ export const REPAIR_LINES = {
   brokeStall: board("it stopped responding for too long"),
   // A warning whose own line says what to do has nothing after it.
   repairNoTodo: board(""),
+  repairOffTodo: board("To let the Hub do it, turn on {setting} in Settings > Household settings."),
   buttonFixWithAgent: board("Fix with agent"),
   buttonYes: board("Yes"),
   buttonNo: board("No"),

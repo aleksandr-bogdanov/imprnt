@@ -84,6 +84,8 @@ test("[X08] with a permission off the Hub leaves the problem and warns instead; 
   await r.pass();
   expect(r.parts.calls).toEqual([]);
   expect(await repairWarnings(r)).toEqual([{ kind: "repair-off", text: line("repairPermissionOff", { Problem: `The chats on ${r.t.machine} is stopped`, repair: "start the chats" }), facts: [] }]);
+  const [off] = await r.sql`select todo from warnings where kind = 'repair-off'` as { todo: Said }[];
+  expect(said(off!.todo)).toBe(line("repairOffTodo", { setting: line("settingOwnPrograms") }));
   r.minutes(1);
   await r.pass();
   expect(r.parts.calls).toEqual([]);

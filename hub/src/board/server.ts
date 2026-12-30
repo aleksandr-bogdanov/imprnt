@@ -77,7 +77,7 @@ import { voiceReady } from "../voice/recognizer.ts";
 import { answerNewVersion, apiOf, grafanaAt, grafanaUrl, installGrafana, type GrafanaDeps } from "../grafana/grafana.ts";
 import { dockerStartup } from "../grafana/startup.ts";
 import { DOCKER_INSTALL, DOCKER_NAME, DOCKER_START } from "../grafana/docker.ts";
-import { installCommandRefusal } from "../install-command.ts";
+import { installCommandRefusal, shown as shownCommand } from "../install-command.ts";
 import { shownTime } from "../chat/turns.ts";
 import { secretPress, secretStays, secretsBody, secretsData, type SecretsView } from "../secrets/board.ts";
 import { entries } from "../secrets/list.ts";
@@ -1057,7 +1057,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         // machine can give: one warning that says so, until Docker is there (SR16), and a gap line naming the command to
         // run by hand there (GF01). Any other failure is said by its own cause, in plain words, with no command (X03).
         const admin: WarningSaid = { key: "repairAdmin", slots: { Machine: machine, program: { key: "programDocker" } } };
-        if (failed === "admin") await read((q) => raiseWarning(q, machine, { kind: "needs-admin", subject: DOCKER_NAME, what: admin, todo: { key: "repairNoTodo" }, facts: [] }, clock.now()));
+        // The answer to the press is shown once, so the warning keeps the command as its step.
+        if (failed === "admin") await read((q) => raiseWarning(q, machine, { kind: "needs-admin", subject: DOCKER_NAME, what: admin, todo: { key: "installNeedsTerminal", slots: { command: shownCommand(byHand) } }, facts: [] }, clock.now()));
         return await status(failed === "admin" ? installCommandRefusal(byHand, false)! : failed === "agent" ? line("repairDockerLoginItem", { Machine: machine })
           : line("repairDockerFailed", { Machine: machine, cause: line(failed === "missing" ? "repairCauseInstallerMissing" : "repairCauseInstallerFailed") }));
       }

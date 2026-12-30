@@ -3,7 +3,7 @@ import { releaseTest } from "../test-gate.ts";
 import { testBoard } from "../board/test-board.ts";
 import { decide, follow } from "../chat/questions.ts";
 import { chatHome, type ChatHome } from "../chat/test-chats.ts";
-import { raiseWarning, warningKey } from "../store/store.ts";
+import { raiseWarning, warningKey, type Said } from "../store/store.ts";
 import { readSettings, saveSettings } from "../settings/settings.ts";
 import { afterTurn } from "../logins/state.ts";
 import { findPreset } from "../engines/presets.ts";
@@ -23,6 +23,7 @@ import { machineLogin, vaultPath } from "../home.ts";
 import { sh } from "../sync/test-sync.ts";
 import { rigOf } from "./test-repair.ts";
 import { line } from "../text/catalog.ts";
+import { said } from "../text/said.ts";
 import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
@@ -147,7 +148,8 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   const asked = await b.post("/grafana/docker", {});
   expect(asked.text).toContain("Run sudo apt-get install --yes docker.io in Terminal on this machine, then try again.");
   expect(existsSync(marker)).toBe(true);
-  expect((await h.sql`select 1 from warnings where kind = 'needs-admin'`).length).toBe(1);
+  // The command stays with the warning after the press's own answer is gone.
+  expect((await h.sql`select todo from warnings where kind = 'needs-admin'`).map((w: { todo: Said }) => said(w.todo))).toEqual([line("installNeedsTerminal", { command: "sudo apt-get install --yes docker.io" })]);
   rmSync(join(h.t.bin, "sudo"));
   // The disk's limit is a setting: 2 GB free is full once the Hub needs 5.
   saveSettings(h.t.home.settings, { diskNeeded: "5" }, readSettings(h.t.home.settings).version);

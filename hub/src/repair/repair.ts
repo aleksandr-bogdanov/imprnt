@@ -2,7 +2,7 @@ import type { SQL } from "bun";
 import type { Clock } from "../clock.ts";
 import { shownTime } from "../chat/turns.ts";
 import type { Log } from "../log.ts";
-import { allowed, readSettings, type Permission, type Settings } from "../settings/settings.ts";
+import { allowed, readSettings, SETTINGS, type Permission, type Settings } from "../settings/settings.ts";
 import { raiseIn, settleWarnings, warningKey, type Finding, type Said, type WarningSaid } from "../store/store.ts";
 import { said, sentence } from "../text/said.ts";
 
@@ -96,7 +96,8 @@ async function one(d: RepairDeps, s: Settings, r: Repair, checkRun: boolean): Pr
   // a switch turned off while an earlier repair of the same pass ran holds for this one.
   if (!allowed(d.settingsFile, r.permission)) {
     await d.sql`delete from repairs where machine = ${d.machine} and kind = ${r.kind} and part = ${r.part}`;
-    await settleWarnings(d.sql, d.machine, ["repair-failed", "repair-off"], [{ kind: "repair-off", subject, what: { key: "repairPermissionOff", slots: { Problem: problem, repair } }, todo: NO_TODO, facts: [] }], now, subject);
+    await settleWarnings(d.sql, d.machine, ["repair-failed", "repair-off"], [{ kind: "repair-off", subject, what: { key: "repairPermissionOff", slots: { Problem: problem, repair } },
+      todo: { key: "repairOffTodo", slots: { setting: { key: SETTINGS[r.permission].label } } }, facts: [] }], now, subject);
     return;
   }
   const row = (await d.sql`select tries, next_at from repairs where machine = ${d.machine} and kind = ${r.kind} and part = ${r.part}` as Row[])[0];
