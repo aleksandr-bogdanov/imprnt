@@ -217,7 +217,8 @@ test("[SU21] core ships no launcher: one program, no command that opens an engin
 test("[SU02] core's install never installs the hub: other hub commands say how to get it, and hub install with no npm installs nothing", () => {
   box.stub("claude");
   const s = box.cli(["setup"]);
-  expect(s.out).not.toMatch(/hub/i);
+  // The box's folder has a random name, which may hold the word.
+  expect(s.out.replaceAll(box.s.home, "")).not.toMatch(/hub/i);
   const status = box.cli(["hub", "status"]);
   expect(status.code).toBe(1);
   expect(status.err).toBe(`${line("hubMissing")}\n`);
