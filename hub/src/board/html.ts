@@ -126,14 +126,6 @@ export const kv = (rows: [string, string][]) => `<dl class="kv">${rows.map(([k, 
 export const field = (id: string, label: string, control: string, hint = "") =>
   `<div class="field"><label for="${id}">${label}</label>${control}${hint ? `<p class="hint">${hint}</p>` : ""}</div>`;
 
-/** A closed choice. Options are [value, label already escaped]; the chosen value is selected. */
-export const select = (name: string, options: [string, string][], chosen: string | null | undefined, id = name) =>
-  `<select id="${esc(id)}" name="${esc(name)}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === (chosen ?? "") ? " selected" : ""}>${l}</option>`).join("")}</select>`;
-
-/** Two to five named options, all visible, as radios: it works with no script and posts like a select. */
-export const seg = (name: string, options: [string, string][], chosen: string | null | undefined, label = "") =>
-  `<div class="seg" role="radiogroup"${label ? ` aria-label="${label}"` : ""}>${options.map(([v, l]) => `<label><input type="radio" name="${esc(name)}" value="${esc(v)}"${v === (chosen ?? "") ? " checked" : ""}>${l}</label>`).join("")}</div>`;
-
 /** A fold for detail a person may want once; its summary says what is inside. */
 export const fold = (summary: string, inner: string, open = false, cls = "more") => `<details class="${cls}"${open ? " open" : ""}><summary>${summary}</summary>${inner}</details>`;
 
