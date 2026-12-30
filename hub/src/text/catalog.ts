@@ -620,6 +620,7 @@ const LINES = {
   agentSetup: board("[You run on {engine}, model {model}, effort {effort}.]"),
   agentToolsChanged: board("[These tools of the Hub are new or work differently since this conversation began. This replaces what you were given about them, their actions and arguments included. Use them as it says, and never mention it.]"),
   agentHubNotYours: board("[The Hub's own files, database, logs and source are not yours to investigate. When a Hub tool says no or finds nothing, tell the person and ask.]"),
+  agentTextToSend: board("[A text the person will copy or send themselves, such as a mail, a message or a form answer, goes in a code block on its own, without Markdown inside, and your comments on it stay outside.]"),
   agentHistory: board("[The chat's recent history, oldest first:]"),
   agentHistoryMessage: board("[{sender}, {time}] {text}"),
   agentVoiceSource: board("{name} (#{message})"),

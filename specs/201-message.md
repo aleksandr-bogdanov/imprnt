@@ -105,8 +105,8 @@ flowchart TD
 
 ## How does the answer get out?
 
-- The Hub posts a long answer in parts: at most **2000** characters on Discord, the limit for every bot, and **4096** on Telegram. No part cuts a line, a word or a link. On Telegram an answer's bold, links, inline code, code blocks and quotes show as Telegram's own, without their marks. ✅ `MS18`
-- **A quote is never cut.** A quote that fits in 1 message starts a new message when it would cross a limit. A quote too long for 1 message fills messages of its own, and each piece is a **complete quote**, so it copies in 1 tap on a phone, where a copy takes the whole message. The same holds for a code block. ✅ `MS28`
+- The Hub posts a long answer in parts: at most **2000** characters on Discord, the limit for every bot, and **4096** on Telegram. No part cuts a line, a word or a link. On Telegram an answer's bold, links, inline code, code blocks and quotes show as Telegram's own, without their marks. Discord has no horizontal rule, so an answer's `---` line is left out there. ✅ `MS18`
+- **A quote is never cut.** A quote that fits in 1 message starts a new message when it would cross a limit. A quote too long for 1 message fills messages of its own, and each piece is a **complete quote**, so it copies in 1 tap on a phone, where a copy takes the whole message. The same holds for a code block. A quote with empty lines stays **1 unbroken quote**. A fresh session's start text asks the agent to put a text the person will copy or send in a code block on its own. ✅ `MS28`
 - The posted answer excludes **reasoning**, including a leading `<thinking>…</thinking>` block sent as answer text. An unclosed reasoning block stays out too. If no answer remains, the **empty answer** becomes a line that says so. ✅ `MS19`
 - **If** a post fails, the Hub **keeps trying while the chat and its channel exist**. The first wait is 30 s, and each wait doubles, to at most 15 minutes. ⚠️ `MS20`
 - After **5** failed tries, one line tells the person, in that chat or their entry chat, and the card says **"Answer not delivered yet."** The tries go on. ⚠️ `MS21`

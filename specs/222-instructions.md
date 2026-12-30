@@ -16,7 +16,7 @@ Words on this page:
 - **Hub**: the program that runs the household's chats. The **Board** is its web page.
 - **Core**: imprnt Core, the program that keeps the vault. Models reach it only through its MCP tools ([`X33`](000-everywhere.md)).
 - **Engine**: the program that runs a model for a chat, such as Claude Code, Codex or OpenCode.
-- **Start text**: the text the Hub gives the engine when a chat starts a fresh session. It holds the Vault Brief ([`RL`](107-rules.md)), the Hub's line on its own files ([`CH62`](204-chats.md)), the switched-on instructions and the list of skills.
+- **Start text**: the text the Hub gives the engine when a chat starts a fresh session. It holds the Vault Brief ([`RL`](107-rules.md)), the Hub's line on its own files ([`CH62`](204-chats.md)), its line on texts to copy ([`MS28`](201-message.md)), the switched-on instructions and the list of skills.
 - **Fresh session**: a chat's session that starts with no earlier conversation in the engine ([`CH`](204-chats.md)).
 - **Persona**: who the assistant is and how it talks.
 - **Prosody**: how a voice reply sounds when it is read aloud: its pace, pitch and pauses.

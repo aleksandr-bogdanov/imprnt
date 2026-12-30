@@ -660,7 +660,8 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   if (fresh) await sql`update chats set holds_outside = false where id = ${chat.id}`;
   const out: string[] = during ? [] : [line("agentSetup", { engine: line(ENGINE_NAMES[preset.engine]), model, effort: preset.effort })];
   // The Hub's own files are not the chat's to investigate (CH62).
-  if (fresh) out.push(line("agentHubNotYours"));
+  // A code block copies in one tap, without the comments around it (MS28).
+  if (fresh) out.push(line("agentHubNotYours"), line("agentTextToSend"));
   // Claude Code resumes a conversation with the tools it began with; the other engines ask for them at each start.
   // The tools ask the chats' questions, which are loaded beside this file, so they are read when they are needed.
   const tools = (await import("../mcp/server.ts")).toolNews(deps.turn.home, chat.tools_known ?? null);

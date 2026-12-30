@@ -116,6 +116,21 @@ function quoteLines(lines: string[], limit: number): string[] {
   });
 }
 
+/** A horizontal rule after an empty line or at a block's start, with the empty line after it; under words it marks a heading. */
+const RULE = /(^|\n[ \t]*\n) {0,3}([-*_])(?:[ \t]*\2){2,}[ \t]*(?:\n[ \t]*\n|\n|$)/g;
+
+/**
+ * An agent's words in parts for Discord (MS28). Discord reads a quote line only by "> " with its space, on an empty
+ * line too, and shows a horizontal rule as its characters, so each quote mark gets its space and a rule is left out,
+ * never in a code block. Discord trims a message's end, so no part ends on an empty quote line.
+ */
+export function splitForDiscord(text: string, limit: number): Part[] {
+  const shown = blocks(text.replace(/\r\n/g, "\n")).map((b) =>
+    b.kind === "quote" ? b.lines.map((l) => l.replace(/^(\s*)>(?![ >])/, "$1> ")).join("\n") : b.kind === "text" ? whole(b).replace(RULE, "$1") : whole(b)).join("\n");
+  // An answer of nothing but a rule still goes out as written.
+  return splitAnswer(shown.trim() ? shown : text, limit).map((p) => (p.file ? p : { text: p.text.replace(/(?:\n\s*> *)+$/, "") }));
+}
+
 export function splitAnswer(text: string, limit: number): Part[] {
   const parts: Part[] = [];
   let at = "";

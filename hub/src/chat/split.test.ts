@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { splitAnswer } from "./split.ts";
+import { splitAnswer, splitForDiscord } from "./split.ts";
 
 const words = (n: number, w = "word") => Array.from({ length: n }, (_, i) => `${w}${i}`).join(" ");
 const texts = (text: string, limit: number) => splitAnswer(text, limit).map((p) => p.text);
@@ -109,4 +109,26 @@ test("[MS18] no answer makes the split go on without end: a fence or a quote mar
   expect(parts).toEqual([{ text: "line one\nline two", file: `code.${"x".repeat(60)}` }]);
   const quote = `> ${"y".repeat(60)}`;
   expect(splitAnswer(quote, 50)).toEqual([{ text: quote, file: "answer.txt" }]);
+});
+
+test("[MS28] on Discord a quote with empty lines stays one quote, also cut across posts, and a code block stays as written", () => {
+  const code = "```\n>\n---\n```";
+  expect(splitForDiscord(`Draft:\n\n> Hello,\n>\n>the room is free.\n>\n\n${code}`, 2000)).toEqual([{ text: `Draft:\n\n> Hello,\n> \n> the room is free.\n> \n\n${code}` }]);
+  const quote = Array.from({ length: 12 }, (_, i) => `> ${words(9, `p${i}w`)}`).join("\n>\n");
+  // Every limit, so that some cuts fall on an empty quote line and some posts are full to the last character.
+  for (let limit = 100; limit < 400; limit++) {
+    const parts = splitForDiscord(quote, limit).map((p) => p.text);
+    expect(parts.length).toBeGreaterThan(1);
+    for (const p of parts) {
+      expect(p.length).toBeLessThanOrEqual(limit);
+      expect(p.split("\n").every((l) => l.startsWith("> "))).toBe(true);
+      expect(p.trimEnd().endsWith(">")).toBe(false);
+    }
+  }
+});
+
+test("[MS18] on Discord a horizontal rule is left out, and a heading's underline and a table stay", () => {
+  const kept = "Title\n---\n\n| a | b |\n| --- | --- |\n| 1 | 2 |";
+  expect(splitForDiscord(`Before.\n\n---\n\n${kept}`, 2000)).toEqual([{ text: `Before.\n\n${kept}` }]);
+  expect(splitForDiscord("> one\n---\n> two", 2000)).toEqual([{ text: "> one\n\n> two" }]);
 });

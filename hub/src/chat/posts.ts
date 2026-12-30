@@ -5,7 +5,7 @@ import { readSettings, type HarvestMode, type Settings } from "../settings/setti
 import { isGeneralLine, pluginLineTypes, pluginOfKind } from "../plugins/registry.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { HUB_LINES, LIMITS, type ChatApp, type Platform, type Posted } from "./app.ts";
-import { splitAnswer, type Part } from "./split.ts";
+import { splitAnswer, splitForDiscord, type Part } from "./split.ts";
 import { uploadOf } from "../voice/send.ts";
 
 // The one way out (X14 MS18 to MS23): everything the Hub posts, an answer's parts and its own lines alike, is stored
@@ -74,10 +74,15 @@ const LEADS: Partial<Record<LineKey, LineKey>> = { lineStranger: "leadAlarm" };
 
 type Tx = SQL;
 
+/** Whether a post holds an agent's own words, which are Markdown. */
+const agentWords = (kind: string): boolean => kind === "answer" || kind === "lineAgentMessage";
+
 /** The answer's parts, stored with the answer itself in the caller's transaction: on disk before anything is posted (X14). Another chat's message shown before it is stored the same way, under its own kind (AM10). `own` marks the parts of the message's own answer, which the message already holds whole (X25). */
 export async function storeAnswer(tx: Tx, chat: ChatRow, message: number | null, text: string, limit: number, at: Date, kind: "answer" | LineKey = "answer", own = false): Promise<number | null> {
   let last: number | null = null;
-  for (const part of splitAnswer(text, limit)) {
+  // Only an agent's words are Markdown; a secret or a Hub line goes as it is.
+  const split = chat.platform === "discord" && agentWords(kind) ? splitForDiscord : splitAnswer;
+  for (const part of split(text, limit)) {
     const [row] = await tx`insert into posts (chat, message, kind, plugin, text, file, stored_at, next_try_at, own_answer) values (${chat.id}, ${message}, ${kind}, ${pluginOfKind(kind)}, ${part.text}, ${part.file ?? null}, ${at}, ${at}, ${own}) returning id`;
     last = Number(row.id);
   }
@@ -234,7 +239,7 @@ export async function postChat(deps: PostDeps, id: number): Promise<void> {
     const own = p.kind === "answer" && p.message_kind === "person" && p.sender === chat.person;
     if (quiet && !own && !chat.important.includes(p.kind)) continue;
     if (new Date(p.next_try_at) > clock.now()) break;
-    const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage", ...(p.silent ? { silent: true } : {}) })), async (r) => {
+    const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: agentWords(p.kind), ...(p.silent ? { silent: true } : {}) })), async (r) => {
       if (!r.ok && r.deferred) { await sql`update posts set next_try_at = ${r.next} where id = ${p.id}`; return; }
       if (!r.ok && r.refused) {
         // The chat hears a message is missing, in a short line of the catalog's. That line refused too is only logged,
