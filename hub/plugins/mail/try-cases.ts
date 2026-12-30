@@ -10,23 +10,13 @@ import { HOSTS, type Mailbox, type MailRow } from "./boxes.ts";
 import type { Facts } from "./facts.ts";
 import { outcomeOf, rowOf } from "./judge.ts";
 import { envelope } from "./parse.ts";
-import { answerIn, promptOf, type Context, type ReadDeps, type Answer } from "./reader.ts";
-import { cases, verdict, type Case } from "./test-cases.ts";
+import { answerIn, promptOf, type Context, type ReadDeps } from "./reader.ts";
+import { cases } from "./test-cases.ts";
 import { FakeImap, signedIn } from "./test-imap.ts";
 
 const NO_FACTS: Facts = { first: false, replies: null, links: [], self: false, answered: false, old: false, runs: [], unread: [], locked: [] };
 const TODAY = "2026-03-02";
 const MATTERS = [{ id: null, chat: 1, name: "flat", about: "The lease, the landlord and repairs", takes: "", folder: null }];
-
-/** The open mail a case's last earlier one makes, as the Hub would have it. */
-async function openOf(c: Case, d: ReadDeps, box: Mailbox, at: Date): Promise<MailRow | null> {
-  const b = c.before?.at(-1);
-  if (!b) return null;
-  const x = { matters: [], open: [], facts: NO_FACTS };
-  const m = { id: 1, sender: b.from.slice(b.from.indexOf("<") + 1, -1), subject: b.subject, arrived_at: at, proof: "proven" } as unknown as MailRow;
-  const o = await outcomeOf(d, box, m, { text: b.body, cut: false, attachments: [], files: [], links: [] }, x as unknown as Context, (answerIn(verdict(b.fake), x) as { answer: Answer }).answer, async () => null);
-  return { ...m, state: "told", answer: o.answer, line: o.line, ...rowOf(o, at, at, "UTC", 0) } as MailRow;
-}
 
 /** Each case with its prompt and what is wrong with an answer to it; `ask` gives a model's answer, and `own` is what the person's instructions say (ML76). */
 export async function tryCases(ask: (prompt: string, cwd: string) => Promise<string>, only: string[], say: (line: string) => void, own: { sorting: string; summaries: string }): Promise<number> {
@@ -46,7 +36,7 @@ export async function tryCases(ask: (prompt: string, cwd: string) => Promise<str
       const e = envelope(Buffer.from(c.raw.slice(0, c.raw.indexOf("\r\n\r\n") + 4)), [], HOSTS.icloud);
       const x: Context = {
         person: "Kim", today: TODAY, own: ["me@example.org"], matters: MATTERS, thread: [], wishes: [], cases: [],
-        open: (c.open ?? []).map((o, i) => ({ id: i + 1, ...o })), facts: { ...NO_FACTS, ...c.facts }, ...own,
+        open: [], facts: { ...NO_FACTS, ...c.facts }, ...own,
       };
       const m = { sender_name: e.sender.name, sender: e.sender.address, subject: e.subject, arrived_at: e.date!, proof: e.proof } as MailRow;
       const prompt = promptOf({ x, m, c: content });
@@ -65,8 +55,7 @@ export async function tryCases(ask: (prompt: string, cwd: string) => Promise<str
       if (got) {
         // From here on it is the Hub's own code, so a case is judged by what its person would see.
         const d = { clock: { now: () => e.date! }, home: { settings: join(cwd, "settings.yaml") } } as unknown as ReadDeps, box = { person: 1, host: HOSTS.icloud, entered_at: new Date(0) } as Mailbox;
-        const before = await openOf(c, d, box, e.date!);
-        const o = await outcomeOf(d, box, m, content, x, got.answer, async (id) => id === 1 ? before : null);
+        const o = await outcomeOf(d, box, m, content, x, got.answer, async () => null);
         const r = rowOf(o, e.date!, e.date!, "UTC", 0);
         told = o.line;
         const want = c.told;

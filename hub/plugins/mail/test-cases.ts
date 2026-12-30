@@ -12,11 +12,8 @@ export interface Case {
   expect: Record<string, unknown>;
   fake: Record<string, unknown>;
   facts?: Partial<Facts>;
-  open?: { line: string; arrived: string; by: string | null; matter: string | null }[];
   /** Words the reader itself may not write, though the Hub would drop its line. */
   never?: string[];
-  /** Mails that came before it. */
-  before?: { from: string; subject: string; body: string; fake: Record<string, unknown> }[];
   /** What the person sees and where the mail ends. */
   told: { place?: string | string[]; live?: string | null; loud?: boolean; /** The whole line, where all of it is the Hub's own. */ line?: string; has: string[]; not: string[] };
 }

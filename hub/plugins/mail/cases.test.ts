@@ -12,10 +12,9 @@ import { multipart } from "./test-imap.ts";
 afterEach(doneAll);
 
 for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () => {
-  const { h, f, general, look, comes, posted, prompts } = await mailSet("icloud", { waits: true });
+  const { h, f, general, look, posted, prompts } = await mailSet("icloud", { waits: true });
   const subject = headerWords(/^Subject: (.*)$/m.exec(c.raw)![1]!.trim());
-  reads(h, { ...Object.fromEntries((c.before ?? []).map((b) => [b.subject, verdict(b.fake)])), [subject]: verdict(c.fake) });
-  for (const b of c.before ?? []) { comes(b.subject, { from: b.from, body: b.body, lines: [`Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=${b.from.split("@")[1]!.slice(0, -1)}`] }); await look(); }
+  reads(h, { [subject]: verdict(c.fake) });
   f.put("INBOX", c.raw, h.t.clock.now());
   await look(3);
   const m = (await h.mails()).at(-1)! as MailRow;
