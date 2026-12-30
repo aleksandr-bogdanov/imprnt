@@ -183,13 +183,14 @@ export async function readNoted(sql: SQL): Promise<void> {
 
 /** Ends a mail's stay, with that of each mail that stays for it. */
 export async function endMail(tx: SQL, mail: number, how: How, at: Date): Promise<void> {
-  await tx`update mails set live = null, pings = '{}', ended = ${how}, ended_at = ${at}, tried_at = null, kept = kept or ${how === "kept"}, filed_at = null, read_set = false,
+  const ended = await tx`update mails set live = null, pings = '{}', ended = ${how}, ended_at = ${at}, tried_at = null, kept = kept or ${how === "kept"}, filed_at = null, read_set = false,
                give_at = case when ${["done", "left", "notLeft", "kept", "answered", "skipped"].includes(how)} and answer->>'chat' is not null then ${new Date(at.getTime() + GIVE_MS)}::timestamptz end,
-               state = case when state = 'unread' then 'told' else state end, place = coalesce(place, 'seen') where (id = ${mail} or (item = ${mail} and live = 'with')) and live is not null`;
+               state = case when state = 'unread' then 'told' else state end, place = coalesce(place, 'seen') where (id = ${mail} or (item = ${mail} and live = 'with')) and live is not null returning id` as { id: number }[];
   // Kept is its person's own word, and beats every test of where it rests.
   if (how === "kept") await tx`update mails m set place = case when l.id is not null then 'matter' else 'seen' end, place_matter = l.matter
                                  from mails x left join mail_matters t on t.chat = x.chat or (x.chat is null and t.id = (x.answer->>'matter')::bigint) left join mail_lists l on l.matter = t.id and l.mailbox = x.mailbox where m.id = ${mail} and x.id = m.id`;
   await retire(tx, mail, how, at);
+  for (const { id } of ended) if (Number(id) !== mail) await retire(tx, Number(id), how, at);
 }
 
 /** The mails that only wait to be seen and that nobody left out, each with its message in its chat: those the 1 press for all is for (ML70). */

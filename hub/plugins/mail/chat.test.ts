@@ -187,6 +187,17 @@ test("[ML23] [ML64] moving mail by hand clears the promised folder and reader", 
   }
 });
 
+test("[ML22] a follow-up told separately loses its buttons when the first mail is skipped", async () => {
+  const { h, log, comes, look, presses } = await mailSet("icloud", { waits: true });
+  reads(h, { Visit: verdict({ asks: "act", say: "A visit is proposed." }), Map: verdict({ joins: 1, effect: "adds", say: "Map attached." }) });
+  comes("Visit"); await look();
+  comes("Map"); await look();
+  const map = h.discord.messages.find((m) => m.channel_id === log.place && shown(m).includes("Map attached."))!;
+  expect(h.discord.buttons(map.id).length).toBeGreaterThan(0);
+  await presses(log, "A visit is proposed.", line("buttonMailSkip"));
+  expect(h.discord.buttons(map.id)).toHaveLength(0);
+});
+
 test("[ML29] a wish is kept in the person's own words and given with every mail", async () => {
   const { h, comes, look, use, prompts } = await mailSet();
   await use({ action: "remember", says: "never tell me about sign-ins" });
