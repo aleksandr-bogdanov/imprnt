@@ -1,27 +1,21 @@
 import { afterEach, expect, test } from "bun:test";
 import { saveWindow } from "../../src/logins/state.ts";
-import type { ChatRow } from "../../src/chat/posts.ts";
 import { doneAll } from "../../src/test-home.ts";
 import { line } from "../../src/text/catalog.ts";
 import { said } from "../../src/text/said.ts";
-import { mailboxes, type Mailbox } from "./boxes.ts";
-import { mailHome, reads, seen, verdict, type MailHome } from "./test-mail.ts";
-import { mail, type FakeImap } from "./test-imap.ts";
+import { mailboxes } from "./boxes.ts";
+import { mailSet, reads, seen, verdict, type MailHome } from "./test-mail.ts";
+import { mail } from "./test-imap.ts";
 
 afterEach(doneAll);
 
-interface Set { h: MailHome; f: FakeImap; box: Mailbox; person: number; general: ChatRow; log: ChatRow; /** Moves the clock and lets the Hub do what is due. */ after(minutes: number): Promise<void>; warned(): Promise<string[]> }
-async function set(answered = true): Promise<Set> {
-  const h = await mailHome();
-  const { id: person, discord } = await h.person("Kim", { discord: "1" });
-  const log = await h.chat(person, "discord", "mail");
-  const { f, box } = await h.connect(person, "icloud", (f) => { f.folder("Flat"); f.put("INBOX", mail({ subject: "Old", id: "old" })); });
-  await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
-  if (answered) await h.sql`update mailboxes set approved_at = connected_at - interval '1 second'`;
-  await h.start();
-  await h.run(2);
-  return { h, f, box, person, general: discord!, log,
-    after: async (minutes) => { h.t.clock.advance(minutes * 60_000); await h.run(4); h.t.clock.advance(60_000); await h.run(1); await seen(h); await h.run(1); },
+async function set() {
+  const { h, f, person, general, log } = await mailSet("icloud", {
+    unlisted: true,
+    setUp(f) { f.folder("Flat"); f.put("INBOX", mail({ subject: "Old", id: "old" })); },
+  });
+  return { h, f, person, general, log,
+    after: async (minutes: number) => { h.t.clock.advance(minutes * 60_000); await h.run(4); h.t.clock.advance(60_000); await h.run(1); await seen(h); await h.run(1); },
     warned: async () => (await h.sql`select what from warnings where kind like 'mail-%' order by key` as { what: Parameters<typeof said>[0] }[]).map((w) => said(w.what)) };
 }
 /** The clock's own time, since the host's mails arrive on it here. */
