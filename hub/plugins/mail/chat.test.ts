@@ -275,18 +275,19 @@ test("[ML62] Spam puts a mail in the host's own spam folder at once, also while 
   expect(prompts().at(-1)).toContain(line("mailCaseSpam"));
 }, 60_000);
 
-test("[ML71] what waits for its person says first what is to do and has the same buttons whatever that is: a word to the agent, or Skip", async () => {
+test("[ML71] [ML26] a task offers Skip or Tell the agent, which brings that mail even if another cannot be fetched", async () => {
   const { h, f, flat, look, comes, presses, prompts, use, id } = await mailSet("icloud", { waits: true });
   const act = (step: string, say: string) => verdict({ matter: 1, asks: "act", by: null, needs: "check", step, say });
   reads(h, { Locked: act("Find the password of the plan", "The plan is locked."), Portal: act("Read the letter in the portal", "A letter waits.") }, "Noted.");
   const at = (words: string) => h.discord.messages.find((m) => m.channel_id === flat.place && shown(m).includes(words))!;
   const buttons = (words: string) => at(words).components!.flatMap((r: any) => r.components).filter((c: any) => c.type === 2);
-  comes("Locked"); comes("Portal"); await look();
+  comes("Locked", { body: "The plan starts in May." }); comes("Portal"); await look();
   for (const [step, say] of [["Find the password of the plan", "The plan is locked."], ["Read the letter in the portal", "A letter waits."]] as const) {
     expect([at(say).content, stripOf(at(say))]).toEqual([`**To do: ${step}**`, say]);
     expect(buttons(say).map((b: any) => [b.label, b.style])).toEqual([[line("buttonMailTell"), 2], [line("buttonMailSkip"), 2], [line("buttonMailShow"), 2]]);
   }
   // The button opens a box at once, and what is written there comes to the agent as its person's own message about that mail.
+  f.faults.push({ when: /^UID FETCH 2 .*BODYSTRUCTURE/, how: "NO unavailable" });
   const box = await h.discord.press(at("The plan is locked.").id, "1", buttons("The plan is locked.")[0].custom_id);
   expect([box.response.type, box.response.data.title]).toEqual([9, line("buttonMailTell")]);
   void h.discord.press(at("The plan is locked.").id, "1", box.response.data.custom_id, { said: "It is my contract number, look it up" });
@@ -295,6 +296,7 @@ test("[ML71] what waits for its person says first what is to do and has the same
   for (let i = 0; i < 60 && !told(); i++) { await h.run(1, ["turn"]); await Bun.sleep(60); }
   await h.run(5);
   const turn = told()!;
+  expect(allMarked(turn, "The plan starts in May.")).toBe(true);
   for (const x of ["| **To do: Find the password of the plan**", "close it with done"]) expect(turn).toContain(x);
   expect(buttons("The plan is locked.").map((b: any) => b.label)).toContain(line("buttonMailSkip"));
   await use({ action: "done", mail: await id("Locked") }, flat); await look();

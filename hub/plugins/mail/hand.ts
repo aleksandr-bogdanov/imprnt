@@ -1,7 +1,7 @@
 import type { SQL } from "bun";
 import { holdsOutside, line, marked, shownTime, type Brought, type ChatRow, type Clock, type QuestionRow, type RepliedTo } from "imprnt-hub/plugin";
 import { askMail } from "./ask.ts";
-import { GIVEN } from "./give.ts";
+import { GIVEN, MOST_GIVEN } from "./give.ts";
 import { settled } from "./tell.ts";
 
 // The posts about mail a chat's agent is given with its person's next message, each marked as another's words, with the
@@ -19,7 +19,7 @@ export async function mailsFor(d: { sql: SQL; clock: Clock; most: number; zone: 
   if (Number(message.person) !== Number(chat.person)) return NOTHING;
   // One that brings mails whole brings no other: those wait for their person's own next word (ML69).
   if ((await sql`select 1 from messages where id = ${message.id} and starts_with(platform_id, ${GIVEN})`).length) return NOTHING;
-  const replied = to ? (await sql`select mail from mail_posts where question = ${to.question} or post = ${to.post}` as { mail: number }[]).map((x) => Number(x.mail)) : [];
+  const replied = to ? (await sql`select mail from mail_posts where question = ${to.question} or post = ${to.post} order by id` as { mail: number }[]).map((x) => Number(x.mail)) : [];
   // A question comes as it stands in the chat, including what its person decided.
   // The store gives a list of numbers as a typed one, which JSON would write as an object.
   const all = (await sql`select coalesce(p.text, q.shows) as shows, coalesce(p.delivered_at, q.asked_at) as at, q.kind, q.state, q.subject, array_agg(x.id)::int[] as rows, array_agg(x.mail order by x.mail)::int[] as mails
@@ -35,7 +35,17 @@ export async function mailsFor(d: { sql: SQL; clock: Clock; most: number; zone: 
   for (let left = d.most; some.length < since.length && (left -= since[some.length]!.shows.length) > 0;) some.push(since[some.length]!);
   // A line that lists many mails brings none of their texts.
   const wanted = [...new Set([...(alone && replied.length > 3 ? [] : replied), ...(alone ? [] : some.flatMap((p) => p.mails))])];
-  const got = wanted.length ? await askMail(d, { person: Number(chat.person), chat: Number(chat.id) }, { action: "texts", mails: wanted }, WAIT_SECONDS, signal) : null;
+  // The mail the person asked about comes first, on its own, so a timeout on another loses none of it.
+  const first = replied.length ? 1 : 0, until = d.clock.now().getTime() + WAIT_SECONDS * 1000;
+  const texts: string[] = [];
+  let left = MOST_GIVEN;
+  for (const mails of [wanted.slice(0, first), wanted.slice(first)]) {
+    const seconds = (until - d.clock.now().getTime()) / 1000;
+    if (!mails.length || seconds <= 0 || left <= 0 || signal.aborted) continue;
+    const got = await askMail(d, { person: Number(chat.person), chat: Number(chat.id) }, { action: "texts", mails, most: left }, seconds, signal);
+    texts.push("why" in got ? line("agentMailNot", { reason: got.why }) : got.text);
+    if ("text" in got) left -= got.text.length;
+  }
   await holdsOutside(sql, Number(chat.id));
   const rows = all.flatMap((p) => p.rows);
   return {
@@ -43,7 +53,7 @@ export async function mailsFor(d: { sql: SQL; clock: Clock; most: number; zone: 
       ...(some.length ? [line("agentMailPosts"), ...some.flatMap(shown)] : []),
       ...(since.length > some.length ? [line("agentMailOlder", { n: since.length - some.length })] : []),
       ...(answers.length ? [line("agentMailReply"), ...answers.flatMap(shown)] : []),
-      ...(got ? ["why" in got ? line("agentMailNot", { reason: got.why }) : got.text] : []),
+      ...texts,
     ],
     ...(replied.length ? { answers: true } : {}),
     async taken(sql) { await sql`update mail_posts set went_with = ${message.id} where id in ${sql(rows)} and went_with is null`; },

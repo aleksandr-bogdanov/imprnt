@@ -81,7 +81,7 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
     if (!named) return { why: whichBox(boxes) };
     return await (a.action === "old" ? old(d, person, chat, named, a) : find(d, named, a));
   }
-  if (a.action === "texts") return await texts(d, person, (a.mails as number[]) ?? []);
+  if (a.action === "texts") return await texts(d, person, (a.mails as number[]) ?? [], a.most as number | undefined);
   // Everything else is about one mail, of this person's own.
   const [m] = await sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where m.id = ${Number.isInteger(a.mail) ? a.mail as number : 0} and b.person = ${person} and m.gone_at is null` as MailRow[];
   const box = m && await mailbox(sql, Number(m.mailbox));
@@ -203,9 +203,9 @@ async function readFirst(d: ReadDeps, box: Mailbox, m: MailRow, imap: Imap): Pro
 }
 
 /** Mails' texts, fetched fresh, together at most `MOST_GIVEN` characters; the first named come first. Of one that gives orders only its line (ML40). */
-async function texts(d: ReadDeps, person: number, ids: number[]): Promise<Got> {
+async function texts(d: ReadDeps, person: number, ids: number[], most = MOST_GIVEN): Promise<Got> {
   const out: string[] = [];
-  let left = MOST_GIVEN;
+  let left = Math.min(most, MOST_GIVEN);
   const no = (m: MailRow) => out.push(line("mailAskNumber", { number: Number(m.id) }), m.line ? marked(m.line) : "", line(m.answer?.orders ? "mailAskOrders" : "mailAskNotRead"));
   for (const box of await mailboxes(d.sql, person)) {
     const mine = (await d.sql`select * from mails where mailbox = ${box.id} and id = any(${d.sql.array(ids, "bigint")})` as MailRow[]).sort((a, b) => ids.indexOf(Number(a.id)) - ids.indexOf(Number(b.id)));
