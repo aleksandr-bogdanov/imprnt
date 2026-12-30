@@ -540,16 +540,6 @@ test("[SL27] a reading that fails is no reading: the minute keeps no sample of i
   expect(await soon(h, async () => (await samples(h, "other")).length === others + 1, 70)).toBe(true);
 }, SLOW);
 
-test("[SL27] the Hub's seams in fake mode pick the fake memory probe", async () => {
-  const was = process.env.IMPRNT_HUB_FAKES;
-  process.env.IMPRNT_HUB_FAKES = "1";
-  try {
-    const { seams } = await import("../cli.ts");
-    const { FakeProbe } = await import("./probe.ts");
-    expect(seams({ path: "", home: "/nonexistent" }).probe).toBeInstanceOf(FakeProbe);
-  } finally { if (was === undefined) delete process.env.IMPRNT_HUB_FAKES; else process.env.IMPRNT_HUB_FAKES = was; }
-});
-
 test("[SL06][SL13] a chat switched to Per message ends its idle agent before it asks for a slot: with that agent holding the only one, its message still answers", async () => {
   const { h, mara } = await household();
   slots(h, { maxWorking: 1, fewest: 1, spare: 0 });
@@ -570,6 +560,7 @@ test("[SL27] the chats a test or IMPRNT_HUB_FAKES=1 starts measure with the fake
   for (let i = 0; i < 1500 && !total.length; i++) { total = await h.sql`select bytes from memory_samples where kind = 'total'` as { bytes: string }[]; if (!total.length) await Bun.sleep(10); }
   await h.t.services.stop("chats");
   expect(total.map((r) => Number(r.bytes))).toEqual([8192 * MB]);
+  expect(Number((await h.sql`select sum(bytes) as used from memory_samples where kind in ('other', 'chat')`)[0].used)).toBe(2048 * MB);
   expect((await h.sql`select pressure from slot_state`).map((r: { pressure: boolean }) => r.pressure)).toEqual([false]);
 }, SLOW);
 
