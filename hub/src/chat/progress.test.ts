@@ -119,6 +119,9 @@ test("[PC04] the card shows the current step only from the engine's real events:
   const go = driven(h, [{ tool: "Grep", input: { pattern: "dentist" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "When is the dentist?");
+  // Hold the clock while the engine starts so machine load adds no time to the card.
+  await runUntil(h, m.id, (r) => r.taken);
+  await stepIn(h, m.id);
   expect(await cardUntil(h, m.id, (t) => t.includes(line("stepSearch")))).toMatch(/^-# searching files · \ds$/);
   // A minute with no event: the step stays the one the engine reported; only its time moves.
   await h.run(60, ["turn"]);
