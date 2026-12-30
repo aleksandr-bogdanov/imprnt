@@ -58,35 +58,20 @@ function agentFact(page: Page, d: ChatPageData): Fact[] {
   return [{ id: "agent", label: ln(page, "chatKeptLabel"), value: ln(page, a.key), state: a.state, ...(d.agent?.at ? { hint: ln(page, "asOf", { time: time(page, d.agent.at) }) } : {}) }];
 }
 
-/**
- * Every press of the chat in one list, for a program's toolbar: the one its state needs first (Stop, Resume, Reopen,
- * Reconnect), then Pause, Compact and Restart, quiet. Restart asks first while an answer runs, since that answer stops
- * and does not carry on (BD38 BD59 CH53).
- */
-function toolbarOf(page: Page, d: ChatPageData): Control[] {
-  const c = d.chat;
-  const out: Control[] = [];
-  if (d.running) out.push(press("stop", ln(page, "chatStop"), `/chats/${c.id}/stop`));
-  if (c.state === "archived") out.push(press("reopen", ln(page, "buttonReopen"), `/chats/${c.id}/reopen`));
-  else if (c.state === "open" && c.paused) out.push(press("resume", ln(page, "buttonResume"), `/chats/${c.id}/resume`));
-  if (d.reconnect) out.push(press("reconnect", ln(page, "buttonReconnect"), `/chats/${c.id}/reconnect`));
-  if (c.state !== "open") return out;
-  if (!c.paused) out.push(press("pause", ln(page, "buttonPause"), `/chats/${c.id}/pause`, {}, "quiet"));
-  if (!c.gone_at) out.push(press("compact", ln(page, "buttonCompact"), `/chats/${c.id}/compact`, {}, "quiet"));
-  if (d.running || d.agent?.running) out.push(press("restart", ln(page, "buttonRestart"), `/chats/${c.id}/restart`, {}, "quiet", d.running ? { confirm: ln(page, "chatRestartConfirm") } : {}));
-  return out;
-}
-
-/** Stop while a turn runs, then Resume while paused or Reopen while archived, and Restart while something of it runs (BD38 BD59). */
-function headOf(page: Page, d: ChatPageData): { head: Control[]; headAbout?: string } {
+/** The toolbar adds Reconnect and the agent's presses before Restart, which asks first while an answer runs (BD59 BD69). */
+function headOf(page: Page, d: ChatPageData, needs: Item[], agent: ChatView["agent"]) {
   const c = d.chat;
   const head: Control[] = [];
   if (d.running) head.push(press("stop", ln(page, "chatStop"), `/chats/${c.id}/stop`));
   if (c.state === "archived") head.push(press("reopen", ln(page, "buttonReopen"), `/chats/${c.id}/reopen`));
   else if (c.state === "open" && c.paused) head.push(press("resume", ln(page, "buttonResume"), `/chats/${c.id}/resume`));
-  const restart = c.state === "open" && (d.running || d.agent?.running);
-  if (restart) head.push(press("restart", ln(page, "buttonRestart"), `/chats/${c.id}/restart`, {}, "quiet"));
-  return { head, ...(restart ? { headAbout: ln(page, "chatRestartAbout") } : {}) };
+  const reconnect = needs.find((n) => n.id === "reconnect");
+  const toolbar = [...head, ...(reconnect?.controls ?? []), ...(agent?.presses ?? [])];
+  if (c.state !== "open" || !(d.running || d.agent?.running)) return { head, toolbar };
+  const restart = press("restart", ln(page, "buttonRestart"), `/chats/${c.id}/restart`, {}, "quiet");
+  head.push(restart);
+  toolbar.push(d.running ? { ...restart, confirm: ln(page, "chatRestartConfirm") } : restart);
+  return { head, headAbout: ln(page, "chatRestartAbout"), toolbar };
 }
 
 /** What needs a person: a gone channel, a cut-off turn, its machine out of touch, the archived note, a failed harvest, a move to cancel (CH53 CT20 BD55 HV36). */
@@ -324,15 +309,17 @@ export function chatView(i: ChatInput): ChatView {
   const tools = i.tools.length ? link("tools", ln(page, "toolsHeading"), `/settings/people/${c.person}#tools`, false) : undefined;
   const asked = d.pending ? resolveChange(i.agents, c, d.pending) : null;
   const rename = renameOf(page, d);
+  const needs = needsOf(page, d);
+  const { toolbar, ...buttons } = headOf(page, d, needs, agent);
   return {
     type: "chat", path: `/chats/${c.id}`, title: c.name, zoneLine: ln(page, "timesAre", { zone: page.zone }), complete: true,
     ...(i.notice !== undefined ? { notice: noticeOf(i.notice, stays) } : {}),
     chat: Number(c.id), name: c.name, crumb: link("chats", ln(page, "navChats"), "/chats", false),
-    state: stateOf(page, d), ...headOf(page, d), needs: needsOf(page, d),
+    state: stateOf(page, d), ...buttons, needs,
     ...(agent ? { agent } : {}),
     progress: progressOf(page, d, i.settings),
     ...(rename ? { rename } : {}),
-    setup, toolbar: toolbarOf(page, d), overview: overviewOf(page, setup, agentFact(page, d), lists, i.tools, Number(c.person)),
+    setup, toolbar, overview: overviewOf(page, setup, agentFact(page, d), lists, i.tools, Number(c.person)),
     ...(asked && !("refused" in asked) ? { pending: ln(page, "chatChangePending", { parts: asked.parts }) } : {}),
     change: changeOf(page, i.agents, d),
     harvest: harvestOf(page, i.settings, d),
