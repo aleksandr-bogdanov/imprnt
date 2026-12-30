@@ -9,7 +9,6 @@ const flush = () => Bun.sleep(20);
 function setup() {
   const clock = new PinnedClock("2026-11-30T09:00:00Z");
   const fake = new FakeDiscord(clock);
-  fake.now = () => clock.now();
   const app = new Discord(fake.url, fake.token, clock);
   clean.push(() => { app.close(); fake.stop(); });
   return { clock, fake, app };

@@ -31,7 +31,6 @@ function setup() {
   const t = testHome();
   symlinkSync(resolve(import.meta.dir, "../../../src/cli/main.ts"), join(t.bin, "imprnt"));
   const discord = new FakeDiscord(t.clock);
-  discord.now = () => t.clock.now();
   onDone(async () => discord.stop());
   const telegram = new FakeTelegram();
   onDone(async () => telegram.stop());
@@ -78,7 +77,7 @@ releaseTest("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][
   const runtime = startChats({ home: t.home, sql, clock: t.clock, machine: t.machine, log: t.log, apps: await openApps(t.home, sql),
     turn: { home: t.home, programs: t.programs, sql, clock: t.clock, hub: { bun: process.execPath, cli: CLI }, work: t.work } });
   onDone(() => runtime.stop({ endTurns: true }));
-  const tick = async (n = 1) => { for (let i = 0; i < n; i++) { t.clock.advance(1000); await runtime.idle(["turn"]); await Bun.sleep(10); } };
+  const tick = async () => { t.clock.advance(1000); await runtime.idle(["turn"]); await Bun.sleep(10); };
   const until = async (ok: () => Promise<boolean> | boolean) => { for (let i = 0; i < 100; i++) { if (await ok()) return; await tick(); } expect(await ok()).toBe(true); };
   await until(() => discord.gateway.some(g => g.identified));
   const chat = async (name: string) => (await sql`select * from chats where name = ${name}`)[0];
@@ -170,7 +169,6 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   const first = discord.guild.id;
   const install = await t.install(["main", "", "discord", discord.token, "", "", `discord 111 ${first}`]);
   expect(install.said.join("\n")).toMatch(lineLike("installDiscordInvite"));
-  expect(install.said.join("\n")).toMatch(lineLike("installDiscordInvite"));
   const invitation = install.said.join("\n").match(/https:\/\/discord.com\/oauth2\/authorize\?\S+/)?.[0].replace(/\.$/, "");
   expect(invitation).toBeDefined();
   const url = new URL(invitation!);
@@ -188,7 +186,6 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   const board = await testBoard(t);
   const invited = await board.post("/people/add", { accounts: `discord 111 ${first}` });
   expect(invited.html).toContain(`href="${invitation!.replaceAll("&", "&amp;")}"`);
-  expect(invited.text).toMatch(lineLike("personDiscordInvite"));
   expect(invited.text).toMatch(lineLike("personDiscordInvite"));
   expect(invited.text).not.toContain("finish with Add person");
   // The form comes back with what was typed, its name field filled with the name the app shows (BD49).
@@ -247,7 +244,6 @@ test("[IH28][IH15] Discord refusing the Archive's permissions leaves the install
 test("[MS29] Discord server routes keep independent rate-limit buckets on the one adapter", async () => {
   const clock = new PinnedClock("2026-11-30T09:00:00Z");
   const fake = new FakeDiscord(clock);
-  fake.now = () => clock.now();
   const second = fake.addServer("Cedar room");
   const app = new Discord(fake.url, fake.token, clock);
   app.useScheduler(clock);

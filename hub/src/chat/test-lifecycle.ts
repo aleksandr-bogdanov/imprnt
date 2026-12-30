@@ -122,8 +122,6 @@ export class FakeHarvester implements Harvester {
   hold: Promise<void> | null = null;
   stopping: Promise<void> | null = null;
   fail = false;
-  /** The chats whose harvests fail, beside `fail` for every chat's. */
-  failFor = new Set<number>();
   /** The reason a failing harvest gives, as the production harvester names one from Core's result. */
   failure: HarvestFailure | undefined = undefined;
   saves: string[] = [];
@@ -138,7 +136,7 @@ export class FakeHarvester implements Harvester {
       // A harvest stopped through its signal saves nothing (CH23).
       if (signal.aborted) { run.stopped = true; await this.stopping; return { ok: false, saved: [] }; }
       if (this.refused) return { ok: false, saved: [], refused: this.refused, windows: this.windows };
-      if (this.fail || this.failFor.has(Number(chat.id))) return { ok: false, saved: [], windows: this.windows, ...(this.failure ? { failure: this.failure } : {}) };
+      if (this.fail) return { ok: false, saved: [], windows: this.windows, ...(this.failure ? { failure: this.failure } : {}) };
       return { ok: true, saved: [...this.saves], windows: this.windows };
     } finally { run.ended = true; }
   }

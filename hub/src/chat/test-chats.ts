@@ -69,23 +69,20 @@ export async function chatHome(opts: { start?: string; preset?: Preset; telegram
   const r = await t.installed();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   const preset = opts.preset ?? OPUS;
-  writeFileSync(t.home.settings, JSON.stringify({ presets: [preset], household: presetId(preset) }));
+  // A test's Generals stop after each reply unless it keeps them running, so only the chats a test means to keep hold
+  // a slot and an agent of their own; the shipped default keeps them running (SL02).
+  writeFileSync(t.home.settings, JSON.stringify({ presets: [preset], household: presetId(preset), timeZone: "UTC", keptRunningGeneral: "per-message" }));
   fakeLogin(engineHome(t.home, "claude-code", HOUSEHOLD_LOGIN), "claude-code");
   fakeLogin(engineHome(t.home, "codex", HOUSEHOLD_LOGIN), "codex");
   mkdirSync(t.home.keys, { recursive: true });
   writeFileSync(join(t.home.keys, "openrouter"), "sk-or-v1-test-0123456789abcdef\n");
   const sql = connect(t.home, machineLogin(t.machine), undefined, opts.pool ?? 4);
   const discord = new FakeDiscord(t.clock);
-  discord.now = () => t.clock.now();
   const telegram = new FakeTelegram();
   telegram.now = () => t.clock.now();
   mkdirSync(t.home.bots, { recursive: true });
   writeFileSync(join(t.home.bots, "discord"), discord.token);
   writeFileSync(join(t.home.bots, "telegram"), telegram.token);
-  const settings = JSON.parse(await Bun.file(t.home.settings).text());
-  // A test's Generals stop after each reply unless it keeps them running, so only the chats a test means to keep hold
-  // a slot and an agent of their own; the shipped default keeps them running (SL02).
-  writeFileSync(t.home.settings, JSON.stringify({ ...settings, timeZone: "UTC", keptRunningGeneral: "per-message" }));
   fakePlatforms(t, discord, telegram);
   await sql`insert into bots (platform, me) values ('discord', ${discord.bot.id})`;
   if (opts.telegram !== false) await sql`insert into bots (platform, me) values ('telegram', ${String(telegram.bot.id)})`;

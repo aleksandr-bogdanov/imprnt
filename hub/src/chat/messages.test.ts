@@ -1086,7 +1086,7 @@ releaseTest("[X35] one cause, one line: when Discord fails for several of a pers
 
 test("[X40] General gets only what needs the person and cannot wait: a warning that can wait stays on the Board, the alarm of an unknown account goes to General", async () => {
   const h = await chatHome();
-  const { id: mara, telegram: general } = await h.person("Mara Lind", { telegram: 501 });
+  const { id: mara } = await h.person("Mara Lind", { telegram: 501 });
   await h.start();
   // Two warnings that can wait: a message sent twice, and an engine missing on its machine.
   const m = h.telegram.say(501, 501, "hello");
@@ -1103,5 +1103,4 @@ test("[X40] General gets only what needs the person and cannot wait: a warning t
   h.telegram.say(-100777, 999, "let me in");
   await h.run(3);
   expect((await h.said("telegram", 501)).at(-1)).toStartWith("Alarm: Someone outside the household wrote to the bot on Telegram");
-  expect(general).toBeDefined();
 }, SLOW);

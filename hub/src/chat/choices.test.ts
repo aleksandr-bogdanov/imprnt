@@ -122,7 +122,7 @@ test("[PC29] during quiet hours the card of a person's own message comes through
 
 test("[PC30] press Stop on the card of a turn that runs a command for an hour: the command and the turn end, and the card shows the stopped turn; on Telegram too, and on the chat's Board page", async () => {
   const h = await chatHome();
-  const { discord: dc, telegram: tg } = await h.person("Mara Lind", { discord: "111", telegram: 501 });
+  const { discord: dc } = await h.person("Mara Lind", { discord: "111", telegram: 501 });
   const pid = join(h.t.root, "sleep.pid");
   h.script({ steps: [{ tool: "Bash", input: { command: "sleep 3600" } }, { sleep: pid }] });
   await h.start();
@@ -168,7 +168,6 @@ test("[PC30] press Stop on the card of a turn that runs a command for an hour: t
   await runUntil(h, r.id, (x) => x.outcome === "stopped");
   for (let i = 0; i < 200 && alive(third); i++) await Bun.sleep(10);
   expect(alive(third)).toBe(false);
-  expect(tg).toBeDefined();
 }, SLOW);
 
 const rmIfThere = (path: string) => rmSync(path, { force: true });

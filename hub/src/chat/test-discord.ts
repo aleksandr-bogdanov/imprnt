@@ -163,7 +163,7 @@ export class FakeDiscord {
     return String(this.last);
   }
 
-  addServer(name: string, joined = true): string {
+  addServer(name: string): string {
     const id = this.id();
     const guild = { id, name, owner_id: this.id() };
     const roles = new Map([[id, { id, name: "@everyone", permissions: String(EVERYONE) }]]);
@@ -171,7 +171,7 @@ export class FakeDiscord {
     this.servers.set(id, { guild, roles, members });
     const hub = this.role("Hub", MANAGER, id);
     members.set(this.bot.id, [hub]);
-    if (joined) this.joined.add(id);
+    this.joined.add(id);
     return id;
   }
 
@@ -462,10 +462,7 @@ export class FakeDiscord {
       return this.json({ audit_log_entries: entries.slice(0, limit), users: [] });
     }
     if ((m = p.match(/^\/channels\/(\d+)$/)) && (req.method === "GET" || req.method === "PATCH" || req.method === "DELETE")) {
-      const c = this.channels.get(m[1]!);
-      if (!c) return this.json({ message: "Unknown Channel", code: 10003 }, 404);
-      // A channel the bot may not view is no channel it may read or change.
-      if (!this.visible(c)) return this.json({ message: "Missing Access", code: 50001 }, 403);
+      const c = this.channels.get(m[1]!)!;
       if (req.method === "GET") return this.json(c);
       // Delete Channel and Modify Channel require Manage Channels (Discord's channel resource).
       if (!(this.effective(c.id, this.bot.id) & ((1n << 4n) | ADMINISTRATOR))) return this.json({ message: "Missing Permissions", code: 50013 }, 403);
@@ -574,7 +571,6 @@ export class FakeDiscord {
     }
     if ((m = p.match(/^\/channels\/(\d+)\/messages$/))) {
       const channel = m[1]!;
-      if (!this.channels.has(channel)) return this.json({ message: "Unknown Channel", code: 10003 }, 404);
       if (req.method === "GET") {
         const held = this.heldReads.get(channel);
         if (held) await held;

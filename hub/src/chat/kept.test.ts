@@ -377,7 +377,6 @@ test("[SL07] an OpenCode conversation made per message goes on, once its chat is
   expect((await ask(h, c.place, "two")).answer).toMatch(/: turn 2$/);
   const kept = starts(h).filter((x) => x.cwd === made && x.pid !== first.pid);
   expect(kept.length).toBe(1);
-  expect(kept[0]!.cwd).toBe(made);
 }, SLOW);
 
 test("[SL07] an OpenCode conversation whose per-message turn was stopped goes on, once its chat is kept running, in the folder it was made in", async () => {
@@ -398,7 +397,6 @@ test("[SL07] an OpenCode conversation whose per-message turn was stopped goes on
   expect((await ask(h, c.place, "two")).answer).toMatch(/: turn 2$/);
   const kept = starts(h).filter((x) => x.cwd === made && x.pid !== first.pid);
   expect(kept.length).toBe(1);
-  expect(kept[0]!.cwd).toBe(made);
 }, SLOW);
 
 test("[SL06] a chat switched to Per message ends its idle kept-running agent before its first message per message starts", async () => {

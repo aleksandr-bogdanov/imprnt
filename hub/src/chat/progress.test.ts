@@ -1,8 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { runCheck } from "../check.ts";
-import { said } from "../text/said.ts";
 import { CLI, doneAll, onDone } from "../test-home.ts";
 import { cleaned, keepCards, redact } from "./cards.ts";
 import { postChat } from "./posts.ts";
@@ -300,7 +298,7 @@ test("[PC12] after the reply: One line, the default, Every step and Nothing, eac
 
 test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card with a bold lead, whatever the choice; a card is a small grey line on Discord and an italic one on Telegram", async () => {
   const h = await chatHome();
-  const { discord: dc, telegram: tg } = await h.person("Mara Lind", { discord: "111", telegram: 501 });
+  const { discord: dc } = await h.person("Mara Lind", { discord: "111", telegram: 501 });
   setting(h, { afterAnswer: "remove" });
   driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);
   await h.start();
@@ -320,7 +318,6 @@ test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card 
   const card = h.telegram.sent.find((x) => x.text.startsWith(line("leadNotDelivered")))!;
   expect(card.text).toMatch(/^Answer not delivered yet\. Still trying · \d+h \d+m\nlast: reading a file$/);
   expect(card.entities).toEqual([{ type: "italic", offset: 0, length: card.text.length }, { type: "bold", offset: 0, length: line("leadNotDelivered").length }]);
-  expect(tg).toBeDefined();
 }, SLOW);
 
 test("[PC11][PC12][PC16] a ⏳ Telegram no longer lets the bot delete, 48 hours on, holds up no final card: the one line after the answer, and a stopped turn's whole card", async () => {

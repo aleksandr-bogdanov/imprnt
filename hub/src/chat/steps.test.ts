@@ -153,11 +153,10 @@ test("[PC17][PC31] OpenCode sends a text in pieces, which stay one note, and nam
 });
 
 test("[PC17] a tool's name becomes plain words by one rule: its verb, what it acts on, and the app's name without what the engine or the tool adds to it", () => {
-  const says = (name: string, input?: Wire) => stepLine({ kind: "tool", name, ...(input ? { input } : {}) });
   expect(Object.fromEntries([
     "mcp__whenful__get_schedule", "mcp__whenful__plan_my_day", "mcp__whenful__batch_create_tasks", "mcp__whenful__whoami", "mcp__linear-server__save_issue", "mcp__notion__notion-get-async-task",
     "mcp__google-sheets__sheets_update_values", "mcp__plugin_slack_slack__sendMessage", "mcp__shop__db_get", "mcp__weather__search", "ToolSearch", "whenful_update_task",
-  ].map((n) => [n, says(n)]))).toEqual({
+  ].map((n) => [n, stepLine({ kind: "tool", name: n })]))).toEqual({
     mcp__whenful__get_schedule: "Whenful: getting the schedule", mcp__whenful__plan_my_day: "Whenful: planning my day", mcp__whenful__batch_create_tasks: "Whenful: creating tasks",
     mcp__whenful__whoami: "Whenful: using whoami", "mcp__linear-server__save_issue": "Linear: saving an issue", "mcp__notion__notion-get-async-task": "Notion: getting the async task",
     "mcp__google-sheets__sheets_update_values": "Google Sheets: updating values", mcp__plugin_slack_slack__sendMessage: "Slack: sending a message", mcp__shop__db_get: "Shop: getting the db",

@@ -93,8 +93,8 @@ releaseTest("[HV07][CH49][EN22][VN34][CT03] production harvest reads voice words
   }
 }, 180_000);
 
-async function home(preset = OPUS) {
-  const h = await chatHome({ preset, telegram: false });
+async function home() {
+  const h = await chatHome({ telegram: false });
   await makeFolders(h);
   const mara = await h.person("Mara Lind", { discord: "111" });
   const vault = realVault(h, mara.id);
@@ -102,7 +102,7 @@ async function home(preset = OPUS) {
   await h.start();
   const m = h.discord.say(chat.place, "111", "Our grocery budget is 400 a month.");
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  return { h, mara, vault, chat, m };
+  return { h, mara, vault, chat };
 }
 
 test("[CH43][CH46][CH49][HV20][HV25][HV32] production compaction saves through Core and carries its notes into the handover", async () => {

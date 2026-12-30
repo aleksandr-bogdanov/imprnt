@@ -61,7 +61,7 @@ test("[CH21][CH25][CH24][CH50][CH23] a chat asked to delete itself shows a previ
 test("[CH60] a delete preview works for the Delete preview time: within it the whole chat goes, what was written after the preview too; after it the buttons go and the preview says it expired", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  const soups = await h.chat(mara.id, "discord", "Soups");
+  await h.chat(mara.id, "discord", "Soups");
   // The Delete preview time is a setting, one hour by default; two minutes here, so the test moves the clock less.
   const { setting } = await import("./test-chats.ts");
   const { DEFAULTS } = await import("../settings/settings.ts");
@@ -87,7 +87,6 @@ test("[CH60] a delete preview works for the Delete preview time: within it the w
   await press(h, "delete", "✅ Approve");
   expect(await until(h, async () => !(await chatNamed(h, "Recipes")))).toBe(true);
   expect(await rowsOf(h, recipes.id)).toBe(0);
-  expect(soups).toBeDefined();
 }, SLOW);
 
 test("[CH23] a harvest of the chat running when the delete is approved stops first: the delete waits until it has really ended, and it saves nothing", async () => {
