@@ -288,7 +288,7 @@ struct Waiting: Identifiable {
   /// Reads the page shown again now (Command-R): on Chats, the list and the chat beside it.
   func refreshShown() {
     if place == .programs { Task { await readServices() }; return }
-    guard place?.native == true, let path = place?.path else { return }
+    guard let path = place?.path else { return }
     for other in place?.paths ?? [] where other != path { Task { await page(other).read() } }
     Task { await page(path).read() }
     if let current = currentPath, current != path { Task { await page(current).read() } }
@@ -303,13 +303,10 @@ struct Waiting: Identifiable {
   /// Status's Check again.
   var checkAgain: Action? { statusPresses.first { $0.path == "/check" } }
 
-  /// Whether the app draws a Board path itself: a page it draws, or a chat's page (MA24).
-  func native(_ path: String) -> Bool { Place(board: path)?.native == true }
-
   /// Picks a page in the window; its first read is an opening. Chats keeps the chat selected, as Mail keeps a message.
   func go(_ place: Place) {
     self.place = place
-    if place.native { for path in place.paths { page(path).opened = true } }
+    for path in place.paths { page(path).opened = true }
   }
 
   /// This app in the window, from the app's menu, the menu bar item's menu and the Dock's (decision 6). The page
@@ -322,7 +319,7 @@ struct Waiting: Identifiable {
   /// Opens a Board path: in the window when the app draws it, otherwise in the browser.
   /// A person's opening: the page is read as opened, and the window comes forward, from the panel or a notification too.
   func open(_ path: String, browser: Bool = false) {
-    guard !browser, var place = Place(board: path), place.native else { openInBrowser(path); return }
+    guard !browser, var place = Place(board: path) else { openInBrowser(path); return }
     let bare = PageModel.page(path)
     page(bare).opened = true
     if bare.hasPrefix("/providers/") { account = "provider:" + bare.dropFirst("/providers/".count) }

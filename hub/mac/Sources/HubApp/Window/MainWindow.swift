@@ -82,13 +82,6 @@ struct Sidebar: View {
       Label(place.title, systemImage: place.symbol)
         .badge(place == .status ? app.summary?.waiting ?? 0 : 0)
         .tag(place)
-        .contextMenu {
-          // Only a page the app does not draw opens in the browser: every other is whole in the window.
-          if let path = place.path, !place.native {
-            Button { app.openInBrowser(path) } label: { Text(verbatim: Lines.macOpenInBrowser) }
-              .disabled(app.address == nil)
-          }
-        }
     }
   }
 }
@@ -130,7 +123,7 @@ struct Detail: View {
     case .programs?: HubProgramsPage()
     case .appSettings?: AppSettingsPage()
     case let place? where app.address == nil: NoBoardPage(place: place)
-    case let place? where place.native:
+    case let place?:
       if let path = place.path, let address = app.address {
         // Another Board is another set of pages: nothing of the one left keeps reading.
         Group {
@@ -148,26 +141,8 @@ struct Detail: View {
         }
         .id(address.shown + " " + path)
       }
-    case let place?: NotNativePage(place: place)
     case nil: EmptyView()
     }
-  }
-}
-
-/// A page the app does not draw yet: its name, and the Board's page one press away (MA24 P10). It reads nothing: the
-/// API has no view of it yet.
-struct NotNativePage: View {
-  @Environment(AppModel.self) private var app
-  let place: Place
-
-  var body: some View {
-    ContentUnavailableView {
-      Label(place.title, systemImage: place.symbol)
-    } actions: {
-      Button { if let path = place.path { app.openInBrowser(path) } } label: { Text(verbatim: Lines.macOpenInBrowser) }
-        .keyboardShortcut(.defaultAction)
-    }
-    .navigationTitle(place.title)
   }
 }
 

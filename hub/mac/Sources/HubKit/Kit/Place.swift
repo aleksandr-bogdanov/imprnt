@@ -1,8 +1,7 @@
 import Foundation
 
 // The window's pages, ordered by what a person does with them rather than by the Board's menu (MA09): the daily three
-// at the top, then the household's and this Mac's. A page is the app's own; the Board path beside it is the
-// Board page it shows, or opens in the browser while the app does not draw it yet (MA24).
+// at the top, then the household's and this Mac's. Each Board path identifies the page the app shows (MA24).
 
 public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   case status, chats, activity
@@ -55,12 +54,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
     }
   }
 
-  /// Whether the app draws the page itself; the others show their name and Open in Browser until they are built.
-  public var native: Bool {
-    switch self {
-    case .status, .chats, .activity, .machines, .accounts, .backup, .presets, .people, .plugins, .hubSettings, .programs, .appSettings: true
-    }
-  }
+  public var native: Bool { true }
 
   /// The digit of its Command shortcut (MA14); This app has the Mac's own Command-comma.
   public var digit: Character? {
