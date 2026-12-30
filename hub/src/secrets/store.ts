@@ -233,12 +233,12 @@ async function addedMachines(sql: SQL): Promise<string[]> {
 /**
  * Sets a secret (SE02 SE06 SE12 SE14): under its lock, `write` puts the one value in its one place on this machine, and
  * it is listed as set by whom, under its next version; a secret every machine's chats may use is handed to each added
- * machine through its outbox, one row per holder (decision 2). `write` is null for a value an install already wrote.
+ * machine through its outbox, one row per holder (decision 2).
  */
-export async function setSecret(sql: SQL, home: Home, machine: string, name: string, write: ((tx: SQL) => void | Promise<void>) | null, by: SetBy, at: Date): Promise<void> {
+export async function setSecret(sql: SQL, home: Home, machine: string, name: string, write: (tx: SQL) => void | Promise<void>, by: SetBy, at: Date): Promise<void> {
   await sql.begin(async (tx) => {
     await secretLock(tx, name);
-    await write?.(tx);
+    await write(tx);
     const version = await nextVersion(tx, name);
     // Setting a refused key again releases its held messages (MS25).
     if (name.startsWith("keys/")) await tx`update logins set state = 'unverified', retry_at = null where provider = ${`key:${name.slice(5)}`} and state in ('broken', 'missing')`;

@@ -92,7 +92,7 @@ export function whereWords(page: Page, d: SecretRowData): string {
 
 /** What uses a secret, as its row says it: the users, or their count when the list is long (SE12). */
 export const usedWords = (page: Page, users: string[]): string => users.length >= FOLD_USERS
-  ? t(page, users.length === 1 ? "secretUsedCountOne" : "secretUsedCount", { n: users.length })
+  ? t(page, "secretUsedCount", { n: users.length })
   : t(page, "secretUsedBy", { users: users.length ? listed(users) : line("partNothing") });
 
 /** Where a person's tool login or key is set, as its row links to it (SE12 LG38). */
@@ -113,8 +113,8 @@ function rowOf(page: Page, d: SecretRowData, people: Map<number, string>, shown:
   const where = after.startsWith(" · ") ? `${sep}<span class="sec-line sec-where">${after.slice(3)}</span>` : `<span class="sec-line sec-where">${after}</span>`;
   const title = `<strong class="sec-name">${before}${esc(e.title)}</strong>${where}`;
   const usedLine = users.length >= FOLD_USERS
-    ? `<details class="more sec-used"><summary>${t(page, users.length === 1 ? "secretUsedCountOne" : "secretUsedCount", { n: users.length })}</summary><p>${esc(listed(users))}</p></details>`
-    : `<span class="sec-line">${t(page, "secretUsedBy", { users: users.length ? listed(users) : line("partNothing") })}</span>`;
+    ? `<details class="more sec-used"><summary>${usedWords(page, users)}</summary><p>${esc(listed(users))}</p></details>`
+    : `<span class="sec-line">${usedWords(page, users)}</span>`;
   const isSet = e.setAt !== null;
   const id = `sec-${esc(e.name).replace(/[^a-zA-Z0-9-]/g, "-")}`;
   // The card's own anchor, apart from its field's id: a press on the card returns the page there.
@@ -146,7 +146,7 @@ const GROUP_OF: Record<string, string> = { key: "keys", bot: "apps", "plan-login
 const GROUPS: [string, Parameters<typeof t>[1]][] = [["needs", "keysGroupNeeds"], ["keys", "keysGroupKeys"], ["apps", "keysGroupApps"], ["plans", "keysGroupPlans"], ["tools", "keysGroupTools"]];
 
 /** The secrets' rows for Keys and logins: what a press did, a remove to confirm, then the rows in their groups. */
-export async function secretsBody(sql: SQL, page: Page, home: Home, read: Read, machine: string, v: SecretsView = {}): Promise<{ html: string; unset: number; keys: Record<string, Date | null> }> {
+export async function secretsBody(sql: SQL, page: Page, home: Home, read: Read, machine: string, v: SecretsView = {}): Promise<{ html: string }> {
   const { rows: data, people } = await secretsData(sql, home, read, machine);
   const list = data.map((d) => d.e);
   if (v.notice) toast(page, esc(v.notice), secretStays(list, v.notice));
@@ -157,10 +157,7 @@ export async function secretsBody(sql: SQL, page: Page, home: Home, read: Read, 
       `<form method="post" action="/secrets/remove"><input type="hidden" name="name" value="${esc(v.confirm.name)}"><input type="hidden" name="yes" value="yes"><button type="submit" class="quiet">${t(page, "buttonSecretRemove")}</button></form></div></div>`
     : "";
   // What is not set needs a person, so it comes first, each row once; the Hub's own secrets fold away at the end.
-  const unset = list.filter((e) => e.setAt === null).length;
   const row = (d: SecretRowData) => rowOf(page, d, people, v.shown ?? null);
-  const keys: Record<string, Date | null> = {};
-  for (const e of list) if (kindOf(e.name) === "key") keys[e.name.slice("keys/".length)] = e.setAt;
   const drawn = GROUPS.map(([id, label]) => {
     const rows = data.filter((d) => d.group === id).map(row).join("");
     return rows ? `<section class="sgrp" id="keys-${id}"><h2 class="sgrp-h">${t(page, label)}</h2><ul class="lines sec-list">${rows}</ul></section>` : "";
@@ -168,7 +165,7 @@ export async function secretsBody(sql: SQL, page: Page, home: Home, read: Read, 
   const internal = data.filter((d) => d.group === "internal");
   const shownInside = internal.some((d) => v.shown?.name === d.e.name || v.confirm?.name === d.e.name);
   const hub = internal.length ? `<details class="sgrp-fold" id="keys-internal"${shownInside ? " open" : ""}><summary><span class="sgrp-h">${t(page, "keysGroupInternal")}</span></summary><ul class="lines sec-list">${internal.map(row).join("")}</ul></details>` : "";
-  return { unset, keys, html: confirm + (list.length ? drawn + hub : `<p class="empty">${t(page, "secretsNone")}</p>`) };
+  return { html: confirm + (list.length ? drawn + hub : `<p class="empty">${t(page, "secretsNone")}</p>`) };
 }
 
 /** Every user of a secret, on every holder, named once (SE15). */
