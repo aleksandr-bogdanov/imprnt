@@ -19,7 +19,7 @@ export const MOST_GIVEN = 60_000;
 /** The most characters of a mail's own text. */
 const WHOLE = 1_000_000;
 
-type GiveDeps = MailDeps & { sees?: string | null; signal?: AbortSignal };
+type GiveDeps = MailDeps & { signal?: AbortSignal };
 interface Whole { mail: number; skipped: boolean; files: { name: string; bytes: Uint8Array }[] }
 
 /** Gives each chat the mails its person is done with there. */

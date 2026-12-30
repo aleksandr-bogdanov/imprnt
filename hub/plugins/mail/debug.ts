@@ -1,6 +1,6 @@
 import type { SQL } from "bun";
 import { HUB_LINES, line, readSettings, type Line, type Platform } from "imprnt-hub/plugin";
-import { mailboxes, type MailDeps, type MailRow } from "./boxes.ts";
+import type { MailDeps, MailRow } from "./boxes.ts";
 import { bold, tidy, unlinked } from "./parse.ts";
 import { mailChat, type Answer } from "./reader.ts";
 import { needsLine, todoLine } from "./judge.ts";

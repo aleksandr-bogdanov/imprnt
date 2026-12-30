@@ -56,15 +56,15 @@ export const filingOf = async (sql: SQL, box: Pick<Mailbox, "id" | "prefix">): P
 
 type Placed = Pick<MailRow, "place" | "place_matter" | "place_folder">;
 /** Where a mail goes: the folder that is there, or the one to make with its first mail. */
-export function folderOf(f: Filing, m: Placed): { path: string; name: string; missing: boolean } | null {
+export function folderOf(f: Filing, m: Placed): { path: string; name: string } | null {
   // The host's own junk folder stands for ours.
-  if (m.place === "junk") { const own = f.there.find((x) => x.role === "spam"); return own ? { ...own, missing: false } : null; }
+  if (m.place === "junk") { const own = f.there.find((x) => x.role === "spam"); return own ?? null; }
   const row = f.rows.find((r) => m.place === "matter" ? r.matter !== null && r.matter === Number(m.place_matter) : r.kind === m.place);
   // A name only another host gives a folder is none to make here.
   for (const name of [row?.folder ?? (m.place === "matter" ? m.place_folder : null), f.rows.find((r) => r.kind === "seen")?.folder, line("mailPlaceSeen")]) {
     const at = name && f.there.find((x) => x.name.toLowerCase() === name.toLowerCase() && x.role === null);
-    if (at) return { path: at.path, name: at.name, missing: false };
-    if (name && FOLDER_NAME.test(name)) return { path: f.prefix + folderPath(name), name, missing: true };
+    if (at) return { path: at.path, name: at.name };
+    if (name && FOLDER_NAME.test(name)) return { path: f.prefix + folderPath(name), name };
   }
   return null;
 }

@@ -21,7 +21,7 @@ export class MailError extends Error {
 export interface Server { host: string; port: number; secure: boolean }
 
 export type Role = "inbox" | "sent" | "drafts" | "spam" | "trash" | "archive" | "all" | "view";
-export interface Folder { path: string; name: string; delimiter: string; role: Role | null; opens: boolean }
+export interface Folder { path: string; name: string; role: Role | null; opens: boolean }
 interface FolderState { messages: number; next: number; validity: number }
 /** A folder as its host numbers it now. Numbers it gave under another validity mean nothing (RFC 3501, 2.3.1.1). */
 export interface Numbered { path: string; validity: number }
@@ -228,22 +228,22 @@ export class Imap {
   }
 
   async folders(): Promise<Folder[]> {
-    const found: (Folder & { flagged: boolean })[] = [];
+    const found: Folder[] = [];
     for (const r of await this.run('LIST "" "*"')) {
       if (words(r[1]).toUpperCase() !== "LIST") continue;
       const flags = (Array.isArray(r[2]) ? r[2] : []).map((f) => words(f).toLowerCase());
       const path = words(r[4]);
       const byFlag = flags.map((f) => FLAG_ROLES[f]).find(Boolean) ?? null;
       const role = path.toUpperCase() === "INBOX" ? "inbox" : byFlag;
-      found.push({ path, name: folderName(this.prefix && path.startsWith(this.prefix) ? path.slice(this.prefix.length) : path), delimiter: words(r[3]) || "/", role, opens: !flags.includes("\\noselect") && !flags.includes("\\nonexistent"), flagged: role !== null });
+      found.push({ path, name: folderName(this.prefix && path.startsWith(this.prefix) ? path.slice(this.prefix.length) : path), role, opens: !flags.includes("\\noselect") && !flags.includes("\\nonexistent") });
     }
     const has = new Set(found.map((f) => f.role));
     if (!has.has("inbox")) throw new MailError("away", "its list of folders has no inbox");
     // Everything a person archives is in All Mail alone, so a Gmail that hides it hides their mail.
     if (this.gmail && !has.has("all")) throw new MailError("setup", line("mailGmailNoAll"));
-    return found.map(({ flagged, ...f }) => {
+    return found.map((f) => {
       const named = NAMED_ROLES[f.name.toLowerCase()];
-      return !flagged && named && !has.has(named) ? { ...f, role: named } : f;
+      return f.role === null && named && !has.has(named) ? { ...f, role: named } : f;
     });
   }
 

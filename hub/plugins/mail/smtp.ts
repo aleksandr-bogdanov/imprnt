@@ -20,9 +20,9 @@ class Line {
   private held = "";
   private broken: string | null = null;
   private wake: (() => void) | null = null;
-  constructor(readonly socket: Socket, silence: number) {
+  constructor(readonly socket: Socket) {
     const end = (why: string) => { this.broken ??= why; this.wake?.(); };
-    socket.setTimeout(silence, () => { end("no answer"); socket.destroy(); });
+    socket.setTimeout(SILENCE_MS, () => { end("no answer"); socket.destroy(); });
     socket.on("data", (b: Buffer) => { this.held += b.toString("utf8"); this.wake?.(); });
     socket.on("error", (e: Error) => end(e.message));
     socket.on("close", () => end("connection closed"));
@@ -36,20 +36,19 @@ class Line {
       this.wake = null;
     }
   }
-  async say(command: string, wanted: number): Promise<string> {
+  async say(command: string, wanted: number): Promise<void> {
     this.socket.write(`${command}\r\n`);
-    return await this.wants(wanted);
+    await this.wants(wanted);
   }
-  async wants(wanted: number): Promise<string> {
+  async wants(wanted: number): Promise<void> {
     const { code, text } = await this.answer();
     if (Math.floor(code / 100) !== wanted) throw new SmtpError("no", text);
-    return text;
   }
 }
 
 /** Signs in, and says nothing of the password before the line is encrypted. */
-export async function signIn(at: Outgoing, name: string, password: string, silence = SILENCE_MS): Promise<Line> {
-  let line = new Line(at.secure === "tls" ? tls({ ...TLS, host: at.host, port: at.port, servername: at.host }) : plain({ host: at.host, port: at.port }), silence);
+async function signIn(at: Outgoing, name: string, password: string): Promise<Line> {
+  let line = new Line(at.secure === "tls" ? tls({ ...TLS, host: at.host, port: at.port, servername: at.host }) : plain({ host: at.host, port: at.port }));
   // The machine's own name is nobody's business.
   const hello = () => line.say("EHLO [127.0.0.1]", 2);
   try {
@@ -59,7 +58,7 @@ export async function signIn(at: Outgoing, name: string, password: string, silen
       await line.say("STARTTLS", 2);
       line.socket.removeAllListeners();
       // Nothing said before the encryption counts, so what is left of it is dropped with its reader.
-      line = new Line(tls({ ...TLS, socket: line.socket, servername: at.host }), silence);
+      line = new Line(tls({ ...TLS, socket: line.socket, servername: at.host }));
       await hello();
     }
     await line.say(`AUTH PLAIN ${Buffer.from(`\0${name}\0${password}`).toString("base64")}`, 2);
@@ -71,8 +70,8 @@ export async function signIn(at: Outgoing, name: string, password: string, silen
 }
 
 /** Hands over 1 mail for 1 recipient; it returns only once the host accepted it. */
-export async function handOver(at: Outgoing, name: string, password: string, from: string, to: string, raw: string, silence = SILENCE_MS): Promise<void> {
-  const line = await signIn(at, name, password, silence);
+export async function handOver(at: Outgoing, name: string, password: string, from: string, to: string, raw: string): Promise<void> {
+  const line = await signIn(at, name, password);
   try {
     await line.say(`MAIL FROM:<${from}>`, 2);
     await line.say(`RCPT TO:<${to}>`, 2);

@@ -9,14 +9,13 @@ import { cut as cutTo, cutLinks, decodePart, partsOf, textParts, type Part } fro
 // A mail's text as a person would see it, with the text of its attachments, fetched fresh from the
 // mailbox each time it is needed (ML17 ML18 ML26).
 
-export interface Attachment { name: string; size: number; section: string; type: string; encoding: string; /** Null when the reading limit left it untried. */ read: boolean | null; /** It opens only with a password. */ locked: boolean; /** It can only be run, so it is named and never opened. */ runs: boolean }
+export interface Attachment { name: string; size: number; section: string; encoding: string; /** Null when the reading limit left it untried. */ read: boolean | null; /** It opens only with a password. */ locked: boolean; /** It can only be run, so it is named and never opened. */ runs: boolean }
 export interface Content { text: string; cut: boolean; attachments: Attachment[]; /** The text of each attachment that has one. */ files: { name: string; text: string; cut: boolean }[]; /** The hosts its links lead to. */ links: string[] }
 
 /** The most characters of 1 mail's text a model gets (ML17). */
 export const MOST_TEXT = 20_000;
 /** The most bytes one text part is fetched with: more than any text a person wrote, less than a mail built to be slow. */
 const MOST_TEXT_BYTES = 1024 * 1024;
-const BEGINNING_BYTES = 16 * 1024;
 /** The largest attachment that is opened (ML17). */
 export const MOST_FILE_BYTES = 20 * 1024 * 1024;
 /** Base64's own share, with its line ends, of a part's size on the way. */
@@ -28,36 +27,35 @@ const bytesOf = (p: Part): number => /^base64$/i.test(p.encoding) ? Math.round(p
 const MOST_MS = 180_000;
 
 /** Where a mail lies now, the inbox first and Gmail's All Mail last; null when it is nowhere the Hub looks. `path` asks about that folder alone. */
-export async function placeOf(sql: SQL, mail: number, path: string | null = null): Promise<(Spot & { role: string | null }) | null> {
-  const [row] = await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${mail} and (${path}::text is null or p.path = ${path})
-                          order by case f.role when 'inbox' then 0 when 'all' then 2 else 1 end, p.path limit 1` as (Spot & { role: string | null })[];
+export async function placeOf(sql: SQL, mail: number, path: string | null = null): Promise<Spot | null> {
+  const [row] = await sql`select p.path, p.uid, f.validity from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${mail} and (${path}::text is null or p.path = ${path})
+                          order by case f.role when 'inbox' then 0 when 'all' then 2 else 1 end, p.path limit 1` as Spot[];
   return row ? { ...row, uid: Number(row.uid), validity: Number(row.validity) } : null;
 }
 
 /** What a part its sender gave no name is called, so its kind is known. */
 const BARE: Record<string, string> = { "text/calendar": "invite.ics", "text/csv": "table.csv", "application/pdf": "document.pdf", "image/png": "picture.png", "image/jpeg": "picture.jpg", "message/rfc822": "mail.eml" };
 
-/** Reads one mail, at most `most` characters of its text and as many of its attachments' together; not `whole`, only how its text begins; `full` with each link as it stands, for the person's own agent. Null when it is not there any more. */
-export async function contentOf(imap: Imap, at: Spot, most: number, sees: string | null, { whole = true, full = false } = {}): Promise<Content | null> {
+/** Reads up to `most` characters of the mail and as many across its attachments. `full` keeps links intact for the person's own agent. Returns null if the mail is gone. */
+export async function contentOf(imap: Imap, at: Spot, most: number, sees: string | null, { full = false } = {}): Promise<Content | null> {
   const structure = await imap.structure(at);
   if (structure === null) return null;
   const parts = partsOf(structure);
-  const bytes = whole ? MOST_TEXT_BYTES : BEGINNING_BYTES;
   const until = performance.now() + MOST_MS;
   const time = () => until - performance.now();
   let text = "", cut = false;
   const links: string[] = [];
   for (const p of textParts(parts)) {
-    const read = time() > 0 ? await wordsOf({ kind: "text", encoding: p.encoding, type: p.type, charset: p.charset, full }, await imap.part(at, p.section, bytes, p.size), time()) : null;
-    cut ||= !read || p.size > bytes;
+    const read = time() > 0 ? await wordsOf({ kind: "text", encoding: p.encoding, type: p.type, charset: p.charset, full }, await imap.part(at, p.section, MOST_TEXT_BYTES, p.size), time()) : null;
+    cut ||= !read || p.size > MOST_TEXT_BYTES;
     links.push(...read?.links ?? []);
     text += `${read?.text ?? ""}\n\n`;
     if (text.length > most || !read) break;
   }
   text = text.trim();
-  const attachments = parts.filter((p) => p.part.attached).map(({ part: p }): Attachment => ({ name: p.name ?? BARE[p.type] ?? p.type, size: bytesOf(p), section: p.section, type: p.type, encoding: p.encoding, read: false, locked: false, runs: canRun(p.name ?? "") }));
+  const attachments = parts.filter((p) => p.part.attached).map(({ part: p }): Attachment => ({ name: p.name ?? BARE[p.type] ?? p.type, size: bytesOf(p), section: p.section, encoding: p.encoding, read: false, locked: false, runs: canRun(p.name ?? "") }));
   const files: Content["files"] = [];
-  let left = whole ? most : 0;
+  let left = most;
   for (const a of attachments) {
     if (a.runs || a.size > MOST_FILE_BYTES) continue;
     if (left <= 0 || time() <= 0) { a.read = null; continue; }
