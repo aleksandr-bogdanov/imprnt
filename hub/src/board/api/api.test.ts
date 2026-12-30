@@ -578,7 +578,8 @@ test("[BD52][BD53][BD59][BD65][BD69][X27] Workers and Machines as data: their pr
   expect(page(await d.post(council.controls[0]!.type === "press" ? council.controls[0]!.path : ""))).toMatchObject({ type: "workers", notice: { said: line("councilBoardStopped") } });
   // A secret a worker wrote, in its result, a command's input and its engine's report, is shown redacted, as on the page.
   const secret = "sk-" + "a1".repeat(16);
-  await sql`update workers set result = ${`Done with ${secret}`}, reported_events = ${JSON.stringify([{ kind: "text", text: `key ${secret}` }])}::text::jsonb where id = ${done.worker}`;
+  await sql`update workers set result = ${`Done with ${secret}`} where id = ${done.worker}`;
+  await sql`insert into worker_events (worker, event) values (${done.worker}, ${JSON.stringify({ kind: "text", text: `key ${secret}` })}::text::jsonb)`;
   const shown = JSON.stringify((await d.get(`/workers/${done.worker}`)).json);
   expect(shown).not.toContain(secret);
   expect((await d.html(`/workers/${done.worker}`)).html).not.toContain(secret);

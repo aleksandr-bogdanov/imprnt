@@ -44,7 +44,9 @@ export async function workersData(sql: SQL): Promise<WorkersData> {
 }
 
 export async function workerData(sql: SQL, id: number): Promise<WorkerItem | null> {
-  return (await sql.unsafe(`${ITEM} where w.id = $1 and w.council is null`, [id]) as WorkerItem[])[0] ?? null;
+  const [w] = await sql.unsafe(`${ITEM} where w.id = $1 and w.council is null`, [id]) as WorkerItem[];
+  if (!w) return null;
+  return { ...w, reported_events: (await sql`select event from worker_events where worker = ${id} order by id` as { event: unknown }[]).map((r) => r.event) };
 }
 
 const button = (page: Page, action: string, key: LineKey) => `<form method="post" action="${action}"><button type="submit" class="quiet">${t(page, key)}</button></form>`;

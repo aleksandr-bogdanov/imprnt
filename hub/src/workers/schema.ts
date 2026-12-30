@@ -10,7 +10,7 @@ export const WORKER_SCHEMA = [
   // (WK36); its own folder in the work folder until it is removed, and until when a failed or stopped one's is kept
   // (WK14 WK35). Its result or why it has none, the report its chat reads once its files are in the chat's folder (WK09
   // WK32); its last output and its attempt's start, with the silence lines said (WK12); the questions it waits on (WK34);
-  // every event its engine reported (WK17); once its chat is deleted, what its machine could not erase of its
+  // once its chat is deleted, what its machine could not erase of its
   // conversation there (WK27 CH23).
   `create table if not exists workers (
      id bigserial primary key,
@@ -41,7 +41,6 @@ export const WORKER_SCHEMA = [
      quiet_said boolean not null default false,
      long_said boolean not null default false,
      asking bigint[] not null default '{}',
-     reported_events jsonb not null default '[]',
      erased text[])`,
   // The names workers were given, by their hash, so none is given again, also after its chat and its rows are deleted (WK04).
   `create table if not exists worker_names (
@@ -69,6 +68,21 @@ export const WORKER_SCHEMA = [
      add column if not exists status_gone boolean not null default false,
      add column if not exists heard boolean not null default false`,
   `alter table workers alter column status_open set default true`,
+  // Every event a worker's engine reported, for its page (WK17), a row each: one growing value would be written whole
+  // at every event, which a small machine's card cannot keep up with.
+  `create table if not exists worker_events (
+     id bigserial primary key,
+     worker bigint not null references workers(id) on delete cascade,
+     event jsonb not null)`,
+  `create index if not exists worker_events_worker on worker_events (worker, id)`,
+  // A store that holds them in that one value: moved over once, and the table written anew, which gives its room back.
+  `do $$ begin
+     if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'workers' and column_name = 'reported_events') then
+       insert into worker_events (worker, event) select w.id, e.event from workers w, jsonb_array_elements(w.reported_events) with ordinality e(event, n) order by w.id, e.n;
+       alter table workers drop column reported_events;
+       cluster workers using workers_pkey;
+     end if;
+   end $$`,
 ];
 
-export const WORKER_TABLES = ["workers", "worker_names", "worker_files"];
+export const WORKER_TABLES = ["workers", "worker_names", "worker_files", "worker_events"];

@@ -15,7 +15,7 @@ const SLOW = 180_000;
 
 const WORKER = "You are worker";
 const REPORT = "The report of your worker";
-const workers = async (h: ChatHome) => await h.sql`select * from workers order by id` as any[];
+const workers = async (h: ChatHome) => await h.sql`select w.*, (select coalesce(jsonb_agg(e.event order by e.id), '[]') from worker_events e where e.worker = w.id) as reported_events from workers w order by w.id` as any[];
 const start = (task: string, more: Record<string, unknown> = {}) => ({ call: { server: "hub", tool: "hub_worker", arguments: { action: "start", task, ...more } } });
 
 test("[WK07] a worker the chat proposes by itself starts only on a press of Approve: Withdraw starts nothing, Approve starts it; a turn no person started can only propose", async () => {

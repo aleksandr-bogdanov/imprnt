@@ -451,7 +451,8 @@ async function run(d: WorkerDeps, w: WorkerRow, chat: ChatRow, runOn: Admitted, 
     // Every event as its engine reported it, the commands' output among them, for its own page (WK17); any of it is
     // output, so the quiet time starts again (WK12).
     const now = clock.now();
-    writes = writes.then(() => sql`update workers set reported_events = reported_events || ${JSON.stringify(cleaned([raw]))}::text::jsonb, output_at = ${now} where id = ${w.id}`);
+    writes = writes.then(() => sql`with kept as (insert into worker_events (worker, event) values (${w.id}, ${JSON.stringify(cleaned(withoutPictures(raw)))}::text::jsonb))
+      update workers set output_at = ${now} where id = ${w.id}`);
   });
   await writes.catch(() => {});
   if (w.council !== null && result.session) await sql`update workers set session = ${result.session}, session_engine = ${runOn.preset.engine} where id = ${w.id}`;
@@ -459,6 +460,15 @@ async function run(d: WorkerDeps, w: WorkerRow, chat: ChatRow, runOn: Admitted, 
   // worker, never its writes' end, and writes not ended keep its record and folder for its recovery (SZ17 X32).
   if (folder) await settleWrites(vaultDeps, { person: Number(chat.person), chat: Number(chat.id), folder, record, signal: d.ending });
   return { result, record, folder };
+}
+
+/** An engine's event without the bytes of a picture it holds, which no page shows: they are megabytes a picture. */
+function withoutPictures(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(withoutPictures);
+  if (!v || typeof v !== "object") return v;
+  const { type, data } = v as { type?: unknown; data?: unknown };
+  const picture = (type === "base64" || type === "image") && typeof data === "string";
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, picture && k === "data" ? "" : withoutPictures(x)]));
 }
 
 /**

@@ -9,6 +9,7 @@ import { unharvested } from "../chat/harvest.ts";
 import { renameSync, writeFileSync } from "node:fs";
 import { ADMIN_LOGIN, DATABASE_NAME } from "../home.ts";
 import { connect } from "../store/postgres.ts";
+import { migrate } from "../install.ts";
 import { basename, join } from "node:path";
 import { OPUS, setting, type ChatHome } from "../chat/test-chats.ts";
 import { presetId, type Preset } from "../engines/presets.ts";
@@ -42,7 +43,7 @@ async function asOwner(h: ChatHome, statement: string): Promise<void> {
   try { await admin.unsafe(statement); } finally { await admin.close(); }
 }
 
-const workers = async (h: ChatHome) => await h.sql`select * from workers order by id` as any[];
+const workers = async (h: ChatHome) => await h.sql`select w.*, (select coalesce(jsonb_agg(e.event order by e.id), '[]') from worker_events e where e.worker = w.id) as reported_events from workers w order by w.id` as any[];
 const start = (task: string, more: Record<string, unknown> = {}) => ({ call: { server: "hub", tool: "hub_worker", arguments: { action: "start", task, ...more } } });
 /** The prompt an engine start was given, on each engine's own way in. */
 const promptOf = (h: ChatHome, c: Call) => c.session ? sessionTurns(h.t.engines.dir, c.pid).join("\n") : c.engine === "opencode" ? c.args.at(-1)! : c.stdin;
@@ -584,6 +585,27 @@ test("[WK17] every event a worker's engine reports is kept for its page, however
   const events = (await workers(h))[0].reported_events as { message?: { content?: { text?: string }[] } }[];
   expect(events.length).toBeGreaterThan(2010);
   expect(JSON.stringify(events)).toContain("line 2009");
+}, SLOW);
+
+test("[WK17][IH17] an older store's worker events move to rows of their own, in order; a picture's bytes are not kept with new ones", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  h.script({ cases: [{ when: WORKER, steps: [{ tool: "Read", input: { file_path: "soup.jpg" } }, { toolResult: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: "PICTUREBYTES" } }, { type: "text", text: "a soup" }] as any }, { text: "Seen." }] }], steps: [{ text: "ok" }] });
+  await tool(await ownTurn(h, recipes.id, mara.id), "hub_worker", { action: "start", task: "Look at a picture" });
+  expect(await until(h, async () => (await workers(h))[0]?.state === "done", 120)).toBe(true);
+  const [w] = await workers(h);
+  expect(JSON.stringify(w.reported_events)).toContain("a soup");
+  expect(JSON.stringify(w.reported_events)).not.toContain("PICTUREBYTES");
+  const old = [{ type: "system" }, { type: "assistant", n: 1 }, { type: "result" }];
+  await h.sql`delete from worker_events`;
+  const admin = connect(h.t.home, ADMIN_LOGIN, DATABASE_NAME, 1);
+  try {
+    await admin.unsafe("alter table workers add column reported_events jsonb not null default '[]'");
+    await admin`update workers set reported_events = ${JSON.stringify(old)}::text::jsonb where id = ${w.id}`;
+  } finally { await admin.close(); }
+  await migrate(h.t.home);
+  await migrate(h.t.home);
+  expect((await workers(h))[0].reported_events).toEqual(old);
 }, SLOW);
 
 test("[CH43] a worker's report counts as talk the vault does not hold yet, as a background report does", async () => {

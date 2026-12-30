@@ -45,7 +45,7 @@ test("[SE04][X27] engine credentials are removed before card, turn and worker ev
       { call: { server: "hub", tool: "hub_worker", arguments: { action: "start", task: "Find soup" } } }] });
   h.discord.say(chat.place, "111", "Find soup with a worker");
   expect(await until(h, async () => (await h.sql`select 1 from workers where state = 'done'`).length > 0, 180)).toBe(true);
-  for (const rows of [await h.sql`select events from cards`, await h.sql`select events from turn_records`, await h.sql`select reported_events from workers`]) {
+  for (const rows of [await h.sql`select events from cards`, await h.sql`select events from turn_records`, await h.sql`select event from worker_events`]) {
     const stored = JSON.stringify(rows);
     expect(stored).toContain("ordinary detail");
     expect(stored).not.toContain(secret);
