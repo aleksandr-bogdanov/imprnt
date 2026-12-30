@@ -1,6 +1,6 @@
 // Test-only: the fake engine. One script that answers as Claude Code, Codex or OpenCode, whichever it is started as,
 // in that engine's own JSON event stream, from a script of steps the test writes. It first holds its arguments to the
-// saved help of the engine version the Hub runs (`help/`: Claude Code 2.1.332, codex-cli 0.163.0, OpenCode 2.1.4) and
+// saved help for Claude Code and Codex or the session flags for OpenCode and
 // exits with an error on a flag that engine does not have or a headless flag it lacks. Then it reads what the driver
 // handed it the way that engine reads it (its flags, its home, its config overrides, its permission rules and sandbox),
 // records it for the test, and honours exactly that: it starts the MCP servers it was given, offers only the tools it
@@ -39,22 +39,15 @@ export type Step =
   /** OpenCode ACP reasoning activity, separate from answer text (2.1.4 acp/translate.ts). */
   | { thought: string }
   /**
-   * The requests from here on read this many tokens: Claude Code's assistant messages after it carry it as their
-   * usage, and OpenCode reports a step that read it; Codex reports usage only at the turn's end.
+   * The requests from here on read this many tokens. Claude Code reports them on assistant messages and
+   * OpenCode at the end of the turn.
    */
   | { usage: { input: number; cached: number } }
-  /**
-   * One message of several text parts; `late` is the rest of one part, sent after them all, as OpenCode sends what a
-   * message's final text adds to a part it already sent. The other engines write the whole message as one text.
-   */
-  | { parts: string[]; late?: { part: number; text: string } }
-  /** OpenCode only: the rest of a part of the turn's message number `message` (from 0), sent at the turn's end. */
-  | { rest: { message: number; part: number; text: string } }
   /** A tool run; `input` is what it was given, written in the engine's own shape. */
   | { tool: string; input?: Record<string, unknown> }
   /**
    * A tool that starts and never finishes: reported as the engine reports a tool that starts, then it waits until
-   * killed. OpenCode reports a tool only once it ran, so it reports nothing.
+   * killed.
    */
   | { start: string; input?: Record<string, unknown> }
   /** Starts a command that runs until killed, writes its process id to `pidFile`, and waits, as an engine whose shell runs a long command. */
@@ -217,7 +210,7 @@ function sealed(dir: string, env: Record<string, string | undefined>): Pick<Call
 }
 
 const PROGRAMS: Record<Engine, string> = { "claude-code": "claude", codex: "codex", opencode: "opencode" };
-/** What each installed engine's `--version` answers: the versions whose help is in `help/`. */
+/** What each installed engine's `--version` answers. */
 const VERSIONS: Record<Engine, string> = { "claude-code": "2.1.332 (Claude Code)", codex: "codex-cli 0.163.0", opencode: "2.1.4" };
 
 /**
@@ -267,7 +260,7 @@ type Arity = "none" | "one" | "optional" | "many";
 interface Flag { name: string; arity: Arity }
 
 /** Each flag the engine's saved help lists, under each of its spellings, with how many values it takes. */
-function helpFlags(engine: Engine): Map<string, Flag> {
+function helpFlags(engine: "claude-code" | "codex"): Map<string, Flag> {
   const text = readFileSync(join(import.meta.dir, "help", `${PROGRAMS[engine]}.txt`), "utf8");
   const flags = new Map<string, Flag>();
   for (const row of text.split("\n")) {
@@ -283,17 +276,16 @@ function helpFlags(engine: Engine): Map<string, Flag> {
 }
 
 /** The subcommand each engine is run headless with, and the flags it must have to answer in JSON with no screen. */
-const HEADLESS: Record<Engine, { sub?: string; need: Record<string, string | true> }> = {
+const HEADLESS: Record<"claude-code" | "codex", { sub?: string; need: Record<string, string | true> }> = {
   // Claude Code 2.1.332 stops with "--output-format=stream-json requires --verbose" without it.
   "claude-code": { need: { "--print": true, "--output-format": "stream-json", "--verbose": true } },
   codex: { sub: "exec", need: { "--json": true } },
-  opencode: { sub: "run", need: { "--standalone": true, "--format": "json" } },
 };
 
 interface Parsed { flags: Map<string, string[]>; rest: string[] }
 
 /** The arguments read against the saved help; a problem is the error the engine would stop with. */
-function parse(engine: Engine, args: string[]): Parsed | { problem: string } {
+function parse(engine: "claude-code" | "codex", args: string[]): Parsed | { problem: string } {
   const known = helpFlags(engine);
   const { sub, need } = HEADLESS[engine];
   let i = 0;
@@ -464,7 +456,7 @@ const lexicallyUnder = (p: string, dir: string) => { const r = relative(dir, p);
 /** OpenCode's own wildcard: `*` stands for anything, `/` included (OpenCode 2.1.4, util/wildcard.ts). */
 const wildcard = (input: string, pattern: string) => new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`, "s").test(input);
 
-function readOpenCode(p: Parsed, env: Record<string, string>, cwd: string): Got {
+function readOpenCode(model: string, env: Record<string, string>, cwd: string): Got {
   const c = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}") as Record<string, any>;
   const perm = (c.permission ?? {}) as Record<string, unknown>;
   const allows = (k: string) => (k in perm ? perm[k] !== "deny" : perm["*"] !== "deny");
@@ -475,7 +467,7 @@ function readOpenCode(p: Parsed, env: Record<string, string>, cwd: string): Got 
     mcp[name] = s.type === "remote" ? { url: s.url } : { command: s.command[0], args: s.command.slice(1), env: s.environment };
   }
   const builtins = ["bash", "read", "edit", "glob", "grep", "list", "webfetch", "websearch", "task"].filter(allows);
-  const ref = (one(p, "--model") ?? "").split("#")[0]!;
+  const ref = model.split("#")[0]!;
   return {
     model: ref.split("/").slice(1).join("/"), mcp,
     // 2.1.4 keeps Code Mode tools out of the native list even when execute is denied (core/src/tool.ts).
@@ -618,11 +610,10 @@ function inHome(engine: Engine, env: Record<string, string>, session: string): b
   return walk(root, 3);
 }
 
-/** The conversation a start goes on with, as each engine is told: Claude Code's --resume, Codex's exec resume, OpenCode's --session. */
-function resumed(engine: Engine, p: Parsed): string | null {
+/** The conversation a start goes on with, as each engine is told: Claude Code's --resume or Codex's exec resume. */
+function resumed(engine: "claude-code" | "codex", p: Parsed): string | null {
   if (engine === "claude-code") return one(p, "--resume") ?? null;
-  if (engine === "codex") return p.rest[0] === "resume" ? p.rest[1] ?? null : null;
-  return one(p, "--session") ?? null;
+  return p.rest[0] === "resume" ? p.rest[1] ?? null : null;
 }
 
 /** A new conversation's ID, in the form each engine gives one. */
@@ -632,49 +623,31 @@ const newSession = (engine: Engine) => (engine === "opencode" ? `ses_${crypto.ra
  * The engine's own stream, in its own format. Only Claude Code's carries the model it ran, and each of its assistant
  * messages the usage of the request that wrote it (Agent SDK docs, "Track cost and usage"): `tokens` here.
  */
-function writer(engine: Engine, model: string, session = "fake", tokens: { input: number; cached: number } = { input: 10, cached: 2 }, cost?: number, cacheCreation = 0, resultCosts?: Record<string, number>) {
+function writer(engine: "claude-code" | "codex", model: string, session: string, tokens: { input: number; cached: number } = { input: 10, cached: 2 }, cost?: number, cacheCreation = 0, resultCosts?: Record<string, number>) {
   const out = (e: unknown) => process.stdout.write(JSON.stringify(e) + "\n");
   let usage = { input_tokens: tokens.input, cache_read_input_tokens: tokens.cached, cache_creation_input_tokens: 0, output_tokens: 1 };
   let last = "";
   let n = 0;
   // The last tool a Claude Code turn started, whose result a toolResult step reports.
   let lastTool = "tool_0";
-  // OpenCode's ids: each message its own, each part sent live named for itself (cli/src/run/noninteractive.ts).
-  let m = 0;
-  const textPart = (message: string, id: string, text: string) => out({ type: "text", sessionID: session, part: { id, sessionID: session, messageID: message, type: "text", text } });
   return {
     begin() {
       if (engine === "claude-code") out({ type: "system", subtype: "init", session_id: session, model });
-      else if (engine === "codex") { out({ type: "thread.started", thread_id: session }); out({ type: "turn.started" }); }
-      else out({ type: "step_start", sessionID: session, part: { type: "step-start" } });
+      else { out({ type: "thread.started", thread_id: session }); out({ type: "turn.started" }); }
     },
     text(text: string, splitAt?: number) {
       last = text;
       if (engine === "claude-code") out({ type: "assistant", message: { model, content: [{ type: "text", text }], usage } });
-      else if (engine === "codex") out({ type: "item.completed", item: { id: `item_${n++}`, type: "agent_message", text } });
-      else textPart(`msg_${m++}`, `prt_evt${n++}`, text);
-    },
-    parts(parts: string[], late?: { part: number; text: string }) {
-      if (engine !== "opencode") {
-        const whole = parts.map((p, i) => (i === late?.part ? p + late.text : p));
-        return this.text(whole.join("\n\n"));
-      }
-      const message = `msg_${m++}`;
-      for (const p of parts) textPart(message, `prt_evt${n++}`, p);
-      if (late) textPart(message, `prt_${message.replace(/^msg_/, "")}_text-${late.part}`, late.text);
+      else out({ type: "item.completed", item: { id: `item_${n++}`, type: "agent_message", text } });
     },
     reads(t: { input: number; cached: number }) {
       usage = { ...usage, input_tokens: t.input, cache_read_input_tokens: t.cached };
-      if (engine === "opencode") out({ type: "step_finish", sessionID: session, part: { type: "step-finish", tokens: { input: t.input, output: 1, reasoning: 0, cache: { read: t.cached, write: 0 } } } });
-    },
-    rest(r: { message: number; part: number; text: string }) {
-      if (engine === "opencode") textPart(`msg_${r.message}`, `prt_${r.message}_text-${r.part}`, r.text);
     },
     /** A tool as the engine reports it starting, and, when `finishes`, as it reports it done. */
     lastTool: () => lastTool,
     tool(name: string, input: Record<string, unknown> = {}, finishes = true) {
       if (engine === "claude-code") { lastTool = `tool_${n++}`; out({ type: "assistant", message: { model, content: [{ type: "tool_use", id: lastTool, name, input } ], usage } }); }
-      else if (engine === "codex") {
+      else {
         // Codex 0.163.0 starts a file change before it applies it and completes it after (core/src/tools/events.rs); a
         // plan's first version starts a `todo_list` item (exec's event_processor_with_jsonl_output.rs).
         if (name === "edit") {
@@ -692,13 +665,11 @@ function writer(engine: Engine, model: string, session = "fake", tokens: { input
           // A command is reported again once it ran, with its output and exit code (exec_events.rs, CommandExecutionItem).
           if (name === "shell" && finishes) out({ type: "item.completed", item: { id, ...item, aggregated_output: String(input.output ?? ""), exit_code: 0, status: "completed" } });
         }
-        // OpenCode reports a tool once it ran, completed (2.1.4, cli/src/run/noninteractive.ts): one that never finishes is never reported.
-      } else if (finishes) out({ type: "tool_use", sessionID: session, part: { type: "tool", tool: name, state: { status: "completed", input } } });
+      }
     },
     end(tokens: { input: number; output: number; cached: number; thought?: number; written?: number }) {
       if (engine === "claude-code") out({ type: "result", subtype: "success", is_error: false, result: last, session_id: session, usage: { input_tokens: tokens.input, output_tokens: tokens.output, cache_read_input_tokens: tokens.cached, cache_creation_input_tokens: cacheCreation }, ...(cost === undefined ? {} : { total_cost_usd: cost }), ...(resultCosts === undefined ? {} : { model_usage_since_last_result: Object.fromEntries(Object.entries(resultCosts).map(([m, costUSD]) => [m, { costUSD }])) }) });
-      else if (engine === "codex") out({ type: "turn.completed", usage: { input_tokens: tokens.input, cached_input_tokens: tokens.cached, output_tokens: tokens.output } });
-      // OpenCode 2.1.4 run emits no step_finish for the answering step (night o1/s1 and p1).
+      else out({ type: "turn.completed", usage: { input_tokens: tokens.input, cached_input_tokens: tokens.cached, output_tokens: tokens.output } });
     },
     /**
      * How each engine says it failed; `message` is its own words. Claude Code ends a run that failed with an error
@@ -710,19 +681,13 @@ function writer(engine: Engine, model: string, session = "fake", tokens: { input
         out(login ? { type: "result", subtype: "success", is_error: true, result: message, session_id: session }
           : { type: "result", subtype: "error_during_execution", is_error: true, errors: [message], session_id: session });
       }
-      else if (engine === "codex") { out({ type: "error", message }); out({ type: "turn.failed", error: { message } }); }
-      else out({ type: "error", error: { name: "UnknownError", data: { message } } });
+      else { out({ type: "error", message }); out({ type: "turn.failed", error: { message } }); }
     },
     refuse(r: Extract<Step, { refuse: unknown }>["refuse"]) {
       if (engine === "claude-code") {
         out({ type: "assistant", message: { model, content: [{ type: "text", text: "API Error" }], usage }, error: r.claude ?? "unknown" });
         out({ type: "result", subtype: "success", is_error: true, result: "API Error", session_id: session });
-      } else if (engine === "codex") { out({ type: "error", message: r.codex ?? "" }); out({ type: "turn.failed", error: { message: r.codex ?? "" } }); }
-      else {
-        // OpenCode 2.1.4's session error, the provider's body under `response` (to-session-error.ts, providerError).
-        const { body, ...rest } = r.opencode ?? { type: "unknown", message: "" };
-        out({ type: "error", timestamp: Date.now(), sessionID: session, error: { ...rest, ...(body === undefined ? {} : { response: { body } }) } });
-      }
+      } else { out({ type: "error", message: r.codex ?? "" }); out({ type: "turn.failed", error: { message: r.codex ?? "" } }); }
     },
     limits(info: Record<string, unknown>) {
       if (engine === "claude-code") out({ type: "rate_limit_event", rate_limit_info: info, uuid: crypto.randomUUID(), session_id: session });
@@ -863,8 +828,6 @@ function runner(c: { engine: Engine; w: Writer; got: Got; env: Record<string, st
     for (const step of steps) {
       if ("text" in step) w.text(step.text, step.splitAt);
       else if ("thought" in step && engine === "opencode") process.stdout.write(JSON.stringify({ method: "session/update", params: { sessionId: session, update: { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: step.thought } } } }) + "\n");
-      else if ("parts" in step) w.parts(step.parts, step.late);
-      else if ("rest" in step) w.rest(step.rest);
       else if ("usage" in step) w.reads(step.usage);
       else if ("toolResult" in step) {
         if (engine === "claude-code") process.stdout.write(JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: step.id ?? w.lastTool(), content: step.toolResult }] }, session_id: session }) + "\n");
@@ -998,40 +961,30 @@ export async function main(engine: Engine, dir: string, args: string[]): Promise
   }
   // Kept running (EN33): Claude Code's streaming input, Codex's app server, OpenCode's ACP server.
   if (SESSION_SUB[engine] ? args[0] === SESSION_SUB[engine] : args.includes("--input-format")) return await keptRunning(engine, dir, args);
+  if (engine === "opencode") { process.stderr.write("error: expected the acp command\n"); return 2; }
   const parsed = parse(engine, args);
   if ("problem" in parsed) { process.stderr.write(parsed.problem + "\n"); return 2; }
   if (engine === "claude-code") claudeEffort(parsed, script.claudeEfforts);
   const env = Object.fromEntries(Object.entries(process.env).filter((e): e is [string, string] => typeof e[1] === "string"));
-  const stdin = engine === "opencode" ? "" : await Bun.stdin.text();
+  const stdin = await Bun.stdin.text();
   const cwd = resolve(process.cwd());
-  const got = engine === "claude-code" ? readClaude(parsed, env, cwd) : engine === "codex" ? readCodex(parsed, env, cwd) : readOpenCode(parsed, env, cwd);
+  const got = engine === "claude-code" ? readClaude(parsed, env, cwd) : readCodex(parsed, env, cwd);
   // Record both the engine and its group leader; a test ends only the group it started.
   const call: Call = { engine, args, ...sealed(dir, env), stdin, cwd, config: got.config, pid: process.pid, group: processGroup() };
   writeFileSync(join(dir, "calls", `${Date.now()}-${process.pid}.json`), JSON.stringify(call));
   if (script.startTree) await groupTree(script.startTree, env.HOME!);
   // A conversation it was told to go on with must be one it has, in its own home; a new one gets an ID of its own.
-  // OpenCode makes a missing one anew under the ID it was given (its help: `--session`, "or to create if it does not exist").
   const asked = resumed(engine, parsed);
   const dir2 = sessionsDir(engine, dir);
   const file = (id: string) => join(dir2, `${id}.json`);
-  const has = (id: string) => existsSync(file(id)) && (engine === "opencode" || inHome(engine, env, id));
-  if (engine === "opencode" && asked && existsSync(join(dir2, `${asked}.cwd`))) {
-    const first = readFileSync(join(dir2, `${asked}.cwd`), "utf8");
-    if (!existsSync(first)) {
-      process.stdout.write(JSON.stringify({ type: "error", sessionID: "", error: { type: "unknown", message: `Location not found: ${first}` } }) + "\n");
-      return 1;
-    }
-  }
-  if (asked !== null && engine !== "opencode" && !has(asked)) { process.stderr.write(`No conversation found with session ID: ${asked}\n`); return 1; }
+  const has = (id: string) => existsSync(file(id)) && inHome(engine, env, id);
+  if (asked !== null && !has(asked)) { process.stderr.write(`No conversation found with session ID: ${asked}\n`); return 1; }
   const session = asked ?? newSession(engine);
-  const prompt = engine === "opencode" ? parsed.rest.at(-1) ?? "" : stdin;
   const turns: string[] = asked !== null && has(asked) ? JSON.parse(readFileSync(file(asked), "utf8")) : [];
-  turns.push(prompt);
+  turns.push(stdin);
   mkdirSync(dir2, { recursive: true });
   writeFileSync(file(session), JSON.stringify(turns));
-  // OpenCode keeps a conversation's folder, the one it was made in, where `run` makes it (2.1.4 acp/service.ts reads it back).
-  if (engine === "opencode" && !existsSync(join(dir2, `${session}.cwd`))) writeFileSync(join(dir2, `${session}.cwd`), cwd);
-  if (engine !== "opencode" && !inHome(engine, env, session)) {
+  if (!inHome(engine, env, session)) {
     const at = homeFile(engine, env, cwd, session);
     mkdirSync(dirname(at), { recursive: true });
     writeFileSync(at, "");
@@ -1040,7 +993,7 @@ export async function main(engine: Engine, dir: string, args: string[]): Promise
   const cost = script.costTotal ?? (script.cost === undefined ? undefined : script.cost + (engine === "claude-code" && existsSync(costFile) ? Number(readFileSync(costFile, "utf8")) : 0));
   if (engine === "claude-code" && cost !== undefined) writeFileSync(costFile, String(cost));
   const w = writer(engine, engine === "claude-code" ? script.model ?? got.model : got.model, session, script.tokens, cost, script.cacheCreation, script.resultCosts);
-  const steps = script.cases?.find((c) => prompt.includes(c.when))?.steps ?? script.steps;
+  const steps = script.cases?.find((c) => stdin.includes(c.when))?.steps ?? script.steps;
   // An engine that hangs before its first line is one that did not start in time.
   if (steps?.[0] && "hang" in steps[0]) await hang();
   if (steps?.[0] && "silent" in steps[0]) return 0;
@@ -1124,9 +1077,7 @@ function rpcWriter(engine: "codex" | "opencode", session: string, turnId: string
         for (const piece of [text.slice(0, cut), text.slice(cut)]) if (piece) update({ sessionUpdate: "agent_message_chunk", messageId: id, content: { type: "text", text: piece } });
       }
     },
-    parts(parts: string[], late?: { part: number; text: string }) { w.text(parts.map((p, i) => (i === late?.part ? p + late.text : p)).join("\n\n")); },
     reads(t) { used = t.input + t.cached; },
-    rest() {},
     tool(name: string, input: Record<string, unknown> = {}, finishes = true) {
       if (engine === "opencode") {
         // As its input starts, with none yet; then the input it runs on as it is called, and once more as it ends
@@ -1414,7 +1365,7 @@ async function keptRunning(engine: Engine, dir: string, args: string[]): Promise
         reply(m.id, { configOptions: opencodeOptions(setup, readScript().model, readScript().efforts) });
         update(conversation, { sessionUpdate: "config_option_update", configOptions: opencodeOptions(setup, readScript().model, readScript().efforts) });
       } else if (m.method === "session/prompt") {
-        got = readOpenCode({ flags: new Map([["--model", [`${setup.model}${setup.effort === "default" ? "" : `#${setup.effort}`}`]]]), rest: [] }, env, cwd);
+        got = readOpenCode(setup.model, env, cwd);
         // 2.1.4 connects configured MCP servers asynchronously. The registry refresh trails connection.
         // Run the actual local readiness plugin against those independently observable states.
         const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}");

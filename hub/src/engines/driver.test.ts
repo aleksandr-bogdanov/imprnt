@@ -142,8 +142,8 @@ test("[EN01] the Hub drives Claude Code, Codex and OpenCode the same way: one tu
   for (const engine of ["claude-code", "codex", "opencode"] as const) {
     const r = await turn(t, deps, ONE_EACH[engine]);
     expect(r).toMatchObject({ engine, ended: "answered", text: "The budget is 400 euro.", tokens: { input: 120, output: 30, cached: 40 }, reason: null, presetId: presetId(ONE_EACH[engine]) });
-    // Each engine was started as its own program, with the prompt, headless, in its own JSON format: the fake holds
-    // the arguments to that engine's saved help and would have refused anything else.
+    // Each engine was started as its own program, with the prompt, headless, in its own JSON format: the fake checks
+    // the arguments against the engine's supported flags.
     const call = lastCall(t);
     expect(call.engine).toBe(engine);
     expect(engine === "opencode" ? JSON.parse(readFileSync(join(t.engines.dir, "turns", `${call.pid}.jsonl`), "utf8").trim()) : call.stdin).toBe("What is the budget?");
@@ -153,10 +153,7 @@ test("[EN01] the Hub drives Claude Code, Codex and OpenCode the same way: one tu
   expect((await turn(t, deps, CLAUDE)).tools).toEqual(["Read"]);
   t.engines.script({ steps: [{ tool: "edit" }, { tool: "shell" }] });
   expect((await turn(t, deps, CODEX_PLAN)).tools).toEqual(["edit", "shell"]);
-  // An answer of several text parts is the whole message, each part in its place: OpenCode sends the rest of its first
-  // part after the second, under the part's own name, and it lands in the first. The rest of an earlier message, which
-  // OpenCode sends at the turn's end, stays with that message and is not the answer.
-  t.engines.script({ steps: [{ text: "Let me look." }, { tool: "shell" }, { parts: ["The budget is 400", "Rent is 900 euro."], late: { part: 0, text: " euro." } }, { rest: { message: 0, part: 0, text: " Done looking." } }] });
+  t.engines.script({ steps: [{ text: "Let me look." }, { tool: "shell" }, { text: "The budget is 400 euro.\n\nRent is 900 euro." }] });
   for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect((await turn(t, deps, p)).text).toBe("The budget is 400 euro.\n\nRent is 900 euro.");
   // An engine that says nothing before its deadline on the Hub's clock ends the turn with the fixed reason; the clock
   // is moved, not waited for.
