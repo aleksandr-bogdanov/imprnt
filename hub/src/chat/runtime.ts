@@ -23,7 +23,7 @@ import { handlePress } from "./presses.ts";
 import { chatsWithQuestions, expire, keepQuestions } from "./questions.ts";
 import type { Harvester } from "./harvest.ts";
 import { coreHarvester } from "./harvester.ts";
-import { agentRan, dropTombstoned, lifeMachine, lifeMain, type LifeDeps } from "./lifecycle.ts";
+import { agentRan, dropTombstoned, lifeMachine, lifeMain, type LifeDeps, type Once } from "./lifecycle.ts";
 import { compactions } from "./compact.ts";
 import { behind, dailyHarvest, harvests } from "./harvesting.ts";
 import { loginsHere } from "./setup.ts";
@@ -180,21 +180,12 @@ export function startChats(given: ChatsDeps): Chats {
   let stopped = false;
   let ticking = false;
   // What runs now, by chat or file, so a slow one is never started twice and holds up nothing else (MS29 MS30).
-  const fetching = new Set<number>();
-  const transcribing = new Set<number>();
-  const reading = new Set<number>();
-  const posting = new Set<number>();
-  const carding = new Set<number>();
-  const asking = new Set<number>();
-  const zoning = new Set<number>();
+  const active = new Set<string>();
   let joinedAt = -Infinity;
-  const waits = new Set<number>();
-  const statuses = new Set<number>();
-  const workerLines = new Set<number>();
-  const once = (set: Set<number>, id: number, kind: TaskKind, work: () => Promise<unknown>) => {
-    if (set.has(id)) return;
-    set.add(id);
-    track(work().finally(() => set.delete(id)), kind);
+  const once = (key: string, kind: TaskKind, work: () => Promise<unknown>) => {
+    if (active.has(key)) return;
+    active.add(key);
+    track(work().finally(() => active.delete(key)), kind);
   };
   const settled = async (but: TaskKind[]) => {
     for (;;) {
@@ -221,7 +212,7 @@ export function startChats(given: ChatsDeps): Chats {
       // this chat takes a few milliseconds more or less each time, and a read just short of its interval would wait a
       // whole tick more, so 1 s would become 2 s and 5 s 6 s.
       if (c.read_at !== null && now - new Date(c.read_at).getTime() < every - TICK_MS / 2) continue;
-      once(reading, c.id, "read", async () => {
+      once(`read:${c.id}`, "read", async () => {
         let read;
         // A chat never read starts where it was registered, so what was sent since is all read, page by page (MS27).
         try { read = await app.read(c.place, c.cursor ?? snowflakeAt(new Date(c.added_at)), { signal: readSignal("discord") }); } catch (e) {
@@ -279,15 +270,15 @@ export function startChats(given: ChatsDeps): Chats {
         await discordDue();
         // Each download on its own: one that takes long holds up no step and no other file (MS30).
         const files = { sql, clock, log: deps.log, home: deps.home, machine: deps.machine, apps: deps.apps, signal: abort.signal };
-        for (const f of await dueFiles(files)) once(fetching, f.id, "file", () => fetchFile(files, f));
+        for (const f of await dueFiles(files)) once(`file:${f.id}`, "file", () => fetchFile(files, f));
         // Each voice note's transcription on its own, beside the downloads (VN05), and the delete setting (VN33).
-        for (const id of await dueVoices(voices)) once(transcribing, id, "voice", () => transcribeVoice(voices, id));
+        for (const id of await dueVoices(voices)) once(`voice:${id}`, "voice", () => transcribeVoice(voices, id));
         await voiceWindows(voices);
         await deleteRead(sql, deps.home, readSettings(deps.home.settings).settings, clock.now());
       } else {
         // An added machine's copies of its chats' files: tried again in the background, and removed by the delete setting (IH10).
         const copies = { sql, clock, home: deps.home, machine: deps.machine, apps: deps.apps, signal: abort.signal };
-        for (const f of await dueCopies(copies)) once(fetching, f.id, "file", () => copyAgain(copies, f));
+        for (const f of await dueCopies(copies)) once(`file:${f.id}`, "file", () => copyAgain(copies, f));
         await dropCopies(copies, readSettings(deps.home.settings).settings);
       }
       if (parts.turns) {
@@ -302,7 +293,7 @@ export function startChats(given: ChatsDeps): Chats {
         // The receipts this machine's turns, workers and council seats left in its own home, which only it reads: each
         // file told as admitted work of its chat on this machine (SZ17 X32). The main machine tells them with its posts.
         if (!parts.post) {
-          once(zoning, 0, "step", async () => {
+          once("zone", "step", async () => {
             const { resumeZoneWork, tellReceipts } = await import("../zone/share.ts");
             await resumeZoneWork({ sql, settingsFile: deps.home.settings, clock });
             await tellReceipts({ sql, clock, home: deps.home, settingsFile: deps.home.settings, programs: deps.turn.programs, machine: deps.machine });
@@ -310,20 +301,20 @@ export function startChats(given: ChatsDeps): Chats {
         }
       }
       if (parts.post) {
-        for (const id of await chatsToPost(sql)) once(posting, id, "step", () => postChat(post, id));
+        for (const id of await chatsToPost(sql)) once(`post:${id}`, "step", () => postChat(post, id));
         // The cards beside the posts, never in their way (PC09), and the questions with their buttons (AP01).
-        for (const id of await chatsWithCards(sql)) once(carding, id, "step", () => keepCards(post, id));
+        for (const id of await chatsWithCards(sql)) once(`card:${id}`, "step", () => keepCards(post, id));
         await expire(sql, clock.now());
-        for (const id of await chatsWithQuestions(sql)) once(asking, id, "step", () => keepQuestions(post, id));
+        for (const id of await chatsWithQuestions(sql)) once(`question:${id}`, "step", () => keepQuestions(post, id));
         // A Show line a chat's agent asked for, and its edit once pressed (SE13).
-        for (const id of await chatsWithShows(sql)) once(asking, -id, "step", () => keepShows(post, id));
+        for (const id of await chatsWithShows(sql)) once(`show:${id}`, "step", () => keepShows(post, id));
         // Each council's one status message, edited in place (CO23).
-        for (const id of await chatsWithCouncils(sql)) once(statuses, id, "step", () => keepCouncils(post, id));
+        for (const id of await chatsWithCouncils(sql)) once(`council:${id}`, "step", () => keepCouncils(post, id));
         // Each worker's one line, and the alert at its end (WK37 WK38).
-        for (const id of await chatsWithWorkers(sql)) once(workerLines, id, "step", () => keepWorkers(post, id));
+        for (const id of await chatsWithWorkers(sql)) once(`worker:${id}`, "step", () => keepWorkers(post, id));
         // A Share or Undo approved and not carried out, such as one a restart cut off, and a vault whose join to the
         // shared notes is still to do (SZ17 SZ20).
-        once(zoning, 0, "step", async () => {
+        once("zone", "step", async () => {
           const { resumeZoneWork, tellReceipts } = await import("../zone/share.ts");
           await resumeZoneWork({ sql, settingsFile: deps.home.settings, clock, programs: deps.turn.programs });
           // A turn's receipts whose line a restart or a failed store left waiting (SZ17).
@@ -337,7 +328,7 @@ export function startChats(given: ChatsDeps): Chats {
         });
         // Each message to a chat whose machine is off or asleep has its waiting line with Withdraw in the sending chat (AM30).
         await newWaits(post);
-        for (const id of await chatsWithWaits(sql)) once(waits, id, "step", () => keepWaits(post, id));
+        for (const id of await chatsWithWaits(sql)) once(`wait:${id}`, "step", () => keepWaits(post, id));
         await waitWarnings(post);
         await cutChoices(cut);
         const now = clock.now().getTime();
@@ -364,13 +355,8 @@ export function startChats(given: ChatsDeps): Chats {
   const extras = new PluginRuns({ sql, home: deps.home, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, signal: AbortSignal.any([ending.signal, abort.signal]) });
   const mainState = { lastRead: -Infinity };
   const harvestState: { behindAt?: number } = {};
-  const lifeTasks = new Set<string>();
   // A job's stop, a harvest and a handover take the engine's own time, as a turn does.
-  const lifeOnce = (key: string, work: () => Promise<unknown>) => {
-    if (lifeTasks.has(key)) return;
-    lifeTasks.add(key);
-    track(work().finally(() => lifeTasks.delete(key)), "turn");
-  };
+  const lifeOnce: Once = (key, work) => once(`life:${key}`, "turn", work);
   let living = false;
   let loaded = !(parts.read || parts.post);
   // What this machine can run, as last published: a login that finishes or goes is published at the next tick (EN17 LG02).
