@@ -17,8 +17,8 @@ import { FakeRunner } from "../runner.ts";
 const REAL_PATH = process.env.PATH ?? "/usr/bin:/bin";
 
 /** Puts the real backup tools in a machine's own folder of programs. */
-export function withTools(t: TestHome, tools: string[] = ["restic", "rclone", "openssl", "tar"]): void {
-  for (const tool of tools) {
+export function withTools(t: TestHome): void {
+  for (const tool of ["restic", "rclone", "openssl", "tar"]) {
     const real = Bun.which(tool, { PATH: REAL_PATH });
     if (!real) throw new Error(`${tool} is needed by the backup tests`);
     if (existsSync(join(t.bin, tool))) continue;

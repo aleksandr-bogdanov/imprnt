@@ -42,14 +42,6 @@ export function seal(key: MasterKey, plain: Uint8Array): Uint8Array {
   return Buffer.concat([nonce, ct, poly1305Aes(ct, nonce, key.k, key.r)]);
 }
 
-/** Opens a sealed blob, or throws when its MAC does not match. */
-export function open(key: MasterKey, sealed: Uint8Array): Uint8Array {
-  const nonce = sealed.subarray(0, 16), ct = sealed.subarray(16, sealed.length - 16), mac = sealed.subarray(sealed.length - 16);
-  if (!Buffer.from(poly1305Aes(ct, nonce, key.k, key.r)).equals(Buffer.from(mac))) throw new Error("restic MAC does not match");
-  const d = createCipheriv("aes-256-ctr", key.encrypt, nonce);
-  return Buffer.concat([d.update(ct), d.final()]);
-}
-
 /** The key a password stretches to: 32 bytes of encryption key, then the MAC's k and r. */
 export function stretched(password: string, salt: Uint8Array, kdf: { N: number; r: number; p: number }): MasterKey {
   const b = scryptSync(password, salt, 64, { N: kdf.N, r: kdf.r, p: kdf.p, maxmem: 256 * kdf.N * kdf.r * 2 + 1024 * 1024 * 64 });
@@ -65,14 +57,6 @@ export function keyFile(password: string, master: MasterKey, at = new Date()): s
     created: at.toISOString(), username: "test", hostname: hostname(), kdf: "scrypt", ...TEST_KDF,
     salt: salt.toString("base64"), data: Buffer.from(seal(user, new TextEncoder().encode(inner))).toString("base64"),
   });
-}
-
-/** The master key a key file opens with a password. */
-export function openKeyFile(text: string, password: string): MasterKey {
-  const f = JSON.parse(text) as { N: number; r: number; p: number; salt: string; data: string };
-  const user = stretched(password, Buffer.from(f.salt, "base64"), f);
-  const inner = JSON.parse(new TextDecoder().decode(open(user, Buffer.from(f.data, "base64")))) as { mac: { k: string; r: string }; encrypt: string };
-  return { encrypt: Buffer.from(inner.encrypt, "base64"), k: Buffer.from(inner.mac.k, "base64"), r: Buffer.from(inner.mac.r, "base64") };
 }
 
 /** A new repository's files in a fresh folder: its config, its one key, and the empty folders restic expects. */
