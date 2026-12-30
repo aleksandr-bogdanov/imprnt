@@ -140,8 +140,8 @@ test("[ML56] a code stays in the line, the title and what the mail shows, and th
   s.comes("Unread", { body: "Your code: 777888" });
   await look(2);
   const [n, un] = [await id("Code 482913"), Number((await h.sql`select id from mails where state = 'unread'` as { id: number }[])[0]!.id)];
-  const given = [(await use({ action: "open", mail: n })).text, (await use({ action: "find", words: "code" })).text, (await use({ action: "open", mail: un })).text, await asks(s, log, "read me the code")];
-  for (const words of ["482 913", "https://parcel.example/in?t=Zk83hdQ1", "Again: 482913"]) expect(given[0]).toContain(words);
+  const given = (await use({ action: "open", mail: n })).text;
+  for (const words of ["482 913", "https://parcel.example/in?t=Zk83hdQ1", "Again: 482913"]) expect(given).toContain(words);
   expect((await use({ action: "attachment", mail: n, name: "code.txt" })).refused).toBe(false);
   expect((await use({ action: "attachment", mail: un, name: "x" })).refused).toBe(true);
   expect((await said(log)).some((t) => t.includes("a code, 482-913."))).toBe(true);

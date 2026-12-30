@@ -57,8 +57,8 @@ export async function mailHome() {
   });
 }
 
-/** The mail settings of the first person, or of the one named, as the Plugins page gives them. */
-export const settingsIn = (v: PluginsView, person?: number): PluginSettingsView => v.plugins.find((p) => p.id === "mail")!.people.find((p) => person === undefined || p.personId === person)!.settings;
+/** The mail settings of the first person, as the Plugins page gives them. */
+export const settingsIn = (v: PluginsView): PluginSettingsView => v.plugins.find((p) => p.id === "mail")!.people[0]!.settings;
 
 /** Has the fake engine answer about each mail, by its subject; any other prompt gets `other`. */
 export function reads(h: ChatHome, by: Record<string, string>, other = "Fine."): void {

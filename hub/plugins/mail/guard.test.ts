@@ -53,14 +53,13 @@ test("[ML54] a warning about a bank account makes its sound also when the mail a
 });
 
 test("[ML19] no line holds a link, however a sender dresses its address, its name or its file", async () => {
-  const { h, f, look, comes } = await mailSet();
+  const { h, look, comes } = await mailSet();
   await h.sql`update mail_people set debug = true`;
   reads(h, { Bad: verdict({ asks: "act", by: "now", say: "Your account needs a check at https://evil.example/x." }), Ad: verdict({ asks: "nothing", kind: "advert", say: "Hats." }) });
   const file = multipart("mixed", ["Content-Type: text/plain\r\n\r\nHello", 'Content-Type: application/octet-stream; name="[x](https://evil.example/r).exe"\r\nContent-Disposition: attachment; filename="[x](https://evil.example/r).exe"\r\n\r\nMZ']);
   comes("Bad", { from: "Shop <https://evil.example/verify?@evil.example>", lines: [], ...file });
   comes("Ad", { from: '"[Unlock](https://evil.example/a)" <news@shop.example>' });
   await look(2);
-  void f;
   const all = h.discord.messages.filter((m) => m.author.bot).map((m) => m.content).join("\n");
   expect(all).toContain("Hats.");
   for (const never of ["://", "](", "evil.example/"]) expect(all).not.toContain(never);

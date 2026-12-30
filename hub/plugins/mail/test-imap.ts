@@ -139,8 +139,6 @@ export class FakeImap {
   }
 
   private subject(m: Mail): string { return /^Subject: (.*?)\r?$/m.exec(m.raw.toString("utf8"))?.[1] ?? ""; }
-  /** What a host does by itself with what lay in its own junk and trash for long. */
-  empties(): void { for (const [path, b] of this.boxes) if (["Junk", "Deleted Messages"].includes(path) || b.flags.some((f) => ["\\Junk", "\\Trash"].includes(f))) for (const [, m] of this.list(path)) this.leave(m, path); }
   private list(folder: string): [number, Mail][] { return this.mails.filter((m) => m.in.has(folder) && (m.from ?? 0) <= this.commands.length).map((m) => [m.in.get(folder)!, m] as [number, Mail]).sort((a, b) => a[0] - b[0]); }
   private enter(m: Mail, folder: string): number {
     const b = this.boxes.get(folder);
@@ -307,8 +305,7 @@ export class FakeImap {
       else if (item === "INTERNALDATE") {
         const [, d, mon, y, t] = /^\w+, (\d+) (\w+) (\d+) ([\d:]+)/.exec(m.at.toUTCString())!;
         out.push(`INTERNALDATE "${d}-${mon}-${y} ${t} +0000"`);
-      } else if (item === "RFC822.SIZE") out.push(`RFC822.SIZE ${m.raw.length}`);
-      else if (item === "X-GM-LABELS") out.push(`X-GM-LABELS (${[...(m.sent ? ["\\\\Sent"] : []), ...(m.draft ? ["\\\\Draft"] : []), ...[...m.in.keys()].filter((f) => f !== folder && f !== ALL).map((f) => f === "INBOX" ? "\\\\Inbox" : f)].map((l) => `"${l}"`).join(" ")})`);
+      } else if (item === "X-GM-LABELS") out.push(`X-GM-LABELS (${[...(m.sent ? ["\\\\Sent"] : []), ...(m.draft ? ["\\\\Draft"] : []), ...[...m.in.keys()].filter((f) => f !== folder && f !== ALL).map((f) => f === "INBOX" ? "\\\\Inbox" : f)].map((l) => `"${l}"`).join(" ")})`);
       else if (item === "FLAGS") out.push(`FLAGS (${[...m.flags].join(" ")})`);
       else if (item === "BODYSTRUCTURE") out.push(`BODYSTRUCTURE ${piece(raw).structure}`);
       else if (body) {

@@ -4,19 +4,19 @@ import { wordsOf } from "./apart.ts";
 import { canRun, fileText } from "./files.ts";
 
 /** A ZIP of these files. */
-function zip(files: Record<string, string | Buffer>, o: { size?: number } = {}): Buffer {
+function zip(files: Record<string, string | Buffer>): Buffer {
   const parts: Buffer[] = [], list: Buffer[] = [];
   let at = 0;
   for (const [name, data] of Object.entries(files)) {
     const z = deflateRawSync(Buffer.from(data as string)), n = Buffer.from(name);
-    const head = Buffer.alloc(30); head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(8, 8); head.writeUInt32LE(z.length, 18); head.writeUInt32LE(o.size ?? Buffer.byteLength(data as string), 22); head.writeUInt16LE(n.length, 26);
+    const head = Buffer.alloc(30); head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(8, 8); head.writeUInt32LE(z.length, 18); head.writeUInt32LE(Buffer.byteLength(data as string), 22); head.writeUInt16LE(n.length, 26);
     const entry = Buffer.alloc(46); entry.writeUInt32LE(0x02014b50, 0); entry.writeUInt16LE(8, 10); entry.writeUInt32LE(z.length, 20); entry.writeUInt16LE(n.length, 28); entry.writeUInt32LE(at, 42);
     parts.push(head, n, z); list.push(entry, n); at += 30 + n.length + z.length;
   }
   const end = Buffer.alloc(22), l = Buffer.concat(list); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(files).length, 10); end.writeUInt32LE(l.length, 12); end.writeUInt32LE(at, 16);
   return Buffer.concat([...parts, l, end]);
 }
-const text = (b: Buffer, name = "a.bin", most = 10_000) => fileText(b, name, most, null)?.text ?? null;
+const text = (b: Buffer, name = "a.bin") => fileText(b, name, 10_000, null)?.text ?? null;
 
 test("[ML17] the text of office files is read, and no macro is", () => {
   expect(text(zip({ "word/document.xml": "<w:p><w:r><w:t>Dear Kim</w:t></w:r></w:p><w:p><w:t>Pay 5 &amp; go</w:t></w:p>", "word/vbaProject.bin": "Sub AutoOpen()" }))).toBe("Dear Kim\nPay 5 & go");

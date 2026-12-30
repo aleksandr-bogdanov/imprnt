@@ -10,7 +10,7 @@ import { connectMailbox, removeMailbox } from "./boxes.ts";
 import { changeLists } from "./lists.ts";
 import { filingOf, listOf, placeWords } from "./takes.ts";
 import { mail } from "./test-imap.ts";
-import { lists, mailHome, mailSet, reads, settingsIn, verdict, type MailHome } from "./test-mail.ts";
+import { lists, mailSet, reads, settingsIn, verdict, type MailHome } from "./test-mail.ts";
 
 afterEach(doneAll);
 

@@ -8,7 +8,7 @@ import { mail, type HostKind } from "./test-imap.ts";
 afterEach(doneAll);
 
 for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML20] [ML31] ${kind}: a mail of a chat's matter is told in that chat alone, and rests unread in that chat's folder`, async () => {
-  const { h, f, box, person, flat, log, look, comes, said, posted } = await mailSet(kind);
+  const { h, f, box, flat, log, look, comes, said } = await mailSet(kind);
   await lists(h, box, flat, "Lease");
   reads(h, { "New rent": verdict({ matter: 1, say: "The landlord raised the rent to 900 euro." }) });
   comes("New rent");
@@ -21,7 +21,7 @@ for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML
 });
 
 test("[ML21] every mail has 1 line, each in a message of its own", async () => {
-  const { h, log, look, comes, said, posted } = await mailSet();
+  const { h, log, look, comes, said } = await mailSet();
   const ad = (say: string) => verdict({ asks: "nothing", kind: "advert", say });
   reads(h, { One: verdict({ say: "First thing." }), Two: verdict({ say: "Second thing." }), Shoes: ad("Shoes are cheap."), Hats: ad("Hats are cheap.") });
   comes("One"); comes("Two"); comes("Shoes", { from: "Shoe Shop <news@example.com>" });
@@ -217,7 +217,7 @@ test("[ML25] [ML31] a mail leaves only after its line landed, also when the Hub 
 });
 
 test("[ML58] 1 pinned message lists what is open, the soonest first, and is edited in place", async () => {
-  const { h, log, look, comes, said, posted, presses, general } = await mailSet();
+  const { h, log, look, comes, presses, general } = await mailSet();
   const by = addDays(dayIn(h.t.clock.now(), "UTC"), 30);
   reads(h, { Later: verdict({ asks: "act", by, say: "Renew the pass." }), Now: verdict({ asks: "act", by: "now", say: "Call the office." }) });
   comes("Later"); comes("Now");
@@ -231,7 +231,6 @@ test("[ML58] 1 pinned message lists what is open, the soonest first, and is edit
   expect((await board()).at(-1)!.length).toBe(2);
   expect((await board()).length).toBe(shown.length);
   expect(h.discord.pins.length).toBe(1);
-  void said;
 });
 
 test("[ML48] [ML28] a folder the mailbox has already, also one inside another, is a matter's or takes 1 mail by its whole name", async () => {
