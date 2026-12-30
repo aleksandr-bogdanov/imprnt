@@ -84,18 +84,6 @@ test("[IG41] a typed fact keeps nothing, a forwarded letter is kept in raw/, and
   expect(CORE_RULES).toContain("A person's own typed messages are kept as nothing: the note's source names the chat and the time. Text the person gives but did not write in the chat, such as a forwarded message, a letter or a meeting transcript, is kept as it came");
 });
 
-test("[IG46] Undo keeps a raw record another note still names, and a file in files/ always stays", () => {
-  const shot = new Uint8Array([137, 80, 78, 71, 9, 9]);
-  const text = "Sam: the party is on Saturday.";
-  const first = saved(t.saveAs({ notes: [{ text: plain("Party", `${MARA} goes to the party.`), area: "life" }], source: { what: "chat export", text, file: shot, ext: ".png" } }));
-  saved(t.saveAs({ notes: [{ text: plain("Saturday plans", `${MARA} is busy on Saturday.`), area: "life" }], source: { what: "chat export", text, file: shot, ext: ".png" } }));
-  undo(t.vault, first.commit!);
-  expect(t.has("wiki/life/party.md")).toBe(false);
-  for (const p of first.kept) expect(t.has(p)).toBe(true);
-  expect(sourcesOf("wiki/life/saturday-plans.md")).toEqual(first.kept.map((p) => `[[${p}]]`));
-  expect(t.status()).toBe("");
-});
-
 test("[IG46] a record named second of two links in one source value is still named, and stays through an Undo", () => {
   const first = saved(t.saveAs({ notes: [{ text: plain("Gym", `${MARA} joined a gym.`), area: "health" }], source: { what: "pasted text", text: "Joined the gym." } }));
   const record = first.kept[0]!;
@@ -144,7 +132,10 @@ test("[IG39][IG46] Undo leaves a shared raw record for a yes after both saves ar
   const second = saved(t.saveAs({ notes: [{ text: plain("Saturday plans", `${MARA} is busy on Saturday.`), area: "life" }], source: { what: "voice note", text, file: shot, ext: ".png" } }));
   const record = first.kept.find((p) => p.startsWith("raw/"))!;
   undo(t.vault, first.commit!);
-  expect(t.has(record)).toBe(true);
+  expect(t.has("wiki/life/party.md")).toBe(false);
+  for (const p of first.kept) expect(t.has(p)).toBe(true);
+  expect(sourcesOf("wiki/life/saturday-plans.md")).toEqual(first.kept.map((p) => `[[${p}]]`));
+  expect(t.status()).toBe("");
   undo(t.vault, second.commit!);
   expect(t.has("wiki/life/saturday-plans.md")).toBe(false);
   expect(t.has(record)).toBe(true);
