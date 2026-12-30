@@ -501,6 +501,8 @@ export async function migrate(home: Home): Promise<void> {
   const admin = connect(home, ADMIN_LOGIN, DATABASE_NAME, 1);
   try {
     await quiet(admin);
+    // The same lock as `upgradeStore`: the chats and the Board may be upgrading the store at this moment.
+    await admin`select pg_advisory_lock(hashtext('imprnt-hub-store-upgrade'))`;
     await makeTables(admin);
     await upgradeNames(admin);
     await upgradeProgress(admin, home.settings);

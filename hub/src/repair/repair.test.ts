@@ -10,6 +10,7 @@ import { writeJoined } from "../machines/joined.ts";
 import { fileLog } from "../log.ts";
 import { ADMIN_LOGIN, DATABASE_NAME, machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
+import { migrate, upgradeStore } from "../install.ts";
 import { freePort, onDone, testHome } from "../test-home.ts";
 import { runCheck } from "../check.ts";
 import { repairRig, type RepairRig } from "./test-repair.ts";
@@ -31,6 +32,23 @@ const set = (r: RepairRig, typed: Record<string, string>) => {
 };
 const repairWarnings = async (r: RepairRig) => (await r.warnings()).filter((w) => w.kind.startsWith("repair-"));
 const repaired = async (r: RepairRig) => (await r.history()).filter((h) => lineLike("repairWorked").test(h));
+
+test("[IH17] chats and the supervisor can upgrade the same store at startup", async () => {
+  const { t } = await repairRig();
+  const admin = connect(t.home, ADMIN_LOGIN, DATABASE_NAME, 1);
+  onDone(() => admin.close());
+  // Hold a function both programs refresh so overlapping updates reach the same catalog row.
+  const starts = await admin.begin(async (tx) => {
+    await tx`select oid from pg_proc where proname = 'hub_said' for update`;
+    const both = Promise.allSettled([upgradeStore(t.home, t.machine), migrate(t.home)]);
+    for (let i = 0; i < 200; i++) {
+      if ((await tx`select pid from pg_locks where not granted group by pid`).length >= 2) break;
+      await Bun.sleep(10);
+    }
+    return { both };
+  });
+  expect((await starts.both).filter((s) => s.status === "rejected")).toEqual([]);
+}, SLOW);
 
 test("[SR01][SR04][SR02] a stopped part is started in the same pass that found it, by code alone: one history line, no warning", async () => {
   const r = await repairRig();
