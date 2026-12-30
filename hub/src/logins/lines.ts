@@ -1,4 +1,4 @@
-import type { SQL, TransactionSQL } from "bun";
+import type { SQL } from "bun";
 import type { Clock } from "../clock.ts";
 import { findPreset, presetName, type Agents } from "../engines/presets.ts";
 import type { Home } from "../home.ts";
@@ -30,25 +30,15 @@ const tell = (d: LinesDeps, person: number, key: LineKey, slots: Record<string, 
 const toldNow = async (d: LinesDeps, cause: string, person: number): Promise<boolean> =>
   (await d.sql`insert into told (cause, person, at) values (${cause}, ${person}, ${d.clock.now()}) on conflict do nothing returning person`).length > 0;
 
-/** A marker and its post commit together: a savepoint inside the usage pass's transaction, else a transaction of its own. */
-const together = (sql: SQL, fn: (tx: SQL) => Promise<void>): Promise<void> =>
-  ("savepoint" in sql ? (sql as TransactionSQL).savepoint(fn) : sql.begin(fn)) as Promise<void>;
-
 /** Tells each person once of a cause. */
 async function tellOnce(d: LinesDeps, cause: string, person: number, key: LineKey, slots: Record<string, string | number>): Promise<void> {
-  await together(d.sql, async (sql) => {
-    const tx = { ...d, sql };
-    if (await toldNow(tx, cause, person)) await tell(tx, person, key, slots);
-  });
+  if (await toldNow(d, cause, person)) await tell(d, person, key, slots);
 }
 
 /** Ends a cause with its recovery post in the same transaction; only the pass that deletes it tells. */
 async function tellEnded(d: LinesDeps, t: { cause: string; person: number }, key: LineKey, slots: Record<string, string | number>): Promise<void> {
-  await together(d.sql, async (sql) => {
-    if ((await sql`delete from told where cause = ${t.cause} and person = ${t.person} returning person`).length) {
-      await tell({ ...d, sql }, t.person, key, slots);
-    }
-  });
+  const removed = await d.sql`delete from told where cause = ${t.cause} and person = ${t.person} returning person`;
+  if (removed.length) await tell(d, t.person, key, slots);
 }
 
 /** The people told of each cause that starts so, with when. */
