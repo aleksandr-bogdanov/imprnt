@@ -25,8 +25,6 @@ export interface Note {
   bodyAt: number;
   /** Successfully read frontmatter fields, as half-open line ranges within front. */
   fieldLines: Record<string, [number, number]>;
-  /** Comments and rejected entries that are not represented by parsed field values. */
-  frontText: string[];
 }
 
 export function parseNote(text: string): Note {
@@ -35,7 +33,6 @@ export function parseNote(text: string): Note {
   const lines = text.slice(bom).replace(/\r\n/g, "\n").split("\n");
   const fields: Record<string, Field> = {};
   const fieldLines: Record<string, [number, number]> = {};
-  const frontText: string[] = [];
   let start = 0;
   let front: string[] = [];
   let problem: string | null = null;
@@ -49,7 +46,7 @@ export function parseNote(text: string): Note {
       after = title < 0 ? lines.length : title;
     } else {
       front = lines.slice(1, end);
-      problem = readFields(front, fields, fieldLines, frontText);
+      problem = readFields(front, fields, fieldLines);
       start = end + 1;
       after = start;
     }
@@ -58,7 +55,7 @@ export function parseNote(text: string): Note {
   const title = markdownLines(body).find((l) => l.heading?.level === 1)?.heading!.text ?? null;
   const raw = text.slice(bom).split("\n");
   const bodyAt = Math.min(text.length, bom + raw.slice(0, after).reduce((n, l) => n + l.length + 1, 0));
-  return { fields, title, body, problem, front, bodyAt, fieldLines, frontText };
+  return { fields, title, body, problem, front, bodyAt, fieldLines };
 }
 
 const KEY = /^([A-Za-z_][\w-]*):(?:[ \t]+(.*))?$/;
@@ -66,22 +63,19 @@ const ITEM = /^[ \t]*-(?:[ \t]+(.*))?$/;
 const skipped = (line: string) => !line.trim() || /^[ \t]*#/.test(line);
 
 /** Reads the fields into `fields`, skipping each line that does not parse, and names the first such line. */
-function readFields(lines: string[], fields: Record<string, Field>, spans: Note["fieldLines"], unread: string[]): string | null {
+function readFields(lines: string[], fields: Record<string, Field>, spans: Note["fieldLines"]): string | null {
   let problem: string | null = null;
   const bad = (i: number) => {
     problem ??= `line ${i + 2} does not parse: ${lines[i]}`;
-    unread.push(lines[i]!.replace(/^[\w-]+:\s*/, ""));
   };
-  const keepComment = (text: string) => { const c = text.trim(); if (c.startsWith("#")) unread.push(c); };
   for (let i = 0; i < lines.length; i++) {
-    if (skipped(lines[i]!)) { keepComment(lines[i]!); continue; }
+    if (skipped(lines[i]!)) continue;
     const m = lines[i]!.match(KEY);
     if (!m || m[1]! in fields) { bad(i); continue; }
     const start = i;
     const raw = m[2] ?? "";
     const block = raw.match(/^([|>])([+-]?)[ \t]*(?:#.*)?$/);
     if (block) {
-      keepComment(raw.slice(raw.indexOf("#")));
       const text: string[] = [];
       while (i + 1 < lines.length && (!lines[i + 1]!.trim() || /^[ \t]/.test(lines[i + 1]!))) text.push(lines[++i]!);
       fields[m[1]!] = blockText(text, block[1] === ">", block[2]!);
@@ -89,13 +83,12 @@ function readFields(lines: string[], fields: Record<string, Field>, spans: Note[
       continue;
     }
     if (comment(raw)) {
-      keepComment(raw);
       // No value on the key's line: a list of `- item` lines may follow, else the field is empty.
       const items: string[] = [];
       while (i + 1 < lines.length && (skipped(lines[i + 1]!) || ITEM.test(lines[i + 1]!))) {
         const item = lines[++i]!.match(ITEM);
-        if (!item) { keepComment(lines[i]!); continue; }
-        const v = scalar(item[1] ?? "", false, keepComment);
+        if (!item) continue;
+        const v = scalar(item[1] ?? "");
         if (v === undefined) bad(i);
         else if (v) items.push(v);
       }
@@ -103,7 +96,7 @@ function readFields(lines: string[], fields: Record<string, Field>, spans: Note[
       spans[m[1]!] = [start, i + 1];
       continue;
     }
-    const v = value(raw, keepComment);
+    const v = value(raw);
     if (v === undefined) bad(i);
     else { fields[m[1]!] = v; spans[m[1]!] = [start, i + 1]; }
   }
@@ -116,15 +109,14 @@ const comment = (rest: string) => /^[ \t]*(?:#.*)?$/.test(rest);
 /** One `[[link]]` written without quotes is a value, not a YAML list. */
 const LINK = /^\[\[[^\]]+\]\]/;
 
-function value(raw: string, keepComment: (rest: string) => void): Field | undefined {
+function value(raw: string): Field | undefined {
   const v = raw.trim();
   const link = v.match(LINK)?.[0];
-  if (!v.startsWith("[") || (link && comment(v.slice(link.length)))) return scalar(v, false, keepComment);
+  if (!v.startsWith("[") || (link && comment(v.slice(link.length)))) return scalar(v);
   const { end, items: parts } = flow(v);
   if (end < 0 || !comment(v.slice(end + 1))) return undefined;
   const items = parts.map((s) => scalar(s.trim(), true));
   if (items.some((s) => s === undefined)) return undefined;
-  keepComment(v.slice(end + 1));
   return (items as string[]).filter((s) => s !== "");
 }
 
@@ -132,7 +124,7 @@ function value(raw: string, keepComment: (rest: string) => void): Field | undefi
  * A plain, quoted or null value, or undefined when it is none of these. A `#` after a space starts a comment; inside a
  * flow list nothing is a comment.
  */
-function scalar(raw: string, inFlow = false, keepComment: (rest: string) => void = () => {}): string | undefined {
+function scalar(raw: string, inFlow = false): string | undefined {
   const v = raw.trim();
   const q = v[0];
   if (q === '"' || q === "'") {
@@ -143,22 +135,17 @@ function scalar(raw: string, inFlow = false, keepComment: (rest: string) => void
     }
     if (end >= v.length || !(inFlow ? !v.slice(end + 1).trim() : comment(v.slice(end + 1)))) return undefined;
     const inner = v.slice(0, end + 1);
-    let parsed: string;
-    try { parsed = q === "'" ? inner.slice(1, -1).replace(/''/g, "'") : JSON.parse(inner); } catch { return undefined; }
-    keepComment(v.slice(end + 1));
-    return parsed;
+    try { return q === "'" ? inner.slice(1, -1).replace(/''/g, "'") : JSON.parse(inner); } catch { return undefined; }
   }
   const link = v.match(LINK)?.[0];
   if (link) {
     if (!comment(v.slice(link.length))) return undefined;
-    keepComment(v.slice(link.length));
     return link;
   }
   const end = inFlow ? -1 : v.search(/(^|[ \t])#/);
   const plain = (end < 0 ? v : v.slice(0, end)).trim();
   // These start YAML that notes do not use (maps, anchors, tags, text blocks), and ": " starts a map.
   if (/^[[\]{}&*!|>%@`]/.test(plain) || /:([ \t]|$)/.test(plain)) return undefined;
-  if (end >= 0) keepComment(v.slice(end));
   return /^(?:~|null|Null|NULL)$/.test(plain) ? "" : plain;
 }
 
