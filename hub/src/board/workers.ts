@@ -20,14 +20,14 @@ export const STATES: Record<WorkerRow["state"], LineKey> = { waiting: "workerSta
 /** The state as its dot shows it: only a worker at work moves; done is a still teal, failed is ink. */
 const DOTS: Record<WorkerRow["state"], string> = { waiting: dot("idle"), working: dot("on"), done: `<span class="dot ok" aria-hidden="true"></span>`, failed: dot("bad"), stopped: dot("idle") };
 
-export interface WorkerItem extends WorkerRow { chat_name: string; cost: number | null; input: number | null; output: number | null; events: TurnEvent[] | null; ran_preset: Preset | null; reported_events?: unknown[] }
+export interface WorkerItem extends WorkerRow { chat_name: string; machine_name: string; cost: number | null; input: number | null; output: number | null; events: TurnEvent[] | null; ran_preset: Preset | null; reported_events?: unknown[] }
 
 /** A council's or another job's Stop, for a job with no worker of its own (BD52 BD53). */
 export interface JobItem { id: number; kind: string; label: string; chat: string; chat_id: number }
 
 export interface WorkersData { live: WorkerItem[]; finished: WorkerItem[]; jobs: JobItem[]; councils: CouncilItem[] }
 
-const ITEM = `select w.*, c.name as chat_name, r.events, r.preset as ran_preset,
+const ITEM = `select w.*, c.name as chat_name, coalesce((select name from machines m where m.machine = w.machine), w.machine) as machine_name, r.events, r.preset as ran_preset,
                 (select sum(cost)::float8 from turns t where t.worker = w.id) as cost,
                 (select sum(input_tokens)::float8 from turns t where t.worker = w.id) as input,
                 (select sum(output_tokens)::float8 from turns t where t.worker = w.id) as output
@@ -123,7 +123,7 @@ function commands(page: Page, w: WorkerItem, shimmer?: () => string): string {
 function row(page: Page, a: Agents, w: WorkerItem, shimmer?: () => string): string {
   const head = `<a class="wk-title" href="/workers/${w.id}">${esc(w.task)}</a>`;
   const live = w.state === "working" && shimmer ? shimmer() : "";
-  const facts = marked(page, "workerLine", { chat: w.chat_name, name: w.name, setup: setupWords(a, w), machine: w.machine, state: line(STATES[w.state]), cost: costWords(w) }, "state", (v) => `<span class="wk-state${live}">${v}</span>`);
+  const facts = marked(page, "workerLine", { chat: w.chat_name, name: w.name, setup: setupWords(a, w), machine: w.machine_name, state: line(STATES[w.state]), cost: costWords(w) }, "state", (v) => `<span class="wk-state${live}">${v}</span>`);
   return `${head}<p class="wk-facts">${DOTS[w.state]}${facts}</p>`;
 }
 
@@ -198,7 +198,7 @@ export function workerPage(page: Page, w: WorkerItem, a: Agents, notice?: string
     [t(page, "workerFactName"), esc(w.name)],
     [t(page, "workerFactChat"), `<a href="/chats/${Number(w.chat)}">${esc(w.chat_name)}</a>`],
     [t(page, "workerFactSetup"), esc(setupWords(a, w))],
-    [t(page, "workerFactMachine"), esc(w.machine)],
+    [t(page, "workerFactMachine"), esc(w.machine_name)],
     [t(page, "workerFactCost"), esc(costWords(w))],
     [t(page, "workerFactTokens"), esc(usageWords(w))],
     [t(page, "workerFactStarted"), when(w.started_at)],

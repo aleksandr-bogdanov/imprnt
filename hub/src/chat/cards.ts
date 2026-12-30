@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import { cleaned, redact } from "../secrets/redact.ts";
 import { detailOf, stepsOf, toolOf, trailOf, type CardEvent } from "./steps.ts";
 export { clean, stepLine, type CardEvent } from "./steps.ts";
@@ -268,7 +269,7 @@ export async function reasonFor(sql: SQL, m: { id: number; chat: number; acked_a
   const own = (await sql`select state, paused from chats where id = ${m.chat}` as { state: string; paused: boolean }[])[0];
   if (own?.paused) return { key: "waitPaused" };
   if (own?.state === "archiving") return { key: "waitArchiving" };
-  if (away) return { key: "waitMachine", slots: { machine: chat.machine } };
+  if (away) return { key: "waitMachine", slots: { machine: await machineShown(sql, chat.machine) } };
   const slot = await waitOf(sql, m.id);
   if (slot === "update") return { key: "waitUpdating" };
   // A refused login, a used-up plan, no credit, a provider whose last try failed: the chat's own setup says (MS25 LG28).
@@ -295,7 +296,7 @@ export async function reasonFor(sql: SQL, m: { id: number; chat: number; acked_a
             where j.chat = ${m.chat} and j.kind = 'turn' and j.stopped_at is null and r.message <> ${m.id}) as busy
     from messages where id = ${m.id}`;
   if (turn?.busy) return { key: "waitEarlier" };
-  if (turn?.starting) return { key: "stepAgent", slots: { machine: chat.machine } };
+  if (turn?.starting) return { key: "stepAgent", slots: { machine: await machineShown(sql, chat.machine) } };
   // The same queue as nextMessage, including a continuation in its original's place (MS08 CT08).
   const [first] = await sql`select m.id from messages m left join messages o on o.id = m.carry_of
     where m.chat = ${m.chat} and (m.acked_at is null or m.held is not null or m.went_with is not null) and m.outcome is null and m.answer is null

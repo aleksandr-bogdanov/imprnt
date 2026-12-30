@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import type { Machine } from "../prerequisites.ts";
 import type { SQL } from "bun";
 import { dirname } from "node:path";
@@ -484,7 +485,7 @@ registerKind("council", {
     const plan = await planCouncil(deps.sql, read.agents, read.settings, chat, asker, { question, brief: words(p.brief), seats: seatAsks(p.seats), council: words(p.council), debate: p.debate === true },
       hereOf(deps), deps.clock.now());
     if ("refused" in plan) throw new QuestionRefused(line("mcpCouncilRefused", { reason: plan.refused }));
-    const seats = plan.seats.map((x, i) => line("councilProposedSeat", { seat: i + 1, model: x.model, machine: x.machine, brief: [x.angle, x.brief].filter(Boolean).join(" ") || line("councilNoBrief") })).join("\n");
+    const seats = (await Promise.all(plan.seats.map(async (x, i) => line("councilProposedSeat", { seat: i + 1, model: x.model, machine: await machineShown(deps.sql, x.machine), brief: [x.angle, x.brief].filter(Boolean).join(" ") || line("councilNoBrief") })))).join("\n");
     const shows = line("councilProposed", { question, brief: plan.brief || line("councilNoBrief"), seats, debate: line(plan.debate ? "councilDebateOn" : "councilDebateOff") });
     return { shows, subject: { what: question, chat: chat.id, asker, plan: plan as unknown as Record<string, unknown>, chain: p.chain ?? null, hop: Number(p.hop ?? 0) }, snapshot: "open" };
   },

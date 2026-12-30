@@ -121,9 +121,9 @@ export async function retiredRows(tx: SQL, row: { machine: string; name: string;
   // The mark the chats archive its chats by, with their history (CT23); a machine that never beat gets its row now.
   await tx`insert into in_touch (machine, at, retired_gone_at) values (${machine}, ${at}, ${at})
            on conflict (machine) do update set retired_gone_at = excluded.retired_gone_at`;
-  // No warning names it any more: its own, and any other whose words name it.
+  // No warning names it any more: its own, and any other whose words name it, by its own name or the Board's.
   const gone = await tx`delete from warnings where machine = ${machine}
-                          or jsonb_path_exists(jsonb_build_array(what, todo, facts), '$.** ? (@ == $m)', jsonb_build_object('m', ${machine}::text))
+                          or jsonb_path_exists(jsonb_build_array(what, todo, facts), '$.** ? (@ == $m || @.machine == $n)', jsonb_build_object('m', ${machine}::text, 'n', ${row.name}::text))
                         returning what` as { what: Said }[];
   for (const g of gone) await tx`insert into history (at, level, what) values (${at}, 'info', ${{ key: "historyGone", slots: { what: g.what } }})`;
   await tx`insert into history (at, level, what) values (${at}, 'info', ${{ key: "retired", slots: { machine: row.name } }})`;

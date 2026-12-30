@@ -99,10 +99,15 @@ export async function loginsHere(home: Home, sql: SQL, machine: string): Promise
 }
 
 /** The machines the household's chats run on, each with the logins it holds, as each one's chats last said. */
-export async function machines(sql: SQL): Promise<{ machine: string; at: Date; logins: string[] }[]> {
+export async function machines(sql: SQL): Promise<{ machine: string; name: string; at: Date; logins: string[] }[]> {
   // A retired machine runs no chat any more (IH31).
-  return await sql`select machine, at, logins from in_touch where retired_gone_at is null order by machine` as { machine: string; at: Date; logins: string[] }[];
+  return await sql`select t.machine, coalesce(m.name, t.machine) as name, t.at, t.logins from in_touch t left join machines m on m.machine = t.machine
+                    where t.retired_gone_at is null order by t.machine` as { machine: string; name: string; at: Date; logins: string[] }[];
 }
+
+/** The machine a request names, by its own name or as the Board calls it, which is what the lines show (IH14). */
+export const machineNamed = <M extends { machine: string; name: string }>(known: M[], asked: string): M | undefined =>
+  known.find((m) => m.machine === asked) ?? known.find((m) => m.name === asked);
 
 /** Why a preset cannot run on a machine for a person, naming what can (EN17 LG02), or null when it can. */
 export function cannotRun(a: Agents, p: Preset, machine: string, logins: string[], person?: string): Line | null {

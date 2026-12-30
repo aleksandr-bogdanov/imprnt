@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import type { SQL } from "bun";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -109,7 +110,7 @@ export async function noteNewVersions(sql: SQL, machine: string, versions: Engin
     await sql.begin(async (tx) => {
       const made = await tx`insert into engine_versions (machine, engine, version) values (${machine}, ${engine}, ${version}) on conflict do nothing returning version`;
       if (made.length) {
-        await tx`insert into history (at, level, what) values (${at}, 'info', ${{ key: "engineNewVersion", slots: { machine, program: { key: ENGINE_NAMES[engine] }, version } }})`;
+        await tx`insert into history (at, level, what) values (${at}, 'info', ${{ key: "engineNewVersion", slots: { machine: await machineShown(tx, machine), program: { key: ENGINE_NAMES[engine] }, version } }})`;
       }
     });
   }

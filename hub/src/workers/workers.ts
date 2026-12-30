@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import { stopRecoveredEngine } from "../engines/processes.ts";
 import { cleaned } from "../secrets/redact.ts";
 import type { SQL } from "bun";
@@ -6,7 +7,7 @@ import { lstatSync, readdirSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { ChatApp, Platform } from "../chat/app.ts";
 import { adopt, asJob, onClosing, release } from "../chat/jobs.ts";
-import { machines, cannotRun, helperSetup, setupOf } from "../chat/setup.ts";
+import { machineNamed, machines, cannotRun, helperSetup, setupOf } from "../chat/setup.ts";
 import { storeLine, type ChatRow } from "../chat/posts.ts";
 import { inTouch } from "../chat/cards.ts";
 import { thisMachine } from "../machines/joined.ts";
@@ -126,11 +127,13 @@ export async function chooseSetup(sql: SQL, a: Agents, chat: ChatRow, asked: Ask
   const beat = (await sql`select at from in_touch where machine = ${here}` as { at: Date }[])[0]?.at;
   const runs = [];
   for (const m of known) if (!closed.has(m.machine) && await inTouch(sql, m.machine, here, beat ? new Date(beat) : now)) runs.push(m);
-  const machine = asked.machine ?? mine?.machine ?? chat.machine;
+  const wanted = asked.machine ?? mine?.machine ?? chat.machine;
+  const one = machineNamed(known, wanted);
+  const machine = one?.machine ?? wanted;
   const there = runs.find((m) => m.machine === machine);
-  const can = runs.map((m) => m.machine).join(", ") || line("presetNoneRuns");
-  if (!there) return { refused: line(known.some((m) => m.machine === machine) ? "mcpWorkerMachineAway" : "mcpWorkerNoMachine", { machine, machines: can }) };
-  const why = cannotRun(a, base, machine, there.logins, person);
+  const can = runs.map((m) => m.name).join(", ") || line("presetNoneRuns");
+  if (!there) return { refused: line(one ? "mcpWorkerMachineAway" : "mcpWorkerNoMachine", { machine: one?.name ?? wanted, machines: can }) };
+  const why = cannotRun(a, base, there.name, there.logins, person);
   if (why) return { refused: why };
   // A chat runs its preset whole, so a worker on it has no effort of its own (EN03 WK18).
   return { preset: presetId(base), effort: null, model, machine, setup: presetName(base) };
@@ -186,7 +189,7 @@ registerKind("worker", {
     // The chain the proposing turn was in goes with the proposal, so the worker an Approve starts is its link (WK29 AM25).
     const subject: Proposal = { what: task, chat: chat.id, task, asker: p.asker === null || p.asker === undefined ? null : Number(p.asker),
       chain: p.chain === null || p.chain === undefined ? null : Number(p.chain), hop: Number(p.hop ?? 0), ...c };
-    return { shows: line("workerProposed", { task, setup: c.setup, machine: c.machine }), subject: { ...subject }, snapshot: "open" };
+    return { shows: line("workerProposed", { task, setup: c.setup, machine: await machineShown(deps.sql, c.machine) }), subject: { ...subject }, snapshot: "open" };
   },
   /**
    * Only while its chat still takes work, and its chain takes one more link under the limits as they are now: else the
@@ -264,7 +267,7 @@ export async function reportIfReady(tx: SQL, id: number, at: Date, zone = "UTC")
   if (files.length) {
     parts.push(w.state === "done"
       ? line("workerFiles", { name: w.name, files: files.join(", ") })
-      : line("workerFilesKept", { name: w.name, files: files.join(", "), machine: w.machine, date: w.keep_until ? when(new Date(w.keep_until), zone) : "" }));
+      : line("workerFilesKept", { name: w.name, files: files.join(", "), machine: await machineShown(tx, w.machine), date: w.keep_until ? when(new Date(w.keep_until), zone) : "" }));
   }
   // The report carries its worker's chain on, so the hop count goes on through it (AM13).
   await tx`insert into messages (chat, platform_id, kind, text, received_at, chain, hop, person) values (${w.chat}, ${`worker-${w.id}`}, 'worker', ${parts.join("\n\n")}, ${at}, ${w.chain}, ${w.hop}, ${w.asker})`;

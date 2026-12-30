@@ -1,3 +1,4 @@
+import { machineShown } from "./sync/copies.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { flushGaps } from "./text/gaps.ts";
 import { beginEngineInspection, inspectEngines } from "./engines/install.ts";
@@ -117,9 +118,10 @@ export async function unusedPresets(sql: SQL, a: Agents, now: Date): Promise<Fin
 async function observe(deps: CheckDeps, sql: SQL | null, silent: Finding | null): Promise<{ findings: Finding[]; engines: EngineLook; keep: string[]; rightsPassed: boolean }> {
   const findings: Finding[] = [];
   const read = readSettings(deps.home.settings);
+  const name = sql ? await machineShown(sql, deps.machine) : deps.machine;
   if (read.problem) findings.push(finding("settings-unreadable", "", { key: "settingsUnreadableWhat" }, { key: "settingsUnreadableTodo" }, [{ key: "factReason", slots: { reason: read.problem } }]));
   const tailscale = await deps.tailscale.address(deps.signal);
-  if (tailscale === null) findings.push(finding("tailscale-down", "", { key: "tailscaleDownWhat", slots: { machine: deps.machine } }, { key: "tailscaleDownTodo", slots: { machine: deps.machine } }));
+  if (tailscale === null) findings.push(finding("tailscale-down", "", { key: "tailscaleDownWhat", slots: { machine: name } }, { key: "tailscaleDownTodo", slots: { machine: name } }));
   if (silent) findings.push(silent);
   const listened = await listening(deps.home, tailscale, sql, deps.board?.());
   const wide = widerParts(listened, tailscale);
@@ -135,7 +137,7 @@ async function observe(deps: CheckDeps, sql: SQL | null, silent: Finding | null)
     const problem = await versionProblem(deps.programs, program, deps.signal);
     if (problem) findings.push(problem);
   }
-  const engines = await lookAtEngines(deps.programs, deps.clock, deps.machine, read.agents.presets, deps.home, deps.signal);
+  const engines = await lookAtEngines(deps.programs, deps.clock, name, read.agents.presets, deps.home, deps.signal);
   findings.push(...engines.findings);
   // The bot's rights on each chat app, which only a check that reaches the store can ask about (IH15).
   const rights = sql ? await botRights(deps.home, sql) : { findings: [], keep: [], passed: false };
@@ -143,7 +145,6 @@ async function observe(deps: CheckDeps, sql: SQL | null, silent: Finding | null)
   // Max working chats below the minimum runs as the minimum, and the check says so (SL11).
   if (sql) {
     const count = await slotCount(sql, read, deps.machine);
-    const name = (await sql`select name from machines where machine = ${deps.machine}` as { name: string }[])[0]?.name ?? deps.machine;
     if (count.set < count.minimum) findings.push({ kind: "slots-below-minimum", subject: "", what: { key: "slotsBelowWhat", slots: { machine: name, set: count.set, least: count.minimum } }, todo: { key: "slotsBelowTodo" }, facts: [] });
   }
   // A preset no chat has used for a while, for information; the main machine's check alone looks, as it holds the settings (EN35).
@@ -151,7 +152,7 @@ async function observe(deps: CheckDeps, sql: SQL | null, silent: Finding | null)
   // A secret a part needs that is not set, and one this machine holds and cannot read (SE19).
   if (sql) findings.push(...await secretFindings(deps.home, sql, read, deps.machine, !added));
   // The vaults' files sync with git-annex, which the install offers; a machine without it is warned of (SY21).
-  if (!Bun.which("git-annex", { PATH: deps.programs.path })) findings.push({ kind: "annex-missing", subject: "", what: { key: "annexMissingWhat", slots: { machine: deps.machine } }, todo: { key: "annexMissingTodo" }, facts: [] });
+  if (!Bun.which("git-annex", { PATH: deps.programs.path })) findings.push({ kind: "annex-missing", subject: "", what: { key: "annexMissingWhat", slots: { machine: name } }, todo: { key: "annexMissingTodo" }, facts: [] });
   return { findings, engines, keep: rights.keep, rightsPassed: rights.passed };
 }
 

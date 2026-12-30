@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import type { SQL } from "bun";
 import type { Clock } from "../clock.ts";
 import { findPreset, presetName, type Agents } from "../engines/presets.ts";
@@ -91,24 +92,24 @@ export async function usageLines(d: LinesDeps): Promise<void> {
 
 /** A refused or missing login: one line per person who uses it, per machine (LG11); a real reply that works ends it (LG13). */
 async function loginLines(d: LinesDeps, read: Read, findings: Finding[]): Promise<void> {
-  const rows = await d.sql`select l.* from logins l join machines m on m.machine = l.machine where m.state = 'joined' for share of m` as { provider: string; login: string; machine: string; state: string; why: string | null; since: Date | null; failures: number }[];
+  const rows = await d.sql`select l.*, m.name as shown from logins l join machines m on m.machine = l.machine where m.state = 'joined' for share of m` as { provider: string; login: string; machine: string; shown: string; state: string; why: string | null; since: Date | null; failures: number }[];
   const address = boardAddress(read.settings, d.machine);
   for (const r of rows) {
     const provider = providerName(read.agents, r.provider);
     if (r.state === "broken" || r.state === "missing") {
-      findings.push({ kind: "login-broken", subject: `${r.provider}/${r.login}/${r.machine}`, what: { key: "loginBrokenWhat", slots: { provider, machine: r.machine, why: r.why ?? "" } }, todo: { key: "loginBrokenTodo" }, facts: [] });
+      findings.push({ kind: "login-broken", subject: `${r.provider}/${r.login}/${r.machine}`, what: { key: "loginBrokenWhat", slots: { provider, machine: r.shown, why: r.why ?? "" } }, todo: { key: "loginBrokenTodo" }, facts: [] });
       const users = await usersOf(d.sql, read.agents, r.provider, r.login, r.machine);
       const broken = r.state === "broken";
       for (const person of users.keys()) {
         await tellOnce(d, `login-${r.state}|${r.provider}|${r.login}|${r.machine}`, person, broken ? "lineLoginBroken" : "lineLoginMissing",
-          { provider, machine: r.machine, address, button: line(broken ? "buttonLogInAgain" : "buttonLogIn") });
+          { provider, machine: r.shown, address, button: line(broken ? "buttonLogInAgain" : "buttonLogIn") });
       }
     } else if (r.state === "works") {
       // Each person told hears once that it works, then the cause is over.
       for (const t of await toldOf(d.sql, `login-`)) {
         const [kind, of, login, machine] = t.cause.split("|");
         if (of !== r.provider || login !== r.login || machine !== r.machine) continue;
-        await tellEnded(d, t, kind === "login-missing" ? "lineLoginFirst" : "lineLoginWorks", { provider, machine: r.machine });
+        await tellEnded(d, t, kind === "login-missing" ? "lineLoginFirst" : "lineLoginWorks", { provider, machine: r.shown });
       }
     }
     if (r.state === "failing" && r.failures >= read.settings.failuresBeforeTelling) {
@@ -189,7 +190,7 @@ async function planLines(d: LinesDeps, read: Read, findings: Finding[]): Promise
     if (plans.some((p) => p.held && p.engine === engine && p.login === login && Number(p.chat.person) === Number(t.person))) continue;
     const worked = (await d.sql`select machine from logins where provider = ${engine} and login = ${login} and state = 'works' and checked_at > ${t.at} order by checked_at limit 1` as { machine: string }[])[0];
     if (!worked) continue;
-    await tellEnded(d, t, "lineLoginWorks", { provider: providerName(a, engine!), machine: worked.machine });
+    await tellEnded(d, t, "lineLoginWorks", { provider: providerName(a, engine!), machine: await machineShown(d.sql, worked.machine) });
   }
 }
 
@@ -253,12 +254,13 @@ async function linkLines(d: LinesDeps, read: Read): Promise<void> {
   const rows = await d.sql`select * from plan_logins where state = 'waiting' and not told and link is not null` as { id: number; engine: string; login: string; machine: string; link: string; code: string | null }[];
   for (const r of rows) {
     const users = [...(await usersOf(d.sql, read.agents, r.engine, r.login, r.machine)).keys()];
+    const machine = await machineShown(d.sql, r.machine);
     const people = users.length ? users : (await d.sql`select id from people order by id` as { id: number }[]).map((p) => Number(p.id));
     const provider = providerName(read.agents, r.engine);
     await d.sql`update plan_logins set told = true where id = ${r.id}`;
     for (const person of people) {
-      if (r.code) await tell(d, person, "lineLoginLinkCode", { provider, machine: r.machine, link: r.link, code: r.code });
-      else await tell(d, person, "lineLoginLinkPaste", { provider, machine: r.machine, link: r.link, address: boardAddress(read.settings, d.machine) });
+      if (r.code) await tell(d, person, "lineLoginLinkCode", { provider, machine, link: r.link, code: r.code });
+      else await tell(d, person, "lineLoginLinkPaste", { provider, machine, link: r.link, address: boardAddress(read.settings, d.machine) });
     }
   }
 }

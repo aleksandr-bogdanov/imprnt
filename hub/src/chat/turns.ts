@@ -37,7 +37,7 @@ import { admit, afterTurn, loginRow, rowOf, fallbackGone, isBackground, type Adm
 import { placed } from "../logins/fallback.ts";
 import { afterTurnSync, headsOf, zoneStale } from "../sync/requests.ts";
 import { checkBefore, endWrites, settleLeft } from "../zone/turn-line.ts";
-import { sharedFolder } from "../sync/copies.ts";
+import { machineShown, sharedFolder } from "../sync/copies.ts";
 import { askLinks, storeAskLinks } from "../tools/logins.ts";
 import { startText } from "../instructions/instructions.ts";
 import { agentReads, agentText, heldLine, isAgentMessage, shown, speakerOf } from "../messages/messages.ts";
@@ -224,8 +224,8 @@ async function ready(deps: TurnLoopDeps, chat: ChatRow, message: MessageRow): Pr
   // A chat whose engine is missing on its machine waits, and the Board says which engine (EN20). The check, which owns
   // that warning, takes it away when it sees the program back.
   if (!engineProgram(deps.turn.home, deps.turn.programs, runs.preset.engine)) {
-    const program = { key: ENGINE_NAMES[runs.preset.engine] } as const;
-    await raiseIn(sql, deps.machine, { kind: "engine-missing", subject: runs.preset.engine, what: { key: "engineMissingWhat", slots: { program, machine: deps.machine } }, todo: { key: "engineMissingTodo", slots: { program, machine: deps.machine } }, facts: [] }, clock.now());
+    const slots = { program: { key: ENGINE_NAMES[runs.preset.engine] } as const, machine: await machineShown(sql, deps.machine) };
+    await raiseIn(sql, deps.machine, { kind: "engine-missing", subject: runs.preset.engine, what: { key: "engineMissingWhat", slots }, todo: { key: "engineMissingTodo", slots }, facts: [] }, clock.now());
     return "waits";
   }
   // The login, plan and key it runs on may let it start, or it waits (MS25 LG15 LG16 LG28 LG40); a retry is taken only

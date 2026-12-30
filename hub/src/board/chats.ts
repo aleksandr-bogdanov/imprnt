@@ -486,7 +486,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     (d.cutOff ?? []).map((q) => card(`<p><strong>${t(page, "chatCutOffLead")}</strong> ` + (q.at
       ? `${t(page, "chatCutOff", { time: time(page, new Date(q.at)), person: q.person })}`
       : t(page, "chatCutOffNoMessage", { person: q.person })) + `</p>`, "chat-needs chat-cut")).join("") +
-    (away ? `<p class="note strong">${t(page, d.agent?.at ? "chatOutOfTouch" : "chatOutOfTouchNever", { machine: c.machine, ...(d.agent?.at ? { time: time(page, d.agent.at) } : {}) })} ${status}</p>` : "") +
+    (away ? `<p class="note strong">${t(page, d.agent?.at ? "chatOutOfTouch" : "chatOutOfTouchNever", { machine: c.machine_name ?? c.machine, ...(d.agent?.at ? { time: time(page, d.agent.at) } : {}) })} ${status}</p>` : "") +
     (c.state === "archived" ? `<p class="note">${t(page, "chatArchivedNote")}</p>` : "") +
     // A failed harvest, with why and Try again, until a later harvest of the chat works (HV22 HV36).
     (c.harvest_failed ? card(`<p><strong>${t(page, "chatHarvestFailedLead")}</strong> ${esc(line(c.harvest_failed.key, c.harvest_failed.slots as never))}. ${t(page, c.harvest_failed.again ? "harvestFailedTodoAgain" : "harvestFailedTodoPerson")}</p>` +
@@ -497,7 +497,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
   // An engine with no efforts for its model has no row for one.
   const effort = setup ? effortOf(setup, d.listed) : undefined;
   const rows: [string, string][] = [
-    [t(page, "chatMachine"), away ? `<a href="/">${esc(c.machine)}</a>` : esc(c.machine)],
+    [t(page, "chatMachine"), away ? `<a href="/">${esc(c.machine_name ?? c.machine)}</a>` : esc(c.machine_name ?? c.machine)],
     [t(page, "chatEngine"), setup ? esc(presetName(setup.base)) : nr],
     [t(page, "chatEngineLabel"), setup ? esc(engineName(setup.preset.engine)) : nr],
     [t(page, "chatModel"), setup ? esc(setup.model) : nr],

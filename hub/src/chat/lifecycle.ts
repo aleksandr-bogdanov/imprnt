@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import { checkAddedPerson } from "./rights.ts";
 import { usedServers, serverFolders } from "./servers.ts";
 import { engineProgram } from "../engines/installed.ts";
@@ -534,8 +535,9 @@ async function makingMain(d: LifeDeps): Promise<void> {
     else if (chat.machine !== d.machine && !s.result?.waitTold && !(await inTouch(d.sql, chat.machine, d.machine, d.clock.now()))) {
       // The machine it runs on is out of touch: the chat is made and waits for it, with no second approval (CH08).
       await d.sql`update chat_steps set result = ${{ ...(s.result ?? {}), waitTold: true }} where chat = ${chat.id} and step = 'agent'`;
-      await say(d, s.asked_from, "lineChatMadeWaiting", { chat: chat.name, machine: chat.machine });
-      await say(d, chat, "lineWaitingFor", { machine: chat.machine });
+      const machine = await machineShown(d.sql, chat.machine);
+      await say(d, s.asked_from, "lineChatMadeWaiting", { chat: chat.name, machine });
+      await say(d, chat, "lineWaitingFor", { machine });
     }
   }
 }
@@ -679,7 +681,7 @@ export async function agentRan(d: { sql: SQL; apps: LifeDeps["apps"]; clock: Clo
  */
 export async function cannotStart(d: { home: Home; turn: TurnDeps; sql: SQL }, agents: Agents, setup: Setup, machine: string, person?: number): Promise<Line | null> {
   const ready = startable(d.turn, setup.preset);
-  return "refused" in ready ? ready.refused : cannotRun(agents, setup.preset, machine, await loginsHere(d.home, d.sql, machine), person === undefined ? undefined : String(person));
+  return "refused" in ready ? ready.refused : cannotRun(agents, setup.preset, await machineShown(d.sql, machine), await loginsHere(d.home, d.sql, machine), person === undefined ? undefined : String(person));
 }
 
 /** Retry, pressed or asked in words: the same chat goes on from the step that failed, with no new preview (CH61). */
@@ -698,7 +700,7 @@ export async function retryChat(d: { sql: SQL; apps: LifeDeps["apps"]; clock: Cl
                values (${chatId}, ${`brief-${chatId}-${d.clock.now().getTime()}`}, ${chat.person}, 'brief', ${brief}, ${d.clock.now()})`;
     });
   }
-  await say(d, s.asked_from, "lineRetrying", { chat: chat.name, step: stepWords(s.step, chat.machine) });
+  await say(d, s.asked_from, "lineRetrying", { chat: chat.name, step: stepWords(s.step, await machineShown(d.sql, chat.machine)) });
   return true;
 }
 
@@ -1068,7 +1070,7 @@ async function deleteMain(d: LifeDeps, r: RequestRow): Promise<void> {
     // The chat's machine, and each machine a worker of it ran on, erases what its engines kept there (CH23 WK27).
     const owing = [chat.machine, ...(await workersOwing(d.sql, chat.id)).filter((m) => m !== chat.machine)];
     const away = [];
-    for (const m of owing) if (!(await inTouch(d.sql, m, d.machine, at))) away.push(line("partSessionOn", { machine: m }));
+    for (const m of owing) if (!(await inTouch(d.sql, m, d.machine, at))) away.push(line("partSessionOn", { machine: await machineShown(d.sql, m) }));
     if (away.length && await toldOnce(d.sql, r, "waits")) await sayGeneral(d, chat.person, "lineDeleteWaits", { name: chat.name, list: listed(away) });
     return;
   }
@@ -1252,7 +1254,7 @@ registerKind("retry", {
     const s = chat ? await nextStep(deps.sql, chat.id) : null;
     if (!chat || !s) throw new Error("no failed step");
     return {
-      shows: line("lineStepFailed", { chat: chat.name, step: stepWords(s.step, chat.machine), cause: s.cause ?? "" }),
+      shows: line("lineStepFailed", { chat: chat.name, step: stepWords(s.step, await machineShown(deps.sql, chat.machine)), cause: s.cause ?? "" }),
       subject: { what: chat.name, chat: chat.id }, snapshot: `${s.step}:${s.state}`,
       buttons: [{ label: line("buttonRetry"), role: "approve" }],
     };

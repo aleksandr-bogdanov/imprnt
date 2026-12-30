@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import { engineProgram } from "../engines/installed.ts";
 import type { SQL } from "bun";
 import { existsSync } from "node:fs";
@@ -77,6 +78,6 @@ export async function keepSessions(d: KeptDeps, busy: (chat: number) => boolean,
 async function told(d: KeptDeps, c: ChatRow): Promise<boolean> {
   const ends = d.sessions.ends.get(Number(c.id))?.inRow ?? 0;
   if (ends < ENDS_BEFORE_WARNING) return false;
-  await raiseIn(d.sql, d.machine, { kind: "session-ends", subject: String(c.id), what: { key: "sessionEndsWhat", slots: { chat: c.name, machine: d.machine, count: ends } }, todo: { key: "sessionEndsTodo", slots: { chat: c.name } }, facts: [] }, d.clock.now());
+  await raiseIn(d.sql, d.machine, { kind: "session-ends", subject: String(c.id), what: { key: "sessionEndsWhat", slots: { chat: c.name, machine: await machineShown(d.sql, d.machine), count: ends } }, todo: { key: "sessionEndsTodo", slots: { chat: c.name } }, facts: [] }, d.clock.now());
   return true;
 }

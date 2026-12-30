@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import type { SQL } from "bun";
 import { duration, inTouch, reasonFor, type CardDeps } from "../chat/cards.ts";
 import { blocked, send, storeLine, type ChatRow } from "../chat/posts.ts";
@@ -78,7 +79,7 @@ async function viewOf(sql: SQL, read: ReturnType<typeof readSettings>, chat: Cha
   if (w.state === "failed") return { state, lead: line("workerLeadFailed", { name: w.name }), text: then(line("workerLineFailed", { ...facts, reason: w.reason ?? "" }), reading) };
   if (w.state === "stopped") return { state, text: then(line("workerLineStopped", facts), reading) };
   if (w.state === "done") return { state, text: then(line("workerLineDone", facts), reading) };
-  const off = away ? line("workerLineAway", { machine: w.machine }) : null;
+  const off = away ? line("workerLineAway", { machine: await machineShown(sql, w.machine) }) : null;
   if (w.state === "working") return { state, text: then(line("workerLineRunning", facts), off ?? (w.asking.length ? line("workerLineAsks") : null)) };
   const own = helperSetup(read.agents, { person: chat.person, preset: w.preset, model: w.model });
   const held = own && await waitCause(sql, read, { ...chat, machine: w.machine }, now, w.asker !== null ? "person" : "background", withLogin(read.agents, own, own, String(chat.person)));
@@ -105,7 +106,7 @@ async function alerted(deps: CardDeps, chat: ChatRow, w: Row, away: boolean, now
     const chatAway = !(await inTouch(sql, chat.machine, deps.machine, now));
     let why: Said | null = null;
     // No report yet: its files are on their way between two machines, one of which may be off (WK32).
-    if (!last) why = away || chatAway ? { key: "waitMachine", slots: { machine: chatAway ? chat.machine : w.machine } } : null;
+    if (!last) why = away || chatAway ? { key: "waitMachine", slots: { machine: await machineShown(sql, chatAway ? chat.machine : w.machine) } } : null;
     // A turn that has the report answers it, whatever its plan says by now.
     else if (chatAway || !last.taken || last.held) why = await reasonFor(sql, last, chat, readSettings(deps.settingsFile), chatAway, now);
     if (!why || PASSES.has(why.key)) return false;
@@ -123,6 +124,6 @@ async function tellAway(deps: CardDeps, chat: ChatRow, w: Row, minutes: number, 
   const beat = (await deps.sql`select at from in_touch where machine = ${w.machine}` as { at: Date }[])[0];
   if (w.quiet_said || !beat || now.getTime() - new Date(beat.at).getTime() < minutes * 60_000) return;
   await deps.sql.begin(async (tx) => {
-    if ((await tx`update workers set quiet_said = true where id = ${w.id} and not quiet_said returning id`).length) await storeLine(tx, deps.apps[chat.platform], chat, "workerAway", { name: w.name, machine: w.machine, minutes }, now);
+    if ((await tx`update workers set quiet_said = true where id = ${w.id} and not quiet_said returning id`).length) await storeLine(tx, deps.apps[chat.platform], chat, "workerAway", { name: w.name, machine: await machineShown(tx, w.machine), minutes }, now);
   });
 }

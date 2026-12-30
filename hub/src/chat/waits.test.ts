@@ -197,18 +197,19 @@ test("[MS17][MS07] a wait no fact explains says so on the card, and the Board wa
   expect(await warningsOf(h, "unknown-wait")).toEqual([]);
 }, SLOW);
 
-test("[MS24][MS32] a chat whose machine is out of touch says so on the card at once, with Withdraw for the person who sent it: a withdrawn message never reaches the agent, nor through a reply to it, a message deleted in Discord still does, and one a turn took is not withdrawn", async () => {
+test("[MS24][MS32][IH14] a chat whose machine is out of touch says so on the card at once, by the machine's Board name, with Withdraw for the person who sent it: a withdrawn message never reaches the agent, nor through a reply to it, a message deleted in Discord still does, and one a turn took is not withdrawn", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   await h.person("Sam Okafor", { discord: "222" });
   const away = await h.chat(1, "discord", "attic-chat");
   await h.sql`update chats set machine = 'attic' where id = ${away.id}`;
+  await h.sql`insert into machines (machine, name, kind, state, asked_at, joined_at) values ('attic', 'Loft Pi', 'added', 'joined', now(), now())`;
   await h.start();
   for (let i = 0; i < 500 && !h.discord.gateway.some((g) => g.identified); i++) await Bun.sleep(10);
   const m = h.discord.say(away.place, "111", "Water the plants at 6", { files: [{ name: "plants.jpg", type: "image/jpeg" }] });
   await h.run(2);
   const card = (await h.card(m.id))!;
-  expect(card.text).toMatch(new RegExp(`^-# waiting · [0-2]s · ${lineLike("waitMachine", { machine: "attic" }).source}$`));
+  expect(card.text).toMatch(new RegExp(`^-# waiting · [0-2]s · ${lineLike("waitMachine", { machine: "Loft Pi" }).source}$`));
   const row = await h.message(m.id);
   expect(card.buttons).toEqual([{ label: catalogLine("buttonWithdrawMessage"), id: `withdraw:${row.id}` }]);
   // Someone else's press does nothing; only they see a note.

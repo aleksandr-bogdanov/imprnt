@@ -105,7 +105,7 @@ function loginOfRow(page: Page, p: Provider, l: LoginRow): ProviderLogin {
   const o = l.open;
   const waiting = o?.state === "waiting";
   return {
-    id: `login:${l.machine}:${l.login}`, machine: l.machine, login: l.login, ...(l.person !== undefined ? { person: l.person, personId: l.personId! } : {}),
+    id: `login:${l.machine}:${l.login}`, machine: l.name, login: l.login, ...(l.person !== undefined ? { person: l.person, personId: l.personId! } : {}),
     state: l.state, line: plain(l.said), ...(l.failed ? { failed: plain(l.failed) } : {}),
     ...(o ? {
       pending: {

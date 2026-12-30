@@ -736,6 +736,8 @@ export interface Finding {
 export interface Warning extends Finding {
   key: string;
   machine: string;
+  /** The machine as the Board calls it (IH14). */
+  name?: string;
   raisedAt: Date;
   /** The time of the last check on `machine` that still saw it. */
   checkedAt: Date;
@@ -866,9 +868,9 @@ export async function markSeen(sql: SQL, key: string, at: Date): Promise<boolean
 
 /** The warnings, oldest first, but a stranger's alarm first of all: it is the Board's top warning (MS02). */
 export async function warnings(sql: SQL): Promise<Warning[]> {
-  const rows = await sql`select * from warnings order by (kind = 'stranger') desc, raised_at, key` as any[];
+  const rows = await sql`select w.*, m.name from warnings w left join machines m on m.machine = w.machine order by (w.kind = 'stranger') desc, w.raised_at, w.key` as any[];
   return rows.map((r) => ({
-    key: r.key, machine: r.machine, kind: r.kind, subject: "", what: r.what, todo: r.todo, facts: r.facts,
+    key: r.key, machine: r.machine, ...(r.name ? { name: r.name } : {}), kind: r.kind, subject: "", what: r.what, todo: r.todo, facts: r.facts,
     raisedAt: new Date(r.raised_at), checkedAt: new Date(r.checked_at),
   }));
 }
@@ -898,9 +900,9 @@ export async function lastCheck(sql: SQL, machine: string): Promise<Date | null>
   return rows[0] ? new Date(rows[0].ended_at) : null;
 }
 
-export async function machineReports(sql: SQL): Promise<{ machine: string; at: Date; health: MachineHealth }[]> {
-  const rows = await sql`select machine, at, health from machine_reports order by machine` as any[];
-  return rows.map((r) => ({ machine: r.machine, at: new Date(r.at), health: r.health }));
+export async function machineReports(sql: SQL): Promise<{ machine: string; name: string; at: Date; health: MachineHealth }[]> {
+  const rows = await sql`select r.machine, coalesce(m.name, r.machine) as name, r.at, r.health from machine_reports r left join machines m on m.machine = r.machine order by r.machine` as any[];
+  return rows.map((r) => ({ machine: r.machine, name: r.name, at: new Date(r.at), health: r.health }));
 }
 
 /** Adds one to the gap count of each gap line shown (X03). */

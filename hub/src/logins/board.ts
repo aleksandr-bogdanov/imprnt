@@ -1,3 +1,4 @@
+import { machineShown } from "../sync/copies.ts";
 import { householdName } from "../chat/names.ts";
 import type { SQL } from "bun";
 import { esc, fold, lab, layoutNamed, meter, pill, t, time, toast, type Page } from "../board/html.ts";
@@ -62,7 +63,7 @@ const loginDot = (state: "ok" | "bad" | "on" | "idle") => `<span class="dot${sta
  * login whose code was just sent, which shows as being checked.
  */
 export interface LoginRow {
-  machine: string; login: string; person?: string; personId?: number;
+  machine: string; /** The machine as the Board calls it (IH14). */ name: string; login: string; person?: string; personId?: number;
   /** A login on its way: asked, running, or waiting for the person's sign-in. */
   open?: OpenLogin;
   checking: boolean;
@@ -79,7 +80,7 @@ export async function loginOf(sql: SQL, page: Page, here: string, p: Provider, m
   const row = await loginRow(sql, { provider: p.provider, login: m.login, machine: m.machine });
   const touch = (await sql`select logins from in_touch where machine = ${m.machine}` as { logins: string[] }[])[0];
   const person = m.login === HOUSEHOLD_LOGIN ? {} : { person: await personOf(sql, m.login), personId: Number(m.login.replace("person-", "")) };
-  const base = { machine: m.machine, login: m.login, ...person };
+  const base = { machine: m.machine, name: await machineShown(sql, m.machine), login: m.login, ...person };
   // A login that never worked is pressed in for the first time: Log in, as its line in General says (LG11).
   const button: LineKey = row?.worked ? "buttonLogInAgain" : "buttonLogIn";
   if (open && ["asked", "running", "waiting"].includes(open.state)) {
@@ -112,7 +113,7 @@ export async function loginOf(sql: SQL, page: Page, here: string, p: Provider, m
 /** One machine's login as a row reads (LG09), with its button or its login on its way. */
 async function loginRowHtml(sql: SQL, page: Page, here: string, p: Provider, m: { machine: string; login: string }, now: Date, full: boolean, sent?: number): Promise<string> {
   const l = await loginOf(sql, page, here, p, m, now, full, sent);
-  const head = `${esc(m.machine)}${l.person === undefined ? "" : ` (${esc(l.person)})`}: `;
+  const head = `${esc(l.name)}${l.person === undefined ? "" : ` (${esc(l.person)})`}: `;
   const action = `/providers/${esc(p.id)}`;
   const hidden = `<input type="hidden" name="machine" value="${esc(m.machine)}"><input type="hidden" name="login" value="${esc(m.login)}">`;
   // The row: its dot, the machine and what its login is, and the one press at the right.

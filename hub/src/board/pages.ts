@@ -31,7 +31,7 @@ export interface StatusData {
   warnings?: Warning[];
   /** The stored warnings could not be read; `warnings` then holds only what this Board's own last check found. */
   warningsUnread: boolean;
-  reports?: { machine: string; at: Date; health: MachineHealth }[];
+  reports?: { machine: string; name: string; at: Date; health: MachineHealth }[];
   history?: (HistoryEntry & { id: number })[];
   historyNext?: string;
   freshMinutes: number;
@@ -136,8 +136,8 @@ function warningWhat(w: Said): Said {
 /** What a warning's person does, as Status words it beside the press it offers there. */
 function warningTodo(w: Warning, login: boolean, retry: boolean): Said {
   if (w.todo.key === "backupRetry") return { key: retry ? "statusBackupRetryTodo" : "statusBackupRetryThere" };
-  if (w.todo.key === "loginBrokenTodo" && login) return { key: "statusLoginTodo", slots: { machine: w.what.slots?.machine ?? w.machine } };
-  if (w.todo.key === "programVersionTodo") return { key: "statusProgramTodo", slots: { machine: w.machine, ...w.todo.slots } };
+  if (w.todo.key === "loginBrokenTodo" && login) return { key: "statusLoginTodo", slots: { machine: w.what.slots?.machine ?? w.name ?? w.machine } };
+  if (w.todo.key === "programVersionTodo") return { key: "statusProgramTodo", slots: { machine: w.name ?? w.machine, ...w.todo.slots } };
   return w.todo;
 }
 
@@ -199,7 +199,7 @@ export function warningOf(page: Page, d: WarningContext, w: Warning): WarningVie
   const step = STEPS[w.kind] ? sd(page, { key: STEPS[w.kind]!, ...(what.slots ? { slots: what.slots } : {}) }) : group === 1 ? todoLine : undefined;
   return {
     id: w.key, key: w.key, machine: w.machine, kind: w.kind, raisedAt: new Date(w.raisedAt).toISOString(), checkedAt: new Date(w.checkedAt).toISOString(),
-    what: whatLine, todo: todoLine, asOf: ln(page, "checkedAsOf", { machine: w.machine, time: time(page, new Date(w.checkedAt)) }),
+    what: whatLine, todo: todoLine, asOf: ln(page, "checkedAsOf", { machine: w.name ?? w.machine, time: time(page, new Date(w.checkedAt)) }),
     facts: w.facts.map((f) => sd(page, f)),
     ...named(page, what),
     ...(step ? { step } : {}),
@@ -230,7 +230,7 @@ const NEARLY_FULL = 90;
 /** A temperature past this many degrees C is said to be hot beside it. */
 const HOT = 80;
 
-function machineCard(page: Page, d: StatusData, r: { machine: string; at: Date; health: MachineHealth }): string {
+function machineCard(page: Page, d: StatusData, r: { machine: string; name: string; at: Date; health: MachineHealth }): string {
   const h = r.health;
   // A reading older than the page's limit says so (X19); a machine out of touch is grey, as its login rows say (LG10).
   const old = d.now.getTime() - r.at.getTime() > d.freshMinutes * 60_000;
@@ -249,7 +249,7 @@ function machineCard(page: Page, d: StatusData, r: { machine: string; at: Date; 
   const slug = esc(r.machine.replace(/[^A-Za-z0-9_-]/g, "-"));
   const state = old ? "bad" : touch ? "ok" : "idle";
   const offline = touch ? "" : ` ${pill(t(page, "statusOffline"))}`;
-  return `<article class="card st-mach" id="mach-${slug}"><h3>${stateDot(state)}<a href="/settings/machines#machine-${esc(r.machine)}">${esc(r.machine)}</a>${offline}</h3>${kv(rows)}</article>`;
+  return `<article class="card st-mach" id="mach-${slug}"><h3>${stateDot(state)}<a href="/settings/machines#machine-${esc(r.machine)}">${esc(r.name)}</a>${offline}</h3>${kv(rows)}</article>`;
 }
 
 /** Group adjacent equal lines in the same displayed minute. Only the rows shown count their gaps (X03). */

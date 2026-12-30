@@ -41,7 +41,7 @@ function machineItem(page: Page, d: StatusData, r: NonNullable<StatusData["repor
   const share = (used: number, total: number) => total > 0 ? { meter: Math.max(0, Math.min(100, Math.round(used / total * 100))), ...(used / total * 100 >= NEARLY_FULL ? { pill: ln(page, "statusNearlyFull") } : {}) } : {};
   const notRecorded = ln(page, "notRecorded");
   return {
-    id: `machine:${r.machine}`, title: r.machine, state: old ? "bad" : touch ? "ok" : "idle", ...(touch ? {} : { stateLine: ln(page, "statusOffline") }),
+    id: `machine:${r.machine}`, title: r.name, state: old ? "bad" : touch ? "ok" : "idle", ...(touch ? {} : { stateLine: ln(page, "statusOffline") }),
     touch: !touch ? "offline" : old ? "late" : "online",
     facts: [
       { id: "runner", label: ln(page, "machineRunner"), value: h.runner ?? notRecorded, ...(h.runner === null ? { missing: true } : {}) },
@@ -55,7 +55,7 @@ function machineItem(page: Page, d: StatusData, r: NonNullable<StatusData["repor
         ...(h.temperature !== null && h.temperature > HOT ? { pill: ln(page, "statusHot") } : {}), ...(h.temperature === null ? { missing: true } : { number: h.temperature }) },
       { id: "report", label: ln(page, "machineLastReport"), value: ln(page, old ? "asOf" : "atTime", { time: time(page, r.at) }), at: r.at.toISOString() },
     ],
-    controls: [link("machine", r.machine, `/settings/machines#machine-${r.machine}`, true)],
+    controls: [link("machine", r.name, `/settings/machines#machine-${r.machine}`, true)],
   };
 }
 

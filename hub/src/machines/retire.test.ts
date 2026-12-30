@@ -125,12 +125,13 @@ test("[IH31] after a retire no warning names the machine, its login and key are 
   await raiseWarning(x.h.sql, "attic", { kind: "tailscale-down", subject: "", what: { key: "tailscaleDownWhat", slots: { machine: "attic" } }, todo: { key: "tailscaleDownTodo", slots: { machine: "attic" } }, facts: [] }, at);
   await raiseWarning(x.h.sql, x.h.t.machine, { kind: "machine-gone", subject: "attic", what: { key: "secretGoneWhat", slots: { machine: "attic", secrets: "none" } }, todo: { key: "notRecorded" }, facts: [] }, at);
   await raiseWarning(x.h.sql, x.h.t.machine, { kind: "machine-gone", subject: "other", what: { key: "secretGoneWhat", slots: { machine: "pantry", secrets: "none" } }, todo: { key: "notRecorded" }, facts: [] }, at);
-  expect((await warnings(x.h.sql)).length).toBe(3);
+  await raiseWarning(x.h.sql, x.h.t.machine, { kind: "login-broken", subject: "claude-code/household/attic", what: { key: "loginBrokenWhat", slots: { provider: "Claude", machine: "Attic", why: "" } }, todo: { key: "loginBrokenTodo" }, facts: [] }, at);
+  expect((await warnings(x.h.sql)).length).toBe(4);
   const key = readFileSync(join(x.a.home.root, "key"), "utf8").trim();
   expect((await x.board.post("/machines/retire", { machine: "attic" })).text).toContain(line("retired", { machine: "Attic" }));
   // Only the warning naming another machine stays; the ones gone are in the history.
   expect((await warnings(x.h.sql)).map((w) => w.what.slots?.machine)).toEqual(["pantry"]);
-  expect((await x.h.sql`select count(*)::int as n from history where what->>'key' = 'historyGone'`)[0].n).toBe(2);
+  expect((await x.h.sql`select count(*)::int as n from history where what->>'key' = 'historyGone'`)[0].n).toBe(3);
   // Its key opens nothing any more.
   const status = await fetch(`http://127.0.0.1:${x.board.port}/join/status`, { method: "POST", headers: machineHeaders({ machine: "attic", key }), body: JSON.stringify({ machine: "attic", key }) });
   expect(await status.json()).toEqual({ state: "refused" });

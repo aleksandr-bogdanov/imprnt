@@ -51,7 +51,7 @@ import { keyHash } from "../machines/machines.ts";
 import { joinedTo } from "../machines/joined.ts";
 import { fileFor } from "../machines/files.ts";
 import type { VaultCopies } from "../machines/vault-copies.ts";
-import { syncedCopies } from "../sync/copies.ts";
+import { machineShown, syncedCopies } from "../sync/copies.ts";
 import { dayWords, daysOf, loginOf, machinesOf, notesOf, providerPage, providerPress, providerStays, providersOf, providersSection, usageOf } from "../logins/board.ts";
 import { codeFor } from "../logins/command.ts";
 import { filesCaller, filesEndpoint, filesRoute, forgetAnswers, gitEndpoint, sweepGitFiles } from "../sync/serve.ts";
@@ -1053,14 +1053,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       // The command to run by hand is the one sudo asked a password for: Docker's install, or else its start.
       const byHand = installed ? command : DOCKER_START[deps.platform ?? process.platform] ?? command;
       if (failed) {
+        const shown = await read((q) => machineShown(q, machine)) ?? machine;
         // Only sudo's own word that a password is required makes it the admin password's, which only a person at that
         // machine can give: one warning that says so, until Docker is there (SR16), and a gap line naming the command to
         // run by hand there (GF01). Any other failure is said by its own cause, in plain words, with no command (X03).
-        const admin: WarningSaid = { key: "repairAdmin", slots: { Machine: machine, program: { key: "programDocker" } } };
+        const admin: WarningSaid = { key: "repairAdmin", slots: { Machine: shown, program: { key: "programDocker" } } };
         // The answer to the press is shown once, so the warning keeps the command as its step.
         if (failed === "admin") await read((q) => raiseWarning(q, machine, { kind: "needs-admin", subject: DOCKER_NAME, what: admin, todo: { key: "installNeedsTerminal", slots: { command: shownCommand(byHand) } }, facts: [] }, clock.now()));
-        return await status(failed === "admin" ? installCommandRefusal(byHand, false)! : failed === "agent" ? line("repairDockerLoginItem", { Machine: machine })
-          : line("repairDockerFailed", { Machine: machine, cause: line(failed === "missing" ? "repairCauseInstallerMissing" : "repairCauseInstallerFailed") }));
+        return await status(failed === "admin" ? installCommandRefusal(byHand, false)! : failed === "agent" ? line("repairDockerLoginItem", { Machine: shown })
+          : line("repairDockerFailed", { Machine: shown, cause: line(failed === "missing" ? "repairCauseInstallerMissing" : "repairCauseInstallerFailed") }));
       }
       await read((q) => installGrafana(grafanaDepsOf(q)));
       return await status();

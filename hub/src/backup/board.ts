@@ -147,7 +147,7 @@ export async function backupData(d: BackupDeps, p: Pressed = {}, signal?: AbortS
       ...(p.history ? { history: archives ? await archivedHistory(d, p.copy, signal) : null } : {}),
     };
   }
-  const asked = await d.sql`select machine, said from backup_restores where asked_at > ${new Date(d.clock.now().getTime() - 86_400_000)} order by id` as { machine: string; said: { text: string } | null }[];
+  const asked = await d.sql`select coalesce(m.name, r.machine) as name, r.said from backup_restores r left join machines m on m.machine = r.machine where r.asked_at > ${new Date(d.clock.now().getTime() - 86_400_000)} order by r.id` as { name: string; said: { text: string } | null }[];
   return {
     pressed: p, version: r.version, settings: r.settings, failures, dests, choices: destinationList(d), signin: p.signin ?? null,
     ...(active ? { active: { id: active.id, name: active.name } } : {}),
@@ -155,7 +155,7 @@ export async function backupData(d: BackupDeps, p: Pressed = {}, signal?: AbortS
     kept: { daily: byKind.find((k) => k.kind === "daily")?.n ?? 0, full: byKind.find((k) => k.kind === "full")?.n ?? 0 },
     now: d.clock.now().getTime(), late: Number(r.settings.backupWarningTime) * 3_600_000,
     machines, copies, places: new Set(rows.map((c) => c.destination)).size, ...(picked ? { picked } : {}),
-    asked: asked.map((q) => ({ machine: q.machine, said: q.said?.text ?? null })),
+    asked: asked.map((q) => ({ machine: q.name, said: q.said?.text ?? null })),
   };
 }
 

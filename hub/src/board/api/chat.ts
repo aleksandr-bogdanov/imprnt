@@ -86,8 +86,8 @@ function needsOf(page: Page, d: ChatPageData): Item[] {
   }
   const away = c.state === "open" && !c.gone_at && d.agent !== undefined && !d.agent.fresh;
   if (away) {
-    out.push({ id: "away", title: ln(page, d.agent?.at ? "chatOutOfTouch" : "chatOutOfTouchNever", { machine: c.machine, ...(d.agent?.at ? { time: time(page, d.agent.at) } : {}) }),
-      name: c.machine, value: d.agent?.at ? ln(page, "chatOutOfTouchValue", { time: time(page, d.agent.at) }) : ln(page, "chatOutOfTouchNeverValue"),
+    out.push({ id: "away", title: ln(page, d.agent?.at ? "chatOutOfTouch" : "chatOutOfTouchNever", { machine: c.machine_name ?? c.machine, ...(d.agent?.at ? { time: time(page, d.agent.at) } : {}) }),
+      name: c.machine_name ?? c.machine, value: d.agent?.at ? ln(page, "chatOutOfTouchValue", { time: time(page, d.agent.at) }) : ln(page, "chatOutOfTouchNeverValue"),
       controls: [link("status", ln(page, "chatOutOfTouchSee"), "/", false)] });
   }
   if (c.state === "archived") out.push({ id: "archived", title: ln(page, "chatArchivedNote"), controls: [] });
@@ -146,7 +146,7 @@ function setupOf(page: Page, a: Agents, d: ChatPageData, lists: ReturnType<typeo
   const fact = (id: string, label: string, value: string, more: Partial<Fact> = {}): Fact => ({ id, label, value, ...more });
   const effort = setup ? effortOf(setup, d.listed) : undefined;
   const facts: Fact[] = [
-    fact("machine", ln(page, "chatMachine"), c.machine, away ? { link: link("status", c.machine, "/", false) } : {}),
+    fact("machine", ln(page, "chatMachine"), c.machine_name ?? c.machine, away ? { link: link("status", c.machine_name ?? c.machine, "/", false) } : {}),
     fact("setup", ln(page, "chatEngine"), setup ? presetName(setup.base) : nr),
     fact("engine", ln(page, "chatEngineLabel"), setup ? engineName(setup.preset.engine) : nr),
     fact("model", ln(page, "chatModel"), setup ? setup.model : nr),

@@ -1,12 +1,13 @@
+import { machineShown } from "../sync/copies.ts";
 import { personServer } from "./servers.ts";
-import { machineName } from "../home.ts";
+import { machineName as thisMachineName } from "../home.ts";
 import { addPreset, findPreset, presetFor, presetId, presetName, presetNamedBy, type Preset } from "../engines/presets.ts";
 import { readSettings, saveAgents, underSettingsLock } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { chatOf, chooseSetup, request, STEPS } from "./lifecycle.ts";
 import { AGENT_ID, freeName, nameKey, taken } from "./names.ts";
 import { claim, QuestionRefused, registerKind, type KindDeps } from "./questions.ts";
-import { cannotRun, copyEffortUnlisted, machines, resolveChange, type Asked } from "./setup.ts";
+import { cannotRun, copyEffortUnlisted, machineNamed, machines, resolveChange, type Asked } from "./setup.ts";
 
 // The chat actions that need a person's Approve (CH03 CH04 CH21 CH60 EN15): a new chat, a delete and a setup change
 // asked in a chat, each a question of its own kind. The kind builds the preview from one reading, reads its subject
@@ -20,7 +21,7 @@ export function minutesWords(minutes: number): Line {
   return minutes % 60 === 0 ? line("timeHours", { count: minutes / 60 }) : line("timeMinutes", { count: minutes });
 }
 
-type NewChat = { what: string; name: string; person: number; from: number; machine: string; preset: string; follows?: boolean; model: string; engine: string; brief: string };
+type NewChat = { what: string; name: string; person: number; from: number; machine: string; /** The machine as the preview calls it (IH14). */ machineName?: string; preset: string; follows?: boolean; model: string; engine: string; brief: string };
 
 /**
  * A new chat's preview (CH03): its name, the next free one with a line saying why when another chat uses it (CH55), its
@@ -45,12 +46,14 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   if (!preset) return refuse(line("lineNoPreset"));
   const known = await machines(deps.sql);
   // The main machine as the store names it, also when the ask comes from a chat on an added machine (IH10).
-  const main = (await deps.sql`select machine from machines where kind = 'main'` as { machine: string }[])[0]?.machine ?? machineName();
+  const main = (await deps.sql`select machine from machines where kind = 'main'` as { machine: string }[])[0]?.machine ?? thisMachineName();
   // The request's machine, else the person's own default, else the household's (CH06).
-  const machine = (typeof p.machine === "string" && p.machine.trim()) || own?.machine || agents.householdMachine || main;
-  const there = known.find((m) => m.machine === machine);
+  const asked = (typeof p.machine === "string" && p.machine.trim()) || own?.machine || agents.householdMachine || main;
+  const there = machineNamed(known, asked);
+  const machine = there?.machine ?? asked;
   if (!there && machine !== main) refuse(line("chatNoMachine", { machine }));
-  const why = cannotRun(agents, preset, machine, there?.logins ?? [], String(person));
+  const machineName = await machineShown(deps.sql, machine);
+  const why = cannotRun(agents, preset, machineName, there?.logins ?? [], String(person));
   if (why) refuse(why);
   const wanted = String(p.name ?? "").trim();
   if (!nameKey(wanted)) throw new QuestionRefused(line("chatNotFound", { chat: wanted }));
@@ -60,11 +63,11 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   const name = existing === undefined ? wanted : await freeName(deps.sql, existing);
   const brief = (typeof p.brief === "string" && p.brief.trim()) || line("lineBriefOnlyName", { chat: name });
   // A chat whose ask names no preset follows its person's default (EN37).
-  const subject: NewChat = { what: name, name, person, from: from.id, machine, preset: presetId(preset), follows: !words, model: preset.model, engine: preset.engine, brief };
+  const subject: NewChat = { what: name, name, person, from: from.id, machine, machineName, preset: presetId(preset), follows: !words, model: preset.model, engine: preset.engine, brief };
   // The brief stands apart as a quote; the empty line closes it, so what follows is not read as part of it.
   const quoted = (text: string) => `${text.split("\n").map((l) => `> ${l}`).join("\n")}\n`;
   const shows = [
-    line("lineChatPreview", { name, machine, setup: presetName(preset), model: subject.model, effort: preset.effort, brief: quoted(brief) }),
+    line("lineChatPreview", { name, machine: machineName, setup: presetName(preset), model: subject.model, effort: preset.effort, brief: quoted(brief) }),
     ...(existing !== undefined ? [line("lineNameUsed", { name: existing, other: name })] : []),
     line("lineChatPreviewAsk"),
   ].join("\n");
@@ -77,7 +80,7 @@ registerKind("new-chat", {
   /** The preview's own message follows the chat: being made, then there to open (CH07). */
   settled(q) {
     const n = q.subject as unknown as NewChat & { place?: string };
-    if (q.state === "approved") return n.place ? line("lineChatMade", { chat: "<#" + n.place + ">", machine: n.machine }) : line("lineChatMaking", { chat: n.name, machine: n.machine });
+    if (q.state === "approved") return n.place ? line("lineChatMade", { chat: "<#" + n.place + ">", machine: n.machineName ?? n.machine }) : line("lineChatMaking", { chat: n.name, machine: n.machineName ?? n.machine });
     return q.state === "withdrawn" ? line("lineChatNotMade", { chat: n.name }) : null;
   },
   /** Still free, and its setup still there: else the yes is stale and nothing is made (AP19). */

@@ -15,7 +15,7 @@ const iso = (at: Date | null | undefined) => (at ? new Date(at).toISOString() : 
 
 function workerRow(page: Page, a: Agents, w: WorkerItem): WorkRow {
   return {
-    id: `worker:${w.id}`, kind: "worker", worker: Number(w.id), task: w.task, chatId: Number(w.chat), chat: w.chat_name, setup: setupWords(a, w), machine: w.machine,
+    id: `worker:${w.id}`, kind: "worker", worker: Number(w.id), task: w.task, chatId: Number(w.chat), chat: w.chat_name, setup: setupWords(a, w), machine: w.machine_name,
     state: w.state, stateLine: ln(page, STATES[w.state]), startedAt: iso(w.started_at), ...(isLive(w) ? {} : { endedAt: iso(w.ended_at) }),
     cost: w.cost === null ? null : Number(w.cost), tokens: { input: Math.round(w.input ?? 0), output: Math.round(w.output ?? 0) },
     controls: isLive(w) ? [press("stop", ln(page, "chatStop"), `/workers/${w.id}/stop`, {}, "quiet")] : [],
@@ -71,7 +71,7 @@ export function workerView(page: Page, w: WorkerItem, a: Agents): WorkerView {
       { id: "name", label: ln(page, "workerFactName"), value: w.name },
       { id: "chat", label: ln(page, "workerFactChat"), value: w.chat_name },
       { id: "setup", label: ln(page, "workerFactSetup"), value: setupWords(a, w) },
-      { id: "machine", label: ln(page, "workerFactMachine"), value: w.machine },
+      { id: "machine", label: ln(page, "workerFactMachine"), value: w.machine_name },
       { id: "cost", label: ln(page, "workerFactCost"), value: costWords(w), amount: w.cost === null ? null : Number(w.cost) },
       { id: "tokens", label: ln(page, "workerFactTokens"), value: usageWords(w) },
       at("started", "workerFactStarted", w.started_at),
