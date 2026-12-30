@@ -172,6 +172,21 @@ test("[ML28] [ML64] after a change of chat both messages credit the chat that re
   for (const chat of [flat, bank]) expect((await said(chat))[0]).toContain(`${line("mailDebugRead")}:** #${bank.name}`);
 });
 
+test("[ML23] [ML64] moving mail by hand clears the promised folder and reader", async () => {
+  const { h, f, flat, comes, look, said } = await mailSet("icloud", { waits: true });
+  await h.sql`update mail_people set debug = true`;
+  reads(h, { Keys: verdict({ matter: 1, say: "Keys are ready." }) });
+  comes("Keys"); await look();
+  const before = (await said(flat))[0]!;
+  f.carry("Keys", "INBOX", "Archive"); await look();
+  const after = (await said(flat))[0]!;
+  expect(after).toContain("Keys are ready.");
+  for (const value of ["Seen", `#${flat.name}`]) {
+    expect(before).toContain(value);
+    expect(after).not.toContain(value);
+  }
+});
+
 test("[ML29] a wish is kept in the person's own words and given with every mail", async () => {
   const { h, comes, look, use, prompts } = await mailSet();
   await use({ action: "remember", says: "never tell me about sign-ins" });

@@ -28,7 +28,8 @@ export const settled = (q: Pick<QuestionRow, "kind" | "state" | "subject" | "sho
   const s = q.subject as MailSubject | null, key = s?.ended ? ENDED[s.ended] : q.kind === "mail-open" && q.state === "approved" ? s?.step ? "mailQSkipped" : "mailQDone" : null;
   // Its first line says what is to do, which only one that was skipped still is.
   let shows = s?.step ? [...(key === "mailQSkipped" ? [s.step] : []), ...q.shows.split("\n").slice(1)].join("\n") : q.shows;
-  if (key === "mailQElsewhere") shows = shows.replace(new RegExp(`\\n(?:-# \\*\\*)?${line("mailDebugReads")}:.*`), "");
+  const drop: LineKey[] = key === "mailQMoved" ? ["mailDebugGoes", "mailDebugStays", "mailDebugReads"] : key === "mailQElsewhere" ? ["mailDebugReads"] : [];
+  for (const fact of drop) shows = shows.replace(new RegExp(`\\n(?:-# \\*\\*)?${line(fact)}:.*`), "");
   return key === "mailQElsewhere" ? line(key, { line: shows, chat: s?.to ?? "" }) : key ? line(key as "mailQDone", { line: shows }) : null;
 };
 // The mail loop acts on each press: it alone knows the mailbox. So a kind here runs nothing itself.
