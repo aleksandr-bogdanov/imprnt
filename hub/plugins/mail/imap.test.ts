@@ -120,19 +120,22 @@ test("a flag is set and taken, and a long mail comes whole in one answer", async
   expect((await imap.part(long, "1", 5_000_000)).length).toBe(3_000_002);
 });
 
-test("a number under another validity names no mail: it is not read, flagged or moved", async () => {
+test("[ML63] [ML69] a stale location gives no file, while an empty attachment is still a file", async () => {
   const { f, imap } = await host("icloud");
   f.folder("Flat");
-  f.put("INBOX", mail({ subject: "Lease", id: "l" }));
+  f.put("INBOX", mail({ subject: "Lease", id: "l", ...multipart("mixed", ['Content-Type: text/csv; name="empty.csv"\r\n\r\n']) }));
   const [lease] = await heads(imap, "INBOX");
-  f.mails.length = 0;
+  expect(await imap.part(lease!, "1", 100)).toEqual(Buffer.alloc(0));
+  await expect(imap.part(lease!, "1", 100, 1)).rejects.toMatchObject({ trouble: "no" });
+  f.carry("Lease", "INBOX", "Archive");
+  await expect(imap.part(lease!, "1", 100)).rejects.toMatchObject({ trouble: "no" });
   f.put("INBOX", mail({ subject: "Bank", id: "b" }));
   f.renumber("INBOX");
   const flat = await next(imap, "Flat");
   const later = await signedIn(f);
   open.push({ stop: () => void later.close().catch(() => {}) });
   expect(await later.structure(lease!)).toBeNull();
-  expect((await later.part(lease!, "1", 100)).length).toBe(0);
+  await expect(later.part(lease!, "1", 100)).rejects.toMatchObject({ trouble: "no" });
   await expect(later.flag(lease!, true)).rejects.toMatchObject({ trouble: "no" });
   expect(await moves(later, lease!, flat, null, () => true)).toBeNull();
   expect([f.in("INBOX"), f.in("Flat"), [...f.mails[0]!.flags]]).toEqual([["Bank"], [], []]);

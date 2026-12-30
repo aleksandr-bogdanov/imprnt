@@ -381,9 +381,11 @@ export class Imap {
   async replied(at: Spot): Promise<boolean> { return ((await this.given(at, "FLAGS", "FLAGS"))?.get("FLAGS") as Value[] | undefined)?.some((f) => words(f).toLowerCase() === "\\answered") ?? false; }
 
   /** A part of one mail as it was sent, its first `most` bytes. */
-  async part(at: Spot, section: string, most: number): Promise<Buffer> {
+  async part(at: Spot, section: string, most: number, size = 0): Promise<Buffer> {
     const key = `BODY[${section}]`.toUpperCase(), b = (await this.given(at, `BODY.PEEK[${section}]<0.${most}>`, key))?.get(key);
-    return Buffer.isBuffer(b) ? b : Buffer.from(words(b), "latin1");
+    // A move can take the mail away between parts. Only a part sent empty may come back empty.
+    if (b == null || Array.isArray(b) || (size > 0 && !b.length)) throw new MailError("no", "the host did not return the mail part");
+    return Buffer.isBuffer(b) ? b : Buffer.from(b, "latin1");
   }
 
   /** Makes a folder, and has a person's mail programs show it: many show only those subscribed to. */

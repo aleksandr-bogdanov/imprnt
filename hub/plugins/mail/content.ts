@@ -48,7 +48,7 @@ export async function contentOf(imap: Imap, at: Spot, most: number, sees: string
   let text = "", cut = false;
   const links: string[] = [];
   for (const p of textParts(parts)) {
-    const read = time() > 0 ? await wordsOf({ kind: "text", encoding: p.encoding, type: p.type, charset: p.charset, full }, await imap.part(at, p.section, bytes), time()) : null;
+    const read = time() > 0 ? await wordsOf({ kind: "text", encoding: p.encoding, type: p.type, charset: p.charset, full }, await imap.part(at, p.section, bytes, p.size), time()) : null;
     cut ||= !read || p.size > bytes;
     links.push(...read?.links ?? []);
     text += `${read?.text ?? ""}\n\n`;
@@ -72,7 +72,7 @@ export async function contentOf(imap: Imap, at: Spot, most: number, sees: string
   return { text: cutTo(text, most), cut: cut || text.length > most, attachments, files, links: [...new Set(links)] };
 }
 
-const sent = (imap: Imap, at: Spot, a: Attachment): Promise<Buffer> => imap.part(at, a.section, Math.ceil(MOST_FILE_BYTES / BASE64) + 1024);
+const sent = (imap: Imap, at: Spot, a: Attachment): Promise<Buffer> => imap.part(at, a.section, Math.ceil(MOST_FILE_BYTES / BASE64) + 1024, a.size);
 export const attachmentBytes = async (imap: Imap, at: Spot, a: Attachment): Promise<Buffer> => decodePart(await sent(imap, at, a), a.encoding);
 
 /** A size as a person reads it. */
