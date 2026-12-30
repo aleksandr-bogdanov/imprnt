@@ -232,7 +232,7 @@ export interface TurnInput {
   signal?: AbortSignal;
   /**
    * Given, once the engine has its prompt, the way to hand it one more message while it works (MS34): false when it
-   * takes none now. Never called for an engine that takes none during a turn.
+   * takes none now.
    */
   adds?: (add: Add) => void;
   /** The message the turn answers, whose answer a file the agent sends goes out with (VN26). */

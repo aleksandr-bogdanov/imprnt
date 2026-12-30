@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { objectOf } from "./claude.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { eraseIn, type StreamDriver, type Launch, type PermissionRule, type Refusal, type TurnEvent } from "./driver.ts";
-import type { Opening, SessionDriver, Speaker } from "./session.ts";
+import type { Io, Opening, SessionDriver, Speaker } from "./session.ts";
 import { KEY_ENDPOINTS, type Preset } from "./presets.ts";
 
 // Codex, driven headless: `codex exec --json`, its home the engine home of its login (CODEX_HOME), where its login
@@ -241,9 +241,11 @@ export const codexSession: SessionDriver = {
     let model: string | null = null;
     let setup: Opening | null = null;
     let usage: Record<string, unknown> | null = null;
-    // The turn a message can be added to, from its start to its final answer: one added after that answer was whole
-    // would get an answer that takes its place.
+    let io: Io;
+    // The turn running, and the messages for it. One is added once a tool has ended, when a step always follows: added
+    // while the agent writes its answer, it would get an answer of its own that takes the first one's place.
     let running: string | null = null;
+    const waiting = new Map<number, string>();
     const steered: number[] = [];
     /**
      * The setup every open names, as request overrides: a resumed thread otherwise goes on with the model, provider and
@@ -264,7 +266,8 @@ export const codexSession: SessionDriver = {
       return typeof id === "string" ? id : null;
     };
     return {
-      async open(io, o) {
+      async open(channel, o) {
+        io = channel;
         setup = o;
         const init = await io.request("initialize", { clientInfo: { name: "imprnt_hub", title: "imprnt Hub", version: "0.0.0" }, ...(o.sessionPath ? { capabilities: { experimentalApi: true } } : {}) });
         if (init.error) return { failed: String(init.error.message ?? "") };
@@ -277,13 +280,15 @@ export const codexSession: SessionDriver = {
         thread = id;
         return { session: id };
       },
-      add(io, message, prompt) {
+      add(_io, message, prompt) {
         if (running === null) return false;
-        steered.push(message);
-        void io.request("turn/steer", { threadId: thread, expectedTurnId: running, input: [{ type: "text", text: prompt, text_elements: [] }] });
+        waiting.set(message, prompt);
         return true;
       },
       send: (io, prompt) => {
+        // What the turn before was handed and did not read is the chat's next message, never this turn's as well.
+        waiting.clear();
+        steered.length = 0;
         const turn = () => { void io.request("turn/start", { threadId: thread, input: [{ type: "text", text: prompt, text_elements: [] }] }); };
         if (thread) return turn();
         void io.request("thread/start", thread0(setup!)).then((r) => {
@@ -313,7 +318,7 @@ export const codexSession: SessionDriver = {
           if (!m.error && message !== undefined) out.push({ kind: "took", message });
         }
         if (m.method === "turn/started") running = String((p.turn as { id?: unknown } | undefined)?.id ?? "") || null;
-        if (m.method === "turn/completed" || (m.method === "item/completed" && item?.type === "agentMessage" && item.phase === "final_answer")) running = null;
+        if (m.method === "turn/completed") running = null;
         // Each tool as it starts, before it runs, with what it was given (v2/item.rs ThreadItem: CommandExecution
         // `command`, FileChange `changes[].path`, McpToolCall `server` `tool` `arguments`, WebSearch `query`); a plan
         // step as each version of the plan comes (`turn/plan/updated`).
@@ -329,7 +334,14 @@ export const codexSession: SessionDriver = {
           if (name) out.push({ kind: "tool", name, ...input, ...(typeof item.id === "string" ? { id: item.id } : {}) });
         }
         if (m.method === "item/completed" && item?.type === "agentMessage" && typeof item.text === "string") out.push({ kind: "text", text: item.text });
-        if (m.method === "item/completed" && item && ["commandExecution", "fileChange", "webSearch", "mcpToolCall"].includes(String(item.type))) out.push({ kind: "toolEnd", ...(typeof item.id === "string" ? { id: item.id } : {}) });
+        if (m.method === "item/completed" && item && ["commandExecution", "fileChange", "webSearch", "mcpToolCall"].includes(String(item.type))) {
+          out.push({ kind: "toolEnd", ...(typeof item.id === "string" ? { id: item.id } : {}) });
+          for (const [message, prompt] of waiting) {
+            steered.push(message);
+            void io.request("turn/steer", { threadId: thread, expectedTurnId: running, input: [{ type: "text", text: prompt, text_elements: [] }] });
+          }
+          waiting.clear();
+        }
         // The thread's running totals, as a turn per message reports them, which the turn's own tokens are worked out from (LG19).
         if (m.method === "thread/tokenUsage/updated") usage = ((p.tokenUsage as { total?: Record<string, unknown> } | undefined)?.total) ?? usage;
         if (m.method === "turn/completed") {

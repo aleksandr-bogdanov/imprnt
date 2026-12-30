@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { HubError } from "../errors.ts";
 import { opencodeReady } from "./opencode-ready.ts";
 import { homeAt, writeInHome, linkFree } from "../home.ts";
@@ -70,6 +70,10 @@ export const ownServers = (names: string[]): string[] => names.filter((name) => 
 /** How long the readiness hook waits for those servers before it refuses the prompt, inside the Hub's start deadline. */
 const READY_WAIT_MS = 25_000;
 
+/** The Hub's own plugin in a turn's folder, and where a message for the running turn is left for it (MS34). */
+const pluginIn = (folder: string): string => join(folder, "hub-mcp-ready");
+const handedIn = (folder: string): string => join(pluginIn(folder), "handed");
+
 export const opencodeDriver: Driver = {
   // ACP reports final usage and tool starts for both per-message and kept-running turns.
   conversation: () => opencodeSession,
@@ -85,7 +89,7 @@ export const opencodeDriver: Driver = {
     }
     const own = ownServers(l.mcp.map((s) => s.name));
     // ConfigPluginSource.scan rejects configured files before loading (OpenCode 2.1.4).
-    const plugin = l.tmp && own.length ? join(dirname(l.tmp), "hub-mcp-ready") : null;
+    const plugin = l.tmp && own.length ? pluginIn(dirname(l.tmp)) : null;
     if (plugin) {
       const home = homeAt(dirname(l.tmp!));
       if (linkFree(home.root, plugin) === "refused") throw new HubError("BEHIND_LINK", line("causeBehindLink", { path: plugin }));
@@ -93,6 +97,7 @@ export const opencodeDriver: Driver = {
       // following them): OpenCode resolves server before index, including extensions and packages.
       rmSync(plugin, { recursive: true, force: true });
       mkdirSync(plugin, { mode: 0o700 });
+      mkdirSync(handedIn(dirname(l.tmp!)), { mode: 0o700 });
       writeInHome(home, join(plugin, "index.js"), `export default { id: "hub-mcp-ready", setup: ${opencodeReady.toString()} };`, { fresh: true });
     }
     const config = {
@@ -105,7 +110,7 @@ export const opencodeDriver: Driver = {
       // Read only: every tool denied (OpenCode docs, Permissions: `"*": "deny"`).
       permission: l.readOnly ? { "*": "deny" } : openCodePermissions(l.mcp.map((s) => s.name)),
       mcp: { servers: mcp },
-      plugin: plugin ? [[plugin, { servers: own, waitMs: READY_WAIT_MS }]] : [],
+      plugin: plugin ? [[plugin, { servers: own, waitMs: READY_WAIT_MS, handed: handedIn(dirname(l.tmp!)) }]] : [],
       autoupdate: false,
       share: "disabled",
       snapshot: false,
@@ -219,6 +224,8 @@ export const opencodeSession: SessionDriver = {
     let io: Io;
     // The conversation's size as its last request read it (acp/turn.ts sendUsageUpdate: `usage_update.used`).
     let used: number | null = null;
+    // The messages left for this turn that its agent has not read yet, each by the file the Hub's plugin removes.
+    const left = new Map<number, string>();
     /** The model OpenCode says the session runs, `provider/model`, from the config options it answers with (acp/config-option.ts). */
     const selected = (r: unknown) => {
       const options = (r as { configOptions?: { id?: unknown; currentValue?: unknown }[] } | undefined)?.configOptions;
@@ -269,7 +276,20 @@ export const opencodeSession: SessionDriver = {
         const failed = await choose(io, o);
         return failed === null ? { session } : { failed };
       },
+      add(_io, message, prompt) {
+        const dir = handedIn(setup!.cwd);
+        if (!existsSync(dir)) return false;
+        // Whole before the plugin can see it: it reads only a name that is a number.
+        const file = join(dir, String(message));
+        writeInHome(homeAt(setup!.cwd), `${file}.part`, prompt, { fresh: true });
+        renameSync(`${file}.part`, file);
+        left.set(message, file);
+        return true;
+      },
       send: (io, prompt) => {
+        // What the turn before was handed and did not read is the chat's next message, never this turn's as well.
+        for (const file of left.values()) rmSync(file, { force: true });
+        left.clear();
         reported = false;
         heard = false;
         texts.clear();
@@ -292,6 +312,7 @@ export const opencodeSession: SessionDriver = {
         const out: TurnEvent[] = [];
         const u = ((m.params as { update?: Record<string, unknown> } | undefined)?.update ?? {}) as Record<string, unknown>;
         const failed = (why: string) => out.push({ kind: "end", ok: false, error: why });
+        for (const [message, file] of left) if (!existsSync(file)) { left.delete(message); out.push({ kind: "took", message }); }
         // The first turn's own making of its conversation and its choice of setup: what fails there ends the turn.
         if (answered === "session/new" || answered === "session/set_config_option") {
           if (m.error) failed(String((m.error as { message?: unknown }).message ?? ""));

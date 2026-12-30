@@ -36,8 +36,8 @@ export interface Speaker {
    * so a delete always finds it in the chat's turns (CH23).
    */
   send(io: Io, prompt: string): void;
-  /** Hands the running turn one more message; a `took` event says when the engine read it. None on an engine that takes none (MS34). */
-  add?(io: Io, message: number, prompt: string): boolean;
+  /** Hands the running turn one more message; a `took` event says when the engine read it (MS34). */
+  add(io: Io, message: number, prompt: string): boolean;
   /** Whether the engine keeps a message it was handed and did not read, and would answer it by itself in a turn of its own. */
   holds?(): boolean;
   /** What one line says for the turn running; `answered` names the Hub's request a response answers. */
@@ -653,7 +653,7 @@ async function sessionTurn(deps: TurnDeps, sessions: Sessions, input: TurnInput,
       run.used = true;
       sent = true;
       run.speaker.send(run.io, input.prompt);
-      if (run.speaker.add) input.adds?.((message, prompt) => !ending && !stopped && !run.ended && run.speaker.add!(run.io, message, prompt));
+      input.adds?.((message, prompt) => !ending && !stopped && !run.ended && run.speaker.add(run.io, message, prompt));
       await over;
     }
   } finally {

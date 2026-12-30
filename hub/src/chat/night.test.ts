@@ -515,7 +515,7 @@ for (const stale of ["server.js", "server.ts", "server-package", "outside-link",
     const answer = (await h.message(m.id)).answer;
     expect(answer).toContain("mcp__hub");
     expect(answer).toContain("mcp__imprnt");
-    expect(readdirSync(plugin)).toEqual(["index.js"]);
+    expect(readdirSync(plugin).sort()).toEqual(["handed", "index.js"]);
     expect(readFileSync(elsewhere, "utf8")).toBe("export default {}; // unchanged");
     // End the process but preserve its working directory, as on a resumed session start.
     await h.stop();

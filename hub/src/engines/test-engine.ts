@@ -826,7 +826,7 @@ export async function groupTree(file: string, home: string): Promise<void> {
 }
 
 /** Runs a turn's steps as the engine would: what each step writes, in the engine's own format; a code when it ends the process. */
-function runner(c: { engine: Engine; w: Writer; got: Got; env: Record<string, string>; cwd: string; session: string; turns: () => number; call?: (name: string, s: Server, tool: string, args: Record<string, unknown>) => Promise<string>; between?: { toolEnded(): void; joined(): string[] } }) {
+function runner(c: { engine: Engine; w: Writer; got: Got; env: Record<string, string>; cwd: string; session: string; turns: () => number; call?: (name: string, s: Server, tool: string, args: Record<string, unknown>) => Promise<string>; between?: { toolEnded(): void | Promise<void>; joined(): string[] } }) {
   const { engine, w, got, env, cwd, session, turns } = c;
   // A model passes on what a tool answered, such as a harvest's ID: a string "{{key}}" in a call's arguments is that
   // key's string in an earlier answer of the run.
@@ -859,7 +859,7 @@ function runner(c: { engine: Engine; w: Writer; got: Got; env: Record<string, st
         w.text(file);
       }
       // Codex's plan tool is part of every Codex turn, offered or not.
-      else if ("tool" in step) { if (got.tools.includes(step.tool) || (engine === "codex" && step.tool === "update_plan") || got.tools.includes(step.tool.split("__").slice(0, 2).join("__"))) { w.tool(step.tool, step.input); c.between?.toolEnded(); } else w.text(`no tool ${step.tool}`); }
+      else if ("tool" in step) { if (got.tools.includes(step.tool) || (engine === "codex" && step.tool === "update_plan") || got.tools.includes(step.tool.split("__").slice(0, 2).join("__"))) { w.tool(step.tool, step.input); await c.between?.toolEnded(); } else w.text(`no tool ${step.tool}`); }
       else if ("read" in step) w.text(`read meanwhile: ${(c.between?.joined() ?? []).join(" | ")}`);
       else if ("start" in step) { w.tool(step.start, step.input, false); await hang(); }
       else if ("detachedWriter" in step) {
@@ -1217,12 +1217,15 @@ async function keptRunning(engine: Engine, dir: string, args: string[]): Promise
   /** What came on its input and is not read yet, and what the turn running now read while it ran. */
   const waiting: Record<string, any>[] = [];
   let joined: string[] = [];
+  /** The Hub's plugin in OpenCode, called as each tool ends; what it steers is read at the next step (2.1.4, watched). */
+  let afterTool: ((call: { sessionID: string }) => Promise<void>) | undefined;
   /**
    * Claude Code reads what waits on its input once a tool has ended, writes each message back under its ID, and answers
    * it with the turn's one result; one no tool ended after is a turn of its own (2.1.332 and 2.1.358, watched with a second message
    * written during a command and during the last words). Codex adds a steered one at once (0.179.0).
    */
-  const toolEnded = () => {
+  const toolEnded = async () => {
+    await afterTool?.({ sessionID: conversation! });
     if (engine === "claude-code") for (const m of waiting.splice(0)) {
       const text = String(m.message?.content ?? "");
       joined.push(text);
@@ -1399,8 +1402,9 @@ async function keptRunning(engine: Engine, dir: string, args: string[]): Promise
           const wait = readScript().readyWaitMs;
           await plugin.setup({ options: wait === undefined ? entry[1] : { ...entry[1], waitMs: wait },
             mcp: { list: async () => ({ data: Object.keys(got!.mcp).map((name) => ({ name, status: { status: readScript().mcpStates?.[name] ?? (Date.now() - since >= 50 ? "connected" : "pending") } })) }) },
-            tool: { list: async () => Date.now() - since >= 100 ? Object.keys(got!.mcp).map((namespace) => ({ options: { namespace } })) : [] },
-            session: { hook: async (_name: string, fn: () => Promise<void>) => { promptHook = fn; } },
+            tool: { list: async () => Date.now() - since >= 100 ? Object.keys(got!.mcp).map((namespace) => ({ options: { namespace } })) : [],
+              hook: async (_name, fn) => { afterTool = fn; } },
+            session: { hook: async (_name: string, fn: () => Promise<void>) => { promptHook = fn; }, prompt: async (said) => { joined.push(said.text); } },
           });
         }
         // A hook that throws fails the prompt before it is admitted, and the process goes on. ACP answers any failure
