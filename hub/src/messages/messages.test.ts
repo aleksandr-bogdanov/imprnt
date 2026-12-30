@@ -117,7 +117,7 @@ test("[AM02][CH58] General names the sender's own person's General; another pers
 }, SLOW);
 
 test("[AM03] an archived chat, one being made or deleted, and the sender itself cannot be reached: the refusal lists the chats that can, and nothing is sent", async () => {
-  const { h, mara, ben, recipes, garden } = await two({ start: false });
+  const { h, mara, ben, recipes } = await two({ start: false });
   const old = await h.chat(ben.id, "discord", "Old");
   const doomed = await h.chat(ben.id, "discord", "Doomed");
   const coming = await h.chat(mara.id, "discord", "Coming");
@@ -131,11 +131,10 @@ test("[AM03] an archived chat, one being made or deleted, and the sender itself 
   }
   expect(await agentRows(h)).toEqual([]);
   expect(await tool(ctx, "hub_message", { action: "targets" })).toEqual({ text: "These chats can take a message: General (Mara Lind), General (Ben Okafor), Garden (Ben Okafor)", refused: false });
-  expect(garden.id).toBeDefined();
 }, SLOW);
 
 test("[AM04] a worker's server has no message tool and cannot send", async () => {
-  const { h, mara, recipes } = await two({ start: false });
+  const { h, recipes } = await two({ start: false });
   const ctx: McpContext = { home: h.t.home, chat: null, worker: 1, clock: h.t.clock };
   const list = answer({ jsonrpc: "2.0", id: 1, method: "tools/list" }, ctx) as any;
   expect(list.result.tools.map((t: any) => t.name)).not.toContain("hub_message");
@@ -144,7 +143,6 @@ test("[AM04] a worker's server has no message tool and cannot send", async () =>
   const r = await answer({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "hub_message", arguments: { action: "send", target: "Garden", text: "hi" } } }, ctx) as any;
   expect(r.result.isError).toBe(true);
   expect(await agentRows(h)).toEqual([]);
-  expect(mara.id).toBeDefined();
 }, SLOW);
 
 test("[AM06] when the target's machine is not running, the sender is also told that, by the machine's name", async () => {
@@ -222,7 +220,7 @@ test("[AM12] a chain is cut after the Hop limit, 8 unless set otherwise: nothing
 }, SLOW);
 
 test("[AM25] a chain holds at most the Chain limit of messages and workers in all, 32 unless set otherwise, however wide it spreads", async () => {
-  const { h, mara, ben, recipes, garden } = await two({ start: false });
+  const { h, mara, ben, recipes } = await two({ start: false });
   const shed = await h.chat(ben.id, "discord", "Shed");
   // This machine runs workers, as its runtime says once it runs.
   await h.sql`insert into in_touch (machine, at, logins) values (${h.t.machine}, ${h.t.clock.now()}, ${h.sql.array(["claude-code"], "text")})`;
@@ -242,7 +240,6 @@ test("[AM25] a chain holds at most the Chain limit of messages and workers in al
   setting(h, { chainLimit: 33 });
   expect((await tool(ctx, "hub_message", { action: "send", target: "Garden", text: "one more" })).refused).toBe(false);
   expect((await h.sql`select links from message_chains`)[0].links).toBe(33);
-  expect(garden.id).toBeDefined();
 }, SLOW);
 
 /** Presses Approve on a question as the person it asks, through the questions' own decide and follow. */
@@ -594,7 +591,7 @@ async function atticOff() {
 }
 
 test("[AM30] while a message waits for a machine that is off, the sending chat has a line with Withdraw for the person who asked; withdrawn, it never reaches the target, its history or a harvest, and the line says so", async () => {
-  const { x, h, recipes, garden, line } = await atticOff();
+  const { x, h, garden, line } = await atticOff();
   const shown = line()!;
   const withdraw = h.discord.buttons(shown.id).find((b) => b.label === "Withdraw")!;
   // Ben's press is not his to make; Mara's withdraws it.
@@ -615,7 +612,6 @@ test("[AM30] while a message waits for a machine that is off, the sending chat h
   const [now] = await h.sql`select * from chats where id = ${garden.id}`;
   expect(await history({ sql: h.sql, clock: h.t.clock }, now, 1_000_000, "UTC", readSettings(h.t.home.settings).settings, 200_000)).toEqual([]);
   expect(await unharvested(h.sql, now)).toBe(false);
-  expect(recipes.id).toBeDefined();
 }, SLOW);
 
 test("[AM30] the waiting line and its Withdraw go once the target, back, has taken the message", async () => {
