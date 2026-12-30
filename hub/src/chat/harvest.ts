@@ -90,7 +90,9 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
     text: [talkText(r), ...(r.media ?? []).map(f => {
       if (f.words !== null) {
         const text = line("agentVoiceWords", { words: f.words });
-        return f.at ? line("agentHistoryMessage", { sender: `${f.name} (#${f.message})`, time: new Date(f.at).toISOString(), text }) : text;
+        if (!f.at) return text;
+        const sender = line("agentVoiceSource", { name: f.name, message: f.message });
+        return line("agentHistoryMessage", { sender, time: new Date(f.at).toISOString(), text });
       }
       const kind = line("agentKindPhoto"), name = f.name;
       if (f.deleted || !f.path) return line(f.deleted ? "agentFileDeleted" : "agentFileMissing", { kind, name });

@@ -622,6 +622,7 @@ const LINES = {
   agentHubNotYours: board("[The Hub's own files, database, logs and source are not yours to investigate. When a Hub tool says no or finds nothing, tell the person and ask.]"),
   agentHistory: board("[The chat's recent history, oldest first:]"),
   agentHistoryMessage: board("[{sender}, {time}] {text}"),
+  agentVoiceSource: board("{name} (#{message})"),
   agentHistoryUnanswered: board("[{sender}, {time}, got no answer] {text}"),
   agentHistoryAnswer: board("[you, {time}] {text}"),
   agentNew: board("[The new message, from {sender}:]"),

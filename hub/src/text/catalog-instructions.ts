@@ -52,6 +52,7 @@ export const INSTRUCTION_LINES = {
   // A turn's write line (X32): the notes it wrote, each with how it changed and where it is, the words a change took
   // out of a note that was there, and every problem Vault Check found that it did not find before the turn.
   writeChanged: board("Saved to {note}"),
+  writeDiscordTitle: board("**{title}**"),
   writeNew: board("New note: {note}"),
   writeRemoved: board("Removed: {note}"),
   // After the line of a note in the shared zone. A person's own note has no mark.

@@ -400,7 +400,9 @@ async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: 
   const listed = problems.length ? line("writeProblemsList", { problems: problems.join("\n") }) : "";
   if (!commits.length) return void await storeLong(tx, row, "writeProblemsList", { problems: problems.join("\n") }, d.clock.now());
   const notes = said.notes.map((n) => {
-    const title = n.title.replace(/\*/g, ""), saved = line(CHANGES[n.change] ?? "writeChanged", { note: row.platform === "discord" ? `**${title}**` : title });
+    const title = n.title.replace(/\*/g, "");
+    const note = row.platform === "discord" ? line("writeDiscordTitle", { title }) : title;
+    const saved = line(CHANGES[n.change] ?? "writeChanged", { note });
     return n.shared ? line("writeShared", { saved }) : saved;
   });
   const saved = notes.length ? notes.join("\n") : line("writeNoNote");
