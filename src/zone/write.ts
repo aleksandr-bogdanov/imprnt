@@ -53,7 +53,7 @@ export function writePair(vault: string, zone: Zone | null, files: FileWrite[], 
     const marked = `${message}\n\n${PAIR_TRAILER}: ${mark}/${sides}`;
     // What changed around Core is committed first, so the vault's head holds what each file of the pair held.
     commitOutside(vault);
-    return journaled(vault, sides, [pairSide(vault, own, { mark }), pairSide(vault, theirs, { mark })], [own, theirs], () => {
+    return journaled(vault, sides, [pairSide(own, { mark }), pairSide(theirs, { mark })], [own, theirs], () => {
       const a = apply(own, marked);
       const b = apply(theirs, marked, person);
       return { commit: a.commit, zone: b.commit, mark };

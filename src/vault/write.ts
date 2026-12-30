@@ -17,7 +17,6 @@ export interface WriteResult {
   outside: string | null;
   /** The commit of this write, or null when every file already held these bytes. */
   commit: string | null;
-  written: string[];
 }
 
 const toBytes = (b: Uint8Array | string | null) => b === null ? null : (typeof b === "string" ? Buffer.from(b, "utf8") : Buffer.from(b.buffer, b.byteOffset, b.byteLength));
@@ -58,7 +57,7 @@ export const sideOf = (vault: string, zone: Zone | null): Side => (zone ? zoneSi
 interface Planned { path: string; full: string; bytes: Buffer | null }
 
 /** A write checked whole and not yet applied: what one repository will hold (SZ17). */
-export interface Prepared { side: Side; files: Planned[]; message?: string }
+export interface Prepared { side: Side; files: Planned[] }
 
 /**
  * The one way core writes into a vault. It commits what changed outside core first, checks every destination before it
@@ -144,17 +143,16 @@ export function apply(p: Prepared, message: string, person?: string): WriteResul
     written.push(f.path);
   }
   const tracked = written.filter((x) => !side.untracked(x));
-  p.message = message;
-  if (!tracked.length) return { outside, commit: null, written };
+  if (!tracked.length) return { outside, commit: null };
   if (!side.zone) {
     stageVault(root);
-    return { outside, commit: commitStaged(root, message), written };
+    return { outside, commit: commitStaged(root, message) };
   }
   const paths = tracked.map((x) => rel(side, x));
   git(root, ["--literal-pathspecs", "add", "-A", "-f", "--", ...paths]);
-  if (gitRun(root, ["diff", "--cached", "--quiet", "--", ...paths]).ok) return { outside, commit: null, written };
+  if (gitRun(root, ["diff", "--cached", "--quiet", "--", ...paths]).ok) return { outside, commit: null };
   git(root, [...asPerson(person), "commit", "-q", "--no-verify", "-m", message, "--", ...paths]);
-  return { outside, commit: head(root), written };
+  return { outside, commit: head(root) };
 }
 
 /** Removes what a write took out of the files kept outside git, once every repository it touched has committed. */

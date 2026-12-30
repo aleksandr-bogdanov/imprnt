@@ -128,7 +128,7 @@ function merged(vault: string, r: HarvestRecord, now: Date, around: Around[], fa
       try { theirs = shared.writes.length ? prepare(vault, shared.writes, zone) : null; } catch (e) { return fail([FAILURE.unwritten(why(e))]); }
       const was = head(vault)!;
       const own: PairSide = { root: "", zone: false, base: was, target: joined.tip, tracked: changedPaths(vault, was, joined.tip).map((c) => c.path), created: joined.added.filter((p) => !existsSync(join(vault, p))) };
-      const sides = [own, ...(theirs ? [pairSide(vault, theirs, { target: shared.tip! })] : [])];
+      const sides = [own, ...(theirs ? [pairSide(theirs, { target: shared.tip! })] : [])];
       try {
         journaled(vault, sides.length, sides, [], () => {
           if (theirs) {

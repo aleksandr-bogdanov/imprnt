@@ -25,7 +25,7 @@ export interface PairSide { root: string; zone: boolean; base: string | null; ma
 interface Journal { expect: number; sides: PairSide[]; aside: { from: string; to: string }[] }
 
 /** A side of the pair from a write checked whole, as the journal keeps it. */
-export function pairSide(vault: string, p: Prepared, how: { mark: string } | { target: string }): PairSide {
+export function pairSide(p: Prepared, how: { mark: string } | { target: string }): PairSide {
   const root = p.side.zone ? p.side.zone.folder : "";
   return {
     root, zone: !!p.side.zone, base: head(p.side.root), ...how,
