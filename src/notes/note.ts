@@ -248,7 +248,7 @@ const INLINE_CODE = /(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
 
 /** The text with code blocks removed and inline code masked out, since a link inside code is not a link (VC11). */
 export function outsideCode(text: string): string {
-  return markdownLines(text).map((l) => (l.code ? "" : l.line.replace(INLINE_CODE, "\u0000"))).join("\n");
+  return markdownLines(text).map((l) => (l.code ? "" : l.line.includes("`") ? l.line.replace(INLINE_CODE, "\u0000") : l.line)).join("\n");
 }
 
 /**
