@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { chatData } from "../board/chats.ts";
 import { readSettings } from "../settings/settings.ts";
 import { doneAll } from "../test-home.ts";
-import { keepCards, openCard, cardEvent } from "./cards.ts";
+import { keepCards, openCard, cardEvent, waitWarnings } from "./cards.ts";
 import { intake } from "./intake.ts";
 import { postChat } from "./posts.ts";
 import { openApps } from "./runtime.ts";
@@ -21,6 +21,28 @@ async function waiting() {
   await intake(deps, "discord", await apps.discord!.read(c.place, "0"), c.id);
   return { h, c, m, deps };
 }
+
+test("[MS08][MS17] a queued, starting or finishing turn explains the next card and startup needs no Board warning", async () => {
+  const { h, c, m, deps } = await waiting();
+  const next = h.discord.say(c.place, "111", "And lunch");
+  await intake(deps, "discord", await deps.apps.discord!.read(c.place, m.id), c.id);
+  const id = (await h.message(m.id)).id;
+  h.t.clock.advance(31_000);
+  const at = h.t.clock.now();
+  await keepCards(deps, c.id);
+  expect((await h.card(next.id))?.text).toContain(line("waitEarlier"));
+  const [job] = await h.sql`insert into jobs (chat, kind, label, machine, started_at) values (${c.id}, 'turn', 'reply', ${h.t.machine}, ${at}) returning id`;
+  await h.sql`update messages set taken = true where id = ${id}`;
+  await openCard(h.sql, c.id, id, at);
+  await keepCards(deps, c.id);
+  await waitWarnings(deps);
+  expect(await h.sql`select what from warnings where kind = 'unknown-wait'`).toHaveLength(0);
+  await h.sql`insert into turn_records (owner, message, chat, job, machine, started_at, preset, preset_id, model, ended)
+              values ('message', ${id}, ${c.id}, ${job.id}, ${h.t.machine}, ${at}, '{}', 'test', 'test', 'answered')`;
+  await h.sql`update messages set acked_at = ${at}, started_at = ${at}, answered_at = ${at}, delivered_at = ${at}, answer = '' where id = ${id}`;
+  await keepCards(deps, c.id);
+  expect((await h.card(next.id))?.text).toContain(line("waitEarlier"));
+}, 120_000);
 
 test("[MS15][X19] a stored answer clears its card's earlier wait while delivery is pending", async () => {
   const { h, c, m, deps } = await waiting();

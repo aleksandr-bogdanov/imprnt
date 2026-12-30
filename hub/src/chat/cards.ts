@@ -272,6 +272,18 @@ export async function reasonFor(sql: SQL, m: { id: number; chat: number; acked_a
   if (compacting.length) return { key: compacting[0]!.harvest ? "waitCompacting" : "waitCompactingOnly" };
   if ((await sql`select 1 from warnings where kind = 'setup-changed' and key like ${`%setup-changed:${m.chat}`}`).length) return { key: "waitSetupChanged" };
   if (m.acked_at) return { key: "waitSessionHas" };
+  // A turn holds the chat from preparation through cleanup, even after its answer lands.
+  const [turn] = await sql`select taken and held is null as starting,
+    exists (select 1 from jobs j join turn_records r on r.job = j.id
+            where j.chat = ${m.chat} and j.kind = 'turn' and j.stopped_at is null and r.message <> ${m.id}) as busy
+    from messages where id = ${m.id}`;
+  if (turn?.busy) return { key: "waitEarlier" };
+  if (turn?.starting) return { key: "stepAgent", slots: { machine: chat.machine } };
+  // The same queue as nextMessage, including a continuation in its original's place (MS08 CT08).
+  const [first] = await sql`select m.id from messages m left join messages o on o.id = m.carry_of
+    where m.chat = ${m.chat} and (m.acked_at is null or m.held is not null) and m.outcome is null and m.answer is null
+    order by (coalesce(o.kind, m.kind) = 'brief') desc, (coalesce(o.kind, m.kind) in ('person', 'errand', 'council')) desc, coalesce(m.carry_of, m.id), m.id limit 1`;
+  if (first && Number(first.id) !== Number(m.id)) return { key: "waitEarlier" };
   const earlier = await sql`select 1 from messages where chat = ${m.chat} and id < ${m.id} and kind <> 'replied' and outcome is null
                             and acked_at is not null and (answer is null or exists (select 1 from posts where message = messages.id and kind = 'answer' and delivered_at is null)) limit 1`;
   if (earlier.length) return { key: "waitEarlier" };
