@@ -25,6 +25,9 @@ export const TYPES: Record<string, NoteType> = {
   document: { folder: null, needs: ["file", "owner", "issuer", "issued"], may: ["valid_until", "bundle", "parts", "replaced_by"] },
 };
 
+/** The role setup writes on a vault's own person note, which tells another member's card in the zone from an outsider's (SU15 SZ27). */
+export const OWN_PERSON_ROLE = "the vault's own person";
+
 /** The fields of a card that code records and only Documents changes (DC02 DC12 DC13 DC20). */
 export const CARD_FIELDS = ["file", "bundle", "parts", "replaced_by"];
 

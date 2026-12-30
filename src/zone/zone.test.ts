@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { check } from "../check/check.ts";
 import { ChangedSince } from "../errors.ts";
@@ -441,6 +441,14 @@ test("[SZ18] Vault Check's own words for a shared note that links nothing never 
   const found = check(t.vault).findings.filter((f) => f.about[0] === "household/garden");
   expect(found.map((f) => f.kind)).toEqual(["unlinked"]);
   expect(found[0]!.words).toBe(line("unlinked", { note: "Garden" }));
+});
+
+test("[VC12][SZ27] another member's card in the zone, as their setup wrote it, is never reported as linking no note; an outsider's is", () => {
+  zone = withZone(t);
+  mkdirSync(join(zone, "people"), { recursive: true });
+  writeFileSync(join(zone, "people/sam-okafor.md"), otherVault(t).read("wiki/people/sam-okafor.md"));
+  writeFileSync(join(zone, "people/lars-berg.md"), note({ type: "person", summary: "The plumber.", tags: ["person"], role: "plumber" }, "Lars Berg"));
+  expect(check(t.vault).findings.filter((f) => f.kind === "unlinked").map((f) => f.about)).toEqual([["household/people/lars-berg"]]);
 });
 
 test("[SZ35] the zone holds no index, tag list or review list on disk: Vault Check builds them in the vault's own .imprnt/", () => {

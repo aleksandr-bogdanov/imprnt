@@ -9,6 +9,7 @@ import { listWiki } from "../notes/wiki.ts";
 import { RULES_FILE } from "../rules/change.ts";
 import { coreFinding, readRules, splitRules } from "../rules/rules.ts";
 import { readShapes, shapeMissing } from "../rules/shapes.ts";
+import { OWN_PERSON_ROLE } from "../save/types.ts";
 import { ENGINE_PROJECT_FILES } from "../setup/engines.ts";
 import { readSettings } from "../settings/settings.ts";
 import { isSystemFile, TOP_NAMES } from "../vault/layout.ts";
@@ -164,6 +165,8 @@ export function see(vault: string, planned: FileWrite[] = []): Seen {
   // In the zone once the Hub joined the vault: every member's one card is there (SZ27).
   const cardOf = (p: string) => /^wiki\/people\/[^/]+\.md$/.test(p) || (!!zone && p.startsWith(`${zone.folder}/people/`) && !p.slice(zone.folder.length + 8).includes("/"));
   const person = settings.person ? notes.filter((n) => cardOf(n.path)).sort((a, b) => (a.path < b.path ? -1 : 1)).find((n) => n.title === settings.person)?.path : undefined;
+  // Another member's card, as their own setup wrote it, is as bare as this vault's own person's (VC12).
+  const isPersonCard = (n: WikiNoteRead) => n.path === person || (cardOf(n.path) && n.fields.role === OWN_PERSON_ROLE);
   const named = new Set<string>();
   const tagList = readTagList(readText(vault, TAGS_FILE));
   const tagsInUse: string[] = [];
@@ -182,7 +185,7 @@ export function see(vault: string, planned: FileWrite[] = []): Seen {
     const unknown = links.filter((t) => resolve(t) === null && !isRecord(t) && !isDocFileLink(t));
     for (const target of unknown) if (!mayBeLeftOut(target)) add("broken-link", [n.id, target], line("brokenLink", { note: title, name: target }));
     const others = links.map(resolve).filter((id): id is string => id !== null && id !== n.id);
-    if (!others.length && !unknown.some(mayBeLeftOut) && n.path !== person) add("unlinked", [n.id], line("unlinked", { note: title }));
+    if (!others.length && !unknown.some(mayBeLeftOut) && !isPersonCard(n)) add("unlinked", [n.id], line("unlinked", { note: title }));
 
     const tags = valuesOf(n.fields.tags).map((t) => t.trim()).filter(Boolean);
     tagsInUse.push(...tags);

@@ -6,6 +6,7 @@ import { git, initRepo } from "../git/git.ts";
 import { markdownLines, parseNote, valuesOf } from "../notes/note.ts";
 import { slug } from "../notes/slug.ts";
 import { listWiki } from "../notes/wiki.ts";
+import { OWN_PERSON_ROLE } from "../save/types.ts";
 import { readSettings, SETTINGS_FILE, settingsWith } from "../settings/settings.ts";
 import { defaultVault, enclosingVault, isVault, machineVault, openVault, realPlace, recordedVault, recordMachineVault, type VaultChoice } from "../vault/locate.ts";
 import { SYSTEM_FILES } from "../vault/layout.ts";
@@ -178,5 +179,5 @@ function missing(vault: string, path: string): boolean {
 const ownSummary = (name: string) => `${name}, the person whose vault this is.`;
 
 function personNote(name: string): string {
-  return `---\ntype: person\nsummary: ${JSON.stringify(ownSummary(name))}\ntags: [person]\nrole: the vault's own person\n---\n\n# ${name}\n\nThe person whose notes this vault holds.\n`;
+  return `---\ntype: person\nsummary: ${JSON.stringify(ownSummary(name))}\ntags: [person]\nrole: ${OWN_PERSON_ROLE}\n---\n\n# ${name}\n\nThe person whose notes this vault holds.\n`;
 }
