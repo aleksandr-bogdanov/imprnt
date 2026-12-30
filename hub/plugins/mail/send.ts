@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LIMITS, ask, line, readSettings, registerKind, shownTime, type Home, type Line, type Platform, type Subject } from "imprnt-hub/plugin";
+import { LIMITS, ask, line, readSettings, registerKind, shownTime, type Home, type Line, type Platform, type QuestionRow, type Subject } from "imprnt-hub/plugin";
 import type { Got } from "./ask.ts";
 import { enter, FAKE_MAIL, HOSTS, mailbox, passwordOf, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { placeOf } from "./content.ts";
@@ -32,13 +32,15 @@ const nameOf = (box: Mailbox): string => box.host === HOSTS.icloud && !box.sign_
 interface Draft { id: number; mail: number; question: number | null; sender: string; recipient: string; subject: string; answers: string | null; refs: string[]; text: string; message_id: string }
 type DraftSubject = Subject & { mail: number; /** The draft with no word on how sending it went. */ draft: string; over?: Line };
 
+export function settledDraft(q: Pick<QuestionRow, "state" | "subject">): Line | null {
+  const s = q.subject as DraftSubject;
+  return q.state === "open" ? null : q.state === "expired" ? s.over ?? line("mailDraftReplaced") : `${s.over ?? line("mailDraftSending")}\n${s.draft}` as Line;
+}
+
 registerKind("mail-draft", {
   // The mail loop sends, since it alone knows the mailbox.
   ownTool: true, async run() {},
-  settled: (q) => {
-    const s = q.subject as DraftSubject;
-    return q.state === "open" ? null : q.state === "expired" ? s.over ?? line("mailDraftReplaced") : `${s.over ?? line("mailDraftSending")}\n${s.draft}` as Line;
-  },
+  settled: settledDraft,
 });
 
 /** Words shown as they are: Discord would read marks in them, and show a text other than the one that goes out. */

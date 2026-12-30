@@ -2,6 +2,7 @@ import type { SQL } from "bun";
 import { holdsOutside, line, marked, shownTime, type Brought, type ChatRow, type Clock, type QuestionRow, type RepliedTo } from "imprnt-hub/plugin";
 import { askMail } from "./ask.ts";
 import { GIVEN, MOST_GIVEN } from "./give.ts";
+import { settledDraft } from "./send.ts";
 import { settled } from "./tell.ts";
 
 // The posts about mail a chat's agent is given with its person's next message, each marked as another's words, with the
@@ -18,19 +19,24 @@ export async function mailsFor(d: { sql: SQL; clock: Clock; most: number; zone: 
   const { sql } = d;
   if (Number(message.person) !== Number(chat.person)) return NOTHING;
   // One that brings mails whole brings no other: those wait for their person's own next word (ML69).
-  if ((await sql`select 1 from messages where id = ${message.id} and starts_with(platform_id, ${GIVEN})`).length) return NOTHING;
+  const [incoming] = await sql`select coalesce(sent_at, received_at) as at from messages where id = ${message.id} and not starts_with(platform_id, ${GIVEN})` as { at: Date }[];
+  if (!incoming) return NOTHING;
   const replied = to ? (await sql`select mail from mail_posts where question = ${to.question} or post = ${to.post} order by id` as { mail: number }[]).map((x) => Number(x.mail)) : [];
   // A question comes as it stands in the chat, including what its person decided.
   // The store gives a list of numbers as a typed one, which JSON would write as an object.
   const all = (await sql`select coalesce(p.text, q.shows) as shows, coalesce(p.delivered_at, q.asked_at) as at, q.kind, q.state, q.subject, array_agg(x.id)::int[] as rows, array_agg(x.mail order by x.mail)::int[] as mails
       from mail_posts x left join posts p on p.id = x.post left join questions q on q.id = x.question
       where coalesce(p.chat, q.chat) = ${chat.id} and (p.delivered_at is not null or q.platform_id is not null) and (x.mail = any(${sql.array(replied, "bigint")}) or x.went_with is null or x.went_with = ${message.id})
-      group by p.id, q.id order by at desc` as Post[]).map((p) => ({ ...p, shows: settled(p) ?? p.shows, rows: [...p.rows], mails: [...p.mails] }));
+        and coalesce(p.delivered_at, q.asked_at) <= ${incoming.at}
+      group by p.id, q.id order by at desc` as Post[]).map((p) => ({
+        ...p, shows: (p.kind === "mail-draft" ? settledDraft(p) : settled(p)) ?? p.shows, rows: [...p.rows], mails: [...p.mails],
+      }));
   const answers = all.filter((p) => p.mails.some((m) => replied.includes(m))).slice(0, 1), since = all.filter((p) => !p.mails.some((m) => replied.includes(m)));
   if (!answers.length && !since.length) return NOTHING;
   // The Mail chat may have many: it gets the posts alone, and opens what it needs.
   const alone = (await sql`select 1 from mail_people where ${chat.id} = chat`).length > 0;
-  const shown = (p: Post) => [line("agentMailPost", { time: shownTime(new Date(p.at), d.zone), numbers: p.mails.join(", ") }), marked(p.shows)];
+  const shown = (p: Post) => [line("agentMailPost", { time: shownTime(new Date(p.at), d.zone), numbers: p.mails.join(", ") }),
+    ...(p.kind === "mail-draft" && p.state === "open" ? [line("agentMailDraft")] : []), marked(p.shows)];
   const some: Post[] = [];
   for (let left = d.most; some.length < since.length && (left -= since[some.length]!.shows.length) > 0;) some.push(since[some.length]!);
   // A line that lists many mails brings none of their texts.

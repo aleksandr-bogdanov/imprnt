@@ -13,9 +13,9 @@ import { mail, multipart } from "./test-imap.ts";
 afterEach(doneAll);
 
 /** Writes in a chat as its person, and gives what its agent was handed. */
-async function asks(s: MailSet, c: ChatRow, text: string, replyTo?: string): Promise<string> {
+async function asks(s: MailSet, c: ChatRow, text: string, replyTo?: string, at?: Date): Promise<string> {
   const before = s.prompts().length;
-  s.h.discord.say(c.place!, "1", text, replyTo ? { replyTo } : {});
+  s.h.discord.say(c.place!, "1", text, { ...(replyTo ? { replyTo } : {}), ...(at ? { at } : {}) });
   for (let i = 0; i < 60 && s.prompts().length === before; i++) { await s.h.run(1, ["turn"]); await Bun.sleep(60); }
   await s.h.run(3);
   return s.prompts().at(-1)!;
@@ -77,6 +77,20 @@ test("[ML23] [ML65] an answer ends the request about a file, also when the mail 
   await use({ action: "old", mails: [await id("Plan")] }); await look(2);
   expect(told()).toHaveLength(1);
   expect(told()[0]).not.toContain(step);
+});
+
+test("[ML26] [ML36] a draft waits for a message sent after it and reaches the agent as unsent", async () => {
+  const s = await mailSet();
+  reads(s.h, { Visit: verdict({ asks: "act", matter: 1 }) });
+  s.comes("Visit"); await s.look();
+  const before = s.h.t.clock.now(), text = "Tuesday works.";
+  await s.h.run(2);
+  await s.use({ action: "draft", mail: await s.id("Visit"), text }, s.flat);
+  await s.h.run(3);
+  expect(await asks(s, s.flat, "We spoke.", undefined, before)).not.toContain(text);
+  const next = await asks(s, s.flat, "What did you write?");
+  expect(next).toContain(line("agentMailDraft"));
+  expect(allMarked(next, text)).toBe(true);
 });
 
 test("[ML04] the mail tool works only in the mailbox's person's own turns", async () => {
