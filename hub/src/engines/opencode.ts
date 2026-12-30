@@ -8,11 +8,6 @@ import { line } from "../text/catalog.ts";
 import type { Driver, Refusal, TurnEvent } from "./driver.ts";
 import type { Io, Opening, SessionDriver, Speaker } from "./session.ts";
 
-// OpenCode, driven headless: `opencode run --standalone --format json`, a private server of its own for this run and
-// never the background service, so no other configuration or key is in play. Its data, state and cache folders are the
-// engine home of its login (the XDG folders it reads), and the turn's whole configuration comes in one variable for
-// this one run, so nothing of the person's is loaded and nothing is written into that home.
-
 /** The one variable OpenCode's key travels in; the configuration names it and never holds the key (EN18). */
 export const OPENCODE_KEY_VARIABLE = "HUB_OPENCODE_API_KEY";
 
@@ -76,13 +71,11 @@ export const ownServers = (names: string[]): string[] => names.filter((name) => 
 const READY_WAIT_MS = 25_000;
 
 export const opencodeDriver: Driver = {
-  // run's JSON omits final usage and reports tools only after they finish (2.1.4). ACP reports both.
+  // ACP reports final usage and tool starts for both per-message and kept-running turns.
   conversation: () => opencodeSession,
   engine: "opencode",
   program: "opencode",
   keyVariable: OPENCODE_KEY_VARIABLE,
-  // A tool is reported only once it ran (2.1.4, cli/src/run/noninteractive.ts emits `tool_use` on its success or failure).
-  startsReported: false,
   start(l) {
     const dirs = xdg(l.engineHome);
     const model = `${l.preset.provider}/${l.model}`;
@@ -122,8 +115,7 @@ export const opencodeDriver: Driver = {
     return {
       servers: l.mcp.map((s) => s.name),
       permissions: Object.entries(config.permission).map(([tool, v]) => ({ tool, rule: typeof v === "string" ? v : JSON.stringify(v) })),
-      // "default" leaves the effort to the model; any other is the model's variant of that name, `provider/model#variant` (EN25).
-      args: ["run", "--standalone", "--format", "json", "--model", l.preset.effort === "default" ? model : `${model}#${l.preset.effort}`, ...(l.session ? ["--session", l.session] : []), "--", l.prompt],
+      args: ["acp"],
       env: {
         ...dirs,
         OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
@@ -131,50 +123,7 @@ export const opencodeDriver: Driver = {
       },
     };
   },
-  read(e) {
-    const out: TurnEvent[] = [];
-    const part = e.part as Record<string, unknown> | undefined;
-    if (typeof e.sessionID === "string") out.push({ kind: "session", id: e.sessionID });
-    if (e.type === "text" && typeof part?.text === "string") {
-      // Each text part comes once, whole, with its message; when the message's final text outgrew what was sent, the
-      // rest comes as a part named for the message and that text's place in it (`prt_<message>_text-<n>`, 2.1.4,
-      // cli/src/run/noninteractive.ts), which is added to that part.
-      const message = typeof part.messageID === "string" ? part.messageID : undefined;
-      const late = message && typeof part.id === "string" ? part.id.match(/_text-(\d+)$/) : null;
-      const rest = late && part.id === `prt_${message!.replace(/^msg_/, "")}_text-${late[1]}` ? { ordinal: Number(late[1]) } : {};
-      out.push({ kind: "text", text: part.text, ...(message ? { message } : {}), ...rest });
-    }
-    // A tool part's state holds what the tool was given as `input`: unverified against OpenCode's source, whose
-    // message format could not be read for this; a part without it shows the step with no detail.
-    // Reported only once it ran (see `startsReported`): its start and its end at once, so no command is left running.
-    if (e.type === "tool_use" && typeof part?.tool === "string") out.push({ kind: "tool", name: part.tool, ...objectOf((part.state as { input?: unknown } | undefined)?.input) }, { kind: "toolEnd" });
-    if (e.type === "step_finish") {
-      const t = (part?.tokens ?? {}) as { input?: unknown; output?: unknown; cache?: { read?: unknown; write?: unknown } };
-      const n = (v: unknown) => (typeof v === "number" ? v : null);
-      // A step's whole input: what it read fresh, from the cache and into the cache.
-      const read = [t.input, t.cache?.read, t.cache?.write].map(n);
-      const context = read.every((x) => x === null) ? null : read.reduce<number>((a, b) => a + (b ?? 0), 0);
-      out.push({ kind: "tokens", input: n(t.input), output: n(t.output), cached: n(t.cache?.read), context });
-    }
-    if (e.type === "error") {
-      const error = (e.error ?? {}) as { message?: unknown; type?: unknown; status?: unknown; response?: { body?: unknown }; data?: { message?: unknown } };
-      const why = typeof error.message === "string" ? error.message : error.data?.message;
-      const refusal = openCodeRefusal(error);
-      if (refusal) out.push({ kind: "refused", as: refusal });
-      out.push({ kind: "end", ok: false, ...(typeof why === "string" ? { error: why } : {}) });
-    }
-    return out;
-  },
-  // Its stream has no end of its own: a turn that ran to its end exits with 0; any other exit is no end.
-  exited: (code) => (code === 0 ? [{ kind: "end", ok: true }] : []),
   versionEnv: (dir) => ({ ...xdg(dir), OPENCODE_DISABLE_AUTOUPDATE: "1" }),
-  /**
-   * Asked of OpenCode itself, which keeps its conversations in its own database: `session export <id>` exits 0 with the
-   * session's data only for one it has, and `--standalone`, its ServerParams, runs it on a private server as the turn
-   * runs (2.1.4, cli/src/commands/commands.ts and handlers/session/export.ts, which exits 1 on any error). It must be
-   * asked first: `run --session` makes a missing session anew under that ID (its help, and cli/src/session-target.ts).
-   */
-  has: async (l, session) => (await l.run(["session", "export", session, "--standalone"])) === 0,
   // Official CLI commands: session delete removes the session and its children; standalone keeps the server private.
   erase: async (home, session, run) => {
     // The CLI opens its database and sidecars itself. Check all of its XDG trees before delegating any write.
@@ -246,12 +195,7 @@ function answerText() {
  */
 export const opencodeSession: SessionDriver = {
   base: opencodeDriver,
-  startsReported: true,
-  opensLookup: true,
-  start(l) {
-    const s = opencodeDriver.start(l);
-    return { servers: s.servers, permissions: s.permissions, args: ["acp"], env: s.env };
-  },
+  start: opencodeDriver.start,
   speaker(): Speaker {
     let session: string | null = null;
     let setup: Opening | null = null;

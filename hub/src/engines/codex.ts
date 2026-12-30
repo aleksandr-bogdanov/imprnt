@@ -3,7 +3,7 @@ import { lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { objectOf } from "./claude.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { eraseIn, type Driver, type Launch, type PermissionRule, type Refusal, type TurnEvent } from "./driver.ts";
+import { eraseIn, type StreamDriver, type Launch, type PermissionRule, type Refusal, type TurnEvent } from "./driver.ts";
 import type { Opening, SessionDriver, Speaker } from "./session.ts";
 import { KEY_ENDPOINTS, type Preset } from "./presets.ts";
 
@@ -82,12 +82,10 @@ function codexSetup(l: Launch): { overrides: string[]; servers: string[]; permis
 /** The items that are a tool's run, as exec writes them (exec_events.rs, ThreadItemDetails). */
 const TOOL_ITEMS = ["command_execution", "file_change", "web_search", "mcp_tool_call"];
 
-export const codexDriver: Driver = {
+export const codexDriver: StreamDriver = {
   engine: "codex",
   program: "codex",
   keyVariable: CODEX_KEY_VARIABLE,
-  // Every tool is an `item.started` before it runs, a file change too (see `read`).
-  startsReported: true,
   refusal: codexRefusal,
   start(l) {
     const { overrides, servers, permissions } = codexSetup(l);
@@ -144,14 +142,14 @@ export const codexDriver: Driver = {
   },
   versionEnv: (dir) => ({ CODEX_HOME: dir }),
   /** Its rollout file, as `erase` finds it: `sessions/<y>/<m>/<d>/rollout-<time>-<thread>.jsonl`, or archived (rust-v0.163.0). */
-  has: async (l, session) => {
+  has: async (home, session) => {
     const mine = (name: string) => name.startsWith("rollout-") && (name.includes(`-${session}.jsonl`) || name.includes(`-${session}_`));
     const walk = (dir: string, depth: number): boolean => {
       let names: string[];
       try { names = readdirSync(dir); } catch { return false; }
       return names.some((n) => mine(n) || (depth > 0 && walk(join(dir, n), depth - 1)));
     };
-    return walk(join(l.engineHome, "sessions"), 3) || walk(join(l.engineHome, "archived_sessions"), 3);
+    return walk(join(home, "sessions"), 3) || walk(join(home, "archived_sessions"), 3);
   },
   /**
    * Its rollout file: `sessions/<year>/<month>/<day>/rollout-<time>-<thread>.jsonl` under its home, `_<rollout>` before
@@ -221,8 +219,6 @@ function stateDatabase(home: string): Line[] {
  */
 export const codexSession: SessionDriver = {
   base: codexDriver,
-  startsReported: true,
-  opensLookup: false,
   refusal: codexRefusal,
   homeRefused: (home) => (lstatSync(join(home, "config.toml"), { throwIfNoEntry: false }) ? line("sessionConfigRefused") : null),
   start(l) {

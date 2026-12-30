@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { line } from "../text/catalog.ts";
-import { eraseIn, type Driver, type Launch, type Refusal, type TurnEvent } from "./driver.ts";
+import { eraseIn, type StreamDriver, type Launch, type Refusal, type TurnEvent } from "./driver.ts";
 import type { SessionDriver, Speaker } from "./session.ts";
 
 // Claude Code, driven headless: `claude -p --output-format stream-json`, its home the engine home of its login
@@ -76,14 +76,11 @@ function windowOf(e: Record<string, unknown>): TurnEvent[] {
 
 const CLAUDE_WINDOWS = ["five_hour", "seven_day", "seven_day_opus", "seven_day_sonnet"];
 
-export const claudeDriver: Driver = {
+export const claudeDriver: StreamDriver = {
   engine: "claude-code",
   program: "claude",
   // Claude Code runs on a Claude plan only (EN02): no key ever reaches it.
   keyVariable: "",
-  // A tool_use block comes in the assistant message that asks for the tool, before it runs; its result comes after, in
-  // a user message of its own (the Agent SDK's message stream, which `--output-format stream-json` writes).
-  startsReported: true,
   start(l) {
     const servers: Record<string, unknown> = {};
     for (const s of l.mcp) servers[s.name] = s.url ? { type: "http", url: s.url } : { command: s.command, args: s.args ?? [], env: s.env ?? {} };
@@ -186,8 +183,8 @@ export const claudeDriver: Driver = {
   },
   versionEnv: (dir) => ({ CLAUDE_CONFIG_DIR: dir, DISABLE_AUTOUPDATER: "1" }),
   /** Its transcript, `projects/<project>/<session>.jsonl` in its home (Claude Code's docs, "Explore the .claude directory"). */
-  has: async (l, session) => {
-    const projects = join(l.engineHome, "projects");
+  has: async (home, session) => {
+    const projects = join(home, "projects");
     try { return readdirSync(projects).some((p) => existsSync(join(projects, p, `${session}.jsonl`))); } catch { return false; }
   },
   /**
@@ -214,8 +211,6 @@ const SESSION_FOLDERS = ["file-history", "session-env", "tasks", "debug", "image
  */
 export const claudeSession: SessionDriver = {
   base: claudeDriver,
-  startsReported: true,
-  opensLookup: false,
   start(l) {
     const s = claudeDriver.start(l);
     const { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: _background, ...env } = s.env;

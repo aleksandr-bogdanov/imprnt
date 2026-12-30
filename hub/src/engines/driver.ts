@@ -118,19 +118,13 @@ export type Refusal = "login" | "plan" | "credit" | "provider";
  */
 export interface Window { name: string; used: number | null; resets: Date | null; rejected: boolean; at?: Date; absent?: boolean }
 
-export interface Driver {
-  /** A request/response transport when the command's JSON output omits turn usage or tool starts. */
-  conversation?(): import("./session.ts").SessionDriver;
+interface CommonDriver {
   engine: Engine;
   /** The engine's program, found on the machine's PATH. */
   program: string;
   /** The variable a key reaches this engine in, when its preset pays with one. */
   keyVariable: string;
   start(l: Launch): Started;
-  /** What one line of the engine's JSON stream says. */
-  read(event: Record<string, unknown>): TurnEvent[];
-  /** Whether its stream names each tool as it starts, before it runs: a turn the Hub cut is then known up to the cut (CT09). */
-  startsReported: boolean;
   /** Why its provider refused a turn, from the words it ended with, its error stream's included, where it documents them. */
   refusal?(said: string): Refusal | null;
   /**
@@ -139,19 +133,21 @@ export interface Driver {
    * null while it has said nothing of that effort.
    */
   effortIgnored?(said: string, effort: string): string[] | null;
-  /** What the engine's exit says, for an engine whose stream has no end of its own. */
-  exited?(code: number): TurnEvent[];
   /** The environment `--version` runs in: the engine's home pointed into an empty folder, so nothing of a person's is read. */
   versionEnv(dir: string): Record<string, string>;
-  /**
-   * Whether the engine still has one of its conversations, asked before a turn goes on with it, through the engine's
-   * own record of it: an engine that makes a missing one anew would otherwise go on in an empty conversation (CT18).
-   * `run` runs the engine's program for it as the turn's own process, which a stop and the deadline end (PC30).
-   */
-  has(l: { program: string; env: Record<string, string>; engineHome: string; cwd: string; run(args: string[]): Promise<number> }, session: string): Promise<boolean>;
   /** Erases one of its saved conversations in one of its homes; what it could not erase, as a person reads it (CH23 CH25). */
   erase(engineHome: string, session: string, run?: (args: string[]) => Promise<number>): Line[] | Promise<Line[]>;
 }
+
+export interface StreamDriver extends CommonDriver {
+  conversation?: undefined;
+  /** What one line of the engine's JSON stream says. */
+  read(event: Record<string, unknown>): TurnEvent[];
+  /** A missing conversation must never be resumed as an empty one (CT18). */
+  has(home: string, session: string): Promise<boolean>;
+}
+
+export type Driver = StreamDriver | (CommonDriver & { conversation(): import("./session.ts").SessionDriver });
 
 export interface TurnResult {
   presetId: string;
@@ -423,7 +419,7 @@ export function assembly(result: TurnResult) {
     take(e: TurnEvent) {
       if (e.kind === "text") {
         // The answer is the newest message the engine wrote, whole. A text of a message already begun adds to that
-        // message, which may be an earlier one: OpenCode sends the rest of each message of the turn at its end.
+        // message, which may be an earlier one in a stored turn.
         const known = e.message === undefined ? undefined : messages.get(e.message);
         const p = known ?? [];
         if (!known) { parts = p; if (e.message !== undefined) messages.set(e.message, p); }
@@ -541,7 +537,7 @@ export async function credentialStart(deps: TurnDeps, preset: Preset, driver: Pi
   });
 }
 
-async function drive(deps: TurnDeps, input: TurnInput, driver: Driver, model: string | null, result: TurnResult, own: Owned, onEvent?: (e: TurnEvent) => void, onFolder?: (dir: string) => void, onReported?: (event: Record<string, unknown>) => void): Promise<void> {
+async function drive(deps: TurnDeps, input: TurnInput, driver: StreamDriver, model: string | null, result: TurnResult, own: Owned, onEvent?: (e: TurnEvent) => void, onFolder?: (dir: string) => void, onReported?: (event: Record<string, unknown>) => void): Promise<void> {
   const { preset } = input;
   // A model the preset does not offer is never swapped for another: the Hub picks no model by itself (EN26).
   if (model === null) { result.reason = line("whyModel"); return; }
@@ -571,7 +567,8 @@ async function drive(deps: TurnDeps, input: TurnInput, driver: Driver, model: st
   if (record) await record.folder(basename(turn));
   own.tmp = join(turn, "tmp");
   mkdirSync(own.tmp);
-  mkdirSync(engineHome(deps.home, preset.engine, input.login ?? HOUSEHOLD_LOGIN), { recursive: true, mode: 0o700 });
+  const home = engineHome(deps.home, preset.engine, input.login ?? HOUSEHOLD_LOGIN);
+  mkdirSync(home, { recursive: true, mode: 0o700 });
   let refused: Refusal | null = null;
   // Built from nothing: no variable of the Hub's own process (a provider key, another engine's home) reaches the
   // engine. A key reaches it as one variable, only for a preset that pays with one (EN02 EN18).
@@ -580,31 +577,10 @@ async function drive(deps: TurnDeps, input: TurnInput, driver: Driver, model: st
     ...started.env,
     ...(key === null ? {} : { [driver.keyVariable]: key }),
   };
-  const home = engineHome(deps.home, preset.engine, input.login ?? HOUSEHOLD_LOGIN);
-  // A conversation to go on with that the engine no longer has is never handed anything: the turn waits (CT18). A
-  // lookup the engine's program makes is the turn's own process: in a group of its own, ended with it by a stop or
-  // by the deadline, and never left behind (PC30).
+  // Never send a prompt when the engine has lost the conversation (CT18).
   if (input.session) {
-    let late = false;
-    const run = async (args: string[]): Promise<number> => {
-      const launched = await spawnEngine(deps, input, [program, ...args], { cwd: turn, env, stdin: "ignore", stdout: "ignore", stderr: "ignore" },
-        { signal: input.signal, deadline: { clock: deps.clock, ms: input.startWithinMs ?? 120_000 } });
-      const { child, forgotten: reaped } = launched;
-      own.launch = launched;
-      await launched.registered;
-      // Recorded as the engine's group is, so a recovery after a hard stop keeps the turn's job and folder until it is gone.
-      await record?.lookup(child.pid);
-      try { return await launched.exited; } finally {
-        late = launched.timedOut;
-        launched.stop();
-        await reaped;
-        own.launch = undefined;
-      }
-    };
-    const has = await driver.has({ program, env, engineHome: home, cwd: turn, run }, input.session);
-    // A lookup ended by a stop or by its deadline says nothing of the conversation.
+    const has = await driver.has(home, input.session);
     if (input.signal?.aborted) { result.ended = "stopped"; result.reason = line("turnStopped"); return; }
-    if (late) { result.ended = "timeout"; result.reason = line("turnTimeout"); return; }
     if (!has) { result.ended = "no-session"; result.reason = line("cutWhyUnknown"); return; }
   }
   // From here the engine may have its input: the prompt goes with its start, as an argument or on its input (CT02).
@@ -681,11 +657,8 @@ async function drive(deps: TurnDeps, input: TurnInput, driver: Driver, model: st
       for (const e of events) take(e);
     }
   }
-  const code = await child.exited;
-  const last = driver.exited?.(code) ?? [];
-  await record?.events(last);
-  await record?.done(launched.stopped && driver.startsReported);
-  for (const e of last) take(e);
+  await child.exited;
+  await record?.done(launched.stopped);
   // The last lines the engine wrote on its error stream: its own words when its JSON stream says nothing of why.
   await stderr;
   // A last line with no line end is whole once the stream ended.

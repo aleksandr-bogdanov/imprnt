@@ -63,14 +63,9 @@ export interface Opening {
 
 /** An engine's kept-running mode: its long-lived process and how it is spoken to. */
 export interface SessionDriver {
-  /** The engine's per-message driver: its program, its key's variable and its record of conversations. */
   base: Driver;
-  /** Whether its stream names each tool as it starts, before it runs (CT09). */
-  startsReported: boolean;
   /** Its program's arguments and environment for the long-lived process; the prompt goes on its input, turn by turn. */
   start(l: Launch): Started;
-  /** Whether the engine itself answers that a conversation is gone as it opens it; else the Hub reads its home first (CT18). */
-  opensLookup: boolean;
   /** Why its engine home cannot be started in as it is, a settings file there that the Hub did not write, or null. */
   homeRefused?(engineHome: string): Line | null;
   /** A documented resume path when conversation storage and authentication live in different homes. */
@@ -398,8 +393,8 @@ export class Sessions {
       ? driver.resumePath?.(deps.home.root, engineHome(deps.home, input.preset.engine, input.sessionLogin), input.session) : null;
     // A conversation the engine no longer has is never handed anything (CT18): read in its home before it starts, or
     // answered by the engine as it opens it.
-    if (input.session && !sessionPath && !driver.opensLookup) {
-      const has = await driver.base.has({ program, env, engineHome: home, cwd: folder, run: async () => 1 }, input.session);
+    if (input.session && !sessionPath && "has" in driver.base) {
+      const has = await driver.base.has(home, input.session);
       if (!has) return { refused: line("cutWhyUnknown"), missing: true };
     }
     // Its whole life is a job of its chat, admitted at the one gate before its process starts: a chat closing, a
@@ -672,7 +667,7 @@ async function sessionTurn(deps: TurnDeps, sessions: Sessions, input: TurnInput,
   // A message that never went in was never the engine's: it may go again (CT02). Else the record is whole when the
   // engine ended the turn with its own end, or the Hub cut it on an engine that names each tool before it runs (CT09).
   if (!sent) await record?.notStarted();
-  else await record?.done(stopped && driver.startsReported);
+  else await record?.done(stopped);
   result.session = result.session ?? run.conversation;
   // A fresh conversation is named by the engine in its first turn: the session goes on with it from now on.
   run.conversation ??= result.session;

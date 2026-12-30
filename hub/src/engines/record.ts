@@ -58,7 +58,7 @@ export interface Recorder {
   notStarted(): Promise<void>;
   /** The engine's process group, as it starts. */
   started(pid: number): Promise<void>;
-  /** The events one line of the engine's stream says, or its exit says, stored in order before the Hub acts on them. */
+  /** The events one line of the engine's stream says, stored in order before the Hub acts on them. */
   events(events: TurnEvent[]): Promise<void>;
   /**
    * The engine's stream has ended: the record is complete when every event read was stored and the engine ended it
@@ -128,7 +128,7 @@ export function recorder(sql: SQL, id: number | undefined, boot: () => Promise<s
                             session = coalesce(session, ${session}) where id = ${id}`);
     },
     // An engine that ended with no end of its own may have run more than it reported, however its output drained; one
-    // the Hub cut ran only what it named, when it names each tool as it starts, which OpenCode does not (CT09).
+    // the Hub cut ran only what it named because each driver reports tools as they start (CT09).
     done: (cut) => (ended || cut ? store(() => sql`update turn_records set complete = true where id = ${id} and stored = ${stored}`) : Promise.resolve()),
   };
 }
