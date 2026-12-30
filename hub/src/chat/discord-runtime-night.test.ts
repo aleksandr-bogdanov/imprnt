@@ -12,9 +12,6 @@ import { line } from "../text/catalog.ts";
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
 
-// A regression must fail on the stored effect, even when the broken adapter leaves the pass waiting on a reset.
-const bounded = (work: Promise<unknown>) => Promise.race([work, Bun.sleep(1000)]);
-
 for (const global of [false, true]) test(`[CH10][CH17][CH23] a ${global ? "global" : "channel-list"} Discord limit cannot hold archive, delete or job stopping`, async () => {
   const { h, mara } = await household();
   setting(h, { channelRead: 5, slowRead: 600 });
@@ -30,13 +27,13 @@ for (const global of [false, true]) test(`[CH10][CH17][CH23] a ${global ? "globa
   const before = h.discord.requests.length;
   const reset = h.t.clock.now().getTime() + 35_000;
   h.discord.limits.push({ method: "GET", path, until: reset, remaining: 0, bucket: "channels", global });
-  await bounded(h.run(5));
+  await h.run(5);
   expect(h.discord.requests.slice(before).filter((r) => r.path.endsWith(path))).toHaveLength(1);
   for (const [chat, kind] of [[archive, "archive"], [remove, "delete"]] as const) {
     await request(h.sql, { chat: chat.id, kind, person: mara.id, at: h.t.clock.now() });
   }
   // The next pass closes both chats. The following machine pass must stop their jobs before any reset.
-  for (let i = 0; i < 3; i++) { h.t.clock.advance(1000); await bounded(h.chats!.idle()); }
+  await h.run(3);
   expect((await h.sql`select state from chats where id = ${archive.id}`)[0].state).not.toBe("open");
   expect((await h.sql`select state from chats where id = ${remove.id}`)[0]?.state).not.toBe("open");
   expect(stopped.sort()).toEqual([Number(archive.id), Number(remove.id)].sort());
@@ -61,8 +58,7 @@ test("[MS20][MS21][PC16] five Discord 429 deliveries count, notify once and show
   expect((await runUntil(h, message.id, (r) => r.answered_at !== null)).answer).toBe("answered on opus");
   await h.stop();
   const app = new Discord(h.discord.url, h.discord.token, h.t.clock);
-  let posting: Promise<void> | undefined;
-  onDone(async () => { app.close(); await posting; });
+  onDone(async () => app.close());
   const deps = { sql: h.sql, clock: h.t.clock, log: h.t.log, settingsFile: h.t.home.settings, machine: h.t.machine, apps: { discord: app } };
   const path = `/channels/${chat.place}/messages`;
   const attempts = () => h.discord.requests.filter((r) => r.method === "POST" && r.path.endsWith(path));
@@ -77,7 +73,8 @@ test("[MS20][MS21][PC16] five Discord 429 deliveries count, notify once and show
   for (let i = 1; i <= 5; i++) {
     const reset = h.t.clock.now().getTime() + 1250;
     h.discord.limits.push({ method: "POST", path, until: reset, remaining: 0, bucket: "posts" });
-    await bounded(posting = postChat(deps, chat.id));
+    // Keep the clock before reset until the rejected delivery is recorded.
+    await postChat(deps, chat.id);
     const row = await answer();
     expect(row.tries).toBe(i);
     expect(new Date(row.next_try_at).getTime()).toBe(reset);
