@@ -406,9 +406,6 @@ export async function stopTurns(sql: SQL, chat: number, restart = false): Promis
   return (await sql`update jobs set stop_asked = true, stop_by = coalesce(stop_by, 'page') where chat = ${chat} and (kind in ('turn', 'handover') or (${restart} and kind = 'session')) and stopped_at is null returning id`).length > 0;
 }
 
-/** The markers `chatPage` arranges a chat's page by: the end of what needs a person, which leads the page, the side's slot for its Agent and status-in-chat cards, where the person's tools start, the Agent card, the slowest answers. */
-export const CHAT_NEEDS = "<!--chat:needs-->", CHAT_SLOT = "<!--chat:slot-->", CHAT_TOOLS = "<!--chat:tools-->", CHAT_ACTIONS = "<!--chat:actions-->", CHAT_SLOW = "<!--chat:slow-->";
-
 /** Its agent's state as the store shows it: paused, stopped over its own memory limit, waiting for a slot, answering a message, or kept running between messages (SL01 SL18 SL20 SL26). */
 function agentState(d: ChatPageData): LineKey {
   const c = d.chat;
@@ -473,7 +470,7 @@ export function effortOf(setup: { model: string; preset: Preset }, listed: ChatP
  * that change it (BD54 CH49). It also sets the page's head: the trail back to Chats and the state beside the name.
  * Each form's address names its card, so the answer to a press opens at the card that was pressed.
  */
-export function chatSetupSection(page: Page, home: Home, programs: Machine, a: Agents, s: Settings, d: ChatPageData): string {
+export function chatSetupSection(page: Page, home: Home, programs: Machine, a: Agents, s: Settings, d: ChatPageData) {
   const c = d.chat;
   const setup = effectiveSetup(a, c);
   const nr = t(page, "notRecorded");
@@ -546,7 +543,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     numberInput(page, `harvest-limit-${c.id}`, "limit", c.harvest_limit ?? "", "unitMinutes", { min: 1, max: 10_080 }, ` placeholder="${s.harvestLimit}"`) +
     `<p class="hint">${t(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit })}</p></div>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-harvest", "harvest");
-  return needs + CHAT_NEEDS + rename + facts + CHAT_SLOT + change + harvest + CHAT_TOOLS;
+  return { needs, setup: rename + facts, change: change + harvest };
 }
 
 /**
@@ -556,13 +553,13 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
  */
 export function chatButtons(page: Page, d: ChatPageData): string {
   const c = d.chat;
-  if (c.state !== "open") return CHAT_ACTIONS;
+  if (c.state !== "open") return "";
   const own = c.kept === null || c.kept === undefined ? "default" : c.kept ? "kept" : "per-message";
   const now = `<p class="hint">${t(page, d.kept ? "chatKeptRunning" : "chatPerMessage")}</p>`;
   const presses: string[] = [];
   if (!c.paused) presses.push(button(page, `/chats/${c.id}/pause#agent`, "buttonPause", true));
   if (!c.gone_at) presses.push(button(page, `/chats/${c.id}/compact#agent`, "buttonCompact", true));
-  return CHAT_ACTIONS + card(`<h2>${t(page, "chatKeptHeading")}</h2><form method="post" action="/chats/${c.id}/kept#agent"><div class="chat-mode" role="group" aria-label="${t(page, "chatKeptHeading")}">` +
+  return card(`<h2>${t(page, "chatKeptHeading")}</h2><form method="post" action="/chats/${c.id}/kept#agent"><div class="chat-mode" role="group" aria-label="${t(page, "chatKeptHeading")}">` +
     followButtons(page, "kept", own, d.kept ? "kept" : "per-message", [["kept", "buttonKeepRunning"], ["per-message", "buttonPerMessage"]]) + `</div></form>${now}` +
     (presses.length ? `<div class="row chat-presses">${presses.join("")}</div><p class="hint">${t(page, "chatPressesAbout")}</p>` : ""), "chat-agent", "agent");
 }
@@ -605,7 +602,7 @@ const OPEN_MESSAGES = 5;
  * page only the newest messages are open, so the cards after it are near on a phone; a page asked for with Older is
  * shown whole, and leads back to the newest.
  */
-export function chatHistory(page: Page, d: ChatPageData): string {
+export function chatHistory(page: Page, d: ChatPageData) {
   const cut = new Set((d.cutOff ?? []).flatMap((q) => q.message === null ? [] : [q.message]));
   // Its attachments (BD73): a picture drawn and opened whole on a click, anything else a row that downloads it.
   const files = (m: number, side: "in" | "out") => {
@@ -652,7 +649,7 @@ export function chatHistory(page: Page, d: ChatPageData): string {
       `<p class="hint">${oneDay ? t(page, "chatSlowTimesDay", { day: dayOf(page, new Date(m.received)), ...times }) : t(page, "chatSlowTimes", times)}</p>` +
       (m.said.length ? `<ul class="chat-said">${m.said.map((x) => `<li>${talk(page, x.text, d)}</li>`).join("")}</ul>` : `<p class="hint">${t(page, "chatSlowNothingSaid")}</p>`) + `</li>`;
   }).join("");
-  return history + CHAT_SLOW + card(`<h2>${t(page, "chatSlowHeading")}</h2>` + (slow ? `<ul class="rows chat-slow">${slow}</ul>` : `<p class="empty">${t(page, "notRecorded")}</p>`), "chat-slowest");
+  return { history, slow: card(`<h2>${t(page, "chatSlowHeading")}</h2>` + (slow ? `<ul class="rows chat-slow">${slow}</ul>` : `<p class="empty">${t(page, "notRecorded")}</p>`), "chat-slowest") };
 }
 
 /** A press on a chat's page or the Chats page, carried out with no word from the chat's agent; the line the page then shows. */

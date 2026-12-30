@@ -621,8 +621,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   /** A chat's page, from the store; not found for a chat that is not there. */
   const chatView = async (id: number, notice?: ReturnType<typeof line>, before: number | null = null) => {
     const r = readSettings(home.settings);
-    const rows = await read(async (q) => ({ view: (await q`select c.id, c.name, c.after_answer, c.detail from chats c where c.id = ${id}` as ChatView[])
-      .map((v) => ({ ...v, running: false })), data: await chatData(q, id, before, r.settings, clock.now()) }))
+    const rows = await read(async (q) => ({ view: await q`select c.id, c.name, c.after_answer, c.detail from chats c where c.id = ${id}` as Pick<ChatView, "id" | "name" | "after_answer" | "detail">[], data: await chatData(q, id, before, r.settings, clock.now()) }))
       .then(async (got) => got?.data ? { ...got, data: { ...got.data, attachments: await read((q) => attachmentsOf(q, home, got.data!.history.map((m) => Number(m.id)))) ?? [] } } : got);
     if (rows === undefined) { if (api.apiCall.getStore()) return api.errorAnswer("unavailable"); const page = pageOf(); return html(emptyPage(page, "navChats", "storeUnreadable"), page); }
     if (!rows.view[0] || !rows.data) return missing();
@@ -638,7 +637,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     }
     const tools = await read((q) => chatToolsSection(q, page, r, home, Number(d.chat.person))) ?? "";
     // Stop is offered for the same running turns it stops (BD59).
-    const view: ChatView = { ...rows.view[0], running: d.running, ...(notice ? { notice } : {}), before: chatSetupSection(page, home, deps.programs, r.agents, r.settings, d) + tools + chatButtons(page, d), after: chatHistory(page, d), head: chatHeadPresses(page, d), ...(downloads ? { downloads } : {}) };
+    const view: ChatView = { ...rows.view[0], running: d.running, ...(notice ? { notice } : {}), ...chatSetupSection(page, home, deps.programs, r.agents, r.settings, d), tools, agent: chatButtons(page, d), ...chatHistory(page, d), head: chatHeadPresses(page, d), ...(downloads ? { downloads } : {}) };
     const at = up;
     // Narrowed to the chat as the charts name it (GF07).
     if (at) page.charts = frame(page, at, FRAMED.chat, { chat: householdName(d.chat, d.chat.person_name) });

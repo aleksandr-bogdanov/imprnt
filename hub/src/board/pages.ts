@@ -8,7 +8,7 @@ import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Said, type Warn
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
 import { card, controlHtml, esc, field, fold, kv, lab, layout, layoutNamed, meter, s, section, t, time, toast, type Page } from "./html.ts";
-import { CHAT_ACTIONS, CHAT_NEEDS, CHAT_SLOT, CHAT_SLOW, CHAT_TOOLS, followSelect } from "./chats.ts";
+import { followSelect } from "./chats.ts";
 import { fits, said, sentence } from "../text/said.ts";
 import { WARNING_NAMES } from "../text/warning-names.ts";
 import { link, ln, press, sd } from "./api/parts.ts";
@@ -398,7 +398,8 @@ export function notFoundPage(page: Page, path?: string): string {
 
 /** One of the household's people, as the store lists them, with what is set for them there (IH26 X26). */
 /** One chat as its Board page shows it: its own progress choices (PC20) and Stop for its running turn (PC30). */
-export interface ChatView { id: number; name: string; after_answer: string | null; detail: string | null; running: boolean; notice?: Line; before?: string; after?: string; downloads?: Download[];
+export interface ChatView { id: number; name: string; after_answer: string | null; detail: string | null; running: boolean; notice?: Line; downloads?: Download[];
+  needs: string; setup: string; change: string; tools: string; agent: string; history: string; slow: string;
   /** The presses beside its name after Stop: Resume, Reopen or Restart, as its state offers them. */ head?: string }
 
 /** What each choice of a chat's own does, in the words of the choices its select shows. */
@@ -416,8 +417,7 @@ export const saysLine = (notice: string, key: LineKey) => new RegExp(`^${line(ke
 /**
  * A chat's page: beside its name its state, Stop while a turn runs (PC30) and Restart (BD59); then what needs a person,
  * an index of its cards, its history on the left and, on the right, its setup, its Agent card, its own choice for While working and After the reply, or
- * the default (PC20), its setup forms, its tools, slowest answers and downloads. The parts come from chats.ts, marked
- * where each goes.
+ * the default (PC20), its setup forms, its tools, slowest answers and downloads.
  */
 export function chatPage(page: Page, c: ChatView, s: Settings): string {
   if (c.notice !== undefined) toast(page, esc(c.notice), CHAT_REFUSALS.some((k) => saysLine(c.notice!, k)));
@@ -431,18 +431,14 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   // shows exactly while a turn runs; with none, nothing is said, as the state beside it already says so.
   const now = (c.running ? `<form method="post" action="/chats/${c.id}/stop"><button type="submit">${t(page, "chatStop")}</button></form>` : "") + (c.head ?? "");
   page.aside = (page.aside ?? "") + (now ? `<div class="chat-now">${now}</div>` : "");
-  const [needs, beforeTools = ""] = (c.before ?? "").includes(CHAT_NEEDS) ? (c.before ?? "").split(CHAT_NEEDS) : ["", c.before ?? ""];
-  const [setup, rest = ""] = beforeTools.split(CHAT_TOOLS);
-  const [tools, agent = ""] = rest.split(CHAT_ACTIONS);
-  const [history, slow = ""] = (c.after ?? "").split(CHAT_SLOW);
-  const top = setup!.includes(CHAT_SLOT) ? setup!.replace(CHAT_SLOT, () => agent + form) : agent + form + setup;
+  const top = c.setup + c.agent + form + c.change;
   // Downloads show only while one is still being tried (VN35).
-  const side = top + (tools!.trim() ? card(tools!, "chat-tools") : "") + slow + (c.downloads?.length ? downloadsSection(page, c.downloads) : "");
+  const side = top + (c.tools.trim() ? card(c.tools, "chat-tools") : "") + c.slow + (c.downloads?.length ? downloadsSection(page, c.downloads) : "");
   // The page's index: its cards are long, and on a phone they follow the whole history.
-  const index = toc(page, [...(agent.includes(`id="agent"`) ? [["agent", t(page, "chatKeptHeading")] as [string, string]] : []),
+  const index = toc(page, [...(c.agent ? [["agent", t(page, "chatKeptHeading")] as [string, string]] : []),
     ["change", t(page, "chatChangeHeading")], ["progress", t(page, "chatViewSettingsHeading")], ["history", t(page, "chatTocHistory")]]);
   // What needs a person leads the page, above both columns, so a phone shows it before the history.
-  return layoutNamed(page, c.name, `${needs ? `<div class="area-chats chat-needs-top">${needs}</div>` : ""}<div class="area-chats chat-index">${index}</div><div class="two area-chats chat-page"><div class="chat-main">${history}</div><div class="chat-side">${side}</div></div>`);
+  return layoutNamed(page, c.name, `${c.needs ? `<div class="area-chats chat-needs-top">${c.needs}</div>` : ""}<div class="area-chats chat-index">${index}</div><div class="two area-chats chat-page"><div class="chat-main">${c.history}</div><div class="chat-side">${side}</div></div>`);
 }
 
 export { CHAT_REFUSALS, CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, NEARLY_FULL, costTotal, historyWords };
