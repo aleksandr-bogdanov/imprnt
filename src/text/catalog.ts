@@ -148,14 +148,12 @@ export type LineKey = keyof typeof EN;
 /** Every language the catalog holds, each with every line; English is the CLI's (X22). */
 export const CATALOG: Record<"en", Record<LineKey, string>> = { en: EN };
 
-export type Lang = keyof typeof CATALOG;
-
 /** A line from the catalog, made by `line`; a test holds every write to the screen to `show`, which takes these (X18). */
 export type Line = string;
 
 /** The catalog's line `key` with its slots filled, in one pass, so a slot's value is never read as a slot. */
-export function line(key: LineKey, slots: Record<string, string | number> = {}, lang: Lang = "en"): Line {
-  return CATALOG[lang][key].replace(/\{(\w+)\}/g, (all, name: string) => (name in slots ? String(slots[name]) : all)) as Line;
+export function line(key: LineKey, slots: Record<string, string | number> = {}): Line {
+  return CATALOG.en[key].replace(/\{(\w+)\}/g, (all, name: string) => (name in slots ? String(slots[name]) : all)) as Line;
 }
 
 /** The catalog's own rules (X18): words and marks that never appear in a line. */
