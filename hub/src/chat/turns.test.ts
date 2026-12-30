@@ -29,6 +29,19 @@ test("[EN16] a chat says its real engine, model and effort when asked: every tur
   }
 }, SLOW);
 
+test("[MS02] the agent sees the names of the sender's Discord channels in place of their mentions", async () => {
+  const h = await chatHome();
+  const p = await h.person("Sender", { discord: "111" });
+  const other = await h.person("Other", { discord: "222" });
+  const room = await h.chat(p.id, "discord", "garden");
+  await h.start();
+  const rest = `<#${other.discord!.place}> <#999999>`;
+  const m = h.discord.say(room.place, "111", `<#${room.place}>s <#${p.discord!.place}> ${rest}`);
+  await h.run(3);
+  expect(h.t.engines.calls()[0]!.stdin).toContain(`#gardens #${p.discord!.name} ${rest}`);
+  expect((await h.message(m.id)).text).toContain(`<#${room.place}>s`);
+}, SLOW);
+
 test("[EN38] a conversation that began before a Hub tool changed is told once how the tool works now, and nothing of the tools that are the same", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });

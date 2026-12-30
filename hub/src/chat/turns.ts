@@ -671,7 +671,15 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   else if (council !== null) out.push(line("agentCouncilNews", { label: council }), message.text);
   else {
     out.push(worker !== null ? line("agentWorkerReport", { name: worker }) : brief ? line("agentBrief", { sender: senderOf(message.sender) }) : line("agentNew", { sender: senderOf(message.sender) }));
-    if (message.text) out.push(message.text);
+    let text = message.text;
+    const channel = /<#(\d+)>/g;
+    const ids = chat.platform === "discord" && r.kind === "person" ? [...text.matchAll(channel)].map(m => m[1]!) : [];
+    if (ids.length) {
+      const rooms = await sql`select place, name from chats where platform = 'discord' and person = ${chat.person} and place in ${sql(ids)}` as { place: string; name: string }[];
+      const names = new Map(rooms.map(c => [c.place, `#${c.name}`]));
+      text = text.replace(channel, (mention, id) => names.get(id) ?? mention);
+    }
+    if (text) out.push(text);
   }
   const parts: { lines: string[]; name: string; whole: string[] }[] = [];
   for (const f of files) {
