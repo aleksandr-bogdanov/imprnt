@@ -511,10 +511,13 @@ export async function orphans(d: CutDeps): Promise<void> {
     const settled = rec.unsettled == null || await finalise(d, rec);
     const name = rec.folder && basename(rec.folder);
     const own = settled && !!name && name === rec.folder && name === rec.ran_in && rec.owner === "message" && name !== "." && name !== "..";
-    if (own && linkFree(dirname(d.work), join(d.work, name)) !== "refused") rmSync(join(d.work, name), { recursive: true, force: true });
+    // An engine that resumes only where its conversation was made runs the chat's next turn in this very folder: it
+    // stays while one runs.
+    const inUse = own && (await sql`select 1 from turn_records where chat = ${rec.chat} and id <> ${rec.id} and ended is null limit 1`).length > 0;
+    if (own && !inUse && linkFree(dirname(d.work), join(d.work, name)) !== "refused") rmSync(join(d.work, name), { recursive: true, force: true });
     await sql.begin(async (tx) => {
       if (rec.job !== null) await tx`update jobs set stopped_at = ${now} where id = ${rec.job} and stopped_at is null`;
-      if (settled) await tx`update turn_records set folder = null where id = ${rec.id}`;
+      if (settled && !inUse) await tx`update turn_records set folder = null where id = ${rec.id}`;
     });
   }
   await adoptEngineJobs(sql, d.machine, boot);
