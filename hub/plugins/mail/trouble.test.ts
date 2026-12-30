@@ -136,17 +136,6 @@ test("[ML34] a move whose answer was lost can be undone", async () => {
   expect([f.in("INBOX"), f.in("Seen")]).toEqual([["Rent"], []]);
 });
 
-test("[ML43] a line that landed counts for good, also once its post has gone from the chat", async () => {
-  const { h, look, comes } = await mailSet();
-  reads(h, { Rent: verdict() });
-  comes("Rent");
-  await look(2);
-  await h.sql`delete from posts`;
-  await h.sql`update mailboxes set counted_at = null`;
-  await look();
-  expect((await h.sql`select 1 from warnings where kind = 'mail-missed'`).length).toBe(0);
-});
-
 test("[ML31] [ML46] a line lost with its chat before it landed is told again in the next one, and the mail waits for it", async () => {
   const { h, f, person, log, look, comes, said } = await mailSet();
   reads(h, { Rent: verdict({ say: "The rent is due." }) });

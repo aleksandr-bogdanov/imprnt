@@ -30,7 +30,13 @@ test("[ML43] once a day every mail the host received since is counted afresh aga
   await after(6);
   expect((await mailboxes(h.sql))[0]).toMatchObject({ inbox: f.in("INBOX").length, unread: f.in("INBOX").length });
   await after(6);
-  // Its record is lost, and nothing in the folder changes at the host.
+  await h.sql`delete from posts`;
+  const gone = await h.sql`delete from questions q using mail_posts p, mails m where q.id = p.question and p.mail = m.id
+                           and p.kind = 'line' and m.subject = 'One' and m.reported_at is not null returning q.id`;
+  expect(gone).toHaveLength(1);
+  await after(24 * 60);
+  expect(await warned()).toEqual([]);
+  // Two loses its record, and nothing in the folder changes at the host.
   await h.sql`delete from mails where subject = 'Two'`;
   await h.sql`update mailboxes set tried_at = ${now(h)}`;
   await after(24 * 60);
