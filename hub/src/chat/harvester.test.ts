@@ -14,7 +14,7 @@ import { storeLine, storeLong } from "./posts.ts";
 import { talkOf, unharvested } from "./harvest.ts";
 import { request } from "./lifecycle.ts";
 import { chatHome, OPUS, runUntil, setting } from "./test-chats.ts";
-import { chatNamed, press, read, realVault, until } from "./test-lifecycle.ts";
+import { chatNamed, makeFolders, press, read, realVault, until } from "./test-lifecycle.ts";
 import { line } from "../text/catalog.ts";
 import { said } from "../text/said.ts";
 import { makeNote, voiceHome } from "../voice/test-voice.ts";
@@ -95,6 +95,7 @@ releaseTest("[HV07][CH49][EN22][VN34][CT03] production harvest reads voice words
 
 async function home(preset = OPUS) {
   const h = await chatHome({ preset, telegram: false });
+  await makeFolders(h);
   const mara = await h.person("Mara Lind", { discord: "111" });
   const vault = realVault(h, mara.id);
   const chat = await h.chat(mara.id, "discord", "Budget");
@@ -391,12 +392,21 @@ test("[HV15][HV22][HV36] the silence stop and the time limit are settings, a cha
   expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith(`The harvest has failed because ${line("harvestWhySilent", { time: "2 minutes" })}. Nothing was saved. The next harvest tries again at `)), 250)).toBe(true);
 }, 180_000);
 
-test("[HV31] a person's report alert off posts the daily harvest's line without a notification; the line still comes", async () => {
-  const { h, chat, mara } = await home();
+test("[HV31][HV29][HV13] an archived chat's daily harvest still shows the save and lets its owner undo it with alerts off", async () => {
+  const { h, chat, mara, vault } = await home();
+  await request(h.sql, { chat: chat.id, kind: "archive", person: mara.id, at: h.t.clock.now() });
+  expect(await until(h, async () => (await chatNamed(h, chat.name))?.state === "archived")).toBe(true);
   setting(h, { people: { [String(mara.id)]: { harvestAlert: "off" } } });
   h.script({ cases: [{ when: "Harvest conversation", steps: [start, save, finish] }] });
   await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
   const saved = () => h.discord.messages.find((m) => m.channel_id === chat.place && m.content.includes("New note: **Grocery budget**"));
   expect(await until(h, () => !!saved(), 250)).toBe(true);
   expect(saved()!.flags & 4096).toBe(4096);
+  const note = join(vault, "wiki", "life", "grocery-budget.md");
+  expect(existsSync(note)).toBe(true);
+  await press(h, "zone-undo", line("buttonShowChanges"));
+  expect(await until(h, () => h.discord.buttons(saved()!.id).some((b) => b.label === line("buttonUndo")))).toBe(true);
+  await press(h, "zone-undo", line("buttonUndo"));
+  expect(await until(h, () => !existsSync(note))).toBe(true);
+  expect((await chatNamed(h, chat.name))?.state).toBe("archived");
 }, 180_000);
