@@ -55,7 +55,7 @@ test("[VN05] a note longer than the piece length is cut into pieces at the quiet
   expect(Math.abs(pcm.length / RATE - 30)).toBeLessThan(0.2);
 }, SLOW);
 
-test("[VN31] voice notes are kept in each person's own folder, named by their time and chat, with their words beside them in a text file of the same name", async () => {
+test("[VN31][VN03] voice notes are kept in each person's own folder, named by their time and chat, with their words beside them in a text file of the same name", async () => {
   const { h, rec, start } = await voiceHome();
   const mara = await h.person("Mara Lind", { telegram: 501 });
   const jon = await h.person("Jon Lind", { telegram: 502 });
@@ -70,6 +70,22 @@ test("[VN31] voice notes are kept in each person's own folder, named by their ti
   expect(rows[0]!.path).toMatch(new RegExp(`/voice/\\d{4}-\\d\\d-\\d\\dT\\d\\d-\\d\\d-\\d\\d\\.\\d{3}Z-chat-${mara.telegram!.id}\\.ogg$`));
   for (const r of rows) expect(readFileSync(r.path.replace(/\.ogg$/, ".txt"), "utf8")).toBe("hello there\n");
   expect(existsSync(`${h.t.home.people}/${mara.id}/vault/voice`)).toBe(false);
+  expect(rec.pieces.length).toBe(2);
+  expect(await h.sql`select * from questions`).toEqual([]);
+  expect(prompts(h).every((p) => p.includes(`[${line("kindVoice")}'s words`))).toBe(true);
+  const base = readSettings(h.t.home.settings).settings;
+  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "none" }, h.t.work)).toBeNull();
+  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Deepgram);
+  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "parakeet" }, h.t.work)).toBeInstanceOf(Parakeet);
+  // Deepgram picked before its key is set: Parakeet, where installed, goes on transcribing until the key is there.
+  const program = join(voiceDir(h.t.home), "sherpa-onnx-v1", "bin", "sherpa-onnx-offline");
+  mkdirSync(dirname(program), { recursive: true });
+  writeFileSync(program, "");
+  mkdirSync(join(voiceDir(h.t.home), PARAKEET_MODEL));
+  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Parakeet);
+  mkdirSync(h.t.home.keys, { recursive: true });
+  writeFileSync(join(h.t.home.keys, "deepgram"), "dg-test-key\n");
+  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Deepgram);
 }, SLOW);
 
 const warningsOf = async (h: ChatHome, kind: string) => (await h.sql`select * from warnings where kind = ${kind}`) as any[];
@@ -253,32 +269,6 @@ test("[VN30] only a voice note recorded in the app is transcribed: an audio file
   const files = await h.sql`select f.kind, f.name, v.file is not null as voice from files f left join voices v on v.file = f.id order by f.id` as any[];
   expect(files.map((f) => `${f.kind} ${f.name} ${f.voice}`)).toEqual(["file song.mp3 false", "file memo.ogg false", "voice voice-message.ogg true"]);
   expect(prompts(h).join("\n")).toContain("[file song.mp3: ");
-}, SLOW);
-
-test("[VN03] one recognizer serves the whole household, as the setting chooses it, and nobody is asked for consent", async () => {
-  const { h, rec, start } = await voiceHome();
-  await h.person("Mara Lind", { telegram: 501 });
-  await h.person("Jon Lind", { telegram: 502 });
-  await start();
-  h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
-  h.telegram.say(502, 502, "", { voice: true, bytes: makeNote(2) });
-  await h.run(4);
-  expect(rec.pieces.length).toBe(2);
-  expect(await h.sql`select * from questions`).toEqual([]);
-  expect(prompts(h).every((p) => p.includes(`[${line("kindVoice")}'s words`))).toBe(true);
-  const base = readSettings(h.t.home.settings).settings;
-  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "none" }, h.t.work)).toBeNull();
-  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Deepgram);
-  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "parakeet" }, h.t.work)).toBeInstanceOf(Parakeet);
-  // Deepgram picked before its key is set: Parakeet, where installed, goes on transcribing until the key is there.
-  const program = join(voiceDir(h.t.home), "sherpa-onnx-v1", "bin", "sherpa-onnx-offline");
-  mkdirSync(dirname(program), { recursive: true });
-  writeFileSync(program, "");
-  mkdirSync(join(voiceDir(h.t.home), PARAKEET_MODEL));
-  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Parakeet);
-  mkdirSync(h.t.home.keys, { recursive: true });
-  writeFileSync(join(h.t.home.keys, "deepgram"), "dg-test-key\n");
-  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Deepgram);
 }, SLOW);
 
 test("[VN21] while it downloads the card says downloading what you sent; while it transcribes, once the person's transcribe limit passes, transcribing your voice note", async () => {
