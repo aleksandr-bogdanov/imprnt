@@ -73,9 +73,9 @@ function putBack(path: string, snapshot: string, skip: string[]): void {
  * by `resolve` from the two sides the operation's own stages hold (SY24): a merge is committed; a pick or a revert
  * ended with git's own --quit, which leaves the index and the files as they are; a rebase with a clash carried on to
  * its end, each clash on its way settled the same way, and one with none left saved where it stands and merged with
- * the branch it came from. No reset, no delete. The notes its clashes held; false when it could not be ended.
+ * the branch it came from. No reset, no delete.
  */
-async function endOperation(d: ObserveDeps, c: Copy, o: Opened, rebase: string | undefined, from: string, resolve: Resolve): Promise<false | string[]> {
+async function endOperation(d: ObserveDeps, c: Copy, o: Opened, rebase: string | undefined, from: string, resolve: Resolve): Promise<boolean> {
   const g = o.git;
   const git = join(c.path, ".git");
   const clashes = async () => (await g(["diff", "--name-only", "--diff-filter=U"])).out.trim() !== "";
@@ -84,20 +84,15 @@ async function endOperation(d: ObserveDeps, c: Copy, o: Opened, rebase: string |
   const picking = existsSync(join(git, "CHERRY_PICK_HEAD")) || existsSync(join(git, "sequencer"));
   const reverting = existsSync(join(git, "REVERT_HEAD"));
   if (unmerged && !merging && !picking && !reverting && !rebase) return false;
-  const notes: string[] = [];
-  const took = (s: CopyResult | Settled): boolean => {
-    if ("state" in s || s.kept.length) return false;
-    notes.push(...s.notes.filter((n) => !notes.includes(n)));
-    return true;
-  };
+  const took = (s: CopyResult | Settled) => !("state" in s) && s.kept.length === 0;
   const settle = async () => took(await settleStages(syncDeps(d), c, o, undefined, resolve));
   if (merging) {
-    if (!unmerged) return (await g(["commit", "--no-edit", "--no-verify"])).code === 0 ? notes : false;
-    return (await settle()) ? notes : false;
+    if (!unmerged) return (await g(["commit", "--no-edit", "--no-verify"])).code === 0;
+    return await settle();
   }
   if (unmerged && !rebase && !(await settle())) return false;
-  if (picking) return (await g(["cherry-pick", "--quit"])).code === 0 ? notes : false;
-  if (reverting) return (await g(["revert", "--quit"])).code === 0 ? notes : false;
+  if (picking) return (await g(["cherry-pick", "--quit"])).code === 0;
+  if (reverting) return (await g(["revert", "--quit"])).code === 0;
   const rebasing = () => ["rebase-merge", "rebase-apply"].some((f) => existsSync(join(git, f)));
   if (rebase && unmerged) {
     // Carried on to its end, as the person who started it meant: each stop on a clash settled and committed, then on.
@@ -105,15 +100,15 @@ async function endOperation(d: ObserveDeps, c: Copy, o: Opened, rebase: string |
       if ((await clashes()) && !(await settle())) return false;
       if ((await g(["-c", "core.editor=true", "rebase", "--continue"])).code !== 0 && !(await clashes())) return false;
     }
-    return rebasing() ? false : notes;
+    return !rebasing();
   }
   if (rebase) {
     if ((await g(["rebase", "--quit"])).code !== 0) return false;
     if ((await g(["add", "-A"])).code !== 0) return false;
     if ((await g(["diff", "--cached", "--quiet"])).code !== 0 && (await g(["commit", "--no-verify", "-m", "Saved where an unfinished rebase stood"])).code !== 0) return false;
-    return took(await mergeHeld(syncDeps(d), c, o, from, resolve)) ? notes : false;
+    return took(await mergeHeld(syncDeps(d), c, o, from, resolve));
   }
-  return !unfinished(c.path) ? notes : false;
+  return !unfinished(c.path);
 }
 
 /** A conflict marker line, its label left out: git names the sides, a rebuild names them its own way. */
@@ -275,8 +270,7 @@ async function prepare(d: ObserveDeps, c: Copy, o: Opened, rebase: string | unde
   // HEAD on no branch, a rebase told so too, so ending the operation commits nowhere anyone takes from.
   if (rebase) writeInHome(d.home, join(c.path, ".git", rebase, "head-name"), "detached HEAD\n");
   else if ((await g(["update-ref", "--no-deref", "HEAD", "HEAD"])).code !== 0) return false;
-  const ended = await endOperation(d, c, o, rebase, before, resolve);
-  if (ended === false) return need.length ? { need } : false;
+  if (!(await endOperation(d, c, o, rebase, before, resolve))) return need.length ? { need } : false;
   // What the operation left staged or changed, as a pick or a revert ended by --quit leaves it, saved on no branch
   // first, since a merge takes nothing into an index that differs from HEAD; it goes into the one commit below.
   const own = await leftOut(d.home, c, g);

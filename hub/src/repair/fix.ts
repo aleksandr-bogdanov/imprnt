@@ -55,7 +55,6 @@ export interface FixDeps { sql: SQL; clock: Clock; machine: string; turn: TurnDe
  * and its writes ended with their one line and Undo in the chat.
  */
 async function agentTurn(d: FixDeps, chat: number, person: number, prompt: string, fix: number | null): Promise<string | "full" | null> {
-  const readOnly = fix === null;
   const a = readSettings(d.turn.home.settings).agents;
   const preset = a.household ? findPreset(a, a.household) : undefined;
   if (!preset || !a.household) return null;

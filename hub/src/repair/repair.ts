@@ -13,8 +13,6 @@ import { said, sentence } from "../text/said.ts";
 // last error when it stops after each start (SR13). The same repair on the same part working more than Repairs a day
 // times in one day is one warning, which goes the first day it works fewer times (SR14 X06).
 
-export { allowed, type Permission };
-
 /**
  * How one try went: the cause of a failure is a stored line, and a part that stopped after its start gives its last
  * error. Pending: the try is done and counts, and only a later look proves it worked, when the problem is gone (SR34).
@@ -45,9 +43,6 @@ export interface RepairDeps {
   settingsFile: string;
   log: Log;
 }
-
-/** The warnings the engine raises, each kept to its own repair: the last try failed, the permission is off, or too often. */
-export const REPAIR_KINDS = ["repair-failed", "repair-off", "repair-often"] as const;
 
 const subjectOf = (r: Pick<Repair, "kind" | "part">) => `${r.kind}:${r.part}`;
 
