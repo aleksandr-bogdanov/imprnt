@@ -10,7 +10,6 @@ import { openRecord } from "../chat/cutoff.ts";
 import { presetId, type Preset } from "../engines/presets.ts";
 import { bootId } from "../machine.ts";
 import { twoMachines } from "../machines/test-machines.ts";
-import { testBoard } from "../board/test-board.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { readSettings } from "../settings/settings.ts";
 import { joinedTo, writeJoined } from "../machines/joined.ts";
@@ -223,7 +222,6 @@ test("[WK20] a worker cut off, its Hub gone with it, ends as failed once its eng
   await h.sql`update turn_records set handed = true, pid = ${dead.pid}, boot = ${await bootId()}, folder = ${folder}, events = ${JSON.stringify([{ kind: "tool", name: "Read", input: { file_path: "x" } }])}::text::jsonb where id = ${record}`;
   await h.sql`update workers set job = ${job.id}, record = ${record}, folder = ${folder} where id = ${w.id}`;
   // A fresh process, as after a restart: the record is not this one's.
-  const { recordLeft } = await import("../chat/cutoff.ts");
   recordLeft(record);
   h.script({ cases: [{ when: REPORT, steps: [{ text: "It was cut off." }] }], steps: [{ text: "never" }] });
   await h.start();
@@ -266,7 +264,6 @@ test("[WK36][WK26] while its plan is used up a worker runs on its person's fallb
   expect(await until(h, async () => (await workers(h.sql))[1].state === "done", 60)).toBe(true);
   expect((await workers(h.sql))[1].ran_on).toBe(presetId(OPUS));
   expect(h.t.engines.calls().filter((c) => promptOf(h, c).includes(WORKER)).map((c) => c.engine)).toEqual(["opencode", "claude-code"]);
-  void testBoard;
 }, SLOW);
 
 test("[WK32] a worker's files in folders inside its output folder reach its chat under their path there, whole, and are read there after its own folder is gone", async () => {

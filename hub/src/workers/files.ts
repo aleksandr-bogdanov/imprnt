@@ -87,7 +87,7 @@ export async function deliverLater(d: EndDeps, w: WorkerRow): Promise<void> {
  * bytes as they are, one acknowledged piece at a time, so neither end reads ahead of the receiving disk;
  * the machine, its key, the worker and the file's name go as headers, the names encoded, proven before the socket opens.
  */
-async function push(d: EndDeps, w: WorkerRow, name: string, file: string): Promise<string> {
+async function push(d: EndDeps, w: WorkerRow, name: string, file: string): Promise<void> {
   const j = joinedTo(d.home)!;
   const headers = { "content-type": "application/octet-stream", [FILE_HEADERS.machine]: encodeURIComponent(j.machine), [FILE_HEADERS.key]: keyOf(d.home), [FILE_HEADERS.worker]: String(w.id), [FILE_HEADERS.name]: encodeURIComponent(name) };
   const channel = await connectFile(`http://${j.main}:${j.board}/files`, headers, d.clock, d.signal);
@@ -98,7 +98,6 @@ async function push(d: EndDeps, w: WorkerRow, name: string, file: string): Promi
     const { path } = JSON.parse(result) as { path?: unknown };
     if (typeof path !== "string") throw new Error(line("copyFailed"));
     channel.send("saved");
-    return path;
   } finally { channel.close(); }
 }
 
@@ -110,8 +109,8 @@ async function push(d: EndDeps, w: WorkerRow, name: string, file: string): Promi
 export async function pulls(d: EndDeps): Promise<void> {
   const j = joinedTo(d.home);
   const zone = readSettings(d.home.settings).settings.timeZone;
-  const rows = await d.sql`select f.id, f.name, f.at_main, w.id as worker, w.chat, w.name as worker_name, w.ended_at from worker_files f join workers w on w.id = f.worker join chats c on c.id = w.chat
-                           where c.machine = ${d.machine} and f.placed is null and f.at_main is not null order by f.id` as { id: number; name: string; at_main: string; worker: number; chat: number; worker_name: string; ended_at: Date | null }[];
+  const rows = await d.sql`select f.id, f.name, w.id as worker, w.chat, w.name as worker_name, w.ended_at from worker_files f join workers w on w.id = f.worker join chats c on c.id = w.chat
+                           where c.machine = ${d.machine} and f.placed is null and f.at_main is not null order by f.id` as { id: number; name: string; worker: number; chat: number; worker_name: string; ended_at: Date | null }[];
   for (const f of rows) {
     if (!j) {
       if ((await d.sql`update worker_files set placed = at_main, cause = null where id = ${f.id} and placed is null returning id`).length) await d.sql.begin((tx) => reportIfReady(tx, Number(f.worker), d.clock.now(), zone));
@@ -153,7 +152,7 @@ const proven = async (sql: SQL, machine: unknown, key: unknown): Promise<boolean
  * and claimed as a file job of the chat, and the claim reads the chat again under its row, so a copy written as a
  * delete came is removed, never left in a folder the delete erased.
  */
-export async function workerFileIn(sql: SQL, home: Home, d: { machine: string; clock: Clock; fileIO?: import("./transfer.ts").FileIO }, r: { machine?: unknown; key?: unknown; worker?: unknown; name?: unknown }, body: () => Promise<Uint8Array | ReadableStream<Uint8Array>>): Promise<string | null> {
+export async function workerFileIn(sql: SQL, home: Home, d: { machine: string; clock: Clock; fileIO?: import("./transfer.ts").FileIO }, r: { machine?: unknown; key?: unknown; worker?: unknown; name?: unknown }, body: () => Promise<ReadableStream<Uint8Array>>): Promise<string | null> {
   if (!Number.isInteger(r.worker) || typeof r.name !== "string" || !(await proven(sql, r.machine, r.key))) return null;
   const w = (await sql`select id, chat, name, ended_at from workers where id = ${r.worker as number} and machine = ${r.machine as string}` as { id: number; chat: number; name: string; ended_at: Date | null }[])[0];
   if (!w) return null;
@@ -162,8 +161,7 @@ export async function workerFileIn(sql: SQL, home: Home, d: { machine: string; c
   let kept: string | null = null;
   const stop = new AbortController();
   await asJob(sql, { chat: Number(w.chat), kind: "file", label: line("jobWorkerFiles", { name: w.name }), machine: d.machine, at: d.clock.now() }, stop, async () => {
-    const bytes = await body();
-    const stream = bytes instanceof Uint8Array ? new ReadableStream<Uint8Array>({ start(c) { c.enqueue(bytes); c.close(); } }) : bytes;
+    const stream = await body();
     const at = await saveStream(home, { kind: "file", name, chat: Number(w.chat), person: null, received_at: new Date(w.ended_at ?? d.clock.now()) }, stream, stop.signal, d.fileIO?.write);
     // A copy whose claim did not commit, refused or failed, goes.
     let claimed = false;

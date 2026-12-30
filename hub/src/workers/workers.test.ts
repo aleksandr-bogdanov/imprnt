@@ -19,7 +19,7 @@ import { stopFromBoard } from "../chat/jobs.ts";
 import { history } from "../chat/turns.ts";
 import { mcpFor } from "../engines/driver.ts";
 import { CLI, onDone } from "../test-home.ts";
-import { keyFile, saveKey, toolOf } from "../tools/logins.ts";
+import { saveKey, toolOf } from "../tools/logins.ts";
 import { readSettings } from "../settings/settings.ts";
 import { ProxySession } from "../tools/test-proxy.ts";
 import { FakeTool } from "../tools/test-tool.ts";
@@ -354,7 +354,6 @@ test("[WK11][X43] a worker carries the asker of the turn that started it: the pe
   setting(h, { people: { [String(mara.id)]: { mcp: { tasks: { url: tasks.url, login: "key" } } } } });
   saveKey(h.t.home, toolOf(readSettings(h.t.home.settings).agents, mara.id, "tasks")!, "tk-secret-0123");
   tasks.keys.add("tk-secret-0123");
-  void keyFile;
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   await asleep(h, "attic");
   await tool(await ownTurn(h, recipes.id, mara.id), "hub_worker", { action: "start", task: "Mara's", machine: "attic" });
@@ -739,7 +738,6 @@ test("[EN25][WK26] a worker on its chat's preset, whose effort Claude Code ignor
 
 test("[EN25][WK26] workers end on an engine effort refusal and report its cause and the setting to change, including later workers", async () => {
   const { testBoard } = await import("../board/test-board.ts");
-  const { line } = await import("../text/catalog.ts");
   const { h, mara } = await household();
   const high = { ...OPENCODE, effort: "high" } as const;
   setting(h, { presets: [OPUS, high] });
