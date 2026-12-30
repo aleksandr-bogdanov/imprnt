@@ -19,7 +19,7 @@ import { coreCommand } from "../prerequisites.ts";
 import { runProgram } from "../runner.ts";
 import { CORE_MS, coreEnv, runCore } from "./core.ts";
 import { joinsLeft, joinZone } from "./join.ts";
-import { readRulesFile, RULE_TEXT, rulesFile } from "./rules.ts";
+import { readRulesFile, rulesFile } from "./rules.ts";
 import { resumeZoneWork, tellReceipts } from "./share.ts";
 import { takeReceipts } from "./receipts.ts";
 import { rulesLeft, settleRules } from "./board.ts";
@@ -419,7 +419,7 @@ async function turnWith(x: House, calls: { tool: string; arguments: Record<strin
   const m = x.h.discord.say(g.place, "111", "save it");
   expect((await runUntil(x.h, m.id, (r) => r.delivered_at != null, 300))?.answer).toBe("Saved.");
   // The turn's line is stored as its job ends, once Core has read what its commits changed (X32).
-  for (let i = 0; i < 400 && (await x.h.sql`select 1 from jobs where kind = 'turn'`).length; i++) await Bun.sleep(25);
+  for (let i = 0; i < 400 && (await x.h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length; i++) await Bun.sleep(25);
 }
 
 releaseTest("[SZ17][SZ08][SZ13][SZ37][SZ05] a real turn's saves through Core's MCP server carry where, names and told; its line names that turn's own changes once, shared and in your notes, with Undo of both", async () => {

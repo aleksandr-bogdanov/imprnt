@@ -64,7 +64,7 @@ export async function settleRules(d: RulesDeps, signal?: AbortSignal): Promise<b
     const p = (await tx`select text, language, change from zone_rules_pending` as { text: string; language: string; change: string }[])[0];
     if (!p) return true;
     const all = await people(tx);
-    if (!(await writeRules(d.home, tx, d.programs, d.machine, { people: all.map((x) => x.name), text: p.text, language: p.language }, [], signal))) return false;
+    if (!(await writeRules(d.home, tx, d.programs, d.machine, { people: all.map((x) => x.name), text: p.text, language: p.language }, signal))) return false;
     await tx`delete from zone_rules_pending`;
     for (const x of all) {
       const chat = await entryChat(tx, x.id);

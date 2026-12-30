@@ -156,7 +156,7 @@ releaseTest("[AP15][SZ17][X32][HV07][BK03] a pressed Undo's line says Undoing, t
 
 releaseTest("[X32] a turn that saved gets one line from code naming each note new or changed; Show changes opens each fact in the same message, the old value struck beside the new, with Hide, which folds it back, and Undo, which takes the turn back", async () => {
   const m = await mara();
-  const { h, id, vault } = m;
+  const { h, vault } = m;
   await saveHeldFile(m, "med.md", "wiki/things/ramipril.md", `---\ntype: thing\nkind: med\nsummary: A daily medicine.\ntags: [medicine]\nowner: "[[household/people/mara-lind]]"\nstatus: 50 mg daily\n---\n\n# Ramipril\n\nFor [[household/people/mara-lind]].\n\n- Dose: 50 mg daily (said 2026-10-01 by Dr Rossi)\n`, "--where", "own");
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [
     { id: "things/ramipril", facts: [{ replaces: "Dose: 50 mg daily", line: "Dose: 75 mg daily", field: "status", value: "75 mg daily" }] },
@@ -184,7 +184,6 @@ releaseTest("[X32] a turn that saved gets one line from code naming each note ne
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "life", "rent.md")));
   expect(existsSync(join(vault, "wiki", "life", "rent.md"))).toBe(false);
   expect(readFileSync(join(vault, "wiki", "things", "ramipril.md"), "utf8")).not.toContain("75 mg");
-  void id;
   await h.stop({ endTurns: true });
 }, SLOW);
 

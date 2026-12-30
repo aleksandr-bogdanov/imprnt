@@ -408,7 +408,7 @@ async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: 
   const saved = notes.length ? notes.join("\n") : line("writeNoNote");
   const shows = problems.length ? line("writeSavedProblems", { saved, problems: problems.join("; ") }) : saved;
   // Too long for one message: every note and every problem one a line, in posts of their own (X32).
-  const whole = { notes: notes.length ? notes.join("\n") : saved, problems: listed };
+  const whole = { notes: saved, problems: listed };
   await undoLine({ ...d, sql: tx }, row, person, shows, commits, { whole: "writeSavedList", slots: whole, short: line("writeSavedAbove", { notes: notes.length, problems: problems.length }) }, quiet);
   // Every other person is told of a shared note the turn removed, without Undo (SZ38 X36).
   for (const n of said.notes) if (n.change === "removed" && n.shared) await toOthers(tx, d.clock, person, "zoneRemoved", { note: n.title });

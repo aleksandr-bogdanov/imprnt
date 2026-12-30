@@ -85,8 +85,8 @@ export async function currentRules(home: Home, sql: SQL): Promise<{ text: string
  * the sync holds it, then asks the sync to send them: every person's next save reads them (SZ07 RL22). Returns
  * whether every copy took them.
  */
-export async function writeRules(home: Home, sql: SQL, programs: Machine, machine: string, r: ZoneRules, extra: { person: number; vault: string }[] = [], signal?: AbortSignal): Promise<boolean> {
-  const all = [...(await people(sql)).map((p) => ({ person: p.id, vault: vaultPath(home, p.id) })), ...extra];
+export async function writeRules(home: Home, sql: SQL, programs: Machine, machine: string, r: ZoneRules, signal?: AbortSignal): Promise<boolean> {
+  const all = (await people(sql)).map((p) => ({ person: p.id, vault: vaultPath(home, p.id) }));
   let ok = true;
   for (const { person, vault } of all) {
     const folder = sharedFolder(home, vault);
@@ -107,7 +107,7 @@ export async function namePeople(home: Home, sql: SQL, programs: Machine, machin
     // A change said yes to on the Board and not in every copy yet is the rules every copy is to have (SZ07).
     const pending = (await tx`select text, language from zone_rules_pending` as { text: string; language: string }[])[0];
     const now = pending ?? await currentRules(home, tx) ?? { text: RULE_TEXT, language: LANGUAGE };
-    return await writeRules(home, tx, programs, machine, { people: (await people(tx)).map((p) => p.name), ...now }, [], signal);
+    return await writeRules(home, tx, programs, machine, { people: (await people(tx)).map((p) => p.name), ...now }, signal);
   });
 }
 
