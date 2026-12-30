@@ -1,6 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
 import { releaseTest } from "../test-gate.ts";
-import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
 import { setting } from "../chat/test-chats.ts";
@@ -18,11 +17,10 @@ afterEach(doneAll);
 const SLOW = 240_000;
 const CLOSE = { connection: "close" };
 
-// Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
-for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[X25][BK16][BK35][BD57] select an older ${kind} copy for reading and whole restore after switching destinations`, async () => {
+releaseTest("[X25][BK16][BK35][BD57] select an older daily copy for reading and whole restore after switching destinations", async () => {
   const r = await backupRig();
   const { id: person, discord: chat } = await r.h.person("Mara Lind", { discord: "4242" });
-  setting(r.h, { backupDaily: kind === "daily" ? "on" : "off", backupFull: kind === "full" ? "on" : "off", historyMessages: 1, oldHistory: "on" });
+  setting(r.h, { backupDaily: "on", backupFull: "off", historyMessages: 1, oldHistory: "on" });
   const at = new Date(r.h.t.clock.now().getTime() - 91 * 86_400_000);
   const original = Number((await r.h.sql`insert into messages
     (chat, person, platform_id, text, answer, taken, received_at, acked_at, started_at, answered_at, delivered_at)
@@ -31,18 +29,18 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[X25][BK16][B
     values (${chat!.id}, ${person}, 'context', 'Later context', ${r.h.t.clock.now()}, 'stopped')`;
   await r.h.sql`update chats set harvested_to = ${original} where id = ${chat!.id}`;
   const copy = () => copyNow(r.deps, { manual: true });
-  expect(await copy()).toMatchObject({ [kind]: "ok" });
-  const first = (await r.h.sql`select * from backup_copies where archive = 'chats' and kind = ${kind} order by id desc limit 1`)[0];
+  expect(await copy()).toMatchObject({ daily: "ok" });
+  const first = (await r.h.sql`select * from backup_copies where archive = 'chats' and kind = 'daily' order by id desc limit 1`)[0];
   expect((await r.h.sql`select text from messages where id = ${original}`)[0].text).toBe("");
   r.h.t.clock.advance(86_400_000);
-  expect(await copy()).toMatchObject({ [kind]: "ok" });
-  const second = (await r.h.sql`select id from backup_copies where archive = 'chats' and kind = ${kind} order by id desc limit 1`)[0].id;
+  expect(await copy()).toMatchObject({ daily: "ok" });
+  const second = (await r.h.sql`select id from backup_copies where archive = 'chats' and kind = 'daily' order by id desc limit 1`)[0].id;
   expect((await archivedHistory(r.deps, Number(second)))!.some((x) => x.text === "The old apple recipe")).toBe(false);
 
   localRemote(r.h.t, "newdest", join(r.h.t.root, "new-destination"));
   expect((await r.board.post("/backup/setup", { destination: "newdest" }, CLOSE)).text).toContain(line("chatsSwitchingTo", { setup: "newdest" }));
   r.h.t.clock.advance(86_400_000);
-  expect(await copy()).toMatchObject({ [kind]: "ok" });
+  expect(await copy()).toMatchObject({ daily: "ok" });
   await backupTick(r.deps, { lastProbe: 0 });
   expect((await r.active()).name).toBe("newdest");
   const general = parseRecovery(readRecovery(r.h.t.home)!)!;
@@ -60,22 +58,15 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[X25][BK16][B
   expect(encoded).toBeDefined();
   // Decode the textarea without flattening its significant newlines.
   const recovery = encoded!.split("\n").map(textOf).join("\n");
-  expect(parseRecovery(recovery)?.copy).toMatchObject({ run: first.run, kind, remote: "testdest:imprnt-hub-backup" });
+  expect(parseRecovery(recovery)?.copy).toMatchObject({ run: first.run, kind: "daily", remote: "testdest:imprnt-hub-backup" });
   expect(parseRecovery(recovery.replace(/^restore copy:.*$/m, "restore copy: invalid"))).toBeNull();
   // The generic recovery file still defaults to the newest copy, not this selection.
   expect(parseRecovery(readRecovery(r.h.t.home)!)!.copy).toBeUndefined();
   await r.board.stop();
   const whole = { home: r.h.t.home, programs: r.h.t.programs, machine: null, clock: r.h.t.clock, recovery, services: r.h.t.services, address: "127.0.0.1" };
-  if (kind === "daily") {
-    // An unavailable explicit choice must fail rather than restore a newer copy with empty history.
-    expect(await restoreWhole({ ...whole, copy: { ...parseRecovery(recovery)!.copy!, run: "missing-nc" } })).toMatchObject({ ok: false });
-    expect(await restoreWhole(whole)).toMatchObject({ ok: true, at: new Date(first.made_at) });
-  } else {
-    const file = join(r.h.t.root, "selected-recovery.txt");
-    writeFileSync(file, recovery);
-    const result = await r.h.t.cliBeside(["restore", "--recovery", file]);
-    expect(result.code).toBe(0);
-  }
+  // An unavailable explicit choice must fail rather than restore a newer copy with empty history.
+  expect(await restoreWhole({ ...whole, copy: { ...parseRecovery(recovery)!.copy!, run: "missing-nc" } })).toMatchObject({ ok: false });
+  expect(await restoreWhole(whole)).toMatchObject({ ok: true, at: new Date(first.made_at) });
   const sql = connect(r.h.t.home, machineLogin(r.h.t.machine), undefined, 1);
   try {
     expect((await sql`select text, answer, moved_at from messages where id = ${original}`)[0])

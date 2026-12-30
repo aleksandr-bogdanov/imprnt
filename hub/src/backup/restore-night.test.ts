@@ -74,8 +74,7 @@ releaseTest("[BK16][BK17] whole restore stops every writer before replacing a su
   expect(restarted).toBe(true);
 }, 120_000);
 
-// Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
-for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK15][BK16][BK17][IH10][WK32] ${kind} recovery relocates an old main machine onto a new home and hostname, keeping attachment ownership, identity and deletion records`, async () => {
+releaseTest("[BK15][BK16][BK17][IH10][WK32] daily recovery relocates an old main machine onto a new home and hostname, keeping attachment ownership, identity and deletion records", async () => {
   const r = await backupRig();
   const person = await r.person("Mara Lind", "4242", true);
   await syncRun(r.main);
@@ -112,11 +111,11 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK15][BK16][
   mkdirSync(join(output, ".."), { recursive: true }); writeFileSync(output, "worker output");
   const localOutput = await workerFile(r.h.sql, mainChat.id, "attic", output, "local-output");
   const remoteOutput = await workerFile(r.h.sql, chat.id, old, output, "remote-output");
-  setting(r.h, { backupDaily: kind === "daily" ? "on" : "off", backupFull: kind === "full" ? "on" : "off", backupFullPeriod: "1 day" });
-  expect(await copyNow(r.deps)).toMatchObject({ [kind]: "ok" });
+  setting(r.h, { backupDaily: "on", backupFull: "off", backupFullPeriod: "1 day" });
+  expect(await copyNow(r.deps)).toMatchObject({ daily: "ok" });
   // A later backup includes the catalog row for the first, which the Backup page offers after recovery.
   r.h.t.clock.advance(86_400_000);
-  expect(await copyNow(r.deps)).toMatchObject({ [kind]: "ok" });
+  expect(await copyNow(r.deps)).toMatchObject({ daily: "ok" });
   await writeRecovery(r.h.t.home, r.h.sql);
   const recovery = readRecovery(r.h.t.home)!;
   // Legacy archives carry only their old absolute paths, without the explicit home field.
@@ -149,7 +148,7 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK15][BK16][
     expect(readFileSync(newOutput, "utf8")).toBe("worker output");
     // The Backup page still offers old archive paths, which restore into the current home.
     const deps = { ...r.deps, home: replacement.home, programs: replacement.programs, sql };
-    const copy = (await sql`select id from backup_copies where archive = 'notes' and kind = ${kind} order by id desc limit 1`)[0].id;
+    const copy = (await sql`select id from backup_copies where archive = 'notes' and kind = 'daily' order by id desc limit 1`)[0].id;
     const offered = await filesIn(deps, copy);
     const oldNote = join(r.vault(person), "wiki/people/mara-lind.md");
     const newNote = join(vaultPath(replacement.home, person), "wiki/people/mara-lind.md");
@@ -169,12 +168,11 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK15][BK16][
 }, 120_000);
 
 
-// Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
-for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK16][BK37][IH10][WK32] ${kind} chats-only added recovery rebuilds vaults around shared binaries and relocates its attachment copies`, async () => {
+releaseTest("[BK16][BK37][IH10][WK32] daily chats-only added recovery rebuilds vaults around shared binaries and relocates its attachment copies", async () => {
   const r = await backupRig({ listen: "127.0.0.1" });
   const people = [await r.person("Mara Lind", "4242", true), await r.person("Ivo Reed", "4343", true)];
   await syncRun(r.main);
-  setting(r.h, { backupDaily: kind === "daily" ? "on" : "off", backupFull: kind === "full" ? "on" : "off", backupFullPeriod: "1 day" });
+  setting(r.h, { backupDaily: "on", backupFull: "off", backupFullPeriod: "1 day" });
   await r.h.sql`update machines set address = '127.0.0.1' where kind = 'main'`;
   const attic = await r.addedBackup("attic");
   expect((await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic")).failed).toEqual([]);
@@ -196,7 +194,7 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK16][BK37][
   const mainChat = await r.h.chat(people[0]!, "discord", "main-output");
   const localOutput = await workerFile(r.h.sql, chat.id, r.h.t.machine, photo, "local-output");
   const remoteOutput = await workerFile(r.h.sql, mainChat.id, "attic", photo, "remote-output");
-  expect(await copyNow(attic.deps)).toMatchObject({ [kind]: "ok" });
+  expect(await copyNow(attic.deps)).toMatchObject({ daily: "ok" });
   await writeRecovery(r.h.t.home, r.h.sql);
   const replacement = testHome({ inside: r.h.t.root }); withTools(replacement);
   expect(await restoreWhole({ home: replacement.home, programs: replacement.programs, machine: "attic", clock: r.h.t.clock,
