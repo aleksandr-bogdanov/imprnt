@@ -22,12 +22,9 @@ afterEach(doneAll);
 
 const SLOW = 180_000;
 
-/** A join request as a machine's install posts it to the Board. */
-let joinAs: (machine: string, key: string) => Promise<unknown>;
-
 test("[IH22][IH14] an added machine asks for the main machine's address and sends a join request with its name and a key; the Board shows it wants to join and asks its name; Yes makes its own login and lets its key in", async () => {
   const x = await twoMachines();
-  joinAs = async (machine, key) => await (await fetch(`http://127.0.0.1:${x.board.port}/join`, { method: "POST", headers: machineHeaders({ machine, key }), body: JSON.stringify({ machine, key }) })).json();
+  const joinAs = async (machine: string, key: string) => (await fetch(`http://127.0.0.1:${x.board.port}/join`, { method: "POST", headers: machineHeaders({ machine, key }), body: JSON.stringify({ machine, key, verifier: scramVerifier("invented-password") }) })).json();
   let asked = "";
   const r = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => {
     // While it waits, the Board shows the request with Yes and a name field.
@@ -254,7 +251,6 @@ test("[IH10] the added machine's check judges the database by the main machine's
 
 test("[IH22] a lost pending key expires on its own and Remove on the Board frees the name, without removing joined machines or a replacement request", async () => {
   const x = await twoMachines();
-  const { scramVerifier } = await import("./verifier.ts");
   const verifier = scramVerifier("invented-password");
   const ask = async (key: string, machine = "lost") => (await fetch(`http://127.0.0.1:${x.board.port}/join`, {
     method: "POST", headers: machineHeaders({ machine, key, verifier }), body: JSON.stringify({ machine, key, verifier }),
@@ -295,7 +291,6 @@ test("[IH22] a lost pending key expires on its own and Remove on the Board frees
 
 for (const action of ["yes", "remove-pending"]) test(`[IH22] stale ${action} cannot act on a replacement join reusing the same key`, async () => {
   const x = await twoMachines();
-  const { scramVerifier } = await import("./verifier.ts");
   const ask = () => fetch(`http://127.0.0.1:${x.board.port}/join`, {
     method: "POST", headers: machineHeaders({ machine: "retry", key: "a".repeat(64), verifier: scramVerifier("invented-password") }),
     body: JSON.stringify({ machine: "retry", key: "a".repeat(64), verifier: scramVerifier("invented-password") }),
