@@ -27,7 +27,7 @@ test("[IH20] install and repair refuse included wide listeners before starting a
   for (const include of ["include 'nested.conf'", "include_if_exists 'nested.conf'", "include_dir 'settings#included'"]) {
     writeFileSync(config, `${original}\n${include}\n`);
     await expect(t.install(["main"], "database")).rejects.toThrow("IH20");
-    const state: SuperState = { since: t.clock.now(), checkedAt: null, dbTries: [], slow: null };
+    const state: SuperState = { since: t.clock.now(), checkedAt: null, slow: null };
     await expect(superPass({ home: t.home, db: async () => null, clock: t.clock, machine: t.machine,
       log: t.log, services: t.services, tailscale: t.tailscale, programs: t.programs }, state)).rejects.toThrow("IH20");
     expect(await configuredListen(t.home)).toEqual(["*"]);

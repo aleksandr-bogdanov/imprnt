@@ -35,7 +35,7 @@ test("[X25] the supervisor rotates every Hub and service log at 30 days or 100 M
       descriptors.push(openSync(log, "a"));
     }
     // Even an unavailable database must not disable local log retention.
-    await superPass({ ...t, db: async () => null }, { since: t.clock.now(), checkedAt: t.clock.now(), dbTries: [], slow: null });
+    await superPass({ ...t, db: async () => null }, { since: t.clock.now(), checkedAt: t.clock.now(), slow: null });
     for (const [i, name] of ["hub", "database", "board", "chats", "repair", "update"].entries()) {
       const files = readdirSync(t.home.logs).filter(f => f.startsWith(`${name}.log`) && !f.endsWith(".since"));
       expect(files.some(f => f.includes(".old.rotated"))).toBe(false);
@@ -49,7 +49,7 @@ test("[X25] the supervisor rotates every Hub and service log at 30 days or 100 M
     }
     // Quiet logs and their oldest pieces expire too, without needing another output line.
     t.clock.advance(31 * DAY);
-    await superPass({ ...t, db: async () => null }, { since: t.clock.now(), checkedAt: t.clock.now(), dbTries: [], slow: null });
+    await superPass({ ...t, db: async () => null }, { since: t.clock.now(), checkedAt: t.clock.now(), slow: null });
     expect(readdirSync(t.home.logs).filter(f => f.endsWith(".rotated"))).toEqual([]);
     for (const name of ["hub", "database", "board", "chats", "repair", "update"]) expect(statSync(join(t.home.logs, `${name}.log`)).size).toBe(0);
   } finally { for (const fd of descriptors) closeSync(fd); }

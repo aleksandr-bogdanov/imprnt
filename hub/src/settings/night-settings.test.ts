@@ -21,7 +21,7 @@ test("[X08] unreadable settings never authorize repairs or direct permission rea
     writeFileSync(t.home.settings, body);
     expect(allowed(t.home.settings, "ownPrograms")).toBe(false);
     expect(readSettings(t.home.settings).settings.installSteps).toBe("off");
-    await superPass({ ...t, db: async () => null }, { since: t.clock.now(), checkedAt: null, dbTries: [], slow: null });
+    await superPass({ ...t, db: async () => null }, { since: t.clock.now(), checkedAt: null, slow: null });
     expect(await t.services.running("database")).toBe(false);
   }
 }, 60_000);

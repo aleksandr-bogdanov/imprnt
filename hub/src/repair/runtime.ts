@@ -71,8 +71,6 @@ export const SLOW: Observer[] = [copiesObserver, divergedObserver, coreRulesObse
 export interface SuperState {
   since: Date;
   checkedAt: Date | null;
-  /** The database's own tries while the store that keeps tries does not answer (SR30). */
-  dbTries: DbTry[];
   /** The slow work running now, which no pass waits for and a shutdown aborts. */
   slow: { done: Promise<void>; stop: AbortController } | null;
   /** Whether this start of self-repair applied its version's tables (IH17). */
@@ -141,13 +139,13 @@ const waitMs = (s: Settings, done: number) => (s.repairWaits[Math.min(done - 1, 
  * only creates, and started where it is stopped, each under its permission. Each try is kept here, its time, kind and
  * cause, until the store answers and holds them (`reconcile`).
  */
-async function databaseFirst(d: RepairRuntimeDeps, st: SuperState, s: Settings, checkRun: boolean): Promise<Repair | null> {
+async function databaseFirst(d: RepairRuntimeDeps, tries: DbTry[], s: Settings, checkRun: boolean): Promise<Repair | null> {
   if (joinedTo(d.home) || !d.services.starts) return null;
   const missing = !existsSync(join(d.home.data, "PG_VERSION"));
   if (!missing && (await d.services.running("database"))) return null;
   if (!allowed(d.home.settings, missing ? "installSteps" : "ownPrograms")) return null;
   const now = d.clock.now();
-  const open = sinceWorked(st.dbTries);
+  const open = sinceWorked(tries);
   const n = open.length;
   const due = n === 0 || (n < s.repairTries ? now.getTime() >= new Date(open[n - 1]!.at).getTime() + waitMs(s, n) : checkRun);
   if (!due) return null;
@@ -162,7 +160,7 @@ async function databaseFirst(d: RepairRuntimeDeps, st: SuperState, s: Settings, 
     d.log.write("error", "logStepFailed", { reason: String((e as Error)?.message ?? e) });
     tried = { ok: false, cause: { key: "repairCauseCreate" } };
   }
-  st.dbTries.push({ at: now.toISOString(), kind: missing ? "database-missing" : "part-stopped", cause: tried.ok === true ? null : tried.cause, lastError: tried.ok === false ? tried.lastError ?? null : null });
+  tries.push({ at: now.toISOString(), kind: missing ? "database-missing" : "part-stopped", cause: tried.ok === true ? null : tried.cause, lastError: tried.ok === false ? tried.lastError ?? null : null });
   const done = { ...part, run: async () => tried };
   return missing ? { ...done, ...missingWords(d) } : done;
 }
@@ -201,9 +199,9 @@ export async function superPass(d: RepairRuntimeDeps, st: SuperState): Promise<{
   // The schedule of check runs goes on while the store does not answer, so a database down for long is tried once per
   // check run, not each minute (SR12).
   if (checkRun) st.checkedAt = now;
-  st.dbTries = readTries(d.home);
-  const first = await databaseFirst(d, st, s, checkRun);
-  keepTries(d.home, st.dbTries);
+  const tries = readTries(d.home);
+  const first = await databaseFirst(d, tries, s, checkRun);
+  keepTries(d.home, tries);
   const sql = await d.db();
   if (!sql) return { checked: false };
   // Repair remains alive while updates stop chats. Its service decisions share the updater's lock,
@@ -222,9 +220,9 @@ export async function superPass(d: RepairRuntimeDeps, st: SuperState): Promise<{
     }
     // The tries made while the store did not answer go into it; they are forgotten here only once it holds them and the
     // database runs, and till then they time the next try (SR11 SR30).
-    if (st.dbTries.length) {
-      await reconcile(d, sql, s, st.dbTries, first);
-      if (await d.services.running("database")) { st.dbTries = []; keepTries(d.home, []); }
+    if (tries.length) {
+      await reconcile(d, sql, s, tries, first);
+      if (await d.services.running("database")) keepTries(d.home, []);
     }
     // Recover surviving merge engines before ending jobs left by the old supervisor.
     const boot = await (d.turn?.boot ?? bootId)();
@@ -297,7 +295,7 @@ export async function stopHeld(d: Pick<RepairRuntimeDeps, "db" | "machine" | "cl
 
 /** The supervisor of `imprnt-hub repair`: its first pass at once, then one each minute; a stop asked of its work, each second. */
 export function startSupervisor(d: RepairRuntimeDeps): RepairRuntime {
-  const st: SuperState = { since: d.clock.now(), checkedAt: null, dbTries: [], slow: null };
+  const st: SuperState = { since: d.clock.now(), checkedAt: null, slow: null };
   let stopping: Promise<void> | null = null;
   const stopTick = d.clock.every(1000, () => {
     // Its own slow work, and the engines an earlier supervisor left, which it holds the stoppers of (CT17 IH30).

@@ -77,7 +77,7 @@ export function rigOf(t: TestHome, sql: SQL, more: RigMore = {}): RepairRig {
   const log = fileLog(t.home, t.clock);
   const { apps, reconnect, ...rest } = more;
   const deps: RepairRuntimeDeps = { home: t.home, db: async () => sql, clock: t.clock, machine: t.machine, log, services: parts, tailscale: t.tailscale, programs: t.programs, ...rest };
-  const state: SuperState = { since: t.clock.now(), checkedAt: null, dbTries: [], slow: null };
+  const state: SuperState = { since: t.clock.now(), checkedAt: null, slow: null };
   const reconnected: Platform[] = [];
   const chat: ChatRepairDeps | null = apps || reconnect ? {
     home: t.home, sql, clock: t.clock, machine: t.machine, log, services: parts, programs: t.programs,

@@ -308,7 +308,7 @@ test("[SR04][SR08] the supervisor needs no database: it starts a stopped one bef
   // The database through the fake seam's own Postgres; every other part taken as running and registered, so no Hub program starts here.
   const services = { ...t.services, registered: async (p: "database" | "board" | "chats" | "repair") => p === "database" ? await t.services.registered!(p) : true, running: async (p: "database" | "board" | "chats" | "repair") => (p === "database" ? await t.services.running(p) : true) };
   const deps = { home: t.home, db: async () => { asked++; return await store.db(); }, clock: t.clock, machine: t.machine, log: fileLog(t.home, t.clock), services, tailscale: t.tailscale, programs: t.programs };
-  const st: SuperState = { since: t.clock.now(), checkedAt: null, dbTries: [], slow: null };
+  const st: SuperState = { since: t.clock.now(), checkedAt: null, slow: null };
   // Nothing is installed: no cluster and no database. The pass makes it, starts it, and only then asks it.
   expect(existsSync(join(t.home.data, "PG_VERSION"))).toBe(false);
   await superPass(deps, st);
@@ -431,7 +431,7 @@ test("[IH20] repair refuses a stopped wide-listening database before starting an
   appendFileSync(join(t.home.data, "postgresql.auto.conf"), "\nlisten_addresses = '*'\n");
   let starts = 0;
   const services = { ...t.services, start: async (p: Parameters<typeof t.services.start>[0]) => { starts++; return await t.services.start(p); } };
-  const st: SuperState = { since: t.clock.now(), checkedAt: null, dbTries: [], slow: null };
+  const st: SuperState = { since: t.clock.now(), checkedAt: null, slow: null };
   await expect(superPass({ home: t.home, db: async () => null, clock: t.clock, machine: t.machine, log: t.log, services, tailscale: t.tailscale, programs: t.programs }, st)).rejects.toThrow("IH20");
   expect(starts).toBe(0);
   expect(await t.services.running("database")).toBe(false);
