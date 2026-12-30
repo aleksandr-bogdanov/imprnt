@@ -446,7 +446,11 @@ async function seeded(r: Rig) {
   await sql`insert into posts (chat, kind, text, stored_at, delivered_at, next_try_at, tries, cause, own_answer) values
     (${chat}, 'answer', 'hello', ${ago(2.9)}, ${ago(2.89)}, now(), 0, null, true), (${chat}, 'lineHandover', 'A fresh session took over.', ${ago(4)}, ${ago(3.99)}, now(), 1, 'busy', false),
     (${chat}, 'lineNoAnswer', 'No answer this time.', ${ago(1)}, null, now(), 3, '400 Invalid Form Body', false)`;
-  await sql`insert into questions (chat, person, kind, shows, buttons, asked_at, state) values (${chat}, ${p.id}, 'zone-undo', 'x', '[]', ${ago(5)}, 'open')`;
+  await sql`insert into questions (chat, person, kind, shows, buttons, asked_at, state) values
+    (${chat}, ${p.id}, 'zone-undo', 'x', '[{"role":"approve"}]', ${ago(5)}, 'open'),
+    (${chat}, ${p.id}, 'compacted', 'x', '[{"role":"look"}]', ${ago(5)}, 'open'),
+    (${chat}, ${p.id}, 'plugin-progress', 'x', '[]', ${ago(5)}, 'open'),
+    (${chat}, ${p.id}, 'compact-first', 'x', '[{"role":"choice"}]', ${ago(5)}, 'open')`;
   await sql`insert into questions (chat, person, kind, shows, buttons, asked_at, state, decided_at, by_person) values (${chat}, ${p.id}, 'new-chat', 'x', '[]', ${ago(5)}, 'approved', ${ago(4.5)}, ${p.id})`;
   await sql`insert into requests (chat, kind, person, args, asked_at, state, done_at) values
     (${chat}, 'change', ${p.id}, ${{ preset: "p1", harvest: true }}, ${ago(6)}, 'done', ${ago(5.9)}), (${chat}, 'compact', ${p.id}, ${{}}, ${ago(3)}, 'done', ${ago(2.9)})`;
@@ -478,6 +482,7 @@ async function seeded(r: Rig) {
 test("[GF10][GF24][GF25][GF26][GF27][GF28][GF29][GF30][GF31][GF32][GF33][GF34][GF35][GF36][GF37][GF38][GF39] every chart of every dashboard shows the household's data, its marks too, and the chat log shows a message by its length and a tool by its name, never their words", async () => {
   const r = await rig();
   await seeded(r);
+  expect(await r.h.sql`select kind from hub_v1_questions where state = 'open'`).toEqual([{ kind: "compact-first" }]);
   const empty: string[] = [];
   for (const f of dashboardFiles()) {
     const d = ready(f, r.h.t.home);

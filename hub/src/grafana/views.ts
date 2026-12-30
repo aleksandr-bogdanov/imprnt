@@ -183,7 +183,10 @@ export const VIEW_SCHEMA = [
    select ${CHAT_NAME} as chat, coalesce(pa.name, o.name) as person, q.kind, q.state, q.asked_at, q.decided_at, q.done_at, q.expires_at,
           extract(epoch from (coalesce(q.decided_at, now()) - q.asked_at))::double precision as wait_s, pb.name as decided_by, q.answer
    from questions q left join chats c on c.id = q.chat left join people o on o.id = c.person left join people pa on pa.id = q.person
-        left join people pb on pb.id = q.by_person`,
+        left join people pb on pb.id = q.by_person
+   -- Receipts can offer Undo. A look button or a progress message asks for no decision.
+   where q.state <> 'open' or (q.kind not in ('zone-undo', 'sync-merge', 'compacted')
+     and q.buttons @? '$[*] ? (@.role == "approve" || @.role == "choice")')`,
   // Each request a person made in a chat, a setup change, a compact or a harvest, and what it changed (GF29 GF30).
   `create or replace view hub_v1_requests as
    select ${CHAT_NAME} as chat, coalesce(p.name, o.name) as person, r.kind, r.state, r.step, r.asked_at, r.done_at,
