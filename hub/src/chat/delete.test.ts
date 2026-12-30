@@ -100,6 +100,9 @@ test("[CH23] a harvest of the chat running when the delete is approved stops fir
   const { h, mara } = await household({ harvester });
   onDone(async () => ended());
   const recipes = await h.chat(mara.id, "discord", "Recipes");
+  // A compact only starts a harvest when there is answered talk to save.
+  const message = h.discord.say(recipes.place, "111", "Soup for dinner?");
+  expect(await until(h, async () => !!(await h.message(message.id))?.delivered_at)).toBe(true);
   await request(h.sql, { chat: recipes.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() });
   expect(await until(h, () => harvester.runs.length > 0)).toBe(true);
   const ctx = await ownTurn(h, mara.discord!.id, mara.id);
