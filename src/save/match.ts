@@ -8,8 +8,6 @@ export interface Match {
   id: string;
   /** What matched, as the reply names it (IG12). */
   by: "title" | "file name" | "other name";
-  /** The new note's name that matched. */
-  name: string;
 }
 
 /** A note's names in the forms they are compared in, made once for every note a call compares. */
@@ -35,19 +33,19 @@ export function nameForms(others: Named[]) {
  */
 export function matchesOf(names: { title: string; fileName: string; aliases: string[] }, forms: NameForms[]): Match[] {
   const out: Match[] = [];
-  const found = (id: string, by: Match["by"], name: string) => {
-    if (!out.some((m) => m.id === id)) out.push({ id, by, name });
+  const found = (id: string, by: Match["by"]) => {
+    if (!out.some((m) => m.id === id)) out.push({ id, by });
   };
   for (const name of [names.title, ownName(names.title), names.fileName, ...names.aliases]) {
     const key = nameKey(name);
     if (!key) continue;
     for (const f of forms) {
       const hit = f.keys.find((k) => k.key === key);
-      if (hit) found(f.n.id, hit.by, name);
+      if (hit) found(f.n.id, hit.by);
     }
     if (key.includes("-")) continue;
     const carriers = forms.filter((f) => f.own.some((o) => o.words.includes(key)));
-    for (const f of carriers) found(f.n.id, f.own.find((o) => o.words.includes(key))!.by, name);
+    for (const f of carriers) found(f.n.id, f.own.find((o) => o.words.includes(key))!.by);
   }
   return out;
 }
