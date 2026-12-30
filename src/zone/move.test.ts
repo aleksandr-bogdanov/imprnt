@@ -147,7 +147,7 @@ test("[SZ30] a note that mixes household and personal facts is split once: each 
   expect(t.read("wiki/finances/car-policy.md")).toBe(own("88"));
 });
 
-test("[SZ12][SZ22] sharing an archive document's card: the card is in the zone, its file in the zone's _files/ under the same name, outside git", () => {
+test("[SZ12][SZ22][SZ38] sharing an archive document's card: the card is in the zone, its file in the zone's _files/ under the same name, outside git", () => {
   seedZone();
   const card = note({ type: "document", summary: "The car lease.", tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, "Lease", "Lease with [[household/orgs/allsure]], number 7731.");
   const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "own" }], now: NOW });
@@ -160,6 +160,9 @@ test("[SZ12][SZ22] sharing an archive document's card: the card is in the zone, 
   expect(readFileSync(join(zone, "_files", name), "utf8")).toBe("lease");
   expect(zread(`${id}.md`)).toContain(`[[household/_files/${name}]]`);
   expect(gitOut(zone, "ls-files")).not.toContain("_files/");
+  undo(t.vault, r.commit!);
+  expect([t.has(file), zhas(`_files/${name}`), t.has(`wiki/${id}.md`)]).toEqual([true, false, true]);
+  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
 });
 
 test("[SZ34][SZ14] two excerpts of one record shared the same day each keep their own name: both notes move, nothing is lost", () => {
@@ -276,16 +279,4 @@ test("[SZ06] the zone's folder, the way to it and its git folder are the vault's
   expect(r.status).toBe("refused");
   expect([gitOut(outside, "rev-parse", "HEAD"), existsSync(join(outside, "life", "boiler.md"))]).toEqual([before, false]);
   expect(refusal(() => move(t.vault, { note: "household/life/car-insurance", to: "own", now: NOW })).code).toBe("MOVE_REFUSED");
-});
-
-test("[SZ12][SZ38] Undo of sharing an archive card brings its file back from the zone's _files/ to files/", () => {
-  seedZone();
-  const card = note({ type: "document", summary: "The car lease.", tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, "Lease", "Lease with [[household/orgs/allsure]], number 7731.");
-  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "own" }], now: NOW });
-  if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
-  const { card: id, file } = a.kept[0]!;
-  const r = move(t.vault, { note: id, to: "shared", now: NOW });
-  undo(t.vault, r.commit!);
-  expect([t.has(file), zhas(`_files/${file.split("/").pop()}`), t.has(`wiki/${id}.md`)]).toEqual([true, false, true]);
-  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
 });
