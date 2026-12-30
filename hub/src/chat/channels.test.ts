@@ -89,19 +89,20 @@ test("[CH53] a chat whose channel is gone can be reconnected in words too, and a
 
 test("[CH09][CH56][CH06] a channel made by hand in the chats' folder becomes a chat of the person who made it, with their defaults and no preview; one with a used name gets the next free number, and General says so", async () => {
   const { h, mara } = await household();
-  // Mara's own default is not the household's: another preset, another model it offers, another effort.
+  // Chats use the preset's own model even when it offers workers another one (EN07).
   const { setting } = await import("./test-chats.ts");
   const { OPUS } = await import("./test-chats.ts");
   const { presetId } = await import("../engines/presets.ts");
-  const hers = { engine: "claude-code", model: "sonnet", models: ["haiku"], provider: "anthropic", effort: "low", pays: "plan" } as const;
-  setting(h, { presets: [OPUS, hers], people: { [String(mara.id)]: { preset: presetId(hers as never), model: "haiku" } } });
+  const hers = { ...OPUS, model: "sonnet", models: ["haiku"], effort: "low" };
+  setting(h, { presets: [OPUS, hers], people: { [String(mara.id)]: { preset: presetId(hers) } } });
   await h.chat(mara.id, "discord", "Recipes");
   const plain = h.discord.channel("garden", 0, h.folders!.chats, "111");
   const used = h.discord.channel("🍲-recipes", 0, h.folders!.chats, "111");
   expect(await until(h, async () => !!(await chatNamed(h, "garden")) && !!(await chatNamed(h, "🍲-recipes 2")), 40)).toBe(true);
   const garden = (await chatNamed(h, "garden"))!;
   expect({ person: Number(garden.person), place: garden.place, state: garden.state, engine: garden.engine, preset: garden.preset, model: garden.model })
-    .toEqual({ person: Number(mara.id), place: plain.id, state: "open", engine: "claude-code", preset: presetId(hers as never), model: "haiku" });
+    .toEqual({ person: Number(mara.id), place: plain.id, state: "open", engine: "claude-code", preset: presetId(hers), model: null });
+  expect(garden.preset_follows).toBe(true);
   expect(h.discord.channels.get(used.id)!.name).toBe("🍲-recipes 2");
   expect(await h.sql`select * from questions`).toEqual([]);
   expect(await until(h, () => read(h, mara.discord!.place).includes(line("lineMadeByHandRenamed", { other: "Recipes", old: "🍲-recipes", new: "🍲-recipes 2" })))).toBe(true);
@@ -110,7 +111,7 @@ test("[CH09][CH56][CH06] a channel made by hand in the chats' folder becomes a c
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   // Its engine starts on her setup.
   const args = h.t.engines.calls().at(-1)!.args;
-  expect(args[args.indexOf("--model") + 1]).toBe("haiku");
+  expect(args[args.indexOf("--model") + 1]).toBe("sonnet");
   expect(args[args.indexOf("--effort") + 1]).toBe("low");
   // With no machine of her own, a channel she makes by hand runs on the household's default machine (CH06).
   setting(h, { householdMachine: "attic" });
