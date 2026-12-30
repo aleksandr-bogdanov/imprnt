@@ -83,15 +83,15 @@ export function withStamp(line: string, said: string, by: string, row: boolean):
 }
 
 /** Who said a line and when, or null: the mark at its end, before a block mark, else at the end of a table row's last cell with text (SZ37). */
-export function stampOf(line: string): { stamp: string; said: string; by: string } | null {
+function stampOf(line: string): string | null {
   const m = line.trimEnd().replace(REF, "").match(STAMP) ?? (line.includes("|") ? cellsOf(line).map((c) => c.trim()).filter(Boolean).pop()?.match(STAMP) : null);
-  return m ? { stamp: m[0], said: m[1]!, by: m[2]! } : null;
+  return m?.[0] ?? null;
 }
 
 /** The text without its last copy of a stamp. */
 const unstamp = (text: string, stamp: string) => { const at = text.lastIndexOf(stamp); return at < 0 ? text : text.slice(0, at) + text.slice(at + stamp.length); };
 /** A line without its stamp, its list mark and a row's spacing, so a told line is found however the model spaced it. */
-const bare = (l: string) => { const s = stampOf(l); return (s ? unstamp(l, s.stamp) : l).trim().replace(/^(?:[-*+]|\d+[.)])[ \t]+/, "").replace(/^\||\|$/g, "").replace(/\s*\|\s*/g, "|").trim(); };
+const bare = (l: string) => { const s = stampOf(l); return (s ? unstamp(l, s) : l).trim().replace(/^(?:[-*+]|\d+[.)])[ \t]+/, "").replace(/^\||\|$/g, "").replace(/\s*\|\s*/g, "|").trim(); };
 
 /**
  * The text with who told each told line and when, inside the fact, in a table row's last cell (SZ37); or the told
@@ -136,7 +136,7 @@ export function applyFacts(body: string, facts: Fact[], teller: { person: string
   const fields: Record<string, Field> = {};
   const missing: string[] = [];
   const content = (l: string) => l.slice(l.match(PREFIX)![0].length).replace(/\r$/, "").replace(REF, "");
-  const stampless = (l: string) => { const s = stampOf(l); return s ? unstamp(l, s.stamp) : l; };
+  const stampless = (l: string) => { const s = stampOf(l); return s ? unstamp(l, s) : l; };
   for (const fact of facts) {
     const want = fact.replaces.trim();
     const code = markdownLines(lines.join("\n")).map((l) => l.code);
