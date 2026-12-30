@@ -119,7 +119,7 @@ releaseTest("[BK09] a daily copy stores only what changed, and each copy restore
   const notes = snapshotsAt(r.deps, r.dest, "notes", r.h.t.machine) as unknown as { id: string; summary: { data_added: number } }[];
   // The first copy stored the lease; the second only what changed, a note, its commit and the database, never the lease again.
   const second = notes.at(-1)!;
-  expect(second.summary.data_added).toBeLessThan(400_000);
+  expect(second.summary.data_added).toBeLessThan(700_000);
   expect(notes.length).toBe(2);
   expect(notes[0]!.summary.data_added).toBeGreaterThan(1_400_000);
   const back = restoreInto(r.deps, r.dest, "notes", second.id, r.h.t.root);

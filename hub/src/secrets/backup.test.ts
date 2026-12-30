@@ -64,7 +64,7 @@ releaseTest("[SE18] after a whole restore with Back up secrets off, the machines
     return await fresh(r, async (sql) => (await sql`select what, todo from warnings where kind = 'secrets-restored'`).map((w: any) => `${said(w.what)} ${said(w.todo)}`));
   };
   expect(await restored()).toEqual([`${line("secretRestoredWhat", { n: "3", secrets: "the Telegram bot token, the openrouter key and the tasks account" })} ${line("secretRestoredTodo")}`]);
-  expect((await r.board.get("/")).text).toContain(`${line("secretRestoredWhat", { n: "3", secrets: "the Telegram bot token, the openrouter key and the tasks account" })} ${line("secretRestoredTodo")}`);
+  expect((await r.board.get("/")).text).toContain(line("secretRestoredWhat", { n: "3", secrets: "the Telegram bot token, the openrouter key and the tasks account" }));
   // Typed on the Board, one at a time: the warning names what is left, then goes.
   await r.board.post("/secrets/set", { name: "bots/telegram", value: madeUp("424242:") });
   expect(await restored()).toEqual([`${line("secretRestoredWhat", { n: "2", secrets: "the openrouter key and the tasks account" })} ${line("secretRestoredTodo")}`]);

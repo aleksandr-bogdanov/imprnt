@@ -223,7 +223,7 @@ releaseTest("[SY24] two versions of one note are merged by an agent on the machi
   // Only the sync asks this kind: an agent's Ask cannot name a commit for Undo to revert.
   const asked = await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask", arguments: { action: { kind: "sync-merge", copy: `vault:${mara}`, commit: "HEAD", notes: [], shows: "Undo this?" } } } },
     { home: r.h.t.home, chat: Number(q.chat), person: mara, clock: r.h.t.clock }) as { result: { content: { type: string; text: string }[]; isError: boolean } };
-  expect(asked.result).toEqual({ content: [{ type: "text", text: line("mcpAskOwnTool", { kind: "sync-merge" }) }], isError: true });
+  expect(asked.result).toEqual({ content: [{ type: "text", text: line("mcpAskOwnTool", { kind: "sync-merge" }) }, { type: "text", text: line("mcpRefusedNext") }], isError: true });
   // Undo on the main machine reverts the merge: both versions are back in the note, and the sync stops on it there.
   const deps = { sql: r.h.sql, settingsFile: r.h.t.home.settings, clock: r.h.t.clock };
   const o = await decide(deps, Number(q.id), Number(q.version), 0, mara, r.h.t.clock.now());
@@ -238,7 +238,7 @@ releaseTest("[SY24] two versions of one note are merged by an agent on the machi
   expect(back).toContain("Plate KA-124.");
   expect(back).toContain("Plate KA-125.");
   expect((await syncRun(r.main)).copies[0]).toMatchObject({ state: "failed", clash: ["wiki/life/car.md"] });
-  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault: ${line("syncClashValue", { notes: `Car ${line("syncTwoVersionsTodo", { machine: r.h.t.machine, notes: "Car", vault: "Mara Lind's vault" })}` })}`);
+  expect(await shown(r.h.sql)).toContain(`${line("syncTwoVersions", { vault: "Mara Lind's vault", notes: `Car ${line("syncTwoVersionsTodo", { machine: r.h.t.machine, notes: "Car", vault: "Mara Lind's vault" })}` })}`);
 }, SLOW);
 
 releaseTest("[SY12][SY13] a merge code refuses stops the sync on that vault, both versions stay in the note and the Board names it; once the note holds one version the next run carries on by itself", async () => {
@@ -250,7 +250,7 @@ releaseTest("[SY12][SY13] a merge code refuses stops the sync on that vault, bot
   expect(note).toContain("Plate KA-124.");
   expect(note).toContain("Plate KA-125.");
   expect(read(r.vault(mara), "wiki/life/car.md")).toBe("# Car\n\nPlate KA-124.\n");
-  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault: ${line("syncClashValue", { notes: `Car ${line("syncTwoVersionsTodo", { machine: "Attic", notes: "Car", vault: "Mara Lind's vault" })}` })}`);
+  expect(await shown(r.h.sql)).toContain(`${line("syncTwoVersions", { vault: "Mara Lind's vault", notes: `Car ${line("syncTwoVersionsTodo", { machine: "Attic", notes: "Car", vault: "Mara Lind's vault" })}` })}`);
   expect(sh(mine, "status", "--porcelain")).toBe("");
   // The next run stops again, and asks no agent: the note still holds both versions.
   expect((await syncRun(attic.deps)).copies[0]).toMatchObject({ state: "failed", clash: ["wiki/life/car.md"] });

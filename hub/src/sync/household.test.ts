@@ -87,7 +87,7 @@ releaseTest("[IH30] with the sync's own copies, Retire machine counts the added 
   let said: string | null = null;
   void x.board.post("/machines/retire", { machine: "attic" }).then((r) => { said = r.text; });
   expect(await x.until(() => said !== null, 120)).toBe(true);
-  expect(said!).toContain(`Not retired: Attic still has ${line("leftCopy", { count: "1" })}`);
+  expect(said!).toContain(line("retireRefused", { machine: "Attic", left: line("leftCopy", { count: "1" }) }));
   expect((await x.h.sql`select state from machines where machine = 'attic'`)[0].state).toBe("joined");
 }, SLOW);
 

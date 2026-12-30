@@ -75,7 +75,7 @@ releaseTest("[X25][BK03][BK16][BD57][GF18] old history leaves the live database 
   expect((await talkOf(r.h.sql, { id: chat, harvested_to: null })).filter((t) => t.kind === undefined).map((t) => t.text)).toEqual(["recent recipe"]);
   const page = await r.board.get(`/chats/${chat}`);
   expect(page.text).not.toContain("old <recipe>");
-  expect(page.text).toContain("Older history moved to the backups");
+  expect(page.text).toContain("Older activity was archived to backups");
   expect(page.html).toContain('href="/backup"');
   const copy = await copyOf(r);
   expect((await r.board.get(`/backup?copy=${copy}`)).text).toContain(line("backupReadHistory"));
@@ -86,7 +86,7 @@ releaseTest("[X25][BK03][BK16][BD57][GF18] old history leaves the live database 
   expect(read.text).toContain("old card");
   expect(read.html).toContain("old &lt;recipe&gt;");
   expect(read.html).not.toContain("old <recipe>");
-  expect((await r.board.get(`/messages/${old}`)).text).toContain("This message moved to the backups");
+  expect((await r.board.get(`/messages/${old}`)).text).toContain("This message moved to backups");
   const recovery = readRecovery(r.h.t.home)!;
   expect(await restoreWhole({ home: r.h.t.home, programs: r.h.t.programs, machine: null, clock: r.h.t.clock, recovery, services: r.h.t.services, address: "127.0.0.1" })).toMatchObject({ ok: true });
   const sql = connect(r.h.t.home, machineLogin(r.h.t.machine), undefined, 1);

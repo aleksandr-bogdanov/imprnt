@@ -19,7 +19,7 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   // Core from this repo makes the person's vault, as at the install.
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
-  expect((await board.get("/settings/people/new")).text).toContain(`Add a person ${line("personAddAbout")}`);
+  expect((await board.get("/settings/people/new")).text).toContain(`Add person ${line("personAddAbout").replace(/\.$/, "")}`);
   // Sam has a server of his own, as each Discord person does (IH26).
   const server = h.discord.addServer("Okafor home");
   h.discord.person("222", "Sam Okafor", [], server);
@@ -43,7 +43,7 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   expect(general).toMatchObject({ general: true, machine: h.t.machine });
   // A second press for the same account adds nobody twice.
   const again = await board.post("/people/add", { accounts: `discord 222 ${server}` });
-  expect(again.text).toContain(`Not added: discord 222 ${server} is Sam Okafor's already.`);
+  expect(again.text).toContain(`Could not add person: discord 222 ${server} is Sam Okafor's already.`);
   expect((await h.sql`select count(*)::int as n from people where name = 'Sam Okafor'`)[0].n).toBe(1);
   // Sam writes to the bot as soon as the step ended, and is answered, not taken for a stranger.
   h.script({ steps: [{ text: "Hello Sam." }] });

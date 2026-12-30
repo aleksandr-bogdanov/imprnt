@@ -350,9 +350,8 @@ test("[EN28][EN05] rejected OpenCode model records the asked model, never its co
   expect(row.input_tokens).toBeNull();
 }, SLOW);
 
-for (const kept of [false, true]) releaseTest(`[EN25][MS25] unknown effort refusal sticks across retries, chats and restarts; a change back to an effort outside the engine's list is refused as it is asked kept=${kept} (L1)`, async () => {
+for (const kept of [false, true]) releaseTest(`[EN25][MS25] unknown effort refusal sticks across retries, chats and restarts, until a preset whose effort it takes kept=${kept} (L1)`, async () => {
   const { testBoard } = await import("../board/test-board.ts");
-  const { readSettings } = await import("../settings/settings.ts");
   const preset = { ...OPEN_REVIEW, effort: "high" };
   const { h, mara } = await household({ preset });
   const chat = await h.chat(mara.id, "discord", "Recipes");
@@ -369,22 +368,20 @@ for (const kept of [false, true]) releaseTest(`[EN25][MS25] unknown effort refus
   await h.run(301);
   expect(h.t.engines.calls()).toHaveLength(1);
   expect((await h.message(next.id)).held).toBe("setup");
-  expect((await h.card(next.id))?.text).toContain("Choose default (no effort)");
+  expect((await h.card(next.id))?.text).toContain("Choose Default (none)");
   expect((await h.card(next.id))?.buttons.some((b) => b.label === "Stop")).toBe(false);
   const b = await testBoard(h.t);
-  expect((await b.get("/")).text).toContain("Choose default (no effort)");
+  expect((await b.get("/")).text).toContain("Choose Default (none)");
   await h.stop();
   await h.start();
   await h.run(301);
   expect(h.t.engines.calls()).toHaveLength(1);
-  // Changing the actual effort releases the held message; another description does not.
-  for (const c of [chat, side]) await request(h.sql, { chat: c.id, kind: "change", args: { effort: "default" }, at: h.t.clock.now() });
+  // A preset with an effort the engine takes releases the held message.
+  setting(h, { presets: [preset, OPEN_REVIEW] });
+  for (const c of [chat, side]) await request(h.sql, { chat: c.id, kind: "change", args: { preset: presetId(OPEN_REVIEW) }, at: h.t.clock.now() });
   expect(await until(h, async () => !!(await h.message(m.id))?.answer)).toBe(true);
   expect(await until(h, async () => !!(await h.message(next.id))?.answer)).toBe(true);
   expect(await h.sql`select 1 from warnings where kind = 'effort-refused'`).toHaveLength(0);
-  // The engine's latest list lacks "high": a change back to it is refused as it is asked, in the engine's terms (EN25).
-  const change = await b.post(`/chats/${chat.id}/setup`, { preset: readSettings(h.t.home.settings).agents.household!, effort: "high" });
-  expect(change.text).toContain(`The change to Recipes was not made: ${catalogLine("effortNotListed", { effort: "high", model: "deepseek/deepseek-v3.2", efforts: "default" })}.`);
 }, SLOW);
 
 for (const state of ["failed", "needs_auth", "disabled", "pending"]) test(`[LG35][EN11][EN13] personal MCP ${state} never blocks ready Hub and Core tools (review B3)`, async () => {

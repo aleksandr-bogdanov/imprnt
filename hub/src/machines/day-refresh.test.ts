@@ -267,7 +267,7 @@ test("[IH29][GF23] Docker stopping during dashboard synchronization leaves the U
 const grafanaStates = {
   taken: { platform: "linux", said: "the Hub did not make it, so Grafana was not started", kind: "grafana-taken" },
   "taken on macOS": { platform: "darwin", said: "the Hub did not make it, so Grafana was not started", kind: "grafana-taken" },
-  "login item": { platform: "darwin", said: "Docker Desktop login item the Hub did not make", kind: null },
+  "login item": { platform: "darwin", said: "has an existing Docker Desktop login item", kind: null },
   "not answering": { platform: "linux", said: WAITS, kind: "repairGrafanaHealth" },
   "failed run": { platform: "linux", said: "Docker could not start Grafana's containers", kind: "repairGrafanaGone" },
   "API error": { platform: "linux", said: WAITS, kind: "repairGrafanaDashboards" },

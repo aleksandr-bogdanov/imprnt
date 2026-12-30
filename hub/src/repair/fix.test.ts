@@ -246,8 +246,8 @@ releaseTest("[SR21][X32] an approved fix is a turn: its record holds Vault Check
   const told = await h.sql`select chat, shows, buttons from questions where kind = 'zone-undo'`;
   expect(told.length).toBe(1);
   expect(Number(told[0].chat)).toBe(Number(general.id));
-  expect(told[0].shows).toContain("Shed (new, in your notes)");
-  expect(told[0].buttons.map((b: { label: string }) => b.label)).toContain(line("buttonUndo"));
+  expect(told[0].shows).toContain("New note: **Shed**");
+  expect(told[0].buttons.map((b: { label: string }) => b.label)).toContain(line("buttonShowChanges"));
 }, SLOW);
 
 test("[SR21] a fix interrupted before its turn record fails and permits a fresh press", async () => {
