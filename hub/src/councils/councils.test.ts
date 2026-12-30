@@ -1436,26 +1436,10 @@ test("[CO31] a follow-up to a kept council starts its own chain: the first reque
   expect(Number((await h.sql`select chain from messages where kind = 'council' order by id desc limit 1`)[0].chain)).toBe(Number(m.id));
 }, SLOW);
 
-test("[CO39] an empty reply to a stuck council's Carry on is no answer: Finish from saved answers still writes the council's one answer", async () => {
-  const { h, mara } = await household();
-  const recipes = await h.chat(mara.id, "discord", "Recipes");
-  h.script({ cases: [{ when: SEAT, steps: [{ text: "Saved: pea." }] }, { when: NEWS, steps: [{ tool: "Bash", input: { command: "make soup" } }, { die: true }] }] });
-  await h.run(1);
-  await asked(h, recipes.id, mara.id, { seats: [{}] });
-  expect(await until(h, async () => (await councils(h))[0]?.state === "stuck", 120)).toBe(true);
-  expect(await until(h, async () => !!(await openQuestion(h, "council-finish")) && !!(await openQuestion(h, "cut-off")), 20)).toBe(true);
-  // Carry on: the chat's turn replies with nothing.
-  h.script({ steps: [{ text: "  " }] });
-  await press(h, "cut-off", "Carry on");
-  expect(await until(h, async () => (await h.sql`select answer from messages where kind = 'carry-on'`)[0]?.answer === "", 60)).toBe(true);
-  expect((await councils(h))[0].state).toBe("stuck");
-  h.script({ cases: [{ when: "Saved: pea.", steps: [{ text: "From the saved answers: pea soup." }] }] });
-  await press(h, "council-finish", catalogLine("buttonFinish"));
-  expect(await until(h, async () => (await councils(h))[0]?.state === "done", 60)).toBe(true);
-  expect((await councils(h))[0].answer).toBe("From the saved answers: pea soup.");
-}, SLOW);
-
-test("[CO39] Finish pressed while the chat's Carry on is still running does nothing yet and keeps its button: once that reply comes back empty, Finish writes the council's one answer", async () => {
+for (const [early, title] of [
+  [false, "an empty reply to a stuck council's Carry on is no answer: Finish from saved answers still writes the council's one answer"],
+  [true, "Finish pressed while the chat's Carry on is still running does nothing yet and keeps its button: once that reply comes back empty, Finish writes the council's one answer"],
+] as const) test(`[CO39] ${title}`, async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   h.script({ cases: [{ when: SEAT, steps: [{ text: "Saved: pea." }] }, { when: NEWS, steps: [{ tool: "Bash", input: { command: "make soup" } }, { die: true }] }] });
@@ -1464,14 +1448,17 @@ test("[CO39] Finish pressed while the chat's Carry on is still running does noth
   expect(await until(h, async () => (await councils(h))[0]?.state === "stuck", 120)).toBe(true);
   expect(await until(h, async () => !!(await openQuestion(h, "council-finish")) && !!(await openQuestion(h, "cut-off")), 20)).toBe(true);
   const go = join(h.t.root, "carry.json");
-  h.script({ steps: [{ wait: go }] });
+  h.script({ steps: early ? [{ wait: go }] : [{ text: "  " }] });
   await press(h, "cut-off", "Carry on");
-  expect(await until(h, async () => (await h.sql`select taken from messages where kind = 'carry-on'`)[0]?.taken === true, 60)).toBe(true);
-  const q = await press(h, "council-finish", catalogLine("buttonFinish"));
-  expect(await until(h, () => questionPost(h, q.platform_id).buttons.some((x) => x.label === catalogLine("buttonFinish")), 20)).toBe(true);
-  expect((await councils(h))[0].state).toBe("stuck");
-  writeFileSync(go, JSON.stringify([{ text: "  " }]));
+  if (early) {
+    expect(await until(h, async () => (await h.sql`select taken from messages where kind = 'carry-on'`)[0]?.taken === true, 60)).toBe(true);
+    const q = await press(h, "council-finish", catalogLine("buttonFinish"));
+    expect(await until(h, () => questionPost(h, q.platform_id).buttons.some((x) => x.label === catalogLine("buttonFinish")), 20)).toBe(true);
+    expect((await councils(h))[0].state).toBe("stuck");
+    writeFileSync(go, JSON.stringify([{ text: "  " }]));
+  }
   expect(await until(h, async () => (await h.sql`select answer from messages where kind = 'carry-on'`)[0]?.answer === "", 60)).toBe(true);
+  if (!early) expect((await councils(h))[0].state).toBe("stuck");
   h.script({ cases: [{ when: "Saved: pea.", steps: [{ text: "From the saved answers: pea soup." }] }] });
   await press(h, "council-finish", catalogLine("buttonFinish"));
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 60)).toBe(true);
