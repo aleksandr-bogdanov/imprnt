@@ -10,7 +10,7 @@ import { accountName, linkFree, writeInHome, type Home } from "./home.ts";
 import type { Machine } from "./prerequisites.ts";
 import { PASSWORD_REQUIRED, runProgram } from "./runner.ts";
 import { runInteractive } from "./runner-interactive.ts";
-import { checkService, PARTS, HUB_LABEL, labelOf, renderServices, ServiceError, writeServices, type Part, type Program, type Services } from "./services.ts";
+import { PARTS, HUB_LABEL, labelOf, renderServices, ServiceError, writeServices, type Part, type Program, type Services } from "./services.ts";
 
 // The native manager owns unattended startup (IH04): system launchd daemons on macOS,
 // enabled systemd user units with lingering on Linux. Only the Hub's own definitions are registered.
@@ -28,7 +28,6 @@ export interface ManagerDeps {
   clock: Clock;
   /** The account the manager's services run as. */
   uid?: number;
-  account?: string;
   /** The system daemon directory; tests supply a private stand-in. */
   daemonDirectory?: string;
   sudoersDirectory?: string;
@@ -89,7 +88,7 @@ export function managerServices(d: ManagerDeps): Services {
     catch { bun = serviceBun(d.programs.path, d.hub.bun); }
     return { ...d.hub, bun };
   };
-  const rendered = () => renderServices(d.platform, d.home, currentHub(), d.programs, d.account);
+  const rendered = () => renderServices(d.platform, d.home, currentHub(), d.programs);
   /**
    * A part's definition, written into the home where it is missing before the manager is asked to load it, so a fresh
    * install and a whole restore start from nothing (SR08). Updates replace a changed definition (IH17).
@@ -99,7 +98,6 @@ export function managerServices(d: ManagerDeps): Services {
     // Its definition, its log and the folders on their way checked before the manager is asked anything, a link
     // among them refused (X42); then the definition and its folders written where they are missing, by the one
     // writer, so a fresh install and a whole restore start from nothing (SR08).
-    checkService(d.home, r);
     writeServices(d.home, [r]);
     return r.file;
   };
@@ -147,7 +145,7 @@ export function managerServices(d: ManagerDeps): Services {
     const sudoersDirectory = d.sudoersDirectory ?? (process.env.IMPRNT_HUB_FAKES === "1" ? join(d.home.root, "fake-sudoers") : "/etc/sudoers.d");
     const helperName = macHelperName(d.home, uid);
     const sudoers = join(sudoersDirectory, helperName);
-    const account = d.account ?? accountName();
+    const account = accountName();
     // Sudoers has its own grammar. Refuse metacharacters instead of broadening the grant.
     const sudoWord = (s: string) => {
       if (!/^[a-zA-Z0-9_/. -]+$/.test(s)) throw new ServiceError({ key: "repairCauseHelperPath" });

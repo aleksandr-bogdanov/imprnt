@@ -145,7 +145,7 @@ test(`[IH16][IH04][X05][X07] ${ending} at the Mac service helper's administrator
   if (ending === "manager refuses") fake.set({ ...fake.state(), failures: { enable: { code: 1, err: "Could not enable service: Operation not permitted\n" } } });
   // The fake manager's own sudo moves behind a wrapper that prompts on the terminal for the helper's installation.
   const real = join(t.root, "realbin"); mkdirSync(real);
-  for (const f of readdirSync(t.bin)) if (["launchctl", "systemctl", "loginctl", "sudo", "install", "visudo", "cat"].includes(f) || f.startsWith(".")) copyFileSync(join(t.bin, f), join(real, f));
+  for (const f of readdirSync(t.bin)) if (["launchctl", "systemctl", "loginctl", "sudo", "install", "visudo"].includes(f) || f.startsWith(".")) copyFileSync(join(t.bin, f), join(real, f));
   for (const f of readdirSync(t.bin)) if (!existsSync(join(real, f)) && readFileSync(join(t.bin, f), "utf8").trim() === managerDir) copyFileSync(join(t.bin, f), join(real, f));
   const calls = join(t.root, "sudo-calls"), pids = join(t.root, "sudo-pids"), driverPid = join(t.root, "driver-pid"), driver = join(t.root, "driver.ts");
   writeFileSync(join(t.bin, "sudo"), `#!${process.execPath}

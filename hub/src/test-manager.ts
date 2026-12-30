@@ -1,7 +1,7 @@
 // Test-only native managers. Their persistent boot registrations are separate from loaded processes:
 // reboot loses every loaded service, then loads only enabled units or system daemon files.
 import { spawn } from "node:child_process";
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, openSync, closeSync, statSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, openSync, closeSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 interface Loaded { domain?: string; running: boolean; file: string; definition?: string; pid?: number; env?: Record<string, string> }
@@ -17,7 +17,6 @@ export interface ManagerState {
   admin?: boolean;
   /** A user manager reachable only through this test account's runtime directory and bus. */
   userBus?: { runtime: string; address: string };
-  guiLogin?: boolean;
   failures?: Record<string, { code: number; err: string }>;
   env?: Record<string, string>;
 }
@@ -79,7 +78,7 @@ export function installFakeManager(bin: string, dir: string, state: ManagerState
   mkdirSync(join(dir, "LaunchDaemons"), { recursive: true });
   mkdirSync(join(dir, "sudoers.d"), { recursive: true });
   writeFileSync(join(bin, DIR), dir);
-  for (const name of ["launchctl", "systemctl", "loginctl", "sudo", "install", "visudo", "cat"]) {
+  for (const name of ["launchctl", "systemctl", "loginctl", "sudo", "install", "visudo"]) {
     writeFileSync(join(bin, name), `#!${process.execPath} ${import.meta.path}\n`);
     chmodSync(join(bin, name), 0o755);
   }
@@ -135,7 +134,6 @@ async function main(program: string, dir: string, args: string[]): Promise<numbe
     const text = privilegedRead(args[2]!);
     return text.split("\n").filter(Boolean).every((l) => /^\S+ ALL=\(root\) NOPASSWD: \/.*PrivilegedHelperTools\/imprnt-hub-\d+(?:-[a-f0-9]{64})? (register|start|stop|remove|uninstall)( |$)/.test(l)) ? 0 : 1;
   }
-  if (program === "cat") { out(privilegedRead(args[0]!)); return 0; }
   if (program === "sudo") {
     const noninteractive = args[0] === "-n";
     const listing = noninteractive && args[1] === "-l";
@@ -159,13 +157,10 @@ async function main(program: string, dir: string, args: string[]): Promise<numbe
       const bin = dirname(resolve(process.argv[2]!));
       const quoted = (p: string) => "'" + p.replaceAll("'", "'\\''") + "'";
       const supplied = script!.replaceAll("/usr/bin/install", quoted(join(bin, "install")))
-        .replaceAll("/usr/sbin/visudo", quoted(join(bin, "visudo"))).replaceAll("/bin/cat", quoted(join(bin, "cat")))
+        .replaceAll("/usr/sbin/visudo", quoted(join(bin, "visudo")))
         .replace('until p == "/"', `until p == "${dir}"`);
       const child = Bun.spawn(["/bin/sh", "-c", supplied, name, ...parameters], { env: { HOME: dir, PATH: bin }, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
       return await child.exited;
-    }
-    if (command === "/bin/rm" && rest.every((p) => [join(dir, "LaunchDaemons"), join(dir, "sudoers.d")].includes(dirname(p)))) {
-      for (const p of rest) rmSync(p); return 0;
     }
     return 1;
   }
@@ -178,7 +173,7 @@ async function main(program: string, dir: string, args: string[]): Promise<numbe
     const [cmd, ...rest] = args;
     const failure = s.failures?.[cmd!];
     if (failure) { process.stderr.write(failure.err); return failure.code; }
-    if (rest[0]?.startsWith("gui/") && !s.guiLogin) return 112;
+    if (rest[0]?.startsWith("gui/")) return 112;
     const label = (t: string) => t.split("/").at(-1)!;
     if (cmd === "print-disabled") { for (const l of s.disabled ?? []) out(`"${l}" => ${s.disabledFormat ?? "disabled"}\n`); return 0; }
     if (cmd === "enable") { s.disabled = (s.disabled ?? []).filter((l) => l !== label(rest[0]!)); save(); return 0; }
@@ -220,12 +215,12 @@ async function main(program: string, dir: string, args: string[]): Promise<numbe
   if (cmd === "is-active") { const l = s.loaded[label(rest[0]!)]; out(l?.running ? "active\n" : "inactive\n"); return l?.running ? 0 : 3; }
   if (cmd === "is-enabled") { const yes = !!s.enabled?.[label(rest[0]!)]; out(yes ? "enabled\n" : "disabled\n"); return yes ? 0 : 1; }
   if (cmd === "show") { out(rest.includes("FragmentPath") ? (s.loaded[label(rest.at(-1)!)]?.file ?? "") : s.loaded[label(rest.at(-1)!)] ? "loaded\n" : "not-found\n"); return 0; }
-  if (cmd === "enable" || cmd === "link") {
+  if (cmd === "enable") {
     const file = rest.at(-1)!;
     if (!existsSync(file)) return 1;
     const l = label(basename(file));
     s.loaded[l] ??= { running: false, file, definition: readFileSync(file, "utf8") };
-    if (cmd === "enable") (s.enabled ??= {})[l] = file;
+    (s.enabled ??= {})[l] = file;
     save(); return 0;
   }
   if (cmd === "disable") { delete s.enabled?.[label(rest[0]!)]; save(); return 0; }
