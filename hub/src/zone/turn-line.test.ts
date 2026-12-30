@@ -516,6 +516,7 @@ test("[X32][CH17] a kept turn records its folder without a Core receipt and keep
   const { h, vault } = m;
   const gate = join(h.t.root, "kept-end.json");
   h.script({ steps: [{ text: "Working." }, { wait: gate }, { text: "Done." }] });
+  await h.sql`update chats set kept = true where general`;
   await h.start();
   const [g] = await h.sql`select id, place from chats where general`;
   const message = h.discord.say(g.place, "111", "write a note");
