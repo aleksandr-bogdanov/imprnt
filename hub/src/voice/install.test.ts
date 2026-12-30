@@ -157,13 +157,13 @@ test("[VN04] Deepgram out of the box: its pre-recorded API gets each piece as a 
   const h = await chatHome();
   symlinkSync(realpathSync(Bun.which("ffmpeg")!), join(h.t.bin, "ffmpeg"));
   await h.person("Mara Lind", { telegram: 501 });
-  const heard: { path: string; model: string | null; auth: string | null; type: string | null; riff: string }[] = [];
+  const heard: { path: string; model: string | null; language: string | null; auth: string | null; type: string | null; riff: string }[] = [];
   const server = Bun.serve({
     hostname: "127.0.0.1", port: 0,
     fetch: async (req) => {
       const u = new URL(req.url);
       const body = new Uint8Array(await req.arrayBuffer());
-      heard.push({ path: u.pathname, model: u.searchParams.get("model"), auth: req.headers.get("authorization"), type: req.headers.get("content-type"), riff: new TextDecoder().decode(body.subarray(0, 4)) });
+      heard.push({ path: u.pathname, model: u.searchParams.get("model"), language: u.searchParams.get("language"), auth: req.headers.get("authorization"), type: req.headers.get("content-type"), riff: new TextDecoder().decode(body.subarray(0, 4)) });
       return Response.json({ results: { channels: [{ alternatives: [{ transcript: "pick up the parcel", confidence: 0.98 }] }] } });
     },
   });
@@ -171,11 +171,11 @@ test("[VN04] Deepgram out of the box: its pre-recorded API gets each piece as a 
     const fakes = JSON.parse(readFileSync(join(h.t.home.root, FAKE_PLATFORMS), "utf8"));
     writeFileSync(join(h.t.home.root, FAKE_PLATFORMS), JSON.stringify({ ...fakes, deepgram: `http://127.0.0.1:${server.port}` }));
     writeFileSync(join(h.t.home.keys, "deepgram"), "dg-test-key-42\n");
-    setting(h, { recognizer: "deepgram", recognizerModel: "nova-2" });
+    setting(h, { recognizer: "deepgram", recognizerModel: "" });
     await h.start();
     h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
     await h.run(4);
-    expect(heard.map((x) => ({ ...x, auth: x.auth === "Token dg-test-key-42" }))).toEqual([{ path: "/v1/listen", model: "nova-2", auth: true, type: "audio/wav", riff: "RIFF" }]);
+    expect(heard.map((x) => ({ ...x, auth: x.auth === "Token dg-test-key-42" }))).toEqual([{ path: "/v1/listen", model: "nova-3", language: "multi", auth: true, type: "audio/wav", riff: "RIFF" }]);
     expect(prompts(h)[0]).toContain(line("agentVoiceWords", { words: "pick up the parcel" }));
   } finally { server.stop(true); }
 }, SLOW);

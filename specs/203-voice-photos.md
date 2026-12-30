@@ -71,7 +71,7 @@ flowchart TD
 - While it transcribes, the status card says **"transcribing your voice note"**. While it downloads, **"downloading what you sent"**. A reply waiting on its original's media shows the same reason, including a later reply whose original media was already marked missing. Media already marked missing shows this reason only through the waiting message's own **File wait** ([`MS30`](201-message.md)); after it, the message goes on without that media, and its card names what holds it now. ✅ `VN21`
 - With no recognizer set, a voice note gets a line that asks the person to type it. ✅ `VN23`
 - **Deepgram set with no key** stops no voice note: Parakeet transcribes them where it is installed, until the key is there. Where it is not, each note waits and is tried again as after any failure (`VN07`). The setting's row says which of the two happens and leads to the key. A recognizer set without what it needs always says so on its row. ✅ `VN04`
-- A **model** belongs to one recognizer: setting another recognizer goes back to its default model. The models offered are those Deepgram lists for recorded audio, and any other may be typed. ✅ `VN04`
+- A **model** belongs to one recognizer: setting another recognizer goes back to its default model. The models offered are those Deepgram lists for recorded audio, and any other may be typed. Deepgram's default model is asked for mixed languages, since it hears English alone otherwise. ✅ `VN04`
 - **When** a voice note's words are ready, the Hub writes a **stamp**, beside the 5 stamps of the page [`MS`](201-message.md). The dashboards work out how long it took ([`MS06`](201-message.md)). ⚠️ `VN24`
 
 ## What if the recognizer fails?

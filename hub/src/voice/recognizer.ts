@@ -54,7 +54,8 @@ export function deepgramApi(home: Home): string | null {
 
 /**
  * Deepgram's pre-recorded API: POST /v1/listen with the audio as the body and its type in Content-Type, the key as
- * `Authorization: Token <key>`, the model as the `model` query parameter; the words are at
+ * `Authorization: Token <key>`, the model as the `model` query parameter; without a language it hears English alone, so
+ * nova-3 is asked for its mixed languages (Deepgram's docs: Multilingual Codeswitching); the words are at
  * results.channels[0].alternatives[0].transcript (Deepgram's API reference: Transcribe pre-recorded audio).
  */
 export class Deepgram implements Recognizer {
@@ -64,7 +65,7 @@ export class Deepgram implements Recognizer {
     if (!this.key) return { ok: false, cause: line("causeNoKey") };
     let r: Response;
     try {
-      r = await fetch(`${this.api}/v1/listen?model=${encodeURIComponent(this.model)}&smart_format=true`, {
+      r = await fetch(`${this.api}/v1/listen?model=${encodeURIComponent(this.model)}&smart_format=true${this.model === DEEPGRAM_MODEL ? "&language=multi" : ""}`, {
         method: "POST", headers: { Authorization: `Token ${this.key}`, "Content-Type": "audio/wav" }, body: piece, signal,
       });
     } catch (e) { return { ok: false, cause: String((e as Error).message ?? e).replaceAll(this.key, "[key]") }; }
