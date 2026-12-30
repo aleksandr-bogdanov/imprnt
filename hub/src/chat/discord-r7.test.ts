@@ -1,13 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
 import { releaseTest } from "../test-gate.ts";
-import { existsSync, readdirSync, symlinkSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
 import { doneAll } from "../test-home.ts";
 import { machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { personPress } from "../board/machines.ts";
 import { said } from "../text/said.ts";
-import { chatNamed, household, nobody, read, until } from "./test-lifecycle.ts";
+import { board, chatNamed, household, nobody, read, until } from "./test-lifecycle.ts";
 import { request } from "./lifecycle.ts";
 import { checkAddedPerson } from "./rights.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
@@ -19,17 +18,6 @@ const SLOW = 180_000;
 const MANAGE_CHANNELS = 1n << 4n;
 const MANAGE_ROLES = 1n << 28n;
 
-/**
- * Add a person pressed on the Board, with Core's CLI there to make the vault, on a connection of its own as the Board
- * presses it: Add holds its lock on its connection from the first check to the end.
- */
-function board(h: ChatHome) {
-  symlinkSync(resolve(import.meta.dir, "../../../src/cli/main.ts"), join(h.t.bin, "imprnt"));
-  return async (accounts: string): Promise<string> => {
-    const sql = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
-    try { return (await personPress({ ...h.t, sql }, { get: (name: string) => name === "accounts" ? accounts : null })).said; } finally { await sql.close(); }
-  };
-}
 /** The person folders under the Hub's people folder, its programs' folder left out. */
 const personFolders = (h: ChatHome) => existsSync(h.t.home.people) ? readdirSync(h.t.home.people).filter(n => n !== ".bin") : [];
 const channelPosts = (h: ChatHome) => h.discord.requests.filter(r => r.method === "POST" && r.path.endsWith(`/guilds/${h.discord.guild.id}/channels`)).length;

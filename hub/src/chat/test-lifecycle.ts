@@ -6,7 +6,9 @@ import { line } from "../text/catalog.ts";
 import { CLI, onDone } from "../test-home.ts";
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { vaultPath } from "../home.ts";
+import { machineLogin, vaultPath } from "../home.ts";
+import { connect } from "../store/postgres.ts";
+import { personPress } from "../board/machines.ts";
 import type { McpContext } from "../mcp/server.ts";
 import { CATEGORY } from "./discord.ts";
 import { onlyBotWrites } from "./people.ts";
@@ -35,6 +37,18 @@ export async function nobody(): Promise<ChatHome> {
   const h = await chatHome();
   await makeFolders(h);
   return h;
+}
+
+/**
+ * Add a person pressed on the Board, with Core's CLI there to make the vault, on a connection of its own as the Board
+ * presses it: Add holds its lock on its connection from the first check to the end.
+ */
+export function board(h: ChatHome) {
+  symlinkSync(resolve(import.meta.dir, "../../../src/cli/main.ts"), join(h.t.bin, "imprnt"));
+  return async (accounts: string): Promise<string> => {
+    const sql = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
+    try { return (await personPress({ ...h.t, sql }, { get: (name: string) => name === "accounts" ? accounts : null })).said; } finally { await sql.close(); }
+  };
 }
 
 /** A household with Mara Lind on Discord (and Telegram when asked), its folders, and its chats running. */

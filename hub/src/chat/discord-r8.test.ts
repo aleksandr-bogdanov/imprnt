@@ -1,11 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
-import { symlinkSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { doneAll } from "../test-home.ts";
 import { machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { personPress } from "../board/machines.ts";
-import { chatNamed, household, ownTurn, press, startLife, until, tool } from "./test-lifecycle.ts";
+import { board, chatNamed, household, ownTurn, press, startLife, until, tool } from "./test-lifecycle.ts";
 import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
 import { line } from "../text/catalog.ts";
@@ -13,14 +11,6 @@ import { line } from "../text/catalog.ts";
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
 
-/** Add a person pressed on the Board, on a connection of its own as the Board presses it, with Core's CLI there to make the vault. */
-function board(h: ChatHome) {
-  symlinkSync(resolve(import.meta.dir, "../../../src/cli/main.ts"), join(h.t.bin, "imprnt"));
-  return async (accounts: string): Promise<string> => {
-    const sql = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
-    try { return (await personPress({ ...h.t, sql }, { get: (name: string) => name === "accounts" ? accounts : null })).said; } finally { await sql.close(); }
-  };
-}
 const channelPosts = (h: ChatHome, server: string) => h.discord.requests.filter(r => r.method === "POST" && r.path.endsWith(`/guilds/${server}/channels`)).length;
 const generalOf = async (h: ChatHome, account: string) => (await h.sql`select c.* from chats c join accounts a on a.person = c.person where c.general and a.account = ${account}`)[0] as { place: string; name: string; channel_name: string; chats_in: string | null } | undefined;
 /** Every request that changed the channel or who sees it. */
