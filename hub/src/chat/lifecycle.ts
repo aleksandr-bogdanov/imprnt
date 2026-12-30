@@ -980,10 +980,7 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
   if (!discord) return;
   const f = await folders(d, chat);
   const archived = chat.state === "archived" || chat.state === "archiving";
-  // The folder this reconnect makes its channel in is kept with it before the channel is made, so a later try looks
-  // for a channel whose answer never came where it was made, whatever the chat became since (CH53).
   if (!("parent" in r.args)) { const belongs = archived ? f.archive : f.chats; await stepTo(d.sql, r, "making", { parent: belongs }); r.args.parent = belongs; }
-  let parent = r.args.parent as string | null;
   let ch: DiscordChannel | null | undefined;
   let there = false;
   let refused = false;
@@ -995,6 +992,7 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
     if (!ch) {
       if (!r.args.creation) { r.args.creation = crypto.randomUUID(); await stepTo(d.sql, r, "making", { creation: r.args.creation }); }
       const make = async (into: string | null) => {
+        await stepTo(d.sql, r, "making", { parent: into });
         // No permissions of its own, as a new chat's channel (CH02 IH26).
         try { return await discord.makeChannel({ name: chat.name, type: 0, ...(into ? { parent_id: into } : {}) }, chat.server!, r.args.creation); } catch (e) {
           if (!(e instanceof RateLimited) && !forGood(e)) await stepTo(d.sql, r, "making", { unsure: true, evidenceAt: new Date(at.getTime() + 30_000).toISOString() });
@@ -1002,14 +1000,8 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
         }
       };
       // Into a category with room: a full one's successor, also for a channel's making (CH11 CH02).
-      const into = async (room: string | null) => {
-        parent = room;
-        await stepTo(d.sql, r, "making", { parent });
-        return await make(room);
-      };
-      const made = archived ? await intoArchiveRoom(d, discord, chat, into) : await intoChats(d, discord, chat, into);
-      ch = made;
-      await stepTo(d.sql, r, "made", { made: made.id, unsure: false });
+      ch = archived ? await intoArchiveRoom(d, discord, chat, make) : await intoChats(d, discord, chat, make);
+      await stepTo(d.sql, r, "made", { made: ch.id, unsure: false });
     }
     there = true;
     // A chat archived or reopened since the channel was made gets it where it belongs now, by the folders as they are
