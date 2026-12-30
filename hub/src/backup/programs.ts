@@ -1,6 +1,7 @@
 import { versionProblem } from "../program-versions.ts";
 import type { Subprocess } from "bun";
-import { mkdirSync } from "node:fs";
+import { closeSync, mkdirSync, mkdtempSync, openSync, read, rmSync, write } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnProcess } from "../engines/processes.ts";
 import { HubError } from "../errors.ts";
@@ -127,65 +128,94 @@ export interface Piped { ok: boolean; codes: number[]; out: string; bytes: Uint8
  * Programs as one pipeline, each owned from the moment it starts: its group is ended as soon as it exits, so no
  * descendant holding a pipe keeps a read waiting, and as soon as any of them fails, or one cannot start, or `signal`
  * comes, every one started is ended, and all are waited for before this returns. With `tap`, the Hub carries the bytes
- * between program `tap.after` and the next, and sees each chunk as it passes (BK10 BK26).
+ * between program `tap.after` and the next, and sees each chunk as it passes, which holds the next one after it (BK10 BK26).
  */
 export async function pipeline(commands: string[][], o: { env: Record<string, string>; cwd?: string; signal?: AbortSignal; stdin?: Uint8Array; tap?: { after: number; see(chunk: Uint8Array): void } }): Promise<Piped> {
-  const started: { child: Subprocess<any, "pipe", "pipe">; exited: Promise<number>; stop(): void }[] = [];
+  const started: { child: Subprocess<any, any, "pipe">; exited: Promise<number>; stop(): void }[] = [];
   let stopped = false;
   const endAll = () => { for (const c of started) c.stop(); };
   const stop = () => { stopped = true; endAll(); };
   if (o.signal?.aborted) return { ok: false, codes: [], out: "", bytes: new Uint8Array(), err: "", stopped: true };
   o.signal?.addEventListener("abort", stop, { once: true });
+  // The ends of pipes this process still holds.
+  const held = new Set<number>();
+  const pipe = () => { const p = systemPipe(); held.add(p.read).add(p.write); return p; };
+  const drop = (fd: number) => { if (held.delete(fd)) closeSync(fd); };
   try {
-    let failed = false;
+    let failed = false, from: number | null = null, tapped: Promise<void> | null = null;
     for (const [i, command] of commands.entries()) {
-      const fromHub = i > 0 || o.stdin !== undefined;
       let launched;
+      const input = from, next = i < commands.length - 1 ? pipe() : null;
+      from = next?.read ?? null;
       try {
         launched = spawnProcess(command, {
-          env: o.env, ...(o.cwd ? { cwd: o.cwd } : {}), stdout: "pipe", stderr: "pipe",
-          stdin: fromHub ? "pipe" : "ignore",
+          env: o.env, ...(o.cwd ? { cwd: o.cwd } : {}), stdout: next ? next.write : "pipe", stderr: "pipe",
+          stdin: input ?? (o.stdin !== undefined ? "pipe" : "ignore"),
         }, { signal: o.signal });
       } catch (e) { failed = true; endAll(); return await settle(started, String((e as Error).message ?? e), stopped); }
       started.push(launched);
+      // Each end is its program's alone from here, so a program's end is the end of its pipe.
+      if (input !== null) drop(input);
+      if (next) drop(next.write);
       // Its group ends as it exits; a failure ends the whole pipeline.
       void launched.child.exited.then((code) => { if (code !== 0 && !failed) { failed = true; endAll(); } });
+      if (next && o.tap?.after === i) {
+        const on = pipe();
+        from = on.read;
+        tapped = carry(next.read, on.write, o.tap.see).catch(() => {}).finally(() => { drop(next.read); drop(on.write); });
+      }
     }
-    // Own pipe writes too: a recipient that exits early produces a caught failure, never an unhandled EPIPE.
-    const pumps: Promise<void>[] = [];
-    if (o.stdin !== undefined) pumps.push(carry(o.stdin, started[0]!.child.stdin as unknown as Sink));
-    for (let i = 1; i < started.length; i++) pumps.push(carry(started[i - 1]!.child.stdout as ReadableStream<Uint8Array>, started[i]!.child.stdin as unknown as Sink, o.tap?.after === i - 1 ? o.tap.see : undefined));
-    const last = started.at(-1)!;
+    const fed = o.stdin !== undefined ? give(o.stdin, started[0]!.child.stdin as unknown as Sink).catch(() => {}) : null;
     const [codes, out, errs] = await Promise.all([
       Promise.all(started.map((c) => c.exited)),
-      new Response(last.child.stdout).arrayBuffer(),
+      new Response(started.at(-1)!.child.stdout as ReadableStream<Uint8Array>).arrayBuffer(),
       Promise.all(started.map((c) => new Response(c.child.stderr).text())),
-      ...pumps.map((p) => p.catch(() => {})),
+      tapped, fed,
     ]);
     const bytes = new Uint8Array(out);
     return { ok: codes.every((c) => c === 0) && !stopped, codes, out: new TextDecoder().decode(bytes), bytes, err: errs.join("\n").trim(), stopped };
-  } finally { endAll(); await Promise.all(started.map((c) => c.exited)); o.signal?.removeEventListener("abort", stop); }
+  } finally { endAll(); await Promise.all(started.map((c) => c.exited)); for (const fd of [...held]) drop(fd); o.signal?.removeEventListener("abort", stop); }
 }
 
 interface Sink { write(chunk: Uint8Array): unknown; flush(): unknown; end(): unknown }
 
-/**
- * Carries bytes into a program's input, ending it after the last. When the program takes no more, the source is
- * cancelled, so the program writing it is never left waiting on a pipe nobody reads.
- */
-async function carry(from: Uint8Array | ReadableStream<Uint8Array>, to: Sink, see?: (chunk: Uint8Array) => void): Promise<void> {
-  const reader = from instanceof Uint8Array ? null : from.getReader();
-  try {
-    if (!reader) { await to.write(from as Uint8Array); await to.flush(); return; }
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return;
-      see?.(value);
-      await to.write(value);
-      await to.flush();
-    }
-  } catch (e) { await reader?.cancel().catch(() => {}); throw e; } finally { try { await to.end(); } catch { /* it ended */ } }
+/** Writes a few bytes into a program's input and ends it. */
+async function give(bytes: Uint8Array, to: Sink): Promise<void> {
+  try { await to.write(bytes); await to.flush(); } finally { try { await to.end(); } catch { /* it ended */ } }
 }
+
+/**
+ * A pipe of the system's own, by a name that is gone at once. Bun reads a program's
+ * output as fast as it comes, whoever waits for it, so an archive of gigabytes would be held in memory whole.
+ */
+function systemPipe(): { read: number; write: number } {
+  const dir = mkdtempSync(join(tmpdir(), "imprnt-hub-pipe-"));
+  try {
+    const name = join(dir, "p");
+    const made = Bun.spawnSync(["mkfifo", "-m", "600", name], { env: { PATH: "/usr/bin:/bin" }, stdout: "ignore", stderr: "pipe" });
+    if (made.exitCode !== 0) throw new Error(made.stderr.toString().trim());
+    // Opening one end waits for the other, so both are opened through an end that is already both.
+    const both = openSync(name, "r+");
+    try {
+      const read = openSync(name, "r");
+      try { return { read, write: openSync(name, "w") }; } catch (e) { closeSync(read); throw e; }
+    } finally { closeSync(both); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** Carries bytes from one pipe into another as the Hub looks on, each piece read once the one before it was taken. */
+async function carry(from: number, to: number, see: (chunk: Uint8Array) => void): Promise<void> {
+  // Not a Buffer, whose slice is a view: what `see` slices off to keep must outlive the next read.
+  const room = new Uint8Array(262_144);
+  for (;;) {
+    const n = await moved((done) => read(from, room, 0, room.length, null, done));
+    if (!n) return;
+    see(room.subarray(0, n));
+    for (let at = 0; at < n;) at += await moved((done) => write(to, room, at, n - at, null, done));
+  }
+}
+
+const moved = (io: (done: (e: Error | null, n: number) => void) => void) => new Promise<number>((resolve, reject) => io((e, n) => (e ? reject(e) : resolve(n))));
 
 async function settle(started: { exited: Promise<number> }[], err: string, stopped: boolean): Promise<Piped> {
   const codes = await Promise.all(started.map((c) => c.exited));

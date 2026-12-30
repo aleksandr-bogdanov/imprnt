@@ -321,6 +321,17 @@ test("[BK10] a pipeline's programs are owned from their start: one that cannot s
   expect(() => process.kill(left, 0)).toThrow();
 }, SLOW);
 
+test("[BK10] a program waits while the next one is busy, so an archive larger than the memory is never held in it", async () => {
+  const r = await backupRig({ setUp: false });
+  for (const tap of [undefined, { after: 0, see: () => {} }]) {
+    const sent = join(r.h.t.root, `sent-${!!tap}`);
+    const run = pipeline([["sh", "-c", 'head -c 20000000 /dev/zero; : > "$1"', "sh", sent], ["sh", "-c", "sleep 2; wc -c"]], { env: { PATH: "/usr/bin:/bin" }, ...(tap ? { tap } : {}) });
+    await Bun.sleep(1000);
+    expect(existsSync(sent)).toBe(false);
+    expect(Number((await run).out)).toBe(20_000_000);
+  }
+}, SLOW);
+
 releaseTest("[BK10][BK26] a destination that keeps no SHA-256 of its own, as Yandex Disk keeps only MD5, takes full copies: each is read back whole to be compared, as sent and at each check", async () => {
   const r = await backupRig({ setUp: false });
   await household(r);
