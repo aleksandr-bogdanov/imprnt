@@ -168,34 +168,18 @@ async function installSteps(deps: InstallDeps, stage?: string, dry = false, refr
   if (!(await deps.tailscale.setOperator(refresh ? { ...deps, terminal: () => false } : deps))) { say(line("installTailscaleOperatorFailed")); return REFUSED; }
 
   let changed = false;
-  // Grafana left for the Board's check in a refresh: its line said so, and the closing line must not say all is in place.
-  let waits = false;
   // An optional part that was not set up, its command failed or refused or its folder behind a link, has said why, so
   // the install never ends saying everything was already in place (IH24).
   let failed = false;
-  for (const one of stage ? [stage] : STAGES) {
-    if (deps.signal?.aborted) return REFUSED;
-    if (stage && (one === "vaults" || one === "zone")) {
-      const made = await copiesStage(deps, one);
-      if (made === null) return REFUSED;
-      changed = made || changed;
-    }
-    if (one === "database") changed = (await databaseStage(deps, address)) || changed;
-    if (one === "services") changed = await servicesStage(deps) || changed;
-    // Grafana, alone or last of all, as its offer of Docker asks a question of its own (GF01).
-    if (one === "grafana" && stage) {
-      const made = await grafanaStage(deps, refresh);
-      if (made === null) return REFUSED;
-      changed = made === true || changed;
-      waits ||= made === "waits";
-    }
-    // The recognizer for voice notes, an optional part, offered last (VN04).
-    if (one === "voice" && stage) {
-      const made = await voiceStage(deps);
-      if (made === null) return REFUSED;
-      changed = made || changed;
-    }
+  if (deps.signal?.aborted) return REFUSED;
+  if (stage === "vaults" || stage === "zone") {
+    const made = await copiesStage(deps, stage);
+    if (made === null) return REFUSED;
+    changed = made;
   }
+  if (!stage || stage === "database") changed = await databaseStage(deps, address);
+  if (deps.signal?.aborted) return REFUSED;
+  if (!stage || stage === "services") changed = await servicesStage(deps) || changed;
   if (deps.signal?.aborted) return REFUSED;
   if (!stage && !refresh) changed = (await settingsStep(deps, address)) || changed;
   // The household's people, their General chats and vaults, the Discord folders, and the bot's rights (IH26 IH27 IH28 IH15).
@@ -203,20 +187,18 @@ async function installSteps(deps: InstallDeps, stage?: string, dry = false, refr
   if (!stage) changed = (await household(deps)) || changed;
   if (deps.signal?.aborted) return REFUSED;
   // The optional parts: one that fails stops neither the other nor the steps after them, only the install's last line.
-  if (!stage) {
+  if (!stage || stage === "voice") {
     const made = await voiceStage(deps);
+    if (made === null && stage) return REFUSED;
     if (made === null) failed = true;
     else changed = made || changed;
   }
   if (deps.signal?.aborted) return REFUSED;
-  if (!stage) {
+  if (!stage || stage === "grafana") {
     const made = await grafanaStage(deps, refresh);
-    if (made === null && refresh) return REFUSED;
+    if (made === null && (stage || refresh)) return REFUSED;
     if (made === null) failed = true;
-    else {
-      changed = made === true || changed;
-      waits ||= made === "waits";
-    }
+    else if (made !== false) changed = true;
   }
   // This machine's self-repair, which keeps the others running from now on (SR03 SR04).
   if (deps.signal?.aborted) return REFUSED;
@@ -233,7 +215,7 @@ async function installSteps(deps: InstallDeps, stage?: string, dry = false, refr
   const checked = stage ? [] : await onboarding(deps);
   if (deps.signal?.aborted) return REFUSED;
   if (failed) { say(line("installPartly"), ...checked); return REFUSED; }
-  say(line(changed || waits ? "installDone" : "installNothingChanged"), ...checked);
+  say(line(changed ? "installDone" : "installNothingChanged"), ...checked);
   deps.log.write("info", "logInstalled", { what: stage ?? line("logEveryStage") });
   return 0;
 }
