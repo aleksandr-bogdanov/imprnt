@@ -28,6 +28,7 @@ const EN = {
   hubBunAsk: "install: Bun is missing. Run npm i -g bun now? (y/n)",
   hubBunNeeded: "The Hub needs Bun to run. Run imprnt hub install to install it.",
   hubInstallFailed: "The Hub did not install. Check npm is available, then run imprnt hub install again.",
+  hubFetchFailed: "The Hub did not install: npm could not get it, for the reason above. A version released in the last few minutes may not be ready to download yet. Wait a few minutes, then run imprnt hub install again.",
   hubMissing: "imprnt Hub is not installed on this machine. The Hub is a product of its own, installed with imprnt hub install. Run that command to get it.",
 
   // Page 103, Vault Check: the words of each finding.

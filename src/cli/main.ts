@@ -90,8 +90,8 @@ async function run(argv: string[]): Promise<number> {
 async function hubCommand(argv: string[]): Promise<number> {
   const env: EngineEnv = { home: home(), path: process.env.PATH ?? "", platform: process.platform, vars: process.env };
   // The fake is explicit: a test with no fake package manager never reaches the real registry.
+  const npm = process.env.IMPRNT_HUB_FAKES === "1" ? process.env.IMPRNT_HUB_FAKE_NPM : onPath("npm", env);
   const installPackage = async (name: string): Promise<boolean> => {
-    const npm = process.env.IMPRNT_HUB_FAKES === "1" ? process.env.IMPRNT_HUB_FAKE_NPM : onPath("npm", env);
     if (!npm) return false;
     const command = commandFor(npm, ["i", "-g", name], env);
     return await runInstaller(command.file, command.args, { windowsVerbatimArguments: command.verbatim,
@@ -99,7 +99,8 @@ async function hubCommand(argv: string[]): Promise<number> {
   };
   let program = onPath("imprnt-hub", env);
   if (!program && argv[0] === "install" && !argv.includes("--dry")) {
-    if (!(await installPackage(`imprnt-hub@${CORE_VERSION}`))) { show("err", line("hubInstallFailed")); return FOUND; }
+    // npm can answer "not found" for a version for some minutes after its release, so its failure says to retry (IH24).
+    if (!(await installPackage(`imprnt-hub@${CORE_VERSION}`))) { show("err", line(npm ? "hubFetchFailed" : "hubInstallFailed")); return FOUND; }
     program = onPath("imprnt-hub", env);
   }
   if (!program) {

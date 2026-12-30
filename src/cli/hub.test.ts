@@ -59,8 +59,12 @@ fs.renameSync(${JSON.stringify(join(box.bin, "pending-hub"))}, ${JSON.stringify(
   expect(JSON.parse(readFileSync(log, "utf8"))).toEqual(["install", "database", "--home", box.s.root]);
   renameSync(join(box.bin, "imprnt-hub"), join(box.bin, "pending-hub"));
   writeFileSync(npm, `#!${box.node()}\nprocess.exit(3);\n`);
-  expect(box.cli(["hub", "install"], env).code).toBe(1);
-  expect(box.cli(["hub", "install"], { IMPRNT_HUB_FAKES: "1" }).code).toBe(1);
+  const failed = box.cli(["hub", "install"], env);
+  expect(failed.code).toBe(1);
+  expect(failed.err).toBe(`${line("hubFetchFailed")}\n`);
+  const noNpm = box.cli(["hub", "install"], { IMPRNT_HUB_FAKES: "1" });
+  expect(noNpm.code).toBe(1);
+  expect(noNpm.err).toBe(`${line("hubInstallFailed")}\n`);
 });
 
 
