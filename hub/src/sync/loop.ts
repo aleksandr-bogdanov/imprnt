@@ -27,7 +27,7 @@ export function startSync(d: SyncDeps & { log?: Log }): { idle(): Promise<void>;
 }
 
 /** One tick of a machine's sync: the nudges on the main machine, then the requests made for it and the timer. */
-export async function syncTick(d: SyncDeps, state: { lastFull: number | null; off?: boolean }): Promise<void> {
+export async function syncTick(d: SyncDeps, state: { lastFull: number | null; off?: boolean; started?: boolean }): Promise<void> {
   const now = d.clock.now();
   if (!joinedTo(d.home)) await nudge(d.sql);
   const s = readSettings(d.home.settings).settings;
@@ -37,7 +37,11 @@ export async function syncTick(d: SyncDeps, state: { lastFull: number | null; of
     await settleWarnings(d.sql, d.machine, ["sync-off"], off ? [{ kind: "sync-off", subject: "", what: { key: "syncOffWhat", slots: { machine } }, todo: { key: "syncOffTodo" }, facts: [] }] : [], now);
     state.off = off;
   }
-  const claimed = await d.sql`update sync_requests set started_at = ${now} where machine = ${d.machine} and started_at is null returning id, copy` as { id: number; copy: string | null }[];
+  // On startup this machine also owns the requests its previous process never answered (SY23).
+  const claimed = await d.sql`update sync_requests set started_at = ${now}
+    where machine = ${d.machine} and done_at is null and (started_at is null or ${!state.started})
+    returning id, copy` as { id: number; copy: string | null }[];
+  state.started = true;
   if (off) {
     for (const q of claimed) await d.sql`update sync_requests set done_at = ${now}, result = ${{ off: true, sent: 0, taken: 0, failed: [], unsynced: null } satisfies Told} where id = ${q.id}`;
     return;

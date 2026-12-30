@@ -63,7 +63,7 @@ releaseTest("[SY10] at every extra sync each machine runs by itself, so a change
   expect((await r.board.settings()).text).toContain(line("settingSyncInterval"));
 }, SLOW);
 
-test("[SY23] Sync now on the Board asks every machine to sync now", async () => {
+test("[SY23] Sync now asks every machine and each finishes its own interrupted request on restart", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -76,8 +76,11 @@ test("[SY23] Sync now on the Board asks every machine to sync now", async () => 
   expect(read(r.vault(mara), "wiki/life/car.md")).toBeNull();
   await r.board.post("/sync", {});
   expect((await r.h.sql`select machine from sync_requests order by machine`).map((q: { machine: string }) => q.machine).sort()).toEqual(["attic", r.h.t.machine].sort());
-  await syncTick(attic.deps, { lastFull: now });
-  await syncTick(r.main, { lastFull: now });
+  await r.h.sql`update sync_requests set started_at = ${r.h.t.clock.now()}`;
+  await syncTick(attic.deps, { lastFull: null });
+  expect((await r.h.sql`select result from sync_requests where machine = 'attic'`)[0].result).toMatchObject({ sent: 1, failed: [] });
+  expect((await r.h.sql`select done_at from sync_requests where machine = ${r.main.machine}`)[0].done_at).toBeNull();
+  await syncTick(r.main, { lastFull: null });
   expect(read(r.vault(mara), "wiki/life/car.md")).toBe("# Car\n");
   expect((await r.h.sql`select count(*)::int as n from sync_requests where done_at is null`)[0].n).toBe(0);
 }, SLOW);
