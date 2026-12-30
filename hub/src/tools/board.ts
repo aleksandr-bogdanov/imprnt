@@ -171,19 +171,18 @@ export function resultPage(said: Line, person?: number): string {
  * adds or changes one, open when a refused add came from it. The sign-in's client ID and scopes, which only some tools
  * that sign in want, fold away inside it.
  */
-export function toolSettings(page: Page, a: Agents, hidden: string, people: { id: number; name: string }[], open = false, signIn = false, only?: number): string {
-  const name = (id: string) => esc(people.find((p) => String(p.id) === id)?.name ?? id);
+export function toolSettings(page: Page, a: Agents, hidden: string, person: { id: number; name: string }, open = false, signIn = false): string {
   const how = (login?: string): LineKey => (login === "sign-in" ? "toolFormSignIn" : login === "key" ? "toolFormKey" : "toolFormNeither");
-  const entries = Object.entries(a.people).filter(([person]) => only === undefined || person === String(only)).flatMap(([person, s]) => Object.entries(s.mcp ?? {}).flatMap(([tool, server]) => ("url" in server ? [{ person, tool, server }] : [])));
-  const items = entries.map(({ person, tool, server }) => `<li class="line-row"><span>${t(page, "toolEntry", { person: name(person), tool, url: server.url, how: line(how(server.login)) })}</span>` +
-    confirm(t(page, "settingRemove"), t(page, "confirmRemoveTool", { tool, person: people.find((p) => String(p.id) === person)?.name ?? person }),
-      `<form method="post" action="/presets/tool">${hidden}<input type="hidden" name="remove" value="yes"><input type="hidden" name="person" value="${esc(person)}"><input type="hidden" name="name" value="${esc(tool)}">` +
+  const entries = Object.entries(a.people[String(person.id)]?.mcp ?? {}).flatMap(([tool, server]) => "url" in server ? [{ tool, server }] : []);
+  const items = entries.map(({ tool, server }) => `<li class="line-row"><span>${t(page, "toolEntry", { person: esc(person.name), tool, url: server.url, how: line(how(server.login)) })}</span>` +
+    confirm(t(page, "settingRemove"), t(page, "confirmRemoveTool", { tool, person: person.name }),
+      `<form method="post" action="/presets/tool">${hidden}<input type="hidden" name="remove" value="yes"><input type="hidden" name="person" value="${esc(person.id)}"><input type="hidden" name="name" value="${esc(tool)}">` +
       `<button type="submit" formaction="/presets/tool#tools">${t(page, "settingRemove")}</button></form>`) + `</li>`).join("");
   const field = (id: string, label: LineKey, control: string) => `<div class="field"><label for="${id}">${t(page, label)}</label>${control}</div>`;
   const typed = `autocomplete="off" autocapitalize="off" spellcheck="false"`;
   const form = `<details class="fold set-add"${open ? " open" : ""}><summary>${t(page, "settingsAddTool")}</summary><form method="post" action="/presets/tool">${hidden}<div class="fields c2">` +
     // On a person's own page the tool is theirs; the page says whose.
-    (only === undefined ? field("tool-person", "loginPerson", `<select id="tool-person" name="person">${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>`) : `<input type="hidden" name="person" value="${only}">`) +
+    `<input type="hidden" name="person" value="${person.id}">` +
     field("tool-name", "toolFormName", `<input id="tool-name" ${typed} name="name" value="">`) +
     field("tool-url", "toolFormUrl", `<input id="tool-url" type="url" inputmode="url" ${typed} name="url" value="">`) +
     field("tool-login", "toolFormHow", `<select id="tool-login" name="login">${["sign-in", "key", ""].map((v) => `<option value="${v}">${t(page, how(v))}</option>`).join("")}</select>`) +
@@ -191,5 +190,5 @@ export function toolSettings(page: Page, a: Agents, hidden: string, people: { id
     field("tool-client", "toolFormClientId", `<input id="tool-client" ${typed} name="clientId" value="">`) +
     field("tool-scopes", "toolFormScopes", `<input id="tool-scopes" ${typed} name="scopes" value="">`) +
     `</div></details><div class="actions"><button type="submit" formaction="/presets/tool#tools" formnovalidate>${t(page, "presetAdd")}</button></div></form></details>`;
-  return `<p class="hint">${t(page, "toolSettingsAbout", { person: people.find((p) => p.id === only)?.name ?? people[0]?.name ?? "" })}</p>${items ? `<ul class="lines">${items}</ul>` : ""}${form}`;
+  return `<p class="hint">${t(page, "toolSettingsAbout", { person: person.name })}</p>${items ? `<ul class="lines">${items}</ul>` : ""}${form}`;
 }

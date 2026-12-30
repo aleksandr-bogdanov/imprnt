@@ -222,8 +222,8 @@ function personPage(page: Page, v: SettingsView, p: PersonRow): string {
   // Their name, changed everywhere the Hub wrote it by one press (BD60).
   const rename = `<form method="post" action="/people/name"><input type="hidden" name="person" value="${esc(id)}">` +
     field(`name-${id}`, t(page, "personNameLabel"), `<div class="row"><input id="name-${id}" class="short" autocomplete="off" spellcheck="false" name="name" value="${esc(p.name)}"><button type="submit" formaction="/people/name#name">${t(page, "personRename")}</button></div>`) + `</form>`;
-  const tools = (v.panes?.tools ?? "") + toolSettings(page, v.agents, hiddenOf(v), [{ id: p.id, name: p.name }], v.presetDraft?.action === "/presets/tool" && v.presetDraft.fields.remove !== "yes",
-    Boolean(v.presetDraft?.action === "/presets/tool" && (v.presetDraft.fields.clientId || v.presetDraft.fields.scopes)), p.id);
+  const tools = (v.panes?.tools ?? "") + toolSettings(page, v.agents, hiddenOf(v), p, v.presetDraft?.action === "/presets/tool" && v.presetDraft.fields.remove !== "yes",
+    Boolean(v.presetDraft?.action === "/presets/tool" && (v.presetDraft.fields.clientId || v.presetDraft.fields.scopes)));
   return head + join +
     group("runs-on", t(page, "personRunsOn"), runsOn(page, v, p) + planLogin(page, v, p)) +
     group("quiet", t(page, "personQuietName"), quiet(page, p)) +

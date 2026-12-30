@@ -5,7 +5,7 @@
 import type { Server } from "bun";
 import { createHash, randomBytes } from "node:crypto";
 
-export interface Recorded { method: string; token: string | null; tool?: string; path: string; session: string | null }
+export interface Recorded { method: string; token: string | null; session: string | null }
 
 export class FakeAuth {
   server: Server<unknown>;
@@ -136,8 +136,8 @@ export class FakeTool {
   keys = new Set<string>();
   /** Waits a tools/call this long, in milliseconds. */
   callDelay = 0;
-  /** Answers requests as an SSE stream; `open` keeps the stream open after the answer, as a server may. */
-  sse: false | true | "open" = false;
+  /** Keeps the SSE stream open after the answer. */
+  sse: false | "open" = false;
   /** The resource its metadata names, its own address unless a test says otherwise; and the scopes it advertises. */
   resource: string | null = null;
   scopes: string[] | null = null;
@@ -175,8 +175,8 @@ export class FakeTool {
     // It answers at its address and at the same path with a slash after it, as one server may serve two resources.
     if ((u.pathname !== "/mcp" && u.pathname !== "/mcp/") || r.method !== "POST") return new Response("not found", { status: 404 });
     const token = r.headers.get("authorization")?.replace(/^Bearer /, "") ?? null;
-    const msg = await r.json() as { id?: unknown; method: string; params?: { name?: string; cursor?: string } };
-    this.calls.push({ method: msg.method, token, path: u.pathname, session: r.headers.get("mcp-session-id"), ...(msg.params?.name ? { tool: msg.params.name } : {}) });
+    const msg = await r.json() as { id?: unknown; method: string; params?: { cursor?: string } };
+    this.calls.push({ method: msg.method, token, session: r.headers.get("mcp-session-id") });
     const account = token ? (this.auth?.valid.get(token) ?? (this.keys.has(token) ? "key" : undefined)) : undefined;
     if (!account && (this.refusal === "401" || !token || !("id" in msg))) return new Response(JSON.stringify({ error: "invalid_token" }), { status: 401, headers: { "www-authenticate": `Bearer error="invalid_token", resource_metadata="${base}/.well-known/oauth-protected-resource/mcp"` } });
     if (!account) return Response.json({ jsonrpc: "2.0", id: msg.id, error: { code: -32001, message: "invalid_token: the access token expired or was revoked" } }, { status: this.refusal === "403" ? 403 : 200 });
@@ -201,7 +201,6 @@ export class FakeTool {
       const stream = new ReadableStream<Uint8Array>({ start: (c) => { c.enqueue(new TextEncoder().encode(": first a comment\n\n" + event)); this.open.push(c); } });
       return new Response(stream, { headers: { ...headers, "content-type": "text/event-stream" } });
     }
-    if (this.sse) return new Response(event, { headers: { ...headers, "content-type": "text/event-stream" } });
     return Response.json(body, { headers });
   }
 
