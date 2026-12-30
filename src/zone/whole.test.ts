@@ -23,7 +23,11 @@ import { line } from "../text/catalog.ts";
 
 let t: TestVault;
 let zone: string;
-beforeEach(() => { t = testVault(); zone = withZone(t); });
+beforeEach(() => {
+  t = testVault();
+  zone = withZone(t);
+  saved(t.saveAs({ notes: [{ text: insurance(), area: "life", where: "shared" }, { text: insurer }] }));
+});
 afterEach(() => t.s.done());
 
 const Z = "wiki/household";
@@ -32,7 +36,6 @@ const zhas = (p: string) => existsSync(join(t.vault, Z, p));
 const zhead = () => gitOut(zone, "rev-parse", "HEAD").trim();
 const insurer = note({ type: "org", summary: "The household's insurer.", tags: ["insurance"], kind: "insurer" }, "Allsure", "Insures [[household/life/car-insurance]].");
 const insurance = (body = "Insured by [[household/orgs/allsure]].") => plain("Car insurance", body);
-const seedZone = () => saved(t.saveAs({ notes: [{ text: insurance(), area: "life", where: "shared" }, { text: insurer }] }));
 const byHand = (path: string, text: string) => {
   writeFileSync(join(zone, path), text);
   gitOut(zone, "-c", "user.name=Mara Lind", "-c", "user.email=m@example.invalid", "commit", "-q", "-am", "by hand");
@@ -40,7 +43,6 @@ const byHand = (path: string, text: string) => {
 const ownStatus = () => gitOut(t.vault, "status", "--porcelain", "--", ".", `:(exclude)${Z}`);
 
 test("[SZ17] both or neither when the zone's commit fails after its files are written: the shared note and the private note hold what they held", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] }));
   const before = [t.head(), zhead(), zread("life/car-insurance.md"), t.read("wiki/health/teeth.md")];
   const save = [t.upd("health/teeth", plain("Teeth", `The teeth of ${MARA}, checked.`)), t.upd("household/life/car-insurance", insurance("Insured by [[household/orgs/allsure]] until 2031."))];
@@ -52,7 +54,6 @@ test("[SZ17] both or neither when the zone's commit fails after its files are wr
 });
 
 test("[SZ10] a save that turns a link of an untouched shared note private is refused: a link to nothing becomes a link to the new private note", () => {
-  seedZone();
   byHand("life/car-insurance.md", insurance("Insured by [[household/orgs/allsure]], see [[work/topic]]."));
   const r = refused(t.saveAs({ notes: [{ text: plain("Topic"), area: "work", where: "own" }] }));
   expect(r.reasons.map((x) => x.code)).toEqual(["SHARED_LINKS_PRIVATE"]);
@@ -60,7 +61,6 @@ test("[SZ10] a save that turns a link of an untouched shared note private is ref
 });
 
 test("[SZ10] a bare name no note read carries, while a private folder cannot be read, may be a private note: a shared link to it is refused", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] }));
   chmodSync(join(t.vault, "wiki/health"), 0o000);
   try {
@@ -71,7 +71,6 @@ test("[SZ10] a bare name no note read carries, while a private folder cannot be 
 });
 
 test("[SZ12][SZ34] a private note that does not parse may use the record: it stays private, and the shared note needs an excerpt", () => {
-  seedZone();
   const a = saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "own" }], source: { what: "service letter", text: "The boiler was serviced." } }));
   // Its frontmatter never closes, so its source cannot be read as a field.
   writeFileSync(join(t.vault, "wiki/life/heating.md"), `---\ntype: note\nsource: "[[${a.kept[0]!.replace(/\.md$/, "")}]]"\n\n# Heating\n\nWarm.\n`);
@@ -82,7 +81,6 @@ test("[SZ12][SZ34] a private note that does not parse may use the record: it sta
 });
 
 test("[SZ12][SZ38] Undo of a share keeps a shared record a later note names in its Archive section", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "own" }], source: { what: "service letter", text: "The boiler was serviced." } }));
   const r = move(t.vault, { note: "life/boiler", to: "shared", now: NOW });
   const record = r.records[0]!;
@@ -92,7 +90,6 @@ test("[SZ12][SZ38] Undo of a share keeps a shared record a later note names in i
 });
 
 test("[SZ12][SZ38] Undo of sharing a note made from a photo brings the photo back from the zone's _files/ to files/", () => {
-  seedZone();
   const a = saved(t.saveAs({ notes: [{ text: plain("Boiler photo", "Of the boiler, [[household/orgs/allsure]]."), area: "life", where: "own" }], source: { what: "photo", file: new TextEncoder().encode("jpeg bytes"), ext: ".jpg" } }));
   const file = a.kept[0]!;
   const r = move(t.vault, { note: "life/boiler-photo", to: "shared", now: NOW });
@@ -103,7 +100,6 @@ test("[SZ12][SZ38] Undo of sharing a note made from a photo brings the photo bac
 });
 
 test("[SZ38] Undo of a share takes the person's own links back with the note: a private note made after the share links it where it is again", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "own" }] }));
   const r = move(t.vault, { note: "life/boiler", to: "shared", now: NOW });
   saved(t.saveAs({ notes: [{ text: plain("Service log", `For ${MARA}, see [[household/life/boiler]].`), area: "life", where: "own" }] }));
@@ -113,14 +109,12 @@ test("[SZ38] Undo of a share takes the person's own links back with the note: a 
 });
 
 test("[SZ38] removing a shared note a note links by its bare name is never refused: the bare link becomes its name", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Car notes", `My view of [[car-insurance]], for ${MARA}.`), area: "life", where: "own" }] }));
   saved(t.saveAs({ notes: [{ id: "household/life/car-insurance", remove: true, yes: true }] }));
   expect(t.read("wiki/life/car-notes.md")).toContain("My view of Car insurance,");
 });
 
 test("[SZ22][SZ08] Documents works on a shared card where it is: a shared evergreen card removed takes its file, and the same file sent again is the shared archive card's", () => {
-  seedZone();
   const card = (title: string, evergreen: boolean) => note({ type: "document", summary: `${title}.`, tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, title, `With [[household/orgs/allsure]], number 7731.`);
   const ever = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card: card("Car registration", true), evergreen: true, area: "life", where: "shared" }], now: NOW });
   if (ever.status !== "saved" || !("kept" in ever)) throw new Error(JSON.stringify(ever));
@@ -135,7 +129,6 @@ test("[SZ22][SZ08] Documents works on a shared card where it is: a shared evergr
 });
 
 test("[SZ14] a note changed since the person was asked is not moved", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "own" }] }));
   const asked = sha256(Buffer.from(t.read("wiki/life/boiler.md"), "utf8"));
   saved(t.saveAs({ notes: [t.upd("life/boiler", plain("Boiler", "Serviced by [[household/orgs/allsure]] in May."))] }));
@@ -146,7 +139,6 @@ test("[SZ14] a note changed since the person was asked is not moved", () => {
 });
 
 test("[SZ09][SZ10] a harvest's finish checks its shared notes against the zone as it is then: a link that turned private meanwhile fails it, and nothing is published", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] }));
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
@@ -160,7 +152,6 @@ test("[SZ09][SZ10] a harvest's finish checks its shared notes against the zone a
 });
 
 test("[SZ09][SZ17] a harvest whose zone cannot take its notes publishes neither: the vault's notes stay out too, and the zone is as it was", () => {
-  seedZone();
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
   expect(harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }, { text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] }).status).toBe("saved");
@@ -172,7 +163,6 @@ test("[SZ09][SZ17] a harvest whose zone cannot take its notes publishes neither:
 });
 
 test("[SZ09][SZ22] a harvest's view of the zone holds the zone's files kept once, so a shared archive card finds its original", () => {
-  seedZone();
   const card = note({ type: "document", summary: "The car lease.", tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, "Lease", "Lease with [[household/orgs/allsure]], number 7731.");
   const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "shared" }], now: NOW });
   if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
@@ -184,7 +174,6 @@ test("[SZ09][SZ22] a harvest's view of the zone holds the zone's files kept once
 });
 
 test("[SZ09][SZ17] a harvest that saved only shared notes counts them and the zone's commit, and its session's receipt has them for the Hub's line", async () => {
-  seedZone();
   const receipts = join(t.s.root, "turn", "core-receipts.jsonl");
   mkdirSync(join(t.s.root, "turn"));
   const s = new Session(t.vault, () => NOW, receipts);
@@ -200,7 +189,6 @@ test("[SZ09][SZ17] a harvest that saved only shared notes counts them and the zo
 });
 
 test("[SZ17][X32] every call of a session that writes tells each commit it made, what it committed of the writes around core included, a refused save's too", async () => {
-  seedZone();
   const receipts = join(t.s.root, "turn", "core-receipts.jsonl");
   mkdirSync(join(t.s.root, "turn"));
   const s = new Session(t.vault, () => NOW, receipts);
@@ -233,7 +221,6 @@ test("[SZ17][X32] every call of a session that writes tells each commit it made,
 });
 
 test("[SZ17][X32] a receipt names exactly the commits a call published: an Undo's audit made before it refused too, never a failed harvest's own copy's, and a harvest's joined commits as Core's changes and Undo take them", async () => {
-  seedZone();
   const receipts = join(t.s.root, "turn", "core-receipts.jsonl");
   mkdirSync(join(t.s.root, "turn"));
   const s = new Session(t.vault, () => NOW, receipts);
@@ -268,7 +255,6 @@ test("[SZ17][X32] a receipt names exactly the commits a call published: an Undo'
 }, 60_000);
 
 test("[SZ17] the receipts file is written only as a file in a real folder: never through a link", async () => {
-  seedZone();
   const outside = join(t.s.root, "outside.jsonl");
   writeFileSync(outside, "");
   mkdirSync(join(t.s.root, "turn"));
@@ -283,7 +269,6 @@ test("[SZ17] the receipts file is written only as a file in a real folder: never
 });
 
 test("[SZ09][SZ17] a harvest's file kept once that the zone holds under the same name with other bytes publishes neither: both heads stay", () => {
-  seedZone();
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
   const a = harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler photo", "Of the boiler, [[household/orgs/allsure]]."), area: "life", where: "shared" }], source: { what: "photo", file: new TextEncoder().encode("jpeg bytes"), ext: ".jpg" } });
@@ -316,7 +301,6 @@ const ownPhoto = () => {
 };
 
 test("[SZ17][SZ14] a share Core is killed in after the vault's commit and before the zone's is taken back whole by the next call that takes the vault", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "own" }] }));
   const before = [t.head(), zhead(), t.read("wiki/life/boiler.md")];
   const unhook = killAfterCommitIn(t.vault);
@@ -330,7 +314,6 @@ test("[SZ17][SZ14] a share Core is killed in after the vault's commit and before
 });
 
 test("[SZ17][SZ12] a share of a photo Core is killed in after both commits is finished by the next call: the photo left files/ with its note, no copy stays", () => {
-  seedZone();
   const file = ownPhoto();
   const unhook = killAfterCommitIn(zone);
   const run = coreRun("move", "life/boiler-photo", "shared", "--json");
@@ -343,7 +326,6 @@ test("[SZ17][SZ12] a share of a photo Core is killed in after both commits is fi
 });
 
 test("[SZ12][SZ14][SZ17] a photo whose folder cannot be changed shares nothing: its removal is part of the pair, so neither repository moves and no copy is made", () => {
-  seedZone();
   const file = ownPhoto();
   const before = [t.head(), zhead()];
   chmodSync(join(t.vault, dirname(file)), 0o555);
@@ -354,7 +336,6 @@ test("[SZ12][SZ14][SZ17] a photo whose folder cannot be changed shares nothing: 
 
 /** A harvest whose one save wrote a shared note and a private note together, finished: that save's commits in both repositories. */
 const mixedHarvest = () => {
-  seedZone();
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
   const a = harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }, { text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] });
@@ -379,7 +360,6 @@ test("[SZ09][SZ17] a harvest's save into both repositories keeps its pair once p
 });
 
 test("[SZ09][SZ22] a harvest's view of the zone holds its files without the sync's repository in _files/, so the sync committing there meanwhile changes nothing the harvest publishes", () => {
-  seedZone();
   const files = join(zone, "_files");
   mkdirSync(files, { recursive: true });
   writeFileSync(join(files, "kept.jpg"), "jpeg bytes");
@@ -398,7 +378,6 @@ test("[SZ09][SZ22] a harvest's view of the zone holds its files without the sync
 });
 
 test("[SZ10] a link under a folder named like the records names a note first: a shared note linking files/warranty, a private note, is refused and found", () => {
-  seedZone();
   mkdirSync(join(t.vault, "wiki", "files"), { recursive: true });
   writeFileSync(join(t.vault, "wiki", "files", "warranty.md"), plain("Warranty", `Of the boiler, for ${MARA}.`));
   const r = refused(t.saveAs({ notes: [{ text: plain("Boiler", "Covered by [[files/warranty]], serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] }));
@@ -408,7 +387,6 @@ test("[SZ10] a link under a folder named like the records names a note first: a 
 });
 
 test("[SZ22] a shared note that names a private raw record in its Archive section is found and refused, as one naming it in its source", () => {
-  seedZone();
   const a = saved(t.saveAs({ notes: [{ text: plain("Letter", `To ${MARA}.`), area: "life", where: "own" }], source: { what: "letter", text: "The boiler letter." } }));
   const record = a.kept[0]!.replace(/\.[^./]*$/, "");
   const r = refused(t.saveAs({ notes: [{ text: plain("Boiler", `Serviced by [[household/orgs/allsure]].\n\n## Archive\n\n- [[${record}]]`), area: "life", where: "shared" }] }));
@@ -418,7 +396,6 @@ test("[SZ22] a shared note that names a private raw record in its Archive sectio
 });
 
 test("[SZ38] Undo of a share under a new name takes the person's own links back to the ID the note had, from the move's receipt", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "own" }] }));
   const r = move(t.vault, { note: "life/boiler", to: "household/life/furnace", now: NOW });
   saved(t.saveAs({ notes: [{ text: plain("Service log", `For ${MARA}, see [[household/life/furnace]].`), area: "life", where: "own" }] }));
@@ -429,7 +406,6 @@ test("[SZ38] Undo of a share under a new name takes the person's own links back 
 });
 
 test("[SZ38] removing a shared note a thing names as its owner is never refused: the owner field holds the name in plain words, in the same save", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: note({ type: "person", summary: "Sam, of the household.", tags: ["family"], role: "partner" }, "Sam Okafor", "Insured with [[household/orgs/allsure]]."), where: "shared" }] }));
   saved(t.saveAs({ notes: [{ text: note({ type: "thing", summary: "The bike.", tags: ["home"], kind: "asset", owner: "[[household/people/sam-okafor]]", status: "in use" }, "Bike", `Ridden by Sam, kept by ${MARA}.`), where: "own" }] }));
   saved(t.saveAs({ notes: [{ id: "household/people/sam-okafor", remove: true, yes: true }] }));
@@ -437,7 +413,6 @@ test("[SZ38] removing a shared note a thing names as its owner is never refused:
 });
 
 test("[SZ22][SZ08] a shared evergreen document replaced takes its card's place in the zone: card and file there once, the old card archived beside them", () => {
-  seedZone();
   const card = (title: string) => note({ type: "document", summary: `${title}.`, tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, title, `With [[household/orgs/allsure]], number 7731.`);
   const first = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card: card("Car registration"), evergreen: true, area: "life", where: "shared" }], now: NOW });
   if (first.status !== "saved" || !("kept" in first)) throw new Error(JSON.stringify(first));
@@ -450,7 +425,6 @@ test("[SZ22][SZ08] a shared evergreen document replaced takes its card's place i
 });
 
 test("[SZ17] Core's MCP server, as it starts, takes back a pair a killed Core left half written, before any call", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "own" }] }));
   const before = [t.head(), zhead()];
   const unhook = killAfterCommitIn(t.vault);
@@ -463,7 +437,6 @@ test("[SZ17] Core's MCP server, as it starts, takes back a pair a killed Core le
 });
 
 test("[X32] Maintenance receipts name each turn's own published changes only: a later turn that ends the run never names the approval an earlier turn published, and its Undo leaves that approval in place", async () => {
-  seedZone();
   mkdirSync(join(t.vault, "wiki", "life"), { recursive: true });
   const long = "The boiler, its service, its parts and its bills. ".repeat(7).trim();
   const roses = (n: string) => writeFileSync(join(t.vault, "wiki", "life", `${n}.md`), note({ type: "note", summary: "Flowers.", tags: ["home"] }, "Roses", `For ${MARA}.`));
@@ -527,7 +500,6 @@ const MIXED = [
 const mixed = { summary: "Car policy with Allsure and my claim history.", tags: ["car-insurance", "claims"], updated: "2026-11-01" };
 
 test("[SZ30] ordinary splits pass: each half its own summary, a bumped updated, new tags, a link written as plain words or with its label, label lines reworded, and mixed lines divided", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Car policy", MIXED, mixed), area: "finances", where: "own" }] }));
   const shared = plain("Car policy", [
     "Status: active",
@@ -546,7 +518,6 @@ test("[SZ30] ordinary splits pass: each half its own summary, a bumped updated, 
 });
 
 test("[SZ37][SZ30] a split's told lines carry who said them and when, from the vault's person and clock as Save writes them; no person, or a line the shared half lacks, is refused for that", () => {
-  seedZone();
   const body = `Sam Okafor starts at the bakery in March.\n\n| Who | Job |\n|---|---|\n| Sam Okafor | baker |\n\nMine, for ${MARA}.`;
   saved(t.saveAs({ notes: [{ text: plain("Sam's job", body), area: "life", where: "own" }] }));
   const shared = plain("Sam's job", "Sam Okafor starts at the bakery in March.\n\n| Who | Job |\n|---|---|\n| Sam Okafor | baker |");
@@ -564,7 +535,6 @@ test("[SZ37][SZ30] a split's told lines carry who said them and when, from the v
 });
 
 test("[SZ37] a split's told lines are looked for in the body alone, and a line that carries a stamp already keeps it, named with or without it", () => {
-  seedZone();
   const facts = [
     "Sam Okafor is pregnant. (said 2026-11-01 08:00 by Mara Lind)",
     "- Sam's dose: 75 mg (said 2026-11-01 by Dr Rossi) ^f1a2b3c",
@@ -588,7 +558,6 @@ test("[SZ37] a split's told lines are looked for in the body alone, and a line t
 });
 
 test("[SZ30] a CRLF note's stamped line kept in an LF shared half goes through with its stamp", () => {
-  seedZone();
   const stamped = "Sam Okafor is pregnant. (said 2026-11-01 08:00 by Lee Brandt)";
   saved(t.saveAs({ notes: [{ text: plain("Sam's news", `See [[household/life/car-insurance]].\n\nSam Okafor is pregnant.\n\nMine, for ${MARA}.`), area: "life", where: "own" }] }));
   // The person's editor saves the note with CRLF and the stamp a member's word carried.
@@ -602,7 +571,6 @@ test("[SZ30] a CRLF note's stamped line kept in an LF shared half goes through w
 });
 
 test("[SZ30][SZ14] every refused move says its own reason by a code a program reads: a split asked as a move back, a place taken or the zone's own, a note there already", () => {
-  seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", `The boiler of ${MARA}.`), area: "life", where: "own" }] }));
   const why = (req: Parameters<typeof move>[1]) => { const e = refusal(() => move(t.vault, { now: NOW, ...req })) as MoveRefused; return [e.code, e.why]; };
   expect(why({ note: "life/boiler", to: "own", split: { shared: plain("Boiler"), own: plain("Boiler") } })).toEqual(["MOVE_REFUSED", "split-not-shared"]);
