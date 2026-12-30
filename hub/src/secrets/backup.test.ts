@@ -177,20 +177,17 @@ test("[SE12][SE18] a tool login renewed between the copy's database and its file
   const tokens = (version: number) => JSON.stringify({ access: madeUp("at-"), refresh: madeUp("rt-"), clientSecret: null, version });
   await r.h.sql`insert into tool_logins (person, tool, state, version, renewable, resource) values (1, 'tasks', 'works', 1, true, 'https://tasks.example.test/mcp')`;
   await setSecret(r.h.sql, home, r.h.t.machine, name, () => writeValue(home, name, tokens(1)), { account: "mara@example.test" }, r.h.t.clock.now());
-  const lose = async (renewing: boolean) => {
-    // The renewal, as the renewer writes it: the next tokens in the store and the next version on the row, between
-    // the copy's database, already taken, and its files, not yet.
-    r.deps.between = renewing ? async () => { writeValue(home, name, tokens(2)); await r.h.sql`update tool_logins set version = 2`; } : undefined;
-    r.h.t.clock.advance(60_000);
-    await copyNow(r.deps);
-    const recovery = readRecovery(home)!;
-    await r.h.t.services.stop("database");
-    for (const p of [home.database, home.passwords, home.secrets, join(home.root, "backup")]) rmSync(p, { recursive: true, force: true });
-    expect(await restoreWhole({ home, programs: r.h.t.programs, machine: null, clock: r.h.t.clock, recovery, services: r.h.t.services, address: "127.0.0.1" })).toMatchObject({ ok: true });
-    return await fresh(r, async (sql) => [
-      ...(await sql`select set_at is not null as set from secrets where name = ${name}`).map((x: any) => x.set ? "set" : "not set"),
-      ...(await sql`select state from tool_logins`).map((x: any) => x.state),
-    ]);
-  };
-  expect(await lose(true)).toEqual(["not set", "missing"]);
+  // The renewal, as the renewer writes it: the next tokens in the store and the next version on the row, between
+  // the copy's database, already taken, and its files, not yet.
+  r.deps.between = async () => { writeValue(home, name, tokens(2)); await r.h.sql`update tool_logins set version = 2`; };
+  r.h.t.clock.advance(60_000);
+  await copyNow(r.deps);
+  const recovery = readRecovery(home)!;
+  await r.h.t.services.stop("database");
+  for (const p of [home.database, home.passwords, home.secrets, join(home.root, "backup")]) rmSync(p, { recursive: true, force: true });
+  expect(await restoreWhole({ home, programs: r.h.t.programs, machine: null, clock: r.h.t.clock, recovery, services: r.h.t.services, address: "127.0.0.1" })).toMatchObject({ ok: true });
+  expect(await fresh(r, async (sql) => [
+    ...(await sql`select set_at is not null as set from secrets where name = ${name}`).map((x: any) => x.set ? "set" : "not set"),
+    ...(await sql`select state from tool_logins`).map((x: any) => x.state),
+  ])).toEqual(["not set", "missing"]);
 }, SLOW);

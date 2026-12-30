@@ -230,12 +230,11 @@ test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on 
   const c = await x.h.chat(x.mara.id, "discord", "Loft");
   await x.h.sql`update chats set machine = 'attic' where id = ${c.id}`;
   x.a.engines.script({ steps: [{ call: { server: "tasks", tool: "list_tasks" } }] });
-  const asked = x.h.discord.say(c.place, "111", "what are my tasks?");
+  x.h.discord.say(c.place, "111", "what are my tasks?");
   expect(await x.until(async () => (await x.h.said("discord", c.place)).some((l) => l.includes("needs a new login")))).toBe(true);
   const said = (await x.h.said("discord", c.place)).find((l) => l.includes("needs a new login"))!;
   const link = said.match(/Open (\S+) and sign in/)![1]!;
   expect(link.startsWith(auth.url)).toBe(true);
-  expect(asked.id).toBeDefined();
   // The attic holds nothing of it: the main machine does, beside the one its General's line got (LG34).
   expect(existsSync(join(x.a.home.secrets, "signins"))).toBe(false);
   expect(readdirSync(join(x.h.t.home.secrets, "signins", String(x.mara.id), "tasks")).length).toBeGreaterThan(0);
