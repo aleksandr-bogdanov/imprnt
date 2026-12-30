@@ -2,8 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { join } from "node:path";
 import { line } from "../text/catalog.ts";
 import { doneAll } from "../test-home.ts";
-import { chatNamed, household, ownTurn, press, questionPost, read, tool, until } from "./test-lifecycle.ts";
-import type { ChatHome } from "./test-chats.ts";
+import { chatNamed, household, otherMachine, ownTurn, press, questionPost, read, startLife, tool, until } from "./test-lifecycle.ts";
+import { setting, type ChatHome } from "./test-chats.ts";
 
 const questionButtons = (h: ChatHome, id: string) => questionPost(h, id).buttons.map((b) => b.label);
 
@@ -115,7 +115,6 @@ test("[CH55][CH04][CH54] a name another chat uses gets the next free number and 
 
 test("[CH06][EN09] with no setup or machine named, the preview uses the person's own defaults, then the household's default machine; a choice in the request wins; with no default at all it is refused in plain words", async () => {
   const { h, mara } = await household();
-  const { setting } = await import("./test-chats.ts");
   const { presetId } = await import("../engines/presets.ts");
   const sonnet = { engine: "claude-code", model: "sonnet", provider: "anthropic", effort: "low", pays: "plan", description: "Sonnet on the plan" };
   const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
@@ -150,11 +149,9 @@ test("[EN17] a new chat whose setup its machine cannot run is refused in plain w
   const { rmSync } = await import("node:fs");
   const { engineHome, HOUSEHOLD_LOGIN } = await import("../engines/driver.ts");
   rmSync(engineHome(h.t.home, "codex", HOUSEHOLD_LOGIN), { recursive: true, force: true });
-  const { setting } = await import("./test-chats.ts");
   const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
   const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
   setting(h, { presets: [opus, codex] });
-  const { startLife } = await import("./test-lifecycle.ts");
   await startLife(h);
   const ctx = await ownTurn(h, mara.discord!.id, mara.id);
   expect(await tool(ctx, "chat_new", { name: "Code", setup: "gpt-5.5" })).toEqual({
@@ -165,7 +162,6 @@ test("[EN17] a new chat whose setup its machine cannot run is refused in plain w
 
 test("[CH08] a new chat on a machine that is out of touch is made at once and says it waits for that machine; it starts there when the machine is back, with no second approval", async () => {
   const { h, mara } = await household();
-  const { otherMachine } = await import("./test-lifecycle.ts");
   // The studio ran chats an hour ago, with a Claude login, and has been out of touch since.
   await h.sql`insert into in_touch (machine, at, logins) values ('studio', ${new Date(h.t.clock.now().getTime() - 3_600_000)}, ${h.sql.array(["claude-code"], "text")})`;
   const ctx = await ownTurn(h, mara.discord!.id, mara.id);

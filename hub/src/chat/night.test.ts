@@ -1,16 +1,18 @@
 import { request, done, type RequestRow } from "./lifecycle.ts";
 import { connect } from "../store/postgres.ts";
 import { machineLogin } from "../home.ts";
-import { onDone } from "../test-home.ts";
 import { afterEach, expect, test } from "bun:test";
 import { releaseTest } from "../test-gate.ts";
-import { doneAll } from "../test-home.ts";
-import { household, ownTurn as openOwnTurn, press, tool, until } from "./test-lifecycle.ts";
-import type { ChatHome } from "./test-chats.ts";
+import { CLI, doneAll, onDone } from "../test-home.ts";
+import { FakeHarvester, household, ownTurn as openOwnTurn, press, tool, until } from "./test-lifecycle.ts";
 import { turnNow, type McpContext } from "../mcp/server.ts";
 import { line, line as catalogLine } from "../text/catalog.ts";
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { driven, setting } from "./test-chats.ts";
+import { engineHome, replayed } from "../engines/driver.ts";
+import { presetId } from "../engines/presets.ts";
+import { sessionFolder } from "../engines/session.ts";
+import { driven, setting, type ChatHome } from "./test-chats.ts";
 import { turnIn } from "./asker.ts";
 import { ownTurn } from "../tools/logins.ts";
 
@@ -98,10 +100,7 @@ test("[EN15][CH44] completing a request waits for concurrent creation before reo
 }, SLOW);
 
 test("[EN15][EN32][BD35][BD37] a setup change replaces the active fallback and the Board shows that active setup", async () => {
-  const { presetId } = await import("../engines/presets.ts");
   const { testBoard } = await import("../board/test-board.ts");
-  const { writeFileSync } = await import("node:fs");
-  const { join } = await import("node:path");
   const own = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" } as const;
   const fallback = { ...own, model: "gpt-5.4", pays: "key", key: "openai" } as const;
   const harder = { ...fallback, effort: "high" } as const;
@@ -117,8 +116,6 @@ test("[EN15][EN32][BD35][BD37] a setup change replaces the active fallback and t
   const id = await request(h.sql, { chat: chat.id, kind: "change", args: { preset: presetId(harder) }, at: h.t.clock.now() });
   const { compactions } = await import("./compact.ts");
   const { openApps } = await import("./runtime.ts");
-  const { FakeHarvester } = await import("./test-lifecycle.ts");
-  const { CLI } = await import("../test-home.ts");
   await compactions({ ...h.t, sql: h.sql, apps: await openApps(h.t.home, h.sql), harvester: new FakeHarvester(), ending: new AbortController().signal,
     turn: { ...h.t, sql: h.sql, hub: { bun: process.execPath, cli: CLI } } }, () => {});
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe("done");
@@ -145,7 +142,6 @@ test("[EN28] a suffixed model variant is refused instead of being accepted as a 
 test("[SE04][X27][X03][X18] failed engine reasons quote one cleaned sentence in the catalog line", async () => {
   const { h, mara } = await household();
   const chat = await h.chat(mara.id, "discord", "Recipes");
-  const { line } = await import("../text/catalog.ts");
   const cases = [
     ['Unexpected response: password="invented private phrase"', "Unexpected response"],
     ['Capacity exhausted at https://provider.example/help token="invented private phrase". Try later.', "Capacity exhausted at"],
@@ -188,7 +184,6 @@ test("[CH20] reconnecting an archived channel never restores grants from the del
 }, SLOW);
 
 test("[EN15][BD54] Board and chat-tool changes resolve against the active fallback", async () => {
-  const { presetId } = await import("../engines/presets.ts");
   const { testBoard } = await import("../board/test-board.ts");
   const own = { engine: "claude-code", provider: "anthropic", model: "opus", effort: "medium", pays: "plan" } as const;
   const fb = { ...own, model: "sonnet", effort: "high", models: ["haiku"] };
@@ -207,10 +202,6 @@ test("[EN15][BD54] Board and chat-tool changes resolve against the active fallba
 }, SLOW);
 
 test("[EN22] approving a preset of another effort while on the fallback preserves the personal conversation home", async () => {
-  const { presetId } = await import("../engines/presets.ts");
-  const { engineHome } = await import("../engines/driver.ts");
-  const { writeFileSync, mkdirSync } = await import("node:fs");
-  const { join } = await import("node:path");
   const own = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" } as const;
   const fb = { ...own, pays: "key", key: "openai" } as const;
   const harder = { ...fb, effort: "high" } as const;
@@ -248,7 +239,6 @@ for (const engine of ["codex", "opencode"] as const) test(`[EN28] per-message ${
   // Force the cleanup interleaving that used to make this assertion intermittent.
   expect(await until(h, async () => (await h.sql`select folder from turn_records where chat = ${chat.id}`)[0]?.folder === null)).toBe(true);
   const record = (await h.sql`select folder, ran_in from turn_records where chat = ${chat.id}`)[0];
-  const { basename } = await import("node:path");
   expect(record.ran_in).toBe(basename(h.t.engines.calls().at(-1)!.cwd));
   expect(record.ran_in).toBeTruthy();
   h.script({ model: "", steps: [{ text: "Unidentified answer." }] });
@@ -259,7 +249,6 @@ for (const engine of ["codex", "opencode"] as const) test(`[EN28] per-message ${
 }, SLOW);
 
 test("[SE04][X27][CT01] a password in a streamed answer reaches the person whole, live and recovered, and never the progress card", async () => {
-  const { replayed } = await import("../engines/driver.ts");
   const preset = { engine: "opencode", model: "qwen/qwen3-coder:free", provider: "openrouter", effort: "default", pays: "key", key: "openrouter" } as const;
   const { h, mara } = await household({ preset });
   const chat = await h.chat(mara.id, "discord", "Recipes");
@@ -277,13 +266,10 @@ test("[SE04][X27][CT01] a password in a streamed answer reaches the person whole
 }, SLOW);
 
 for (const kept of [false, true]) test(`[LG02][EN15][EN22] changing a household key conversation to a personal plan keeps its conversation and selects personal authentication (kept=${kept})`, async () => {
-  const { presetId } = await import("../engines/presets.ts");
-  const { engineHome } = await import("../engines/driver.ts");
   const { fakeLogin } = await import("../engines/test-engine.ts");
   const plan = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" } as const;
   const keyed = { ...plan, pays: "key", key: "openai" } as const;
   const { h, mara } = await household({ preset: keyed });
-  const { writeFileSync } = await import("node:fs");
   writeFileSync(`${h.t.home.keys}/openai`, "invented-key");
   const chat = await h.chat(mara.id, "discord", "Recipes");
   await h.sql`update chats set kept = ${kept} where id = ${chat.id}`;
@@ -413,7 +399,6 @@ for (const state of ["failed", "needs_auth", "disabled", "pending"]) test(`[LG35
 }, SLOW);
 
 for (const kept of [false, true]) for (const [state, wait] of [["failed", undefined], ["pending", 300]] as const) test(`[LG35][X04][CT09] own Core server ${state} is told as tools that did not start, never the provider, kept=${kept} (review r2 medium)`, async () => {
-  const { line } = await import("../text/catalog.ts");
   const { h, mara } = await household({ preset: OPEN_REVIEW });
   const chat = await h.chat(mara.id, "discord", "Recipes");
   if (kept) await h.sql`update chats set kept = true where id = ${chat.id}`;
@@ -438,10 +423,6 @@ for (const kept of [false, true]) for (const [state, wait] of [["failed", undefi
 }, SLOW);
 
 test(`[SL05][X03] a link at the readiness folder refuses the start with its line, and the chat goes on once it is gone (review r2 low 2)`, async () => {
-  const { line } = await import("../text/catalog.ts");
-  const { mkdirSync, rmSync, symlinkSync } = await import("node:fs");
-  const { join } = await import("node:path");
-  const { sessionFolder } = await import("../engines/session.ts");
   const { h, mara } = await household({ preset: OPEN_REVIEW });
   const chat = await h.chat(mara.id, "discord", "Recipes");
   await h.sql`update chats set kept = true where id = ${chat.id}`;
@@ -491,7 +472,6 @@ for (const kept of [false, true]) test(`[MS19] OpenCode thinking text never beco
 }, SLOW);
 
 for (const kept of [false, true]) test(`[SE04][X27][PC18] reasoning filtering preserves raw credential redaction, kept=${kept} (review B3 high 1)`, async () => {
-  const { replayed } = await import("../engines/driver.ts");
   const { h, mara } = await household({ preset: OPEN_REVIEW });
   const chat = await h.chat(mara.id, "discord", "Recipes");
   if (kept) await h.sql`update chats set kept = true where id = ${chat.id}`;
@@ -511,9 +491,6 @@ for (const kept of [false, true]) test(`[SE04][X27][PC18] reasoning filtering pr
 }, SLOW);
 
 for (const stale of ["server.js", "server.ts", "server-package", "outside-link", "inside-link", "dangling-index"] as const) test(`[EN11][EN13] OpenCode rebuilds its owned readiness directory after ${stale}, on every start (review B3 high 2)`, async () => {
-  const { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } = await import("node:fs");
-  const { join } = await import("node:path");
-  const { sessionFolder } = await import("../engines/session.ts");
   const { h, mara } = await household({ preset: OPEN_REVIEW });
   const chat = await h.chat(mara.id, "discord", "Recipes");
   await h.sql`update chats set kept = true where id = ${chat.id}`;
@@ -546,16 +523,12 @@ for (const stale of ["server.js", "server.ts", "server-package", "outside-link",
     // End the process but preserve its working directory, as on a resumed session start.
     await h.stop();
     if (start === 0) {
-      const { rmSync } = await import("node:fs");
       rmSync(join(plugin, "index.js"));
     }
   }
 }, SLOW);
 
 test('[LG27] a standalone Codex key turn records its household home so the ChatGPT reading waits', async () => {
-  const { writeFileSync } = await import('node:fs');
-  const { join } = await import('node:path');
-  const { presetId } = await import('../engines/presets.ts');
   const { chatgptReading } = await import('../logins/windows.ts');
   const plan = { engine: 'codex', provider: 'openai', model: 'gpt-5.5', effort: 'medium', pays: 'plan' } as const;
   const key = { ...plan, pays: 'key', key: 'openai' } as const;

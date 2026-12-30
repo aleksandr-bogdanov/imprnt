@@ -1,6 +1,6 @@
 import { sessionTurns, type Call } from "../engines/test-engine.ts";
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { copyOf, DEFAULT_PRESET, presetId, type Preset } from "../engines/presets.ts";
 
@@ -8,8 +8,8 @@ const CODEX: Preset = { engine: "codex", model: "gpt-5.5", provider: "openai", e
 import { DEFAULTS } from "../settings/settings.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { compactAt } from "./compact.ts";
-import { unharvested } from "./harvest.ts";
-import { request } from "./lifecycle.ts";
+import { sizeOf, unharvested } from "./harvest.ts";
+import { done, request } from "./lifecycle.ts";
 import { cardUntil, driven, setting, type ChatHome } from "./test-chats.ts";
 import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, read, startLife, tool, until } from "./test-lifecycle.ts";
 import { chatPress } from "../board/chats.ts";
@@ -134,7 +134,6 @@ test("[CH45][CH49] a conversation's size is the context its engine reports for i
   expect((await chatNamed(h, "Rent"))!.size).toBeNull();
   // The stored text then counts, at 4 characters a token: the message's 4518 and the answer's 12, 4530 characters.
   expect(asked.length + "Rent is 900.".length).toBe(4530);
-  const { sizeOf } = await import("./harvest.ts");
   expect(await sizeOf(h.sql, (await chatNamed(h, "Rent"))!)).toBe(1133);
   await compactsAt(h, rent.id, "size 1134");
   await h.run(5, ["turn"]);
@@ -212,7 +211,6 @@ test("[EN15][CH44] a change asked while a turn runs applies after that turn and 
   setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
   const chat = await talked(h, mara.id, "Budget");
   const session = (await chatNamed(h, "Budget"))!.session;
-  const { driven } = await import("./test-chats.ts");
   const go = driven(h, [{ tool: "Read", input: { file_path: "notes" } }]);
   const first = h.discord.say(chat.place, "111", "add up the receipts");
   expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length > 0)).toBe(true);
@@ -240,7 +238,6 @@ test("[EN15][CH44] a setup change closes the chat to new turns as it is asked, a
   // Closed by the ask itself, before the chats have read the request at all.
   expect((await chatNamed(h, "Budget"))!.changing).toBe(true);
   await request(h.sql, { chat: chat.id, kind: "change", person: mara.id, args: { effort: "low" }, at: h.t.clock.now() });
-  const { done } = await import("./lifecycle.ts");
   const row = (await h.sql`select * from requests where id = ${first}`)[0];
   await done(h.sql, row, h.t.clock.now());
   expect((await chatNamed(h, "Budget"))!.changing).toBe(true);
@@ -284,8 +281,6 @@ test("[EN22] an engine change whose old engine's program is missing writes its h
   setting(h, { presets: [opus, CODEX] });
   const chat = await talked(h, mara.id, "Budget");
   // Claude Code's login is still there; its program is not.
-  const { rmSync } = await import("node:fs");
-  const { join } = await import("node:path");
   rmSync(join(h.t.bin, "claude"));
   const calls = h.t.engines.calls().length;
   h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
@@ -413,7 +408,6 @@ test("[CH44] a compact waits for a running turn to end, and a message that arriv
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
   const chat = await h.chat(mara.id, "discord", "Budget");
-  const { driven } = await import("./test-chats.ts");
   const go = driven(h, [{ tool: "Read", input: { file_path: "notes" } }]);
   const first = h.discord.say(chat.place, "111", "add up the receipts");
   expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length > 0)).toBe(true);
@@ -632,8 +626,6 @@ test("[EN22] an engine change whose old setup cannot run has the new one write t
   setting(h, { presets: [opus, codex] });
   const chat = await talked(h, mara.id, "Budget");
   // Claude Code's program is gone from this machine: the old setup cannot run.
-  const { rmSync } = await import("node:fs");
-  const { join } = await import("node:path");
   rmSync(join(h.t.bin, "claude"));
   const calls = h.t.engines.calls().length;
   h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });

@@ -3,13 +3,13 @@ import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
-import { DEFAULT_PRESET } from "../engines/presets.ts";
+import { DEFAULT_PRESET, presetId } from "../engines/presets.ts";
 import { fakeLogin, sessionTurns } from "../engines/test-engine.ts";
 import { machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { CLI, doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
 import { openApps, startChats } from "./runtime.ts";
-import { fakePlatforms } from "./test-chats.ts";
+import { fakePlatforms, OPUS } from "./test-chats.ts";
 import { FakeDiscord } from "./test-discord.ts";
 import { FakeTelegram } from "./test-telegram.ts";
 import { line } from "../text/catalog.ts";
@@ -222,8 +222,6 @@ releaseTest("[IH26][CH58][CH59] the install refuses a second app; one General pe
 
 test("[EN12][CH58] each General's setup is approved as it is made, like any chat's: a later change of the household's default does not move it", async () => {
   const { t, discord } = household();
-  const { OPUS } = await import("./test-chats.ts");
-  const { presetId } = await import("../engines/presets.ts");
   const { setupOf } = await import("./setup.ts");
   const sonnet = { ...OPUS, model: "sonnet" };
   writeFileSync(t.home.settings, JSON.stringify({ timeZone: "UTC", presets: [OPUS, sonnet], household: presetId(OPUS) }));

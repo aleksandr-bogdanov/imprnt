@@ -3,7 +3,7 @@
 // a press on a question's button. Every wait moves the pinned clock and awaits the chats, never sleeps on time alone.
 import { answer } from "../mcp/server.ts";
 import { line } from "../text/catalog.ts";
-import { CLI } from "../test-home.ts";
+import { CLI, onDone } from "../test-home.ts";
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { vaultPath } from "../home.ts";
@@ -11,7 +11,7 @@ import type { McpContext } from "../mcp/server.ts";
 import { CATEGORY } from "./discord.ts";
 import { onlyBotWrites } from "./people.ts";
 import type { ChatRow, HarvestFailure } from "./posts.ts";
-import { openApps, type TaskKind } from "./runtime.ts";
+import { openApps, startChats, type TaskKind } from "./runtime.ts";
 import { chatHome, clockUntil, type ChatHome } from "./test-chats.ts";
 import type { Harvested, Harvester, Talk } from "./harvest.ts";
 import type { Setup } from "./setup.ts";
@@ -132,13 +132,11 @@ export class FakeHarvester implements Harvester {
 
 /** Another machine's chats on the same store and home, named for that machine, running only its turns. */
 export async function otherMachine(h: ChatHome, machine: string): Promise<{ run(seconds?: number, but?: TaskKind[]): Promise<void>; stop(): Promise<void> }> {
-  const { startChats } = await import("./runtime.ts");
   const apps = await openApps(h.t.home, h.sql);
   const chats = startChats({
     home: h.t.home, sql: h.sql, clock: h.t.clock, machine, log: h.t.log, apps, parts: { read: false, post: false, turns: true },
     turn: { home: h.t.home, programs: h.t.programs, sql: h.sql, clock: h.t.clock, hub: { bun: process.execPath, cli: CLI }, work: h.t.work },
   });
-  const { onDone } = await import("../test-home.ts");
   let stopped = false;
   const stop = async () => { if (!stopped) { stopped = true; await chats.stop({ endTurns: true }); } };
   onDone(stop);
