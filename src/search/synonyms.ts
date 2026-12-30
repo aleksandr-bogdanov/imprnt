@@ -46,13 +46,13 @@ const at = (ws: string[], i: number, said: string[]) => said.every((w, j) => ws[
  * Where a note's words name a synonym group: every group a place matches, also a shorter tag inside a longer one, such
  * as "insurance" inside "car insurance". Tags of one group that overlap are one place of that group (RC12).
  */
-export function synonymPlaces(ws: string[], syn: Synonyms): { at: number; key: string; length: number }[] {
-  const places: { at: number; key: string; length: number }[] = [];
+export function synonymPlaces(ws: string[], syn: Synonyms): { at: number; key: string }[] {
+  const places: { at: number; key: string }[] = [];
   const endOf = new Map<string, number>();
   for (let i = 0; i < ws.length; i++) {
     for (const x of syn.get(ws[i]!) ?? []) {
       if (!at(ws, i, x.said) || (endOf.get(x.key) ?? 0) > i) continue;
-      places.push({ at: i, key: x.key, length: x.said.length });
+      places.push({ at: i, key: x.key });
       endOf.set(x.key, i + x.said.length);
     }
   }
