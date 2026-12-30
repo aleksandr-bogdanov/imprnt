@@ -296,11 +296,19 @@ export async function unionSource(home: Home, g: Git): Promise<string | null> {
 /**
  * Runs `write` with the vault to itself, as Core holds it for each of its writes: one exclusive create of
  * `imprnt.lock` in the git folder, holding this process's id, removed after (X31). `busy`, with nothing run, when
- * another holds it.
+ * another holds it. File sync can wait for a live writer, up to Core's default lock wait per try, so Vault Check
+ * does not use up every send try while it holds the vault (SY14).
  */
-export async function holdingVault<T>(home: Home, vault: string, busy: T, write: () => Promise<T>): Promise<T> {
+export async function holdingVault<T>(home: Home, vault: string, busy: T, write: () => Promise<T>, wait?: AbortSignal): Promise<T> {
   const lock = join(vault, ".git", "imprnt.lock");
-  if (!takeLock(home, lock)) return busy;
+  const until = performance.now() + 10_000;
+  for (;;) {
+    const taken = takeLock(home, lock);
+    if (taken === true) break;
+    if (!wait || taken !== "held" || performance.now() >= until) return busy;
+    await Bun.sleep(100);
+    wait.throwIfAborted();
+  }
   try { return await write(); } finally {
     // Only a lock this process holds is removed.
     try { if (readFileSync(lock, "utf8") === String(process.pid)) rmSync(lock, { force: true }); } catch { /* gone already */ }
@@ -309,16 +317,17 @@ export async function holdingVault<T>(home: Home, vault: string, busy: T, write:
 
 /**
  * Takes the vault's lock. One whose process is gone, as a hard kill or a power cut mid-sync leaves it, is taken over
- * as Core takes it over, so a copy never stops syncing for good; a process id that cannot be read counts as held.
+ * as Core takes it over. Only a live holder warrants a wait. An unreadable lock stays in place.
  */
-function takeLock(home: Home, lock: string): boolean {
+function takeLock(home: Home, lock: string): boolean | "held" {
   const take = () => { try { writeInHome(home, lock, String(process.pid), { fresh: true }); return true; } catch { return false; } };
   if (take()) return true;
   let pid: string;
   const state = inHome(home, lock, "file");
   if (state !== "ok") return state === "absent" && take();
   try { pid = readFileSync(lock, "utf8").trim(); } catch { return take(); }
-  if (!/^\d+$/.test(pid) || alive(Number(pid))) return false;
+  if (!/^\d+$/.test(pid)) return false;
+  if (alive(Number(pid))) return "held";
   rmSync(lock, { force: true });
   return take();
 }

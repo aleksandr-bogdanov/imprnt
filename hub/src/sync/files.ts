@@ -960,7 +960,7 @@ export async function syncFiles(home: Home, sql: SQL, programs: Machine, c: Copy
   } catch { return unsafe(); }
 
   async function attemptOnce(f: Files, ref: Reference, dir: string): Promise<FilesResult | null> {
-    const saved = await holdingVault(home, c.path, null, () => save(f, dir));
+    const saved = await holdingVault(home, c.path, null, () => save(f, dir), signal);
     if (!saved) return null;
     const found = [...saved.bad];
     const skip = heldBy(saved.bad);
@@ -1009,7 +1009,7 @@ export async function syncFiles(home: Home, sql: SQL, programs: Machine, c: Copy
       writeKept(f, now);
       kept = now;
       return left;
-    });
+    }, signal);
     if (!placed) return null;
     found.push(...placed);
     // Send: every file of this copy and every version stored here, so a removed or replaced one is never left only here.

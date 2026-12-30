@@ -13,6 +13,21 @@ import { retire } from "../machines/retire.ts";
 
 afterEach(doneAll, 60_000);
 
+test("[SY21][SY14] a file still goes in the same round when a vault writer holds the lock briefly", async () => {
+  const r = await syncRig();
+  const vault = r.vault(await r.person("Mara Lind", "111"));
+  mkdirSync(join(vault, "files"));
+  expect((await syncRun(r.main)).copies[0]?.state).toBe("ok");
+  put(vault, "files/scan.pdf", "scan");
+  const lock = join(vault, ".git", "imprnt.lock");
+  writeFileSync(lock, String(process.pid));
+  const run = syncRun(r.main);
+  await Bun.sleep(2000);
+  rmSync(lock);
+  expect((await run).copies[0]).toMatchObject({ state: "ok", sent: 1, unsent: false });
+  expect(await r.h.sql`select 1 from warnings where kind = 'sync-failed'`).toHaveLength(0);
+});
+
 test("[PC30][CT17] a pre-turn Git lookup ends when its turn is stopped", async () => {
   const { h, mara } = await household();
   const chat = await h.chat(mara.id, "discord", "Recipes");
