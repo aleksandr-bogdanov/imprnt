@@ -140,7 +140,6 @@ test("[SZ37] a kept stamp is never stamped again", () => {
   const kept = zread(path).replace(stamped, `${stamped}\n- Next check in spring`);
   saved(t.saveAs({ notes: [{ ...t.upd(`household/${path.replace(/\.md$/, "")}`, kept), told: [told] }], now: new Date(2026, 10, 13, 9, 5) } as Parameters<TestVault["saveAs"]>[0]));
   expect(zread(path)).toBe(kept);
-  expect(zread(path)).toBe(kept);
 });
 
 test("[SZ37] a CRLF note's stamped line kept in LF is the same line", () => {

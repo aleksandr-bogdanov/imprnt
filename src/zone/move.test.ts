@@ -29,7 +29,6 @@ const insurer = note({ type: "org", summary: "The household's insurer.", tags: [
 /** The zone's insurer, which shared notes link. */
 const seedZone = () => {
   saved(t.saveAs({ notes: [{ text: plain("Car insurance", "Insured by [[household/orgs/allsure]]."), area: "life", where: "shared" }, { text: insurer.replace("Insures the household.", "Insures [[household/life/car-insurance]].") }] }));
-  return [t.commits(), Number(gitOut(zone, "rev-list", "--count", "HEAD").trim())];
 };
 
 test("[SZ14][SZ12][SZ22][SZ17] Core's move command shares a note with its raw record: links in the vault follow it, one commit in each repository, no copy left", () => {
