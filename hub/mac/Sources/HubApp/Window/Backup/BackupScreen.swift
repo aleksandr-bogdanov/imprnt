@@ -65,7 +65,7 @@ struct BackupScreen: View {
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
         if let now = view?.destination?.now {
-          ToolbarPress(action: Self.named(now, Lines.macBackUpNow), model: model, source: "now")
+          MenuPress(action: Self.named(now, Lines.macBackUpNow), model: model, source: "now").inToolbar
         }
         Button { sheet = .restoreFile } label: { Text(verbatim: Lines.macRestoreFile) }
           .disabled(view?.restore?.copies.isEmpty ?? true)

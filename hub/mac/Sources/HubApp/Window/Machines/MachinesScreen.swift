@@ -56,8 +56,8 @@ struct MachinesScreen: View {
     .navigationTitle(Place.machines.title)
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
-        if let update = view?.update?.control { ToolbarPress(action: update, model: model, source: "update") }
-        if let sync = app.statusPresses.first(where: { $0.path != "/check" }) { ToolbarPress(action: sync, model: status, source: "status/" + sync.id) }
+        if let update = view?.update?.control { MenuPress(action: update, model: model, source: "update").inToolbar }
+        if let sync = app.statusPresses.first(where: { $0.path != "/check" }) { MenuPress(action: sync, model: status, source: "status/" + sync.id).inToolbar }
       }
     }
     .onChange(of: app.machine, initial: true) { follow(machines) }
@@ -191,28 +191,7 @@ struct HealthCell: View {
   }
 }
 
-/// A press from a toolbar: a spinner beside it while it runs, its line in the press bar (P4).
-struct ToolbarPress: View {
-  @Environment(AppModel.self) private var app
-  let action: Action
-  let model: PageModel
-  let source: String
-
-  var body: some View {
-    let busy = model.pressing.contains(source)
-    Button {
-      if action.confirm != nil { model.asking = Asking(action: action, source: source, form: nil, bar: true) }
-      else { Task { await model.pressToBar(action, source: source) } }
-    } label: {
-      Text(verbatim: action.label)
-    }
-    .disabled(busy || action.disabled || !app.confirmed || app.pressing(action))
-    .help(action.label)
-    .busy(busy)
-  }
-}
-
-/// A press from a context menu or a menu: its line in the press bar, since the menu is gone once picked (P4).
+/// Menu and toolbar presses show their result in the press bar (P4).
 struct MenuPress: View {
   @Environment(AppModel.self) private var app
   let action: Action
@@ -227,5 +206,9 @@ struct MenuPress: View {
       Text(verbatim: action.label)
     }
     .disabled(action.disabled || !app.confirmed || model.pressing.contains(source) || app.pressing(action))
+  }
+
+  var inToolbar: some View {
+    self.help(action.label).busy(model.pressing.contains(source))
   }
 }

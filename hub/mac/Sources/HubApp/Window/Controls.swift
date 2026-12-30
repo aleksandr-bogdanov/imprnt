@@ -266,13 +266,7 @@ struct RowMenu: View {
     ForEach(controls) { c in
       switch c {
       case .press(let a):
-        Button {
-          if a.confirm != nil { model.asking = Asking(action: a, source: owner + "/" + a.id, form: nil, bar: true) }
-          else { Task { await model.pressToBar(a, source: owner + "/" + a.id) } }
-        } label: {
-          Text(verbatim: a.label)
-        }
-        .disabled(a.disabled || !app.confirmed || model.pressing.contains(owner + "/" + a.id) || app.pressing(a))
+        MenuPress(action: a, model: model, source: owner + "/" + a.id)
       case .link(let l):
         Button { app.open(l.path, browser: l.browser) } label: { Text(verbatim: l.label) }
       case .unsupported(_, let label, let path):
