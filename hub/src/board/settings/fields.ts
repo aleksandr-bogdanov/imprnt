@@ -136,8 +136,8 @@ export const numberInput = (page: Page, id: string, name: string, value: string 
   `<div class="with-unit"><input id="${id}" type="number" inputmode="numeric"${range.min === undefined ? "" : ` min="${range.min}"`}${range.max === undefined ? "" : ` max="${range.max}"`} step="1"${extra} name="${name}" value="${esc(value)}">${unit ? unitSpan(page, unit, value) : ""}</div>`;
 
 /** A switch: a box, and after it an off of the same name, so an unticked box still posts off; the first value wins. */
-export const switchControl = (page: Page, id: string, name: string, on: boolean, label: string, disabled = false) =>
-  `<label class="switch"><input id="${id}" type="checkbox" role="switch" name="${name}" value="on"${on ? " checked" : ""}${disabled ? " disabled" : ""} aria-label="${label}">` +
+export const switchControl = (page: Page, id: string, name: string, on: boolean, label: string) =>
+  `<label class="switch"><input id="${id}" type="checkbox" role="switch" name="${name}" value="on"${on ? " checked" : ""} aria-label="${label}">` +
   `<input type="hidden" name="${name}" value="off"><span class="sw-on">${t(page, "switchOn")}</span><span class="sw-off">${t(page, "switchOff")}</span></label>`;
 
 /**

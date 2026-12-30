@@ -143,7 +143,7 @@ export function settingsPage(page: Page, v: SettingsView): string {
   const back = { href: "/settings", label: t(page, "navSettings") };
   let title = tabName(page, tab);
   let body: string;
-  if (tab === "agents") ({ title, body } = agentsPane(page, v, sub, bad));
+  if (tab === "agents") ({ title, body } = agentsPane(page, v, sub));
   else if (tab === "people") ({ title, body } = peoplePane(page, v, sub));
   else if (tab === "plugins") body = v.panes?.plugins ?? `<p class="note">${t(page, "storeUnreadable")}</p>`;
   else if (tab === "machines") body = machinesPane(page, v);

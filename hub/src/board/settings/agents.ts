@@ -3,7 +3,6 @@ import { compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINT
 import type { ListedModel } from "../../engines/openrouter.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { confirm, esc, t, time, type Page } from "../html.ts";
-import type { SettingKey } from "../../settings/settings.ts";
 import { machineOptions, numberInput } from "./fields.ts";
 import { paneHead } from "./shell.ts";
 import type { SettingsView } from "./view.ts";
@@ -102,8 +101,7 @@ export const PLAN_LINE_LABELS = { background: "planLineBackground", notice: "pla
 /** The stored keys a key setup may pay with: the one named like the provider first (F7). */
 export function keyChoices(v: SettingsView, provider: string, chosen?: string): string[] {
   const names = Object.keys(v.panes?.keysSet ?? {});
-  const all = [...new Set([provider, ...names, ...(chosen ? [chosen] : [])])];
-  return all.filter((k) => k === provider || names.includes(k) || k === chosen);
+  return [...new Set([provider, ...names, ...(chosen ? [chosen] : [])])];
 }
 
 export const known = (v: SettingsView, p: { provider?: string; model: string }) => p.provider === "openrouter" ? v.listedModels?.find((m) => m.id === p.model) : undefined;
@@ -320,7 +318,7 @@ function householdMachine(page: Page, v: SettingsView): string {
 const ENGINES_SEEN = (presets: Preset[]) => presets.map((p, i) => presets.findIndex((q) => q.engine === p.engine) === i ? i : -1).filter((i) => i >= 0);
 
 /** The Agents tab, or one of its add pages. */
-export function agentsPane(page: Page, v: SettingsView, sub: string | undefined, _bad?: { key: SettingKey; reason: string }): { title: string; body: string } {
+export function agentsPane(page: Page, v: SettingsView, sub: string | undefined): { title: string; body: string } {
   const back = { href: "/settings/agents", label: t(page, "tabAgents") };
   if (sub === "new") return { title: t(page, "presetAddHeading"), body: paneHead(page, t(page, "presetAddHeading"), "", back) + `<span class="set-at" id="add"></span>` + tiles(page) };
   const combo = sub?.startsWith("new/") ? COMBOS.find((c) => c.id === sub.slice(4)) : undefined;
