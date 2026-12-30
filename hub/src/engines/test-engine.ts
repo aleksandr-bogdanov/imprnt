@@ -11,6 +11,26 @@ import { basename, dirname, join, relative, resolve, isAbsolute, sep } from "nod
 import type { Engine } from "./presets.ts";
 import { opencodeReady } from "./opencode-ready.ts";
 
+export const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+export async function until(check: () => boolean | Promise<boolean>) {
+  for (let i = 0; i < 500; i++) { if (await check()) return; await Bun.sleep(10); }
+  throw new Error("fixture did not become ready");
+}
+export function hanging(t: { root: string }, prefix = "hanging") {
+  const file = join(t.root, `${prefix}-pids`);
+  const child = join(t.root, `${prefix}-child.ts`);
+  writeFileSync(child, `import { appendFileSync } from "node:fs";
+appendFileSync(${JSON.stringify(file)}, process.pid + "\\n");
+setInterval(() => {}, 1000);`);
+  const source = `import { appendFileSync } from "node:fs";
+appendFileSync(${JSON.stringify(file)}, process.pid + "\\n");
+Bun.spawn([process.execPath, ${JSON.stringify(child)}], { env: { HOME: process.env.HOME, PATH: process.env.PATH }, stdout: "inherit", stderr: "inherit" });
+setInterval(() => {}, 1000);`;
+  const ids = () => existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").map(Number) : [];
+  const kill = async () => { for (const pid of ids()) try { process.kill(pid, "SIGKILL"); } catch { /* ended */ } };
+  return { source, ids, kill };
+}
+
 /** OpenCode 2.1.4 ConfigPluginSource.scan and Host.resolve, including Bun's extension/package resolution. */
 export function openCodePluginEntry(directory: string): string | undefined {
   if (!existsSync(directory)) return;

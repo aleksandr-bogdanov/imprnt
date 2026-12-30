@@ -5,31 +5,13 @@ import { install } from "../install.ts";
 import { chatHome } from "../chat/test-chats.ts";
 import { accountCore } from "../prerequisites.ts";
 import { vaultPath } from "../home.ts";
-import { CLI, doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
+import { CLI, doneAll, onDone, testHome } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
 import { lineLike } from "../test-lines.ts";
+import { alive, hanging, until } from "./test-engine.ts";
 
 afterEach(doneAll);
 const SLOW = 90_000;
-const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-async function until(check: () => boolean | Promise<boolean>) {
-  for (let i = 0; i < 500; i++) { if (await check()) return; await Bun.sleep(10); }
-  throw new Error("fixture did not become ready");
-}
-function hanging(t: TestHome) {
-  const file = join(t.root, "hanging-pids");
-  const child = join(t.root, "hanging-child.ts");
-  writeFileSync(child, `import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(file)}, process.pid + "\\n");
-setInterval(() => {}, 1000);`);
-  const source = `import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(file)}, process.pid + "\\n");
-Bun.spawn([process.execPath, ${JSON.stringify(child)}], { env: { HOME: process.env.HOME, PATH: process.env.PATH }, stdout: "inherit", stderr: "inherit" });
-setInterval(() => {}, 1000);`;
-  const ids = () => existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").map(Number) : [];
-  onDone(async () => { for (const pid of ids()) try { process.kill(pid, "SIGKILL"); } catch { /* ended */ } });
-  return { source, ids };
-}
 
 test("[IH16] cancelling the household question starts no later stage or service and reports no success", async () => {
   const t = testHome();
@@ -61,6 +43,7 @@ test(`[IH16] foreground ${stage} ${signal} reaps commands before exiting without
     }
   } else h.discord.person("9001", "Mara Lind");
   const probe = hanging(t);
+  onDone(probe.kill);
   if (stage === "prerequisites") writeFileSync(join(t.bin, "git"), `#!${process.execPath}\n${probe.source}`, { mode: 0o755 });
   else if (stage === "vaults" || stage === "person-vault") writeFileSync(accountCore(t.programs), probe.source);
   else {
@@ -155,7 +138,7 @@ test("[IH16] cancelling the initial address lookup reaps its command before inst
     },
     ask: async () => "main", say: () => {},
   });
-  onDone(async () => { stop.abort(); for (const pid of probe.ids()) try { process.kill(pid, "SIGKILL"); } catch { /* ended */ } await work; });
+  onDone(async () => { stop.abort(); await probe.kill(); await work; });
   await until(() => probe.ids().length === 2);
   stop.abort();
   expect(await Promise.race([work, Bun.sleep(3000).then(() => null)])).toBe(2);

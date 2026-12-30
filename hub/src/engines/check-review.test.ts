@@ -1,30 +1,18 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { testBoard } from "../board/test-board.ts";
 import { stopAsked } from "../chat/jobs.ts";
 import { machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
+import { alive, hanging, until } from "./test-engine.ts";
 
 afterEach(doneAll);
-const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-async function until(check: () => boolean | Promise<boolean>) {
-  for (let i = 0; i < 500; i++) { if (await check()) return; await Bun.sleep(10); }
-  throw new Error("fixture did not become ready");
-}
 function probe(t: TestHome, program = "opencode") {
-  const file = join(t.root, "probe-pids"), child = join(t.root, "probe-child.ts");
-  writeFileSync(child, `import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(file)}, process.pid + "\\n");
-setInterval(() => {}, 1000);`);
-  writeFileSync(join(t.bin, program), `#!${process.execPath}
-import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(file)}, process.pid + "\\n");
-Bun.spawn([process.execPath, ${JSON.stringify(child)}], { env: { HOME: process.env.HOME, PATH: process.env.PATH }, stdout: "inherit", stderr: "inherit" });
-setInterval(() => {}, 1000);`, { mode: 0o755 });
-  const ids = () => existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").map(Number) : [];
-  onDone(async () => { for (const pid of ids()) try { process.kill(pid, "SIGKILL"); } catch { /* ended */ } });
+  const { source, ids, kill } = hanging(t, "probe");
+  writeFileSync(join(t.bin, program), `#!${process.execPath}\n${source}`, { mode: 0o755 });
+  onDone(kill);
   return ids;
 }
 

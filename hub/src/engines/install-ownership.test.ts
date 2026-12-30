@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { onStart } from "../chat/cutoff.ts";
 import { stopAsked, stopFromBoard } from "../chat/jobs.ts";
@@ -9,13 +9,9 @@ import { FakeRunner } from "../runner.ts";
 import { connect } from "../store/postgres.ts";
 import { doneAll, onDone, testHome } from "../test-home.ts";
 import { askEngineInstall, inspectEngines, runEngineInstalls } from "./install.ts";
+import { alive, hanging, until } from "./test-engine.ts";
 
 afterEach(doneAll);
-const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-async function until(check: () => boolean | Promise<boolean>) {
-  for (let i = 0; i < 500; i++) { if (await check()) return; await Bun.sleep(10); }
-  throw new Error("fixture did not become ready");
-}
 
 for (const foreground of [false, true])
 for (const stage of ["download", "installer", "version"] as const)
@@ -26,22 +22,14 @@ test(`[IH16] ${foreground ? "foreground" : "background"} recovery owns ${stage} 
   const sql = connect(t.home, machineLogin(t.machine));
   onDone(() => sql.close());
   if (!foreground) expect(await askEngineInstall(sql, t.home, t.machine, "opencode")).toBe(true);
-  const pids = join(t.root, "installer-pids"), child = join(t.root, "installer-child.ts");
-  const ids = () => existsSync(pids) ? readFileSync(pids, "utf8").trim().split("\n").map(Number) : [];
-  writeFileSync(child, `import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(pids)}, process.pid + "\\n");
-setInterval(() => {}, 1000);`);
-  const hanging = `import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(pids)}, process.pid + "\\n");
-Bun.spawn([process.execPath, ${JSON.stringify(child)}], { env: { HOME: process.env.HOME, PATH: process.env.PATH }, stdout: "inherit", stderr: "inherit" });
-setInterval(() => {}, 1000);`;
+  const { source, ids, kill } = hanging(t, "installer");
   const installer = join(t.root, "installer.ts");
-  writeFileSync(installer, stage === "installer" ? hanging : `import { mkdirSync, writeFileSync } from "node:fs";
+  writeFileSync(installer, stage === "installer" ? source : `import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const dir = join(process.env.HOME!, ".opencode/bin"); mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, "opencode"), ${JSON.stringify(`#!${process.execPath}\n${hanging}`)}, { mode: 0o755 });`);
+writeFileSync(join(dir, "opencode"), ${JSON.stringify(`#!${process.execPath}\n${source}`)}, { mode: 0o755 });`);
   symlinkSync("/bin/bash", join(t.bin, "bash"));
-  writeFileSync(join(t.bin, "curl"), `#!${process.execPath}\n` + (stage === "download" ? hanging : `import { writeFileSync } from "node:fs";
+  writeFileSync(join(t.bin, "curl"), `#!${process.execPath}\n` + (stage === "download" ? source : `import { writeFileSync } from "node:fs";
 writeFileSync(process.argv[process.argv.indexOf("-o") + 1]!, ${JSON.stringify(`#!/bin/sh\nexec '${process.execPath}' '${installer}'\n`)});`), { mode: 0o755 });
   const entry = join(t.root, "install-owner.ts");
   writeFileSync(entry, `
@@ -63,7 +51,7 @@ finally { await sql.close(); }`);
     stdin: "ignore", stdout: "ignore", stderr: "pipe" });
   onDone(async () => {
     parent.kill("SIGKILL"); await parent.exited;
-    for (const pid of ids()) try { process.kill(pid, "SIGKILL"); } catch { /* ended */ }
+    await kill();
   });
   await until(() => ids().length === 2 || parent.exitCode !== null);
   expect(ids()).toHaveLength(2);

@@ -21,7 +21,7 @@ import { inspectEngines, installEngine, runEngineInstalls } from "./install.ts";
 import { engineProgram, PROGRAM, programFolder, programRecord } from "./installed.ts";
 import { DEFAULT_PRESET, ENGINES, type Engine, type Preset } from "./presets.ts";
 import { engineVersion, oldestTried } from "./programs.ts";
-import { installFakeEngines } from "./test-engine.ts";
+import { alive, hanging, installFakeEngines } from "./test-engine.ts";
 import { line } from "../text/catalog.ts";
 import { lineLike } from "../test-lines.ts";
 
@@ -430,24 +430,10 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) test(`[IH16] Board CLI ${si
   await t.install();
   const port = freePort();
   expect(saveSettings(t.home.settings, { port: String(port) }, readSettings(t.home.settings).version).ok).toBe(true);
-  const pids = join(t.root, "probe-pids");
-  const child = join(t.root, "probe-child.ts");
-  writeFileSync(child, `import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(pids)}, process.pid + "\\n");
-setInterval(() => {}, 1000);
-`);
-  writeFileSync(join(t.bin, "opencode"), `#!${process.execPath}
-import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(pids)}, process.pid + "\\n");
-Bun.spawn([process.execPath, ${JSON.stringify(child)}], { env: { HOME: process.env.HOME!, PATH: process.env.PATH! }, stdout: "inherit", stderr: "inherit" });
-setInterval(() => {}, 1000);
-`, { mode: 0o755 });
+  const { source, ids, kill } = hanging(t, "probe");
+  writeFileSync(join(t.bin, "opencode"), `#!${process.execPath}\n${source}`, { mode: 0o755 });
   const parent = t.cliRunning(["board"]);
-  const ids = () => existsSync(pids) ? readFileSync(pids, "utf8").trim().split("\n").map(Number) : [];
-  const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-  onDone(async () => {
-    for (const pid of ids()) try { process.kill(pid, "SIGKILL"); } catch { /* already stopped */ }
-  });
+  onDone(kill);
   // Wait for this CLI's readiness line before contacting its chosen port.
   const ready = await Promise.race([(parent.stdout as ReadableStream<Uint8Array>).getReader().read(), Bun.sleep(5000).then(() => null)]);
   expect(ready && new TextDecoder().decode(ready.value)).toMatch(lineLike("boardListening"));
@@ -546,21 +532,9 @@ test("[IH30][IH16] retirement stops and awaits an admitted engine probe and refu
   const t = x.a, sql = x.h.sql;
   const runtime = startMachine({ ...t, sql });
   onDone(() => runtime.stop());
-  const pids = join(t.root, "retire-probe-pids");
-  const child = join(t.root, "retire-probe-child.ts");
-  writeFileSync(child, `import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(pids)}, process.pid + "\\n");
-setInterval(() => {}, 1000);
-`);
-  writeFileSync(join(t.bin, "claude"), `#!${process.execPath}
-import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(pids)}, process.pid + "\\n");
-Bun.spawn([process.execPath, ${JSON.stringify(child)}], { env: { HOME: process.env.HOME!, PATH: process.env.PATH! }, stdout: "inherit", stderr: "inherit" });
-setInterval(() => {}, 1000);
-`, { mode: 0o755 });
-  const ids = () => existsSync(pids) ? readFileSync(pids, "utf8").trim().split("\n").map(Number) : [];
-  const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-  onDone(async () => { for (const pid of ids()) try { process.kill(pid, "SIGKILL"); } catch { /* ended */ } });
+  const { source, ids, kill } = hanging(t, "retire-probe");
+  writeFileSync(join(t.bin, "claude"), `#!${process.execPath}\n${source}`, { mode: 0o755 });
+  onDone(kill);
   t.clock.advance(1000);
   for (let i = 0; i < 300 && ids().length !== 2; i++) await Bun.sleep(10);
   expect(ids()).toHaveLength(2);
