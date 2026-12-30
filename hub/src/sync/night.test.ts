@@ -13,6 +13,22 @@ import { retire } from "../machines/retire.ts";
 
 afterEach(doneAll, 60_000);
 
+test("[SY23][SY08] each note counts once while files keep failing and the last successful sync stays put", async () => {
+  const r = await syncRig();
+  const vault = r.vault(await r.person("Mara Lind", "111"));
+  const lastGood = r.main.clock.now();
+  expect((await syncRun(r.main)).copies[0]?.state).toBe("ok");
+  r.h.t.clock.advance(1000);
+  rmSync(join(r.h.t.bin, "git-annex"));
+  put(vault, "files/scan.pdf", "scan");
+  commit(vault, "wiki/life/plans.md", "# Plans\n");
+  expect((await syncRun(r.main)).copies[0]).toMatchObject({ state: "failed", reason: { key: "syncReasonFiles" }, sent: 1 });
+  expect((await syncRun(r.main)).copies[0]).toMatchObject({ state: "failed", sent: 0 });
+  commit(vault, "wiki/life/trip.md", "# Trip\n");
+  expect((await syncRun(r.main)).copies[0]).toMatchObject({ state: "failed", sent: 1 });
+  expect((await r.h.sql`select last_ok_at from sync_copies where machine = ${r.main.machine}`)[0].last_ok_at).toEqual(lastGood);
+});
+
 test("[SY21][SY14] a file still goes in the same round when a vault writer holds the lock briefly", async () => {
   const r = await syncRig();
   const vault = r.vault(await r.person("Mara Lind", "111"));

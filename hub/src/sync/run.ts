@@ -569,8 +569,10 @@ async function record(d: SyncDeps, c: Copy, r: CopyResult, s: Settings): Promise
   const two = r.reason?.key === "syncTwoVersions";
   const notes = (r.clash ?? []).map((n) => noteName(c.path, n)).join(", ");
   const reason: Said = two ? { key: "syncTwoVersions", slots: { vault: name, notes } } : r.reason ?? { key: "syncReasonFailed" };
-  const rows = await d.sql`insert into sync_copies (machine, copy, ok, reason, failing_since, clash, redo) values (${d.machine}, ${c.id}, false, ${reason}, ${at}, ${d.sql.array(r.clash ?? [], "text")}, ${r.redo ?? null})
+  // The main vault reports its note commits as sent even when its files fail (SY23).
+  const rows = await d.sql`insert into sync_copies (machine, copy, ok, reason, failing_since, clash, redo, head) values (${d.machine}, ${c.id}, false, ${reason}, ${at}, ${d.sql.array(r.clash ?? [], "text")}, ${r.redo ?? null}, ${r.head || null})
                            on conflict (machine, copy) do update set ok = false, reason = excluded.reason, failing_since = coalesce(sync_copies.failing_since, excluded.failing_since),
+                             head = coalesce(excluded.head, sync_copies.head),
                              clash = case when ${keep} then sync_copies.clash else excluded.clash end, redo = case when ${keep} then sync_copies.redo else excluded.redo end
                            returning failing_since` as { failing_since: Date }[];
   const f: Finding = two
