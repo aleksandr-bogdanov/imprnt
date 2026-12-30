@@ -50,12 +50,12 @@ export async function reserved(sql: SQL, read: Read, machine: string): Promise<{
 }
 
 async function councilReservations(sql: SQL, machine: string, holding: { id: number }[]) {
-  return (await sql`select c.id, c.name, exists (select 1 from jobs j where j.chat = c.id and j.machine = ${machine} and j.stopped_at is null and j.slot = 'shared' and j.kind <> 'worker') as busy
+  return (await sql`select c.id, exists (select 1 from jobs j where j.chat = c.id and j.machine = ${machine} and j.stopped_at is null and j.slot = 'shared' and j.kind <> 'worker') as busy
                              from chats c where c.machine = ${machine} and not (c.id in ${sql([...holding.map((x) => x.id), 0])})
-                             and exists (select 1 from councils k where k.chat = c.id and k.state in ('running', 'reading', 'waiting', 'stuck'))` as { id: number; name: string; busy: boolean }[]);
+                             and exists (select 1 from councils k where k.chat = c.id and k.state in ('running', 'reading', 'waiting', 'stuck'))` as { id: number; busy: boolean }[]);
 }
 
-const countOf = (read: Read, machine: string, kept: number, councils = 0): SlotCount => {
+const countOf = (read: Read, machine: string, kept: number, councils: number): SlotCount => {
   const s = machineSlots(read, machine);
   const minimum = Math.max(s.fewest, kept + councils + s.spare);
   const total = Math.max(s.maxWorking, minimum);
@@ -78,7 +78,7 @@ export interface Waiter { message?: number; request?: number; person: boolean; s
 /** A job asking for a slot: `own` when it runs in its chat's kept-running session, the session itself included. */
 export interface SlotAsk { chat: number; kind: string; machine: string; at: Date; own?: boolean; waiter?: Waiter }
 
-interface WaitRow { key: string; chat: number; owner: number; message: number | null; person: boolean; since: Date; why: "slots" | "memory" | "own" }
+interface WaitRow { key: string; chat: number; owner: number; person: boolean; since: Date; why: "slots" | "memory" | "own" }
 
 /**
  * The work that waits for a slot now, a person's message first and then the oldest (SL13 SL23): each stored waiter
@@ -86,7 +86,7 @@ interface WaitRow { key: string; chat: number; owner: number; message: number | 
  */
 async function waiting(sql: SQL, where: { machine?: string; message?: number; chat?: number }): Promise<WaitRow[]> {
   const machine = where.machine ?? null, message = where.message ?? null, chat = where.chat ?? null;
-  return await sql`select w.key, w.chat, c.person as owner, w.message, w.person, w.since, w.why from slot_waits w join chats c on c.id = w.chat
+  return await sql`select w.key, w.chat, c.person as owner, w.person, w.since, w.why from slot_waits w join chats c on c.id = w.chat
                    left join messages m on m.id = w.message left join requests r on r.id = w.request
                    where (${machine}::text is null or w.machine = ${machine}) and (${message}::bigint is null or w.message = ${message})
                    and (${chat}::bigint is null or w.chat = ${chat})

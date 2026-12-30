@@ -38,9 +38,9 @@ const admitted = (h: ChatHome, chat: number, kind = "turn", waiter?: Waiter, own
   startJob(h.sql, { chat, kind, label: "work", machine: h.t.machine, at: h.t.clock.now(), own, engine: "claude-code", ...(waiter ? { waiter } : {}) }, () => {});
 
 /** A person's message in a chat, waiting for its answer, as a waiter of the line. */
-async function message(h: ChatHome, chat: number, person: number, since: Date, who = true): Promise<Waiter> {
-  const m = await h.sql`insert into messages (chat, platform_id, person, kind, text, received_at) values (${chat}, ${crypto.randomUUID()}, ${person}, ${who ? "person" : "background"}, 'hi', ${since}) returning id`;
-  return { message: Number(m[0].id), person: who, since };
+async function message(h: ChatHome, chat: number, person: number, since: Date): Promise<Waiter> {
+  const m = await h.sql`insert into messages (chat, platform_id, person, kind, text, received_at) values (${chat}, ${crypto.randomUUID()}, ${person}, 'person', 'hi', ${since}) returning id`;
+  return { message: Number(m[0].id), person: true, since };
 }
 
 /** Work a chat was asked for, such as a compact, as a waiter of the line. */
