@@ -10,7 +10,7 @@ import { keepsAll } from "./clash.ts";
 import { vaultPath } from "../home.ts";
 import { syncedCopies } from "./copies.ts";
 import { said, syncRun } from "./run.ts";
-import { clashed, commit, put, read, sh, syncRig, ZONE } from "./test-sync.ts";
+import { clashed, commit, loggedGit, put, read, sh, syncRig, ZONE } from "./test-sync.ts";
 
 afterEach(doneAll);
 
@@ -261,19 +261,14 @@ releaseTest("[SY24][SY04] the agent's merge is written only with the vault to it
 
 releaseTest("[SY24][SY04] Undo names the agent's own merge commit, read while the vault is still held, never a commit another writer made after it", async () => {
   const { attic, mine, r } = await clashed();
-  const git = Bun.which("git")!;
   // Another writer that respects the vault's hold commits the moment the hold is gone after the agent's merge.
-  rmSync(join(attic.t.bin, "git"), { force: true });
-  writeFileSync(join(attic.t.bin, "git"), [
-    "#!/bin/sh",
-    `case "$*" in *"Merged two versions"*) : > '${mine}/.git/merged.flag' ;; esac`,
-    `if [ "$1 $2" = "rev-parse HEAD" ] && [ -e '${mine}/.git/merged.flag' ] && [ ! -e '${mine}/.git/imprnt.lock' ]; then`,
-    `  rm -f '${mine}/.git/merged.flag'; '${git}' -C '${mine}' commit -q --allow-empty -m "Another writer"`,
-    "fi",
-    `exec '${git}' "$@"`,
-  ].join("\n") + "\n", { mode: 0o755 });
+  loggedGit(attic.t, "/dev/null", `case "$*" in *"Merged two versions"*) : > '${mine}/.git/merged.flag' ;; esac
+if [ -e '${mine}/.git/merged.flag' ] && [ ! -e '${mine}/.git/imprnt.lock' ]; then
+  /bin/rm -f '${mine}/.git/merged.flag'; '${Bun.which("git")!}' -C '${mine}' commit -q --allow-empty -m "Another writer"
+fi`);
   attic.t.engines.script({ steps: [{ text: "MERGED\n# Car\n\nPlate KA-125, changed from KA-124.\n" }] });
   expect((await syncRun(attic.deps)).copies[0]).toMatchObject({ state: "ok" });
+  expect(sh(mine, "log", "-1", "--format=%s")).toBe("Another writer\n");
   const [q] = await r.h.sql`select subject->>'commit' as commit from questions where kind = 'sync-merge'`;
   expect(sh(mine, "log", "-1", "--format=%s", q.commit)).toBe("Merged two versions of Car\n");
 }, SLOW);
