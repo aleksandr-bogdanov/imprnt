@@ -72,7 +72,7 @@ struct PeopleScreen: View {
     } rows: {
       ForEach(people) { TableRow($0) }
     }
-    .collectionTable(selection: selection, copy: { ids in people.filter { ids.contains($0.id) }.map { [$0.name, $0.appLine ?? "", $0.runsOn, $0.machine ?? "", String($0.openChats)] } },
+    .collection(selection: selection, copy: { ids in people.filter { ids.contains($0.id) }.map { [$0.name, $0.appLine ?? "", $0.runsOn, $0.machine ?? "", String($0.openChats)] } },
                      empty: people.isEmpty ? .none(view.unread ?? view.empty ?? Place.people.title, symbol: Place.people.symbol) : nil) { ids in
       if ids.count == 1, let p = people.first(where: { ids.contains($0.id) }) {
         ForEach(p.controls.compactMap(\.action), id: \.id) { MenuPress(action: $0, model: model, source: p.id + "/" + $0.id) }

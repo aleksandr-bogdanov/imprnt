@@ -43,7 +43,7 @@ struct PluginsScreen: View {
     } rows: {
       ForEach(plugins) { TableRow($0) }
     }
-    .collectionTable(selection: selection, copy: { ids in plugins.filter { ids.contains($0.id) }.map { [$0.name, word($0), $0.now ?? $0.about] } },
+    .collection(selection: selection, copy: { ids in plugins.filter { ids.contains($0.id) }.map { [$0.name, word($0), $0.now ?? $0.about] } },
                      empty: plugins.isEmpty ? .none(view.unread ?? view.empty ?? Place.plugins.title, symbol: Place.plugins.symbol) : nil) { _ in }
     .onChange(of: selection) {
       if selection.count == 1, let id = selection.first { app.plugin = id }

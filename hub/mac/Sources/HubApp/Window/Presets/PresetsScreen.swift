@@ -107,7 +107,7 @@ struct PresetsScreen: View {
     } rows: {
       ForEach(presets) { TableRow($0) }
     }
-    .collectionTable(selection: selection, copy: { ids in presets.filter { ids.contains($0.id) }.map { [$0.name, $0.engineLine, $0.paysWord, $0.model, $0.effort, PresetRow.amount($0.price?.input), PresetRow.amount($0.price?.output), String($0.chats)] } },
+    .collection(selection: selection, copy: { ids in presets.filter { ids.contains($0.id) }.map { [$0.name, $0.engineLine, $0.paysWord, $0.model, $0.effort, PresetRow.amount($0.price?.input), PresetRow.amount($0.price?.output), String($0.chats)] } },
                      empty: presets.isEmpty ? .none(view.empty ?? Place.presets.title, symbol: Place.presets.symbol) : nil) { ids in
       if ids.count == 1, let row = presets.first(where: { ids.contains($0.id) }) { menu(row, model: model) }
     }

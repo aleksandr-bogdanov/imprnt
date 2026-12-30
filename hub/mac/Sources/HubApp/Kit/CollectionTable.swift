@@ -7,7 +7,7 @@ import SwiftUI
 //
 //   private var kept = KeptTable<ChatRow>("chats", sorts: [("last", KeyPathComparator(\.lastAt, comparator: EmptyLast<String>(), order: .reverse)), ("chat", KeyPathComparator(\.name))])
 //   Table(of: ChatRow.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) { ... } rows: { ... }
-//     .collectionTable(selection: selection, copy: { ids in ids.map { [cells] } }, primary: { open($0) }) { ids in ...menu... }
+//     .collection(selection: selection, copy: { ids in ids.map { [cells] } }, primary: { open($0) }) { ids in ...menu... }
 //
 // Rows are sorted by the page with `kept.order` (inside each section), so sections and sorting never fight.
 
@@ -52,17 +52,6 @@ enum TableEmpty {
 }
 
 extension View {
-  /// A table's shared behaviour, drawn in the Mac's own table style: see `collection`.
-  func collectionTable<ID: Hashable, Items: View>(
-    selection: Set<ID>,
-    copy: @escaping (Set<ID>) -> [[String]],
-    primary: @escaping (Set<ID>) -> Void = { _ in },
-    empty: TableEmpty? = nil,
-    @ViewBuilder menu: @escaping (Set<ID>) -> Items
-  ) -> some View {
-    collection(selection: selection, copy: copy, primary: primary, empty: empty, menu: menu)
-  }
-
   /// The shared behaviour of a table or a list: a context menu over the selection in one order (the page's items, then
   /// Copy), Return or a double-click for the primary action, Command-C copying the selected rows as tab-separated
   /// lines, and the empty state.

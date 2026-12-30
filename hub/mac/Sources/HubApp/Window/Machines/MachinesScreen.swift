@@ -95,7 +95,7 @@ struct MachinesScreen: View {
     } rows: {
       ForEach(machines) { TableRow($0) }
     }
-    .collectionTable(selection: selection, copy: { copy($0, machines) },
+    .collection(selection: selection, copy: { copy($0, machines) },
                      empty: machines.isEmpty ? .none(view.unread ?? Lines.settingsGroupMachines, symbol: Place.machines.symbol) : nil) { ids in
       if ids.count == 1, let e = machines.first(where: { ids.contains($0.id) }) { menu(e.machine, model: model) }
     }

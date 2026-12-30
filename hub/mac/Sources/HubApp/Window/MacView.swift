@@ -70,7 +70,7 @@ private struct ProgramsTable: View {
         }
       }
     }
-    .collectionTable(selection: Set([app.logShown].compactMap { $0 }), copy: { ids in
+    .collection(selection: Set([app.logShown].compactMap { $0 }), copy: { ids in
       parts.filter { ids.contains($0.part) }.map { [$0.label, $0.running ? Lines.macRunning : Lines.macStopped] }
     }, empty: parts.isEmpty && app.services != nil ? .none(app.services?.kindLine ?? Lines.macNoHub, symbol: "desktopcomputer") : nil) { ids in
       if let part = parts.first(where: { ids.contains($0.part) }) {

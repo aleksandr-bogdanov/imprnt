@@ -108,7 +108,7 @@ struct AccountsScreen: View {
         Section(section.title) { ForEach(rows) { TableRow($0) } }
       }
     }
-    .collectionTable(selection: selection, copy: { ids in rows.filter { ids.contains($0.id) }.map { [$0.name, $0.whose, $0.state, $0.usage, $0.setLine] } },
+    .collection(selection: selection, copy: { ids in rows.filter { ids.contains($0.id) }.map { [$0.name, $0.whose, $0.state, $0.usage, $0.setLine] } },
                      empty: rows.isEmpty ? .none(view.unread ?? view.empty ?? Place.accounts.title, symbol: Place.accounts.symbol) : nil) { ids in
       if ids.count == 1, let e = rows.first(where: { ids.contains($0.id) }) { menu(e, model: model) }
     }

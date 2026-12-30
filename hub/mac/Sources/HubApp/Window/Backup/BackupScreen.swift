@@ -170,7 +170,7 @@ struct BackupScreen: View {
     } rows: {
       ForEach(rows) { TableRow($0) }
     }
-    .collectionTable(selection: selection, copy: { ids in
+    .collection(selection: selection, copy: { ids in
       rows.filter { ids.contains($0.id) }.map { [$0.machine, $0.archive, $0.lastGood.isEmpty ? "" : app.formats.listed($0.lastGood), $0.kind, String($0.kept), $0.state] }
     }) { ids in
       if ids.count == 1, let e = rows.first(where: { ids.contains($0.id) }) {

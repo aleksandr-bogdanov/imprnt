@@ -93,7 +93,7 @@ private struct WorkerCommands: View {
         Text(verbatim: line.input).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(2).help(line.input)
       }
     }
-    .collectionTable(selection: selection, copy: { ids in lines.filter { ids.contains($0.id) }.map { [$0.name, $0.input] } },
+    .collection(selection: selection, copy: { ids in lines.filter { ids.contains($0.id) }.map { [$0.name, $0.input] } },
                      empty: lines.isEmpty ? .none(Lines.macNoCommands, symbol: "terminal") : nil) { _ in }
   }
 }

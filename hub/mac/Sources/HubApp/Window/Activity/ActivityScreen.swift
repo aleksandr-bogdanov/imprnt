@@ -147,7 +147,7 @@ struct ActivityScreen: View {
         }
       }
     }
-    .collectionTable(selection: selection, copy: { copy($0, all) }, primary: { ids in openChat(ids, all) },
+    .collection(selection: selection, copy: { copy($0, all) }, primary: { ids in openChat(ids, all) },
                      empty: running.isEmpty && earlier.isEmpty ? .none(Lines.macNothingRan, symbol: Place.activity.symbol) : nil) { ids in
       if ids.count == 1, let row = all.first(where: { ids.contains($0.id) }) { menu(row) }
     }

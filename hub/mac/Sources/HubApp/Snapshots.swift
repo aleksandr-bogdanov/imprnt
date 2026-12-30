@@ -484,7 +484,7 @@ private struct KitSample: View {
           Section(person) { ForEach(rows.sorted(using: kept.order)) { TableRow($0) } }
         }
       }
-      .collectionTable(selection: selection, copy: { ids in rows.filter { ids.contains($0.id) }.map { [$0.name, $0.person] } }) { _ in
+      .collection(selection: selection, copy: { ids in rows.filter { ids.contains($0.id) }.map { [$0.name, $0.person] } }) { _ in
         Button { } label: { Text(verbatim: Lines.macOpen) }
       }
       .hubInspector("sample", tabs: [InspectorTab(id: "overview", title: Lines.macOverview), InspectorTab(id: "settings", title: Lines.macSettings)]) { tab in
