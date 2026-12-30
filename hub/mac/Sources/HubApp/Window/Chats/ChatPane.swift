@@ -5,7 +5,6 @@ import SwiftUI
 // every 10 seconds while it is shown (MA12).
 
 struct ChatPane: View {
-  @Environment(AppModel.self) private var app
   let model: PageModel
   let handle: ConversationHandle
 

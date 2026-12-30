@@ -72,7 +72,6 @@ extension FocusedValues {
 /// and the rest in More, with Find and Copy Conversation. A press runs with a spinner beside its button, its line in
 /// the press bar.
 struct ChatPresses: View {
-  @Environment(AppModel.self) private var app
   let model: PageModel
   let view: ChatView
   let handle: ConversationHandle
