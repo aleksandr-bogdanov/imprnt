@@ -315,24 +315,27 @@ test("[VN11][VN36] words missing in the middle: the words so far go on, a piece 
   expect(prompts(h)[0]).toContain(line("agentWordsComing", { words: "first part [... 10 s not transcribed]" }));
 }, SLOW);
 
-test("a voice note's transcription and a file's download are jobs of their chat: closing the chat stops them and waits for them, and a closed chat admits neither again", async () => {
+test("[CH17] a voice note's transcription and a file's download are jobs of their chat: closing the chat stops them and waits for them, and a closed chat admits neither again", async () => {
   const { h, rec, start } = await voiceHome();
   const { telegram: tg } = await h.person("Mara Lind", { telegram: 501 });
-  rec.gate = new Promise<void>(() => {});
+  rec.then = "hang";
   await start();
   h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(30) });
   h.telegram.say(501, 501, "", { photo: true, failFile: 100_000 });
   await h.run(3, ["voice"]);
-  expect(rec.pieces.length).toBe(0);
+  for (let i = 0; i < 200 && rec.hanging === 0; i++) await Bun.sleep(20);
+  expect(rec.hanging).toBe(1);
   expect((await h.sql`select kind from jobs where chat = ${tg!.id} and stopped_at is null order by kind`).map((j: any) => j.kind)).toContain("voice");
   await closeChat(h.sql, tg!.id, "archiving");
   await h.run(3);
+  expect([rec.stopped, rec.hanging]).toEqual([1, 0]);
   expect(await h.sql`select kind from jobs where chat = ${tg!.id} and stopped_at is null`).toEqual([]);
   expect((await h.sql`select state, words from voices`)[0]).toEqual({ state: "waiting", words: null });
   const tries = h.telegram.requests.filter((r) => r.method === "getFile").length;
   h.t.clock.advance(600_000);
   await h.run(3);
   expect(h.telegram.requests.filter((r) => r.method === "getFile").length).toBe(tries);
+  expect(rec.pieces).toHaveLength(1);
   expect((await h.sql`select count(*)::int as n from jobs where chat = ${tg!.id} and kind = 'voice'`)[0].n).toBe(1);
 }, SLOW);
 
