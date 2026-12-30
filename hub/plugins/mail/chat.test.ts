@@ -161,6 +161,17 @@ test("[ML28] [ML29] a person says where a mail belongs: it is told there, rests 
   expect((await use({ action: "words" })).text).toBe(line("mailAskNoWords"));
 });
 
+test("[ML28] [ML64] after a change of chat both messages credit the chat that read the mail", async () => {
+  const { h, flat, bank, comes, look, presses, said } = await mailSet("icloud", { waits: true });
+  await h.sql`update mail_people set debug = true`;
+  reads(h, { Rent: verdict({ matter: 1, say: "Rent changed." }) });
+  comes("Rent"); await look();
+  await presses(flat, "Rent changed.", `#${bank.name}`);
+  expect((await said(flat))[0]).not.toContain(`#${flat.name}`);
+  await presses(bank, "Rent changed.", line("buttonMailDone")); await look(2);
+  for (const chat of [flat, bank]) expect((await said(chat))[0]).toContain(`${line("mailDebugRead")}:** #${bank.name}`);
+});
+
 test("[ML29] a wish is kept in the person's own words and given with every mail", async () => {
   const { h, comes, look, use, prompts } = await mailSet();
   await use({ action: "remember", says: "never tell me about sign-ins" });

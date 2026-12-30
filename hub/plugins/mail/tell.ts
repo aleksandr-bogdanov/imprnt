@@ -27,7 +27,8 @@ const ENDED: Record<How, LineKey> = {
 export const settled = (q: Pick<QuestionRow, "kind" | "state" | "subject" | "shows">): Line | null => {
   const s = q.subject as MailSubject | null, key = s?.ended ? ENDED[s.ended] : q.kind === "mail-open" && q.state === "approved" ? s?.step ? "mailQSkipped" : "mailQDone" : null;
   // Its first line says what is to do, which only one that was skipped still is.
-  const shows = s?.step ? [...(key === "mailQSkipped" ? [s.step] : []), ...q.shows.split("\n").slice(1)].join("\n") : q.shows;
+  let shows = s?.step ? [...(key === "mailQSkipped" ? [s.step] : []), ...q.shows.split("\n").slice(1)].join("\n") : q.shows;
+  if (key === "mailQElsewhere") shows = shows.replace(new RegExp(`\\n(?:-# \\*\\*)?${line("mailDebugReads")}:.*`), "");
   return key === "mailQElsewhere" ? line(key, { line: shows, chat: s?.to ?? "" }) : key ? line(key as "mailQDone", { line: shows }) : null;
 };
 // The mail loop acts on each press: it alone knows the mailbox. So a kind here runs nothing itself.
@@ -173,8 +174,8 @@ export async function takeAway(d: MailDeps, apps: Apps): Promise<void> {
 
 /** Has a mail's messages say that its chat's agent read it, once the agent answered the message that gave it (ML64). */
 export async function readNoted(sql: SQL): Promise<void> {
-  for (const m of await sql`select m.id, g.answered_at is not null as read from mails m join messages g on g.id = m.given_in where g.answered_at is not null or g.outcome is not null` as { id: number; read: boolean }[]) {
-    if (m.read) await relabel(sql, Number(m.id), "mailDebugReads", "mailDebugRead");
+  for (const m of await sql`select m.id, c.name, g.answered_at is not null as read from mails m join messages g on g.id = m.given_in join chats c on c.id = g.chat where g.answered_at is not null or g.outcome is not null` as { id: number; name: string; read: boolean }[]) {
+    if (m.read) await relabel(sql, Number(m.id), "mailDebugReads", "mailDebugRead", `#${m.name}`);
     await sql`update mails set given_in = null where id = ${m.id}`;
   }
 }
