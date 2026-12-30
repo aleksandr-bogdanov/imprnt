@@ -32,11 +32,8 @@ export interface VoiceDeps {
   signal?: AbortSignal;
 }
 
-/**
- * How long one piece has to answer before the recognizer counts as not answering: the piece's own length, at least
- * 10 s, on the Hub's clock. Any recognizer fit for the household transcribes faster than the audio plays.
- */
-const pieceLimitMs = (p: Piece) => Math.max(10_000, (p.to - p.from) * 1000);
+/** The local recognizer loads its model for each piece, however short the recording (VN07). */
+const pieceLimitMs = (p: Piece) => 15_000 + (p.to - p.from) * 1000;
 
 /** The notes whose next try is due. */
 export async function dueVoices(deps: Pick<VoiceDeps, "sql" | "clock">): Promise<number[]> {
@@ -124,10 +121,18 @@ async function tryNote(deps: VoiceDeps, file: number): Promise<void> {
   })();
   // From here transcription has started: a note whose recognizer works normally keeps its turn (VN36).
   await sql`update voices set pieces = ${pieces}, started = true where file = ${file}`;
+  let retry = note.state === "waiting";
   for (const p of pieces) {
     if (p.words !== null) continue;
-    const heard = await within(deps, recognizer, wav(pcm, Math.round(p.from * RATE), Math.round(p.to * RATE)), pieceLimitMs(p));
+    const piece = wav(pcm, Math.round(p.from * RATE), Math.round(p.to * RATE));
+    const limit = pieceLimitMs(p);
+    let heard = await within(deps, recognizer, piece, limit);
+    if (heard === "timeout" && retry && !deps.signal?.aborted) {
+      retry = false;
+      heard = await within(deps, recognizer, piece, limit);
+    }
     if (deps.signal?.aborted) return;
+    if (heard === "timeout") return await failed(deps, s, chat, app, note, line("causeTimedOut", { wait: Math.round(limit / 1000) }));
     if (!heard.ok) return await failed(deps, s, chat, app, note, heard.cause);
     p.words = heard.words;
     await sql`update voices set pieces = ${pieces} where file = ${file}`;
@@ -139,16 +144,16 @@ async function tryNote(deps: VoiceDeps, file: number): Promise<void> {
  * One piece's try, ended on the Hub's clock when it takes longer than its limit: then the recognizer is not answering
  * (VN07). It returns only once the recognizer has stopped and cleaned up after itself, so the try's job ends after it.
  */
-async function within(deps: VoiceDeps, r: Recognizer, piece: Uint8Array, limitMs: number): Promise<Heard> {
+async function within(deps: VoiceDeps, r: Recognizer, piece: Uint8Array, limitMs: number): Promise<Heard | "timeout"> {
   const stop = new AbortController();
   const signal = deps.signal ? AbortSignal.any([stop.signal, deps.signal]) : stop.signal;
   let late = false;
   const timer = deps.clock.every(limitMs, () => { late = true; stop.abort(); });
   try {
     const heard = await r.transcribe(piece, signal);
-    return late ? { ok: false, cause: line("causeTimedOut", { wait: Math.round(limitMs / 1000) }) } : heard;
+    return late ? "timeout" : heard;
   } catch (e) {
-    return { ok: false, cause: String((e as Error).message ?? e) };
+    return late ? "timeout" : { ok: false, cause: String((e as Error).message ?? e) };
   } finally { timer(); }
 }
 

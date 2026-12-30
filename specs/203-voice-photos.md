@@ -36,7 +36,7 @@ flowchart TD
   VN23 -- yes --> VN36q{"`Did transcription **start** within the **file wait**?`"}
   VN36q -- no --> VN36
   VN36q -- yes --> VN05["`**Pieces** go to the recognizer`"]
-  VN05 --> VN07{"`Does the recognizer **answer**?`"}
+  VN05 --> VN07{"`Does the recognizer **answer**, with one immediate retry on the first timeout?`"}
   VN07 -- no --> VN07b["`The person is **told immediately**. A warning appears on the Board`"] --> VN36["`The message **goes on**, marked as a voice note whose **words are coming**, with the words so far. Later messages go`"] --> VN08["`Tries again after the **retry wait**`"] --> VN11{"`Has the **retry window** passed?`"}
   VN11 -- no --> VN05
   VN11 -- yes --> VN11b["`Asks **once** to type it. Board: **a lost message**. **Keeps trying**`"] --> VN05
@@ -76,7 +76,7 @@ flowchart TD
 
 ## What if the recognizer fails?
 
-- **If** the recognizer does not answer, the person gets **one line immediately**: the note is kept and nothing is lost. ⚠️ `VN07`
+- Each piece gets **15 seconds to start** plus its playing time. The first timeout of a note gets **one immediate retry**. If the recognizer still does not answer or reports a failure, the person gets **one line immediately**. The note is kept. ⚠️ `VN07`
 - **While** the recognizer works normally, a voice note **keeps its turn**: later messages wait for its words. **If** the recognizer does not answer, or transcription has not started when the **file wait** ([`MS30`](201-message.md)) passes after the audio arrived, the message **goes on** to the agent, marked as a voice note whose **words are coming**, with the words so far. Later messages go on behind it. A voice note never holds the chat for the retry window. ✅ `VN36`
 - The Hub tries again **by itself** after each **retry wait** (5 minutes by default), for as long as the recognizer fails. There is no retry button. **When** it works again, the person gets one line with the count of waiting notes. ✅ `VN08`
 - **While** it fails, the Board warns **"Voice transcription has failed for {age}"**. ✅ `VN09`

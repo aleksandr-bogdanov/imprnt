@@ -332,7 +332,7 @@ test("a voice note's transcription and a file's download are jobs of their chat:
   expect((await h.sql`select count(*)::int as n from jobs where chat = ${tg!.id} and kind = 'voice'`)[0].n).toBe(1);
 }, SLOW);
 
-test("[VN07] a recognizer that does not answer: once the piece's deadline passes on the clock the try is cancelled, the person is told at once, and the note's turn goes on", async () => {
+test("[VN07] a short note allows a slow start and one prompt retry before the outage notice and the next turn", async () => {
   const { h, rec, start } = await voiceHome();
   await h.person("Mara Lind", { telegram: 501 });
   rec.then = "hang";
@@ -344,11 +344,17 @@ test("[VN07] a recognizer that does not answer: once the piece's deadline passes
   expect(rec.hanging).toBe(1);
   expect(await lines(h)).toEqual([]);
   expect(h.t.engines.calls()).toEqual([]);
-  for (let i = 0; i < 20 && rec.hanging > 0; i++) { await h.run(1, ["voice"]); await Bun.sleep(20); }
-  await h.run(3);
+  await h.run(14, ["voice"]);
+  expect(rec.stopped).toBe(0);
+  await h.run(8, ["voice"]);
   expect(rec.stopped).toBe(1);
+  expect(rec.hanging).toBe(1);
+  expect(await lines(h)).toEqual([]);
+  expect(prompts(h)).toEqual([]);
+  await h.run(18, ["voice"]);
+  await h.run(3);
+  expect(rec.stopped).toBe(2);
   expect(rec.hanging).toBe(0);
-  expect((await h.sql`select state, cause from voices`)[0]).toEqual({ state: "failed", cause: line("causeTimedOut", { wait: "10" }) });
   expect(await lines(h)).toEqual([FAILED]);
   expect(prompts(h)[0]).toMatch(lineLike("agentWordsComing"));
   expect(prompts(h)[1]).toContain("and then?");
