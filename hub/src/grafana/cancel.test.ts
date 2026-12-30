@@ -10,7 +10,7 @@ afterEach(doneAll);
 
 for (const existing of [false, true]) test(`[IH16][IH37][GF04][GF22] cancellation after accepting ${existing ? "an updated" : "a new"} dashboard keeps ownership through retry and the next release`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake } = await refreshGrafana(t);
   const sql = connect(t.home, machineLogin(t.machine));
   onDone(() => sql.close());
@@ -43,7 +43,7 @@ for (const existing of [false, true]) test(`[IH16][IH37][GF04][GF22] cancellatio
 
 for (const action of ["restore", "accept"] as const) test(`[GF04][GF22][SR27] cancellation after a ${action} write retains the accepted ownership record`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake } = await refreshGrafana(t);
   const sql = connect(t.home, machineLogin(t.machine));
   onDone(() => sql.close());

@@ -441,7 +441,7 @@ export async function afterFirstCheck(t: TestHome): Promise<void> {
  * finish, so what it keeps and adds is in place before anyone looks.
  */
 export async function startDemo(t: TestHome, port: number): Promise<{ board: Board; base: string }> {
-  const installed = await t.install();
+  const installed = await t.installed();
   if (installed.code !== 0) throw new Error(installed.said.join("\n"));
   await t.services.stop("chats");
   fakeLogin(engineHome(t.home, "claude-code", HOUSEHOLD_LOGIN), "claude-code");

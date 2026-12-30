@@ -77,7 +77,7 @@ const causes: { cause: string; docker: Partial<DockerState>; setup?: (t: TestHom
 for (const c of causes)
 test(`[IH24][GF01] Grafana not set up because ${c.cause}: its stage and a whole rerun say why and fail, never nothing changed`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   installFakeDocker(t.bin, join(t.root, "docker"), c.docker);
   expect(saveSettings(t.home.settings, { grafanaPort: String(freePort()) }, readSettings(t.home.settings).version).ok).toBe(true);
   const undo = c.setup?.(t);
@@ -103,7 +103,7 @@ test(`[IH24][GF01] Grafana not set up because ${c.cause}: its stage and a whole 
 
 test("[IH24][GF01][X35] Docker that does not list its containers in time: a person's install names that cause in one line and fails, never parts with nothing above", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const docker = installFakeDocker(t.bin, join(t.root, "docker"), { hangs: ["ps"] });
   expect(saveSettings(t.home.settings, { grafanaPort: String(freePort()) }, readSettings(t.home.settings).version).ok).toBe(true);
   const says = line("grafanaNoList", { machine: t.machine });
@@ -211,7 +211,7 @@ test("[IH24][IH16][GF01] the install's stop ends the wait for Docker Desktop at 
 
 test("[GF01] Grafana's step with no Tailscale address says so, so a part that failed is never silent", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   installFakeDocker(t.bin, join(t.root, "docker"));
   t.tailscale.current = null;
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
@@ -224,7 +224,7 @@ test("[GF01] Grafana's step with no Tailscale address says so, so a part that fa
 
 async function grafanaChosen() {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   installFakeDocker(t.bin, join(t.root, "docker"));
   expect(saveSettings(t.home.settings, { grafanaPort: String(freePort()) }, readSettings(t.home.settings).version).ok).toBe(true);
   return t;

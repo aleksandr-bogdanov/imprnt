@@ -24,7 +24,7 @@ async function connects(t: TestHome, login: string, password: string): Promise<b
 
 async function main(): Promise<{ t: TestHome; sql: SQL; admin: SQL }> {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   const admin = connect(t.home, ADMIN_LOGIN, DATABASE_NAME, 1);
   onDone(async () => { await sql.close({ timeout: 0 }); await admin.close({ timeout: 0 }); });

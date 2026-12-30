@@ -30,7 +30,7 @@ const ENGINES = Object.keys(ONE_EACH) as Engine[];
 
 async function machine(): Promise<{ t: TestHome; deps: TurnDeps; sessions: Sessions }> {
   const t = testHome();
-  const r = await t.install();
+  const r = await t.installed();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   mkdirSync(t.home.keys, { recursive: true });
   writeFileSync(join(t.home.keys, "openrouter"), "sk-or-v1-test-0123456789abcdef\n");

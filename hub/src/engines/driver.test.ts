@@ -36,7 +36,7 @@ const homeOf = (t: TestHome, engine: Engine) => engineHome(t.home, engine, HOUSE
 /** An installed machine with the fake engines, the household's plan logins and keys in the Hub's home, and a store connection. */
 async function machine(opts: { engines?: Engine[] } = {}): Promise<{ t: TestHome; deps: TurnDeps }> {
   const t = testHome(opts);
-  const r = await t.install();
+  const r = await t.installed();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   mkdirSync(t.home.keys, { recursive: true });
   writeFileSync(join(t.home.keys, "openrouter"), OPENROUTER_KEY + "\n");

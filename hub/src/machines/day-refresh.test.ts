@@ -26,7 +26,7 @@ const DONE = line("installDone");
 
 test("[IH37] the updater's emitted install command completes through the real CLI with no stdin", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const sql = connect(t.home, machineLogin(t.machine));
   onDone(() => sql.close());
   await sql`insert into hub_release (singleton, checked_at, version) values (true, ${t.clock.now()}, '1.2.0')`;
@@ -67,7 +67,7 @@ test("[IH10][IH19][IH37] added-machine refresh keeps only chats and repair servi
 
 releaseTest("[IH37][GF22] requested refresh installs untouched dashboards and asks once about personal edits with automatic install steps off", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const sql = connect(t.home, machineLogin(t.machine));
   onDone(() => sql.close());
   const fake = new FakeGrafana();
@@ -125,7 +125,7 @@ releaseTest("[IH37][GF22] requested refresh installs untouched dashboards and as
 
 for (const platform of ["darwin", "linux"] as const) for (const refused of [false, true]) test(`[IH29][IH37][GF01] Update completes without Docker on ${platform} after ${refused ? "a refused install" : "declining the offer"}`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake } = await refreshGrafana(t);
   renameSync(join(t.bin, "docker"), join(t.bin, "docker-off"));
   const said: string[] = [];
@@ -166,7 +166,7 @@ for (const platform of ["darwin", "linux"] as const) for (const refused of [fals
 
 test("[IH37][GF04] refresh waits for Grafana startup before writing the release dashboards", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake, docker } = await refreshGrafana(t);
   docker.change(s => { s.containers.find(c => c.name === "imprnt.hub.grafana")!.image = "grafana/grafana-oss:old"; });
   let firstProbe: number | undefined;
@@ -183,7 +183,7 @@ test("[IH37][GF04] refresh waits for Grafana startup before writing the release 
 
 for (const platform of ["darwin", "linux"] as const) test(`[IH29][IH34][GF23] Update completes with Docker stopped on ${platform} and leaves dashboard repair guidance`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake, docker } = await refreshGrafana(t);
   docker.change(s => { s.running = false; });
   const sql = connect(t.home, machineLogin(t.machine));
@@ -213,7 +213,7 @@ for (const platform of ["darwin", "linux"] as const) test(`[IH29][IH34][GF23] Up
 
 for (const enabled of [true, false]) test(`[IH19][IH37] a healthy Linux refresh with system Docker enabled=${enabled} needs no fresh sudo authorization`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake, docker } = await refreshGrafana(t);
   docker.change(s => { s.bootEnabled = enabled; });
   const privileged: string[][] = [];
@@ -228,7 +228,7 @@ for (const enabled of [true, false]) test(`[IH19][IH37] a healthy Linux refresh 
 
 for (const phase of ["readiness", "dashboard", "saved"] as const) test(`[IH16][IH37] interruption during Grafana ${phase} stops further dashboard writes`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake } = await refreshGrafana(t);
   if (phase === "saved") {
     const sql = connect(t.home, machineLogin(t.machine));
@@ -251,7 +251,7 @@ for (const phase of ["readiness", "dashboard", "saved"] as const) test(`[IH16][I
 
 test("[IH29][GF23] Docker stopping during dashboard synchronization leaves the Update successful", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake, docker } = await refreshGrafana(t);
   fake.afterWrite = () => { docker.change(s => { s.running = false; }); fake.up = false; };
   const said: string[] = [];
@@ -275,7 +275,7 @@ const grafanaStates = {
 } as const;
 for (const [state, c] of Object.entries(grafanaStates)) releaseTest(`[IH29][IH37][GF23] Update completes on the new version when Grafana is ${state}`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake, docker } = await refreshGrafana(t);
   const own = (name: string) => docker.state().containers.find(x => x.name === name)!;
   if (state.startsWith("taken")) docker.change(s => { s.containers.find(x => x.name === "imprnt.hub.grafana")!.labels = {}; });
@@ -330,7 +330,7 @@ for (const [state, c] of Object.entries(grafanaStates)) releaseTest(`[IH29][IH37
 const hungCause: Record<string, string> = { run: "Docker could not start Grafana's containers", ps: "Docker did not answer when the install listed its containers" };
 for (const hangs of [["network create", "rm", "run"], ["ps"]]) releaseTest(`[IH29][IH37][GF23][X35] an Update finishes when Docker answers but hangs on ${hangs.join(", ")}: Grafana waits, within its own time`, async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const { fake, docker } = await refreshGrafana(t);
   // A release with a new Grafana program replaces its container, and its network is gone as well.
   docker.change(s => {
@@ -366,7 +366,7 @@ for (const hangs of [["network create", "rm", "run"], ["ps"]]) releaseTest(`[IH2
 
 test("[IH34][IH37][X35] a Linux Update whose Docker answers once and then stops runs no sudo and says the one Docker line", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   await refreshGrafana(t);
   // Docker answers the refresh's first command and then stops: every later one fails, as a daemon going down does. The
   // fake answers by its program's name, so the real one moves to a folder of its own, still called docker.

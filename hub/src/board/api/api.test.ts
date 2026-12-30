@@ -63,7 +63,7 @@ async function demo() {
 /** A plain installed Board with its first check done. */
 async function plain(): Promise<{ t: TestHome; b: TestBoard; base: string; sql: SQL } & ReturnType<typeof caller>> {
   const t = testHome();
-  const r = await t.install();
+  const r = await t.installed();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   const b = await testBoard(t);
   await b.get("/");
@@ -978,6 +978,9 @@ test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer a
 
   // Agents: the tab's cards both ways, and each add combination against its own pages.
   await sql`insert into engine_programs (machine, engine, problem) values ('mac', 'claude-code', 'engine-missing') on conflict (machine, engine) do update set problem = 'engine-missing'`;
+  // The tab's first open starts the engines' check on pi; the page and the answer are compared once it knows every engine.
+  await d.get("/settings/agents");
+  for (let i = 0; i < 500 && (await sql`select 1 from engine_programs where machine = 'pi'`).length < 3; i++) await Bun.sleep(10);
   const agents = page(await d.get("/settings/agents")) as AgentsView;
   sameBothWays((await d.html("/settings/agents")).html, { ...agents, add: undefined });
   for (const c of agents.add.combos) sameBothWays((await d.html("/settings/agents/new")).html + (await d.html(`/settings/agents/new/${c.id}`)).html, c);

@@ -12,7 +12,7 @@ const SLOW = 180_000;
 
 test("[IH20] install and repair refuse included wide listeners before starting a stopped cluster", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   await t.services.stop("database");
   const config = join(t.home.data, "postgresql.conf");
   const original = readFileSync(config, "utf8");
@@ -38,7 +38,7 @@ test("[IH20] install and repair refuse included wide listeners before starting a
 
 test("[IH20] a stopped database with another Postgres on the default port is not running, and nothing reaches that server", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   await t.services.stop("database");
   expect(existsSync(socketPath(t.home))).toBe(false);
   // Another Postgres on this machine: it turns down the Hub's login, as one on port 5432 would. The client's defaults
@@ -67,7 +67,7 @@ test("[IH20] a stopped database with another Postgres on the default port is not
 
 test("[IH20] effective configuration honors include order, optional absence and ALTER SYSTEM overrides", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   await t.services.stop("database");
   const dir = join(t.home.data, "settings");
   mkdirSync(dir);
@@ -83,7 +83,7 @@ test("[IH20] effective configuration honors include order, optional absence and 
 
 test("[IH20][X42] unreadable, cyclic and linked includes refuse inspection instead of hiding configuration", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   await t.services.stop("database");
   const config = join(t.home.data, "postgresql.conf");
   const original = readFileSync(config, "utf8");

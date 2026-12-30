@@ -20,7 +20,7 @@ for (const program of ["opencode", "git"])
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
 test(`[IH16] check CLI ${program} ${signal} reaps its version probe and descendant before exiting`, async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const ids = probe(t, program), parent = t.cliRunning(["check"]);
   await until(() => ids().length === 2);
   parent.kill(signal);
@@ -36,7 +36,7 @@ test(`[IH16] check CLI ${program} ${signal} reaps its version probe and descenda
 
 test("[IH16] Board shutdown cancels Check again and awaits its whole probe group", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const b = await testBoard(t);
   onDone(() => b.stop());
   const ids = probe(t);
@@ -53,7 +53,7 @@ test("[IH16] Board shutdown cancels Check again and awaits its whole probe group
 
 test("[IH16] Settings probes obey machine admission and shared Stop, then can be checked again", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const sql = connect(t.home, machineLogin(t.machine));
   onDone(() => sql.close());
   const b = await testBoard(t);
@@ -82,7 +82,7 @@ test("[IH16] Settings probes obey machine admission and shared Stop, then can be
 
 for (const lock of [false, true]) test(`[IH16] regular Board check ${lock ? "can stop while waiting for the check lock" : "obeys machine admission and shared Stop"}`, async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
   const b = await testBoard(t);

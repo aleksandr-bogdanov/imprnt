@@ -21,7 +21,7 @@ const SLOW = 60_000;
 
 test("[IH20] the check refuses to start the Hub when the Board or the database would listen wider than Tailscale and the machine itself, or before Tailscale is up, and names the rule", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const deps = { home: t.home, tailscale: t.tailscale, clock: t.clock, machine: t.machine, log: t.log, programs: t.programs };
   expect(wider(["0.0.0.0", "*", "::", "100.64.0.9", "127.0.0.1", "", "192.168.1.4"], "100.64.0.9")).toEqual(["0.0.0.0", "*", "::", "192.168.1.4"]);
   saveSettings(t.home.settings, { port: String(freePort()) }, readSettings(t.home.settings).version);
@@ -87,7 +87,7 @@ class CountedTailscale extends FakeTailscale {
 
 test("[X06] one check of a machine at a time, from observation to record: a second check cannot observe while the first holds the check, and the warnings left match the later observation", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const deps = { home: t.home, machine: t.machine, log: t.log, programs: t.programs };
   // The first check sees good settings, then waits on its own Tailscale while it holds the check.
   const first = new CountedTailscale();
@@ -118,7 +118,7 @@ test("[X06] one check of a machine at a time, from observation to record: a seco
 
 test("[X06] two checks of one machine at once, behind another holder of its check, keep exactly one warning, raised once", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   t.tailscale.current = null;
   const admin = connect(t.home, ADMIN_LOGIN);
   // Both wait behind the same lock, which the test holds, then run back to back.
@@ -144,7 +144,7 @@ test("[X06] two checks of one machine at once, behind another holder of its chec
 
 test("[BD25][X06] after a database outage, the first check that reaches it writes the outage and its end to the history, once, with the times the checks saw", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const b = await testBoard(t);
   writeFileSync(t.home.settings, JSON.stringify({ port: b.port, timeZone: "UTC" }));
   await t.services.stop("database");
@@ -174,7 +174,7 @@ test("[BD25][X06] after a database outage, the first check that reaches it write
 
 test("[BD21] imprnt hub check runs the same check and prints the same warnings: what is wrong, what to do, and the facts", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   expect(t.cli(["check"])).toEqual({ code: 0, out: `${line("checkClean")}\n`, err: "" });
   writeFileSync(t.home.settings, "{ not json");
   const broken = t.cli(["check"]);
@@ -258,7 +258,7 @@ test("[X27] after an install no log line, page or CLI output holds a password, n
 
 test("[X03] a gap line the CLI shows adds one to the gap count, as one the Board shows does", async () => {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   const admin = connect(t.home, ADMIN_LOGIN);
   const count = async () => Number((await admin`select coalesce(sum(shown), 0)::int as n from gaps`)[0].n);
   const before = await count();

@@ -16,7 +16,7 @@ afterEach(doneAll, 60_000);
 
 test("[X25] the supervisor rotates every Hub and service log at 30 days or 100 MB, oldest first, with output handles open", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const now = t.clock.now().getTime();
   const sparse = (file: string, size: number) => {
     writeInHome(t.home, file, "");
@@ -70,7 +70,7 @@ test("[X25][X42] log writing and retention refuse linked logs, archives and meta
 
 test("[X25] the supervisor expires Board history at 90 days and Status pages tied timestamps without skips", async () => {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const sql = connect(t.home, ADMIN_LOGIN);
   onDone(() => sql.close());
   const b = await testBoard(t);

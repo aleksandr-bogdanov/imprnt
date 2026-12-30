@@ -93,7 +93,7 @@ export function onDone(stop: () => Promise<void>): void {
  */
 export function testHome(opts: { start?: string; core?: boolean; engines?: readonly Engine[]; runs?: (command: string[]) => number; listen?: string; machine?: string; inside?: string } = {}): TestHome {
   // A second machine of a household lives inside the first one's folder: one temp root for both.
-  const plain = !opts.inside && !opts.listen && !opts.machine && !opts.engines && opts.core === undefined && !opts.runs &&
+  const plain = !opts.inside && !opts.engines && opts.core === undefined && !opts.runs &&
     process.env.IMPRNT_HUB_TEST_FRESH !== "1";
   const root = realpathSync(mkdtempSync(opts.inside ? join(opts.inside, "machine-") : "/tmp/imprnt-hub-"));
   const fakeHome = join(root, "home");
@@ -163,7 +163,7 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
     },
     async installed() {
       const answers = ["main", ""];
-      const key = JSON.stringify([opts.start ?? ""]);
+      const key = JSON.stringify([opts.start ?? "", opts.machine ?? "", opts.listen ?? ""]);
       const reuse = plain && shapeOf(root) === fresh;
       const copy = reuse ? kept.get(key) : undefined;
       if (copy) {

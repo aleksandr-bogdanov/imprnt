@@ -61,7 +61,7 @@ async function blockedLaunch(sql: ReturnType<typeof connect>, owner = process.pi
 }
 async function machine() {
   const t = testHome();
-  expect((await t.install()).code).toBe(0);
+  expect((await t.installed()).code).toBe(0);
   mkdirSync(t.home.keys, { recursive: true });
   writeFileSync(join(t.home.keys, "openrouter"), "sk-or-v1-test-0123456789abcdef\n");
   for (const engine of ["codex", "claude-code"] as const) fakeLogin(engineHome(t.home, engine, HOUSEHOLD_LOGIN), engine);

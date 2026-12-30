@@ -15,7 +15,7 @@ afterEach(doneAll, 60_000);
 
 async function ready() {
   const t = testHome();
-  await t.install();
+  await t.installed();
   const b = await testBoard(t);
   await b.get("/"); await b.settle();
   return { t, b };
