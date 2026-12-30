@@ -1,7 +1,7 @@
 import { checkAddedPerson } from "./rights.ts";
 import { linkFree } from "../home.ts";
 import { SQL } from "bun";
-import { chmodSync, existsSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { machineLogin, namedVaults, nameVault, personFolder, vaultPath } from "../home.ts";
 import type { InstallDeps } from "../install.ts";
@@ -39,14 +39,13 @@ export async function household(deps: InstallDeps): Promise<boolean> {
 async function step(deps: InstallDeps, sql: SQL): Promise<boolean> {
   const { say, ask, home } = deps;
   let changed = false;
-  let bots = await sql`select platform from bots` as { platform: Platform }[];
+  const bots = await sql`select platform from bots` as { platform: Platform }[];
   if (!bots.length) {
     const answer = (await ask(line("installApps")))?.trim().toLowerCase() ?? "";
     if (deps.signal?.aborted) return changed;
     const named = answer === "both" ? [...PLATFORMS] : PLATFORMS.filter((p) => answer.split(/[\s,]+/).includes(p));
     if (!named.length) { say(line("installNoApps")); return false; }
     for (const platform of named) changed = (await addBot(deps, sql, platform)) || changed;
-    bots = await sql`select platform from bots` as { platform: Platform }[];
   }
   const apps = await openApps(home, sql);
   if (apps.discord) for (const server of await usedServers(sql)) {

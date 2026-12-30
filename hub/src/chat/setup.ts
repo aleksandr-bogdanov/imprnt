@@ -141,7 +141,7 @@ export function changeOf(now: Setup | null, to: Preset, approvedEngine: string |
 export interface Asked { preset?: string; copy?: Preset }
 
 /** A change worked out: the preset the chat goes to, what changes as a person reads it, and whether its engine changes. */
-export interface Resolved { to: { preset: string; id: string; model: string; engine: string }; parts: string; engine: boolean }
+export interface Resolved { to: { preset: string; engine: string }; parts: string; engine: boolean }
 
 /** An effort a copy names that the latest list for the model of the engine version the chat's machine runs lacks, refused as it is asked (EN25 EN34). */
 export async function copyEffortUnlisted(sql: SQL, copy: Preset, machine: string): Promise<Line | null> {
@@ -159,7 +159,6 @@ export function resolveChange(a: Agents, chat: { person: number; preset: string 
   if (!preset) return { refused: line("presetGone") };
   const c = changeOf(activeSetup(a, chat), preset, chat.engine);
   if ("refused" in c) return c;
-  const id = presetId(c.preset);
-  return { to: { preset: id, id, model: c.preset.model, engine: c.preset.engine }, parts: c.parts.join(" · "), engine: c.engine };
+  return { to: { preset: presetId(c.preset), engine: c.preset.engine }, parts: c.parts.join(" · "), engine: c.engine };
 }
 

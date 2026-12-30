@@ -1,11 +1,10 @@
 import { HOUSEHOLD_LOGIN } from "../engines/driver.ts";
 import type { SQL } from "bun";
 import { rmSync } from "node:fs";
-import { join } from "node:path";
 import { runTurn } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { effortCause, refusedEffort } from "../engines/efforts.ts";
-import { compactionOfPreset, presetId, roomOf, type Agents, type Preset } from "../engines/presets.ts";
+import { compactionOfPreset, roomOf, type Agents, type Preset } from "../engines/presets.ts";
 import { vaultPath } from "../home.ts";
 import { compactionText, harvestModeOf, readSettings, type Compaction } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
@@ -123,7 +122,7 @@ async function compactStep(d: LifeDeps, r: RequestRow, once: Once): Promise<void
       // The conversation goes on under the approved setup, replacing any fallback; only an engine change starts a fresh one (EN12 EN15).
       await tx`update chats set preset = ${to.preset}, model = null, effort = null, engine = ${to.engine},
                fallback = null, session_login = case when session is null then null else ${chat.session_login ?? active?.login ?? HOUSEHOLD_LOGIN} end,
-               session_preset = case when session is null then session_preset else ${to.id} end where id = ${chat.id}`;
+               session_preset = case when session is null then session_preset else ${to.preset} end where id = ${chat.id}`;
       await done(tx, r, at);
     });
     // Nobody has written there yet, so a line about its engine would be the channel's first words; the Board shows it.
@@ -204,10 +203,6 @@ async function closeTurns(sql: SQL, r: RequestRow, step: string, args: Record<st
     await stepTo(tx, r, step, args);
   });
 }
-
-/** The last message a chat holds: with `taken`, the last one its conversation was given (CH43 CH44). */
-const lastMessage = async (sql: SQL, chat: number, taken = false): Promise<number> =>
-  Number((await sql`select coalesce(max(id), 0) as n from messages where chat = ${chat} and (taken or not ${taken})` as { n: string }[])[0]!.n);
 
 export type Harvest =
   /**
@@ -347,7 +342,7 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     });
   }
   // The old conversation holds the messages given to it; one that waits meanwhile goes to the fresh one (CH44).
-  const upTo = await lastMessage(sql, chat.id, true);
+  const upTo = Number((await sql`select coalesce(max(id), 0) as n from messages where chat = ${chat.id} and taken` as { n: string }[])[0]!.n);
   const before = await sizeOf(sql, chat);
   const session = runOn === old && chat.session_preset === old.id ? chat.session : null;
   const s = read.settings;

@@ -31,7 +31,7 @@ export interface ChatHome {
   /** The Discord folders Chats and Archive, once `folders()` made them as the install does (IH28). */
   folders: { chats: string; archive: string } | null;
   /** Starts the chats, with only some parts when asked (the main machine reads and posts; a chat's machine runs turns). */
-  start(opts?: Partial<Pick<ChatsDeps, "parts" | "telegramWaitSeconds" | "harvester" | "recognizer" | "probe">>): Promise<Chats>;
+  start(opts?: Partial<Pick<ChatsDeps, "parts" | "harvester" | "recognizer" | "probe">>): Promise<Chats>;
   /** Stops the chats; `endTurns` ends every turn they run, as teardown does. */
   stop(opts?: { endTurns?: boolean }): Promise<void>;
   /** Moves the clock a second at a time and awaits every step each second started, Telegram's read included; `but` leaves those kinds running. */
@@ -96,7 +96,7 @@ export async function chatHome(opts: { start?: string; preset?: Preset; telegram
       h.chats = startChats({
         home: t.home, sql, clock: t.clock, machine: t.machine, log: t.log, apps,
         turn: { home: t.home, programs: t.programs, sql, clock: t.clock, hub: { bun: process.execPath, cli: CLI }, work: t.work },
-        telegramWaitSeconds: 25, probe: h.probe, ...o,
+        probe: h.probe, ...o,
       });
       return h.chats;
     },

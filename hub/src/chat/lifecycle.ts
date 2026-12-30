@@ -230,7 +230,7 @@ async function followServer(d: LifeDeps, discord: Discord, server: string, ignor
     await d.sql`delete from warnings where key = ${hidden}`;
     const inArchive = f.archives.includes(ch.parent_id ?? "");
     // A General never goes offline: moved into Archive, it is moved back and says why (CH32).
-    if (inArchive && chat.general) await generalBack(d, discord, chat, f);
+    if (inArchive && chat.general) await generalBack(d, discord, chat);
     else if (chat.general) await d.sql`delete from told where cause = ${generalKept(chat)}`;
     else if (inArchive && chat.state === "open") await request(d.sql, { chat: chat.id, kind: "archive", at });
     // Moved out of Archive, wherever to, it reopens (CH14).
@@ -402,7 +402,7 @@ const generalKept = (chat: ChatRow) => `discord-general-archived|${chat.place}`;
  * A General moved into Archive goes back to the chats' folder, and says it is never archived (CH32). A move Discord
  * refuses for good ends with one line, and is not asked again while the channel stays in Archive.
  */
-async function generalBack(d: LifeDeps, discord: Discord, chat: ChatRow, f: Folders): Promise<void> {
+async function generalBack(d: LifeDeps, discord: Discord, chat: ChatRow): Promise<void> {
   if ((await d.sql`select 1 from told where cause = ${generalKept(chat)}`).length) return;
   try { await intoChats(d, discord, chat, (room) => discord.modifyChannel(chat.place, { parent: room })); } catch (e) {
     logStep(d, e);

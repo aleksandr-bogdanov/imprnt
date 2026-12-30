@@ -122,7 +122,6 @@ export interface ChatsDeps {
   turn: TurnDeps;
   /** Which parts run here: reading and posting on the main machine, turns on the machine a chat runs on (MS10). */
   parts?: { read?: boolean; turns?: boolean; post?: boolean };
-  telegramWaitSeconds?: number;
   /** The household's one recognizer as the settings choose it (VN03); a test hands the fake. */
   recognizer?: (s: Settings) => Recognizer | null;
   /** What saves a chat's talk to the vault before a compact (CH43 CH49); none can run until the harvest in the Hub is built. */
@@ -429,7 +428,7 @@ export function startChats(given: ChatsDeps): Chats {
       while (!stopped && !own.signal.aborted) {
         const rows = await sql`select cursor from bots where platform = 'telegram'` as { cursor: string | null }[];
         let read;
-        try { read = await app.read(null, rows[0]?.cursor ?? null, { waitSeconds: deps.telegramWaitSeconds ?? TELEGRAM_WAIT_S, signal: AbortSignal.any([signal, readSignal("telegram")]) }); } catch (e) {
+        try { read = await app.read(null, rows[0]?.cursor ?? null, { waitSeconds: TELEGRAM_WAIT_S, signal: AbortSignal.any([signal, readSignal("telegram")]) }); } catch (e) {
           if (stopped || own.signal.aborted) break;
           deps.log.write("warning", "logReadFailed", { platform: "telegram", reason: String((e as Error).message ?? e) });
           await nextTick(clock, signal);
