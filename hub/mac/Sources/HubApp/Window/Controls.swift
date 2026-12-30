@@ -62,12 +62,11 @@ struct ControlButton: View {
   let model: PageModel
   /// What the control's line is kept under: its item and its own id.
   let source: String
-  var form: String? = nil
 
   var body: some View {
     switch control {
     case .press(let action):
-      PressButton(action: action, model: model, source: source, form: form)
+      PressButton(action: action, model: model, source: source)
     case .link(let link):
       Button {
         // A link to the page shown, as a chat's Read again, reads it again in place.
