@@ -1010,6 +1010,9 @@ async function restoreDatabase(w: Whole, admin: SQL, kept: { chat: number; at: D
   const stage = join(w.home.root, "backup", "stage");
   for (const file of ["notes-database.sql", "chats-database.sql"]) {
     if (linkFree(w.home.root, join(stage, file), "file") !== "ok") continue;
+    // The notes part brings every table, and drops only those it knows: one made since, as a newer plugin's is, would
+    // hold on to the tables it points at.
+    if (file === "notes-database.sql") for (const { name } of await admin`select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname = 'public'` as { name: string }[]) await admin.unsafe(`drop table if exists ${name} cascade`);
     const r = await pipeline([[...base, "-f", join(stage, file)]], { env });
     if (!r.ok) return line("restoreReasonSaid", { said: r.err.trim().split("\n").at(-1) ?? "psql" });
   }
