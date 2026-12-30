@@ -117,7 +117,7 @@ export class MailRuns {
           // Read again: the look may have ended out of reach, or the mailbox been removed on the Board meanwhile.
           const seen = await mailbox(d.sql, id);
           if (!seen || seen.away_since !== null) continue;
-          if (seen.looked_at !== null && countDue(seen, d.clock.now())) await at(seen, (imap) => count(d, seen, imap), true).catch(async (e) => {
+          if (await countDue(d, seen)) await at(seen, (imap) => count(d, seen, imap), true).catch(async (e) => {
             if (!(e instanceof MailError)) throw e;
             // Its host refused the count alone: mail goes on, and the numbers stay as they were until the next one.
             d.log.write("error", "logMailFailed", { reason: e.message });

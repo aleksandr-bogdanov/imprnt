@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { inQuiet, line, ln, readSettings, settleWarnings, when, type Finding, type Item, type Page, type Said } from "imprnt-hub/plugin";
+import { inQuiet, line, ln, readSettings, settleWarnings, warningKey, when, type Finding, type Item, type Page, type Said } from "imprnt-hub/plugin";
 import { boxName, subjectOf, mailboxes, type MailDeps, type Mailbox } from "./boxes.ts";
 import type { Imap } from "./imap.ts";
 import { envelope, printOf } from "./parse.ts";
@@ -11,11 +11,17 @@ import { landed } from "./tell.ts";
 const DAY_MS = 86_400_000;
 /** How long a mailbox may be out of reach, and a mail untold, before Status warns (ML44 ML45). */
 const AWAY_MS = 3_600_000, UNTOLD_MS = 2 * 3_600_000;
-export const countDue = (box: Mailbox, now: Date): boolean => box.counted_at === null || now.getTime() - new Date(box.counted_at).getTime() >= DAY_MS;
+/** Whether a mailbox is to be counted: once a day, and after each look while Status warns of the last count, since only a count finds that its mails were told. */
+export async function countDue(d: MailDeps, box: Mailbox): Promise<boolean> {
+  if (box.looked_at === null) return false;
+  if (box.counted_at === null || d.clock.now().getTime() - new Date(box.counted_at).getTime() >= DAY_MS) return true;
+  return new Date(box.looked_at) > new Date(box.counted_at) && (await d.sql`select 1 from warnings where key = ${warningKey(d.machine, "mail-missed", subjectOf(box))}`).length > 0;
+}
 
 /**
  * The daily count (ML43): every mail its host's search names as received since the mailbox was connected, by its own
- * header, against those whose report landed. One whose header is not given counts too, by where it lies. Its folders are the host's, listed now, never the records'.
+ * header, against those whose report landed. One whose header is not given counts too, by where it lies, and one its records
+ * hold there is that mail, also when its host changed the header since. Its folders are the host's, listed now, never the records'.
  */
 export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void> {
   const { sql } = d;
@@ -23,27 +29,32 @@ export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void
   const there = new Map<string, { path: string; who: string }>();
   for (const f of (await imap.folders()).filter((f) => f.opens && !["sent", "drafts", "view"].includes(f.role ?? ""))) {
     const { at, uids } = await imap.since(f.path, new Date(since.getTime() - DAY_MS));
-    await imap.heads(at, uids, async (heads) => {
+    const held = new Map((await sql`select p.uid, m.print, m.sender, m.arrived_at, m.state from mail_places p join mails m on m.id = p.mail join mail_folders f on f.mailbox = p.mailbox and f.path = p.path
+                                      where p.mailbox = ${box.id} and p.path = ${f.path} and f.validity = ${at.validity}` as { uid: number; print: string; sender: string; arrived_at: Date; state: string }[]).map((m) => [Number(m.uid), m]));
+    await imap.heads(at, uids, (heads) => {
       for (const h of heads) {
+        const m = held.get(h.uid);
         if (!h.head || !h.at) {
-          const [m] = await sql`select m.print, m.sender, m.arrived_at, m.state from mail_places p join mails m on m.id = p.mail where p.mailbox = ${box.id} and p.path = ${f.path} and p.uid = ${h.uid}` as { print: string; sender: string; arrived_at: Date; state: string }[];
           if (!m || (m.state !== "old" && new Date(m.arrived_at) >= since)) there.set(m?.print ?? `${f.path} ${at.validity} ${h.uid}`, { path: f.path, who: m?.sender || line("mailNoSender") });
           continue;
         }
         const e = envelope(h.head, box.addresses, box.host);
-        if (e.received && h.at >= since) there.set(printOf(h.head), { path: f.path, who: e.sender.address.slice(0, 120) || line("mailNoSender") });
+        if (e.received && h.at >= since) there.set(m?.print ?? printOf(h.head), { path: f.path, who: e.sender.address.slice(0, 120) || line("mailNoSender") });
       }
     });
   }
   await landed(sql, d.clock.now());
   const known = new Map((await sql`select m.print, m.state, m.reported_at is not null as told from mails m where m.mailbox = ${box.id} and m.print = any(${sql.array([...there.keys()], "text")})` as { print: string; state: string; told: boolean }[]).map((r) => [r.print, r]));
-  const never = [...there].filter(([print]) => { const k = known.get(print); return !k || (!k.told && !["new", "unread", "judged", "told"].includes(k.state) && k.state !== "own"); }).map(([, m]) => m);
+  const never = [...there].filter(([print]) => { const k = known.get(print); return !k || (!k.told && !["new", "unread", "judged", "told"].includes(k.state) && k.state !== "own"); });
   const at = d.clock.now();
+  // A look takes no mail it knows for a new one, so one recorded as old is made new here. One that was read before may have been told, and is not told twice.
+  await sql`update mails m set state = 'new', found_at = ${at}, tries = 0, tried_at = null where m.mailbox = ${box.id} and m.print = any(${sql.array(never.map(([print]) => print), "text")})
+              and m.state = 'old' and m.answer is null and not exists (select 1 from mail_posts x where x.mail = m.id)`;
   await sql`update mailboxes set counted_at = ${at} where id = ${box.id}`;
-  // The next look reads their folders again, whatever the host says of them, and finds them.
-  for (const path of new Set(never.map((m) => m.path))) await sql`update mail_folders set messages = -1 where mailbox = ${box.id} and path = ${path}`;
+  // The next look reads their folders again, whatever the host says of them, and finds those with no record.
+  for (const path of new Set(never.map(([, m]) => m.path))) await sql`update mail_folders set messages = -1 where mailbox = ${box.id} and path = ${path}`;
   await settleWarnings(sql, d.machine, ["mail-missed"], never.length ? [{ kind: "mail-missed", subject: subjectOf(box),
-    what: { key: "mailMissedWhat", slots: { mailbox: boxName(box), n: never.length, mails: [...never.slice(0, 5).map((m) => m.who), ...(never.length > 5 ? ["..."] : [])].join(", ") } }, todo: { key: "mailMissedTodo" }, facts: [] }] : [], at, subjectOf(box));
+    what: { key: "mailMissedWhat", slots: { mailbox: boxName(box), n: never.length, mails: [...never.slice(0, 5).map(([, m]) => m.who), ...(never.length > 5 ? ["..."] : [])].join(", ") } }, todo: { key: "mailMissedTodo" }, facts: [] }] : [], at, subjectOf(box));
 }
 
 /** Whether a mail has waited this long while its person could be told of it: quiet hours do not count (ML44). */

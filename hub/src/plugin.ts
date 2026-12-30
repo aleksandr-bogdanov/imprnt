@@ -32,7 +32,7 @@ export { thisMachine } from "./machines/joined.ts";
 export type { HubTool, McpContext } from "./mcp/server.ts";
 export { readSettings } from "./settings/settings.ts";
 export { connect } from "./store/postgres.ts";
-export { settleWarnings, type Finding, type Said } from "./store/store.ts";
+export { settleWarnings, warningKey, type Finding, type Said } from "./store/store.ts";
 export { line, type Line, type LineKey } from "./text/catalog.ts";
 export { board, type Entry } from "./text/entry.ts";
 export { said } from "./text/said.ts";

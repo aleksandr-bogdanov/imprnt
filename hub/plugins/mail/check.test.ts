@@ -44,6 +44,36 @@ test("[ML43] once a day every mail the host received since is counted afresh aga
   await after(6);
   // One, Two, and Two once more.
   expect((await h.said("discord", log.place)).filter((t) => t.includes("The office says hello.")).length).toBe(3);
+  expect(await warned()).toEqual([]);
+});
+
+test("[ML43] a mail the records call old though it came since the mailbox was connected is told once by itself; one that was told before is not told again", async () => {
+  const { h, f, log, after, warned } = await set();
+  reads(h, { One: verdict({ say: "First one." }), Two: verdict({ say: "Second one." }) });
+  const times = async (words: string) => (await h.said("discord", log.place)).filter((t) => t.includes(words)).length;
+  await after(1);
+  for (const s of ["One", "Two"]) f.put("INBOX", mail({ subject: s, id: s }), now(h));
+  await after(6); await after(6);
+  expect([await times("First one."), await times("Second one.")]).toEqual([1, 1]);
+  await h.sql`delete from mail_posts where mail = (select id from mails where subject = 'One')`;
+  await h.sql`update mails set state = 'old', reported_at = null where subject in ('One', 'Two')`;
+  await h.sql`update mails set answer = null, line = null, ended = null, ended_at = null, filed_at = null, listed = false where subject = 'One'`;
+  await after(24 * 60); await after(6);
+  expect([await times("First one."), await times("Second one.")]).toEqual([2, 1]);
+  expect(await warned()).toEqual([line("mailMissedWhat", { mailbox: me, n: 1, mails: "office@example.com" })]);
+  // Known as told again, it is warned of no more.
+  await h.sql`update mails set state = 'told', reported_at = ${now(h)} where subject = 'Two'`;
+  await after(6);
+  expect(await warned()).toEqual([]);
+});
+
+test("[ML43] a mail whose header its host changed is the one its records hold where it lies", async () => {
+  const { h, f, after, warned } = await set();
+  reads(h, { One: verdict() });
+  await after(1);
+  f.put("INBOX", mail({ subject: "One", id: "One" }), now(h));
+  await after(6); await after(6);
+  await h.sql`update mails set print = 'before' where subject = 'One'`;
   await after(24 * 60);
   expect(await warned()).toEqual([]);
 });
