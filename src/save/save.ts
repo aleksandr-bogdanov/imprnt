@@ -3,7 +3,7 @@ import { spanOf } from "../notes/time.ts";
 import { wikiLink } from "../notes/links.ts";
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
-import { edgeBreaks, findingKey, linksTo, see, type WikiNoteRead } from "../check/findings.ts";
+import { edgeBreaks, findingKey, linksTo, see, sourceNames, type WikiNoteRead } from "../check/findings.ts";
 import { fingerprintOf, linksIn, parseNote, valuesOf, withFields, type Field } from "../notes/note.ts";
 import { slug } from "../notes/slug.ts";
 import { readRules, splitRules } from "../rules/rules.ts";
@@ -213,7 +213,8 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
     // A document is deleted only with the Documents tool, on the person's yes, so a harvest never deletes one (DC12).
     if (isRemoval(item) && !cards && typeOf(n) === "document") { say("DOCUMENT", "DC12", item.id, REASONS.documentRemoval()); continue; }
     if (isRemoval(item)) { plans.push({ id: item.id, path: n.path, before: n.text, after: null, item }); continue; }
-    const updated = updatedText(item, n, say, { person: settings.person, at: toldAt(now) });
+    const given = updatedText(item, n, say, { person: settings.person, at: toldAt(now) });
+    const updated = given === null ? null : keepingSources(given, n, !!source, say);
     const to = cards?.of.get(item)?.to;
     // A card moves only to a path no other note holds: nothing is overwritten, and the refusal names both (IG07 DC12).
     const taken = to && !vacated.has(to) ? notes.get(to) ?? [...notes.values()].find((o) => o.path.toLowerCase() === `wiki/${to}.md`.toLowerCase()) : undefined;
@@ -476,6 +477,24 @@ function mandatory(zone: Zone | null, notes: Map<string, WikiNoteRead>, plans: P
       grew = true;
     }
   }
+  return out;
+}
+
+/**
+ * An update's text with every source the note named before, since a model that names what it learned from now does not
+ * mean the earlier sources are wrong. Only a source field that leaves some out and adds none, in a save that keeps no
+ * new source, removes them on purpose (IG31).
+ */
+function keepingSources(text: string, before: WikiNoteRead, addsSource: boolean, say: Say): string | null {
+  const { fields, problem } = parseNote(text);
+  if (problem) return text;
+  const old = new Set(sourceNames(before.fields.source));
+  const now = new Set(sourceNames(fields.source));
+  if (fields.source !== undefined && !addsSource && [...now].every((s) => old.has(s))) return text;
+  if ([...old].every((s) => now.has(s))) return text;
+  const added = valuesOf(fields.source).filter((v) => sourceNames(v).some((s) => !old.has(s)));
+  const out = withFields(text, { ...fields, source: [...valuesOf(before.fields.source), ...added] });
+  if (out === null) say("UNPARSED", "IG48", before.id, REASONS.unwritable());
   return out;
 }
 

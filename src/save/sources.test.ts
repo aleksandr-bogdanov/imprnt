@@ -44,10 +44,28 @@ test("[IG31][IG30] every note made from a raw record names it in its source fiel
   expect(see(t.vault).findings.filter((f) => f.kind === "unused-record")).toEqual([]);
 });
 
-test("[IG06][VC17] an update's text is written as given: a source it leaves out is no longer named, and a record no note names is only a reminder", () => {
-  const a = saved(t.saveAs({ notes: [{ text: plain("Rent", `Paid by ${MARA}.`), area: "finances" }], source: { what: "pasted text", text: "Rent 900." } }));
-  saved(t.saveAs({ notes: [t.upd("finances/rent", plain("Rent", `Paid by ${MARA}, monthly.`))] }));
-  expect(sourcesOf("wiki/finances/rent.md")).toEqual([]);
+test("[IG30][IG31][IG39] an update keeps every source the note named, a chat and time too, unless its source field only leaves some out, and Undo takes it back whole", () => {
+  const chat = "chat with Mara Lind, 2026-11-12 10:00";
+  const rent = "wiki/finances/rent.md";
+  const a = saved(t.saveAs({ notes: [{ text: plain("Rent", `Paid by ${MARA}.`, { source: chat }), area: "finances" }], source: { what: "pasted text", text: "Rent 900." } }));
+  const first = `[[${a.kept[0]!}]]`;
+  const before = t.read(rent);
+  // The model's text names only the new chat, and the save keeps a new record.
+  const later = "chat with Mara Lind, 2026-12-01 09:00";
+  const update = () => saved(t.saveAs({ notes: [t.upd("finances/rent", plain("Rent", `Paid by ${MARA}, monthly.`, { source: later }))], source: { what: "letter", text: "Rent 950." } }));
+  const undone = update();
+  undo(t.vault, undone.commit!);
+  expect([t.read(rent), t.has(undone.kept[0]!)]).toEqual([before, false]);
+  const b = update();
+  const all = [chat, first, later, `[[${b.kept[0]!}]]`];
+  expect(sourcesOf(rent)).toEqual(all);
+  // A text with no source field says nothing about the sources.
+  saved(t.saveAs({ notes: [t.upd("finances/rent", plain("Rent", `Paid by ${MARA}, yearly.`))] }));
+  expect(sourcesOf(rent)).toEqual(all);
+  expect(see(t.vault).findings.filter((f) => f.kind === "unused-record")).toEqual([]);
+  // A source field that only leaves some out removes them on purpose.
+  saved(t.saveAs({ notes: [t.upd("finances/rent", plain("Rent", `Paid by ${MARA}, yearly.`, { source: [chat, all[3]!] }))] }));
+  expect(sourcesOf(rent)).toEqual([chat, all[3]!]);
   expect(see(t.vault).findings.filter((f) => f.kind === "unused-record").map((f) => f.about)).toEqual([[a.kept[0]!]]);
 });
 

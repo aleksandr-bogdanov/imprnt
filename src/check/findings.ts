@@ -2,7 +2,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node
 import { basename, join } from "node:path";
 import { CoreError } from "../errors.ts";
 import { gitDirOf } from "../git/git.ts";
-import { linksIn, parseNote, splitArchive, valuesOf, wordCount, type Note } from "../notes/note.ts";
+import { linksIn, parseNote, splitArchive, valuesOf, wordCount, type Field, type Note } from "../notes/note.ts";
 import { namesChanged } from "../notes/mentions.ts";
 import { filesNamedIn } from "../notes/references.ts";
 import { listWiki } from "../notes/wiki.ts";
@@ -68,9 +68,12 @@ const targetOf = (value: string) => linksIn(value)[0] ?? value.trim();
 const isRecordPath = (t: string) => t.startsWith("raw/") || t.startsWith("files/");
 export const sameTitle = (t: string) => t.normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
+/** What a `source` field names: each link by its target, and plain words as they are. */
+export const sourceNames = (source: Field | undefined): string[] => valuesOf(source).flatMap((v) => (linksIn(v).length ? linksIn(v) : [v.trim()]));
+
 /** The raw records and files a note names as what it was made from: its `source` and its Archive section's links (VC17). */
 export const recordsNamedBy = (n: Note): string[] => [
-  ...valuesOf(n.fields.source).flatMap((v) => (linksIn(v).length ? linksIn(v) : [v.trim()])),
+  ...sourceNames(n.fields.source),
   ...linksIn(splitArchive(n.body).archive),
 ];
 
