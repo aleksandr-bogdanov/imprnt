@@ -10,8 +10,6 @@ import { readSettings, type Read } from "../settings/settings.ts";
 import { raiseIn, warningKey, type Said } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { loginOf, setupOf, type Setup } from "../chat/setup.ts";
-
-export { loginOf };
 import type { ChatRow } from "../chat/posts.ts";
 import { providerOf } from "./cost.ts";
 
@@ -347,8 +345,8 @@ export function providerName(a: Agents, provider: string): Line | string {
   return a.presets.find((p) => p.pays === "key" && p.key === key)?.provider ?? key;
 }
 
-/** One open chat on a plan, with the setup it runs on now and that plan's highest reading that holds its model. */
-export interface PlanChat { chat: ChatRow; setup: Admitted; engine: string; login: string; use: Reading | null; notice: boolean; held: boolean }
+/** One open chat on a plan, with that plan's highest reading that holds its model. */
+export interface PlanChat { chat: ChatRow; engine: string; login: string; use: Reading | null; notice: boolean; held: boolean }
 
 /**
  * Every open chat that runs on a plan now, each measured against its own preset's notice line and hold line, never
@@ -362,7 +360,7 @@ export async function chatsOnPlans(sql: SQL, a: Agents, now: Date): Promise<Plan
     if (!s || s.preset.pays !== "plan") continue;
     const hold = await holdOf(sql, s, now);
     const l = linesOf(s.preset);
-    out.push({ chat, setup: s, engine: s.preset.engine, login: s.login!, use: hold.use, held: hold.held, notice: !!hold.use && hold.use.used >= l.notice });
+    out.push({ chat, engine: s.preset.engine, login: s.login!, use: hold.use, held: hold.held, notice: !!hold.use && hold.use.used >= l.notice });
   }
   return out;
 }

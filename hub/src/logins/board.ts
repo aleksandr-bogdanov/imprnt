@@ -110,7 +110,7 @@ export async function loginOf(sql: SQL, page: Page, here: string, p: Provider, m
 }
 
 /** One machine's login as a row reads (LG09), with its button or its login on its way. */
-async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: Provider, m: { machine: string; login: string }, now: Date, full: boolean, sent?: number): Promise<string> {
+async function loginRowHtml(sql: SQL, page: Page, here: string, p: Provider, m: { machine: string; login: string }, now: Date, full: boolean, sent?: number): Promise<string> {
   const l = await loginOf(sql, page, here, p, m, now, full, sent);
   const head = `${esc(m.machine)}${l.person === undefined ? "" : ` (${esc(l.person)})`}: `;
   const action = `/providers/${esc(p.id)}`;
@@ -273,7 +273,7 @@ export async function providersSection(sql: SQL, page: Page, read: Read, here: s
   if (!list.length) return `<p class="empty">${t(page, "noProviders")}</p>`;
   const out: string[] = [];
   for (const p of list) {
-    const logins = p.engine ? await Promise.all((await machinesOf(sql, read.agents, p.engine)).map((m) => loginRowHtml(sql, page, read, here, p, m, now, false))) : [];
+    const logins = p.engine ? await Promise.all((await machinesOf(sql, read.agents, p.engine)).map((m) => loginRowHtml(sql, page, here, p, m, now, false))) : [];
     out.push(`<article class="card st-prov"><h3><a href="/providers/${esc(p.id)}">${esc(p.name)}</a></h3>${await quota(sql, page, read, p, now)}` +
       (p.engine ? `<ul class="st-logins">${logins.join("") || `<li class="empty">${t(page, "loginNoMachines")}</li>`}</ul>` : "") +
       `${await chatsOn(sql, page, read, p, now)}<p class="st-more"><a href="/providers/${esc(p.id)}">${t(page, "providerOpen")}</a></p></article>`);
@@ -293,7 +293,7 @@ export async function providerPage(sql: SQL, page: Page, read: Read, here: strin
   page.crumb = `<a href="/">${t(page, "navStatus")}</a> / ${t(page, "providersHeading")}`;
   if (notice) toast(page, esc(notice), providerStays(notice));
   const machines = p.engine ? await machinesOf(sql, read.agents, p.engine) : [];
-  const rows = await Promise.all(machines.map((m) => loginRowHtml(sql, page, read, here, p, m, now, true, sent)));
+  const rows = await Promise.all(machines.map((m) => loginRowHtml(sql, page, here, p, m, now, true, sent)));
   const days = await daysOf(sql, page, p);
   const day = (d: (typeof days)[number]) => `<li>${dayWords(page, d)}</li>`;
   const older = days.slice(USAGE_OPEN);

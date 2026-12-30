@@ -30,9 +30,9 @@ type PlanEngine = "claude-code" | "codex";
  * claude.ai and claude.com and the Console's at platform.claude.com (Claude Code docs, Authentication), Codex's at the
  * issuer auth.openai.com (codex-rs/login/src/server.rs, DEFAULT_ISSUER; rust-v0.163.0).
  */
-const LOGINS: Record<PlanEngine, { program: string; args: string[]; home: string; hosts: string[] }> = {
-  "claude-code": { program: "claude", args: ["auth", "login", "--claudeai"], home: "CLAUDE_CONFIG_DIR", hosts: ["claude.ai", "claude.com", "platform.claude.com"] },
-  codex: { program: "codex", args: ["login", "-c", 'cli_auth_credentials_store="file"', "-c", 'forced_login_method="chatgpt"', "--device-auth"], home: "CODEX_HOME", hosts: ["auth.openai.com"] },
+const LOGINS: Record<PlanEngine, { args: string[]; home: string; hosts: string[] }> = {
+  "claude-code": { args: ["auth", "login", "--claudeai"], home: "CLAUDE_CONFIG_DIR", hosts: ["claude.ai", "claude.com", "platform.claude.com"] },
+  codex: { args: ["login", "-c", 'cli_auth_credentials_store="file"', "-c", 'forced_login_method="chatgpt"', "--device-auth"], home: "CODEX_HOME", hosts: ["auth.openai.com"] },
 };
 
 /**
