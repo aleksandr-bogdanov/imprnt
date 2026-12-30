@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runCheck } from "../check.ts";
 import { said } from "../text/said.ts";
@@ -450,7 +450,7 @@ test("[PC17][PC18] repeated progress cleaning preserves benign arguments followi
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
 }, SLOW);
 
-test("[PC02][PC09] a deleted Discord status card is settled once, never edited or posted again, and the answer still lands", async () => {
+test("[X29][PC02][PC09] a deleted Discord status card is settled once, never edited or posted again, and the answer still lands", async () => {
   const h = await chatHome({ telegram: false });
   const mara = await h.person("Mara Lind", { discord: "111" });
   const finish = driven(h, [{ tool: "Read", input: { file_path: "notes.txt" } }]);
@@ -465,6 +465,9 @@ test("[PC02][PC09] a deleted Discord status card is settled once, never edited o
   await h.run(11, ["turn"]);
   const stored = () => h.sql`select k.* from cards k join messages m on m.id = k.message where m.platform_id = ${message.id}`;
   expect((await stored())[0]).toMatchObject({ removed: true, settled: true, tries: 0, next_try_at: null });
+  const log = readFileSync(join(h.t.home.logs, "hub.log"), "utf8");
+  expect(log).toMatch(/ info Stopped updating a Hub message in .+ because it was deleted\./);
+  expect(log).not.toMatch(/Failed to send message in .+ after/);
   const edits = () => h.discord.requests.filter((r) => r.method === "PATCH" && r.path.endsWith(`/messages/${card!.id}`)).length;
   const count = edits();
   await h.run(60, ["turn"]);

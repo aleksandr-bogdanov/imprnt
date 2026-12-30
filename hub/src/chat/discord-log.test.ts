@@ -4,13 +4,12 @@ import { join } from "node:path";
 import { doneAll, onDone } from "../test-home.ts";
 import { Discord } from "./discord.ts";
 import { postChat } from "./posts.ts";
-import { cardUntil, chatHome, driven, runUntil, setting, type ChatHome } from "./test-chats.ts";
+import { chatHome, runUntil, setting, type ChatHome } from "./test-chats.ts";
 import { household, until } from "./test-lifecycle.ts";
 import { line } from "../text/catalog.ts";
 import { lineLike } from "../test-lines.ts";
 
-// The log says what happened (X29): a wait for Discord's rate limit is a wait and a deleted card is settled, never a
-// failure; a request that failed still is one.
+// A rate limit is a wait in the log. A failed request is a failure (X29).
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
 const bounded = (work: Promise<unknown>) => Promise.race([work, Bun.sleep(1000)]);
@@ -87,21 +86,4 @@ test("[X29][MS20] a post Discord answers with a 429 is logged as a wait, and a p
   h.discord.failing = { status: 503, times: 1, channel: chat.place };
   await postChat(deps, chat.id);
   expect(logged(h)).toContain(`warning ${line("logPostFailed", { chat: "Recipes", count: "2", reason: "503 Service Unavailable" })}`);
-}, SLOW);
-
-test("[X29][PC02] a status card deleted in Discord is logged as settled, never as a failed post", async () => {
-  const h = await chatHome({ telegram: false });
-  const mara = await h.person("Mara Lind", { discord: "111" });
-  const finish = driven(h, [{ tool: "Read", input: { file_path: "notes.txt" } }]);
-  await h.start();
-  const message = h.discord.say(mara.discord!.place, "111", "hello");
-  await cardUntil(h, message.id, (text) => text.includes("working") || text.includes("reading"));
-  const card = await h.card(message.id);
-  h.discord.remove(card!.id);
-  finish([{ text: "Here is the answer." }]);
-  await runUntil(h, message.id, (r) => !!r.delivered_at);
-  await h.run(11, ["turn"]);
-  expect((await h.sql`select k.settled from cards k join messages m on m.id = k.message where m.platform_id = ${message.id}`)[0].settled).toBe(true);
-  expect(logged(h)).toMatch(/ info Stopped updating a Hub message in .+ because it was deleted\./);
-  expect(logged(h)).not.toMatch(/Failed to send message in .+ after/);
 }, SLOW);
