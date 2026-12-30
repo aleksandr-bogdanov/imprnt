@@ -7,7 +7,7 @@ import { GIVE_MS } from "./give.ts";
 import { mailChat } from "./reader.ts";
 import { sendsFrom } from "./send.ts";
 import { dayIn, dayWords, placeOf, shortDay, type Place } from "./rules.ts";
-import { judgedOf, needsLine, stepOf, todoLine } from "./judge.ts";
+import { needsLine, stepOf, todoLine } from "./judge.ts";
 import { filingOf, listOf, matterOf, mattersOf, placeWords, type Kind, type Matter } from "./takes.ts";
 import { addCase } from "./words.ts";
 
@@ -392,7 +392,7 @@ export async function resort(tx: SQL, box: Mailbox): Promise<void> {
     if (m.kept) continue;
     const a = m.answer!, own = matterOf(matters, a), item = m.item === null ? undefined : now.get(Number(m.item));
     const lead = m.lead_place && a.effect !== "closes" ? { place: item?.place ?? m.lead_place, matter: item ? item.place_matter : m.lead_matter } : null;
-    const place = placeOf(judgedOf(a, !!own?.folder), lead);
+    const place = placeOf(a.kind, !!own?.folder, lead?.place ?? null);
     const to = { place, place_matter: place !== "matter" ? null : own?.folder ? own.id : lead!.matter };
     now.set(Number(m.id), to);
     await tx`update mails set place = ${to.place}, place_matter = ${to.place_matter} where id = ${m.id}`;

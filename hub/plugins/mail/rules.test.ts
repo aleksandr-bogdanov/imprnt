@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { nearer, pingsOf, placeOf, staysOf, type Judged, type Kind, type Lead, type Place } from "./rules.ts";
 
-const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", chat: null, folder: false, sure: true, bank: false, ...more });
-const lead = (more: Partial<Lead> = {}): Lead => ({ ...j({ asks: "act", by: "2026-03-10" }), arrived: "2026-03-01", live: "act", place: "receipts", ...more });
+const j = (more: Partial<Judged> = {}): Judged => ({ asks: "nothing", by: null, kind: "notice", ...more });
+const lead = (): Lead => ({ by: "2026-03-10", arrived: "2026-03-01", live: "act", place: "receipts" });
 const DAY = "2026-03-02";
 
 test("[ML51] a mail rests where the first test that fits says", () => {
@@ -11,11 +11,11 @@ test("[ML51] a mail rests where the first test that fits says", () => {
     ["notice", true, null, "matter"], ["receipt", true, null, "matter"], ["receipt", false, null, "receipts"], ["letter", false, null, "seen"],
     ["notice", false, "receipts", "receipts"], ["notice", false, null, "seen"],
   ];
-  for (const [kind, folder, from, place] of all) expect(placeOf(j({ kind, folder }), from ? { place: from } : null)).toBe(place);
+  for (const [kind, folder, from, place] of all) expect(placeOf(kind, folder, from)).toBe(place);
 });
 
 test("[ML31] every mail stays until its person ends it, and only why differs", () => {
-  const all: [Partial<Judged>, Lead | null, string][] = [
+  const all: [Partial<Judged> & { sure?: boolean }, Lead | null, string][] = [
     [{}, null, "read"], [{ asks: "know" }, null, "read"], [{ kind: "advert" }, null, "read"], [{ asks: "hold", by: "2026-03-20" }, null, "read"], [{ sure: false }, null, "read"],
     [{ asks: "act", by: "now" }, null, "act"], [{ asks: "know" }, lead(), "with"],
   ];

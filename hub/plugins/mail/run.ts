@@ -220,12 +220,12 @@ export class MailRuns {
       await this.failed(all[0]!.m, "failed" in got ? got.failed : line("logMailNoAnswer", { fields: got.none.join(", ") }));
       return true;
     }
-    for (const [i, { m, box, c, x, open }] of all.entries()) {
+    for (const [i, { m, x, open }] of all.entries()) {
       const g = got.is[i];
       if (!g) { if (!(await this.read([all[i]!], chat, setup))) return true; continue; }
       const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id && (m.backlog_at === null || new Date(o.arrived_at) <= new Date(m.arrived_at))) ?? null;
-      const o = await outcomeOf(d, box, m, c, x, g.answer, row);
-      await settle(d, box, m, o, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, d.clock.now()));
+      const o = await outcomeOf(d, m, x, g.answer, row);
+      await settle(d, m, o, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, d.clock.now()));
     }
     return true;
   }

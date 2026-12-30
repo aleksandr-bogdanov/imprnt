@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { line } from "imprnt-hub/plugin";
 import { contentOf } from "./content.ts";
 import type { Imap } from "./imap.ts";
-import { HOSTS, type Mailbox, type MailRow } from "./boxes.ts";
+import { HOSTS, type MailRow } from "./boxes.ts";
 import type { Facts } from "./facts.ts";
 import { outcomeOf, rowOf } from "./judge.ts";
 import { envelope } from "./parse.ts";
@@ -54,8 +54,8 @@ export async function tryCases(ask: (prompt: string, cwd: string) => Promise<str
       let told = "";
       if (got) {
         // From here on it is the Hub's own code, so a case is judged by what its person would see.
-        const d = { clock: { now: () => e.date! }, home: { settings: join(cwd, "settings.yaml") } } as unknown as ReadDeps, box = { person: 1, host: HOSTS.icloud, entered_at: new Date(0) } as Mailbox;
-        const o = await outcomeOf(d, box, m, content, x, got.answer, async () => null);
+        const d = { clock: { now: () => e.date! }, home: { settings: join(cwd, "settings.yaml") } } as unknown as ReadDeps;
+        const o = await outcomeOf(d, m, x, got.answer, async () => null);
         const r = rowOf(o, e.date!, e.date!, "UTC", 0);
         told = o.line;
         const want = c.told;

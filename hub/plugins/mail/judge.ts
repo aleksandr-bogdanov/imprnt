@@ -6,7 +6,7 @@ import { factsOf, type Facts } from "./facts.ts";
 import { bold, envelope, unlinked } from "./parse.ts";
 import { instructionsOf } from "./goes-by.ts";
 import type { Answer, Context, Open, ReadDeps } from "./reader.ts";
-import { dayIn, nearer, pingAt, pingsOf, placeOf, shortDay, staysOf, type Judged, type Lead, type Needs } from "./rules.ts";
+import { dayIn, nearer, pingAt, pingsOf, placeOf, shortDay, staysOf, type Lead, type Needs } from "./rules.ts";
 import { matterOf, mattersOf } from "./takes.ts";
 import { closest } from "./words.ts";
 
@@ -43,13 +43,12 @@ export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   return { person: name, today: dayIn(d.clock.now(), zoneOf(d)), own, matters: (await mattersOf(sql, box.person, box.id)).filter((t) => t.folder !== null), open, thread, ...await closest(sql, box.person, m), facts, ...await instructionsOf(sql, box.person) };
 }
 
-export interface Outcome { answer: Answer; judged: Judged; /** Its matter, when that has a row. */ matter: number | null; lead: (Lead & { id: number }) | null; line: string }
+export interface Outcome { answer: Answer; folder: boolean; /** Its matter, when that has a row. */ matter: number | null; lead: (Lead & { id: number }) | null; line: string }
 
 /** The answers with the guards laid over them. `row` gives a mail that is open, by its number. */
-export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, x: Context, said: Answer, row: (id: number) => Promise<MailRow | null>): Promise<Outcome> {
+export async function outcomeOf(d: ReadDeps, m: MailRow, x: Context, said: Answer, row: (id: number) => Promise<MailRow | null>): Promise<Outcome> {
   const a: Answer = { ...said };
   const before: Line[] = [], after: Line[] = [];
-  const arrivedAt = new Date(m.arrived_at);
   // A false sender, or one that only claims to be the person, asks for nothing: it is told, and why (ML53). Genuine
   // senders fail the host's check too, when they set their mail up badly, so it takes the reader's word as well.
   const false_ = m.proof === "failed" && said.kind === "junk" ? "mailFalse" : x.facts.self && m.proof !== "proven" ? "mailFalseSelf" : a.orders ? "mailOrders" : null;
@@ -78,12 +77,11 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   let lead: Outcome["lead"] = null;
   if (a.joins !== null) {
     const t = await row(a.joins);
-    if (t?.live && (a.effect === "adds" || mayEnd(m, a, t))) lead = { ...judgedOf(t.answer!, t.place === "matter"), arrived: dayIn(new Date(t.arrived_at), zoneOf(d)), live: t.live, place: t.place!, id: Number(t.id) };
+    if (t?.live && (a.effect === "adds" || mayEnd(m, a, t))) lead = { by: t.answer!.by, arrived: dayIn(new Date(t.arrived_at), zoneOf(d)), live: t.live, place: t.place!, id: Number(t.id) };
     else Object.assign(a, { joins: null, effect: null } satisfies Partial<Answer>);
   }
   const own = matterOf(x.matters, a);
-  const judged = judgedOf(a, !!own?.folder);
-  return { answer: a, judged, matter: own?.id ?? null, lead, line: [...before, ...(false_ ? [] : [a.say]), ...after].join(" ") };
+  return { answer: a, folder: !!own?.folder, matter: own?.id ?? null, lead, line: [...before, ...(false_ ? [] : [a.say]), ...after].join(" ") };
 }
 
 /**
@@ -105,24 +103,22 @@ export const stepOf = ({ answer: a }: Pick<MailRow, "answer">): string | null =>
 /** That step as the first line of its message. */
 export const todoLine = (m: Pick<MailRow, "answer">, platform: Platform, now: Date): string => { const step = stepOf(m); return step === null ? "" : bold(platform, `${m.answer ? needsKey(m.answer, now) : line("mailDebugNeeds")}: ${step}`); };
 
-export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, chat: a.chat, folder, bank: a.bank, sure: a.sure !== "mail" });
-
 /** What the rules make of an outcome, as the mail's row keeps it. An `old` mail makes no sound today (ML65). */
 export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look: number, old = false) {
   const arrived = dayIn(arrivedAt, zone);
-  const { judged: j, lead } = o;
-  const adds = lead && o.answer.effect === "adds" ? lead : null;
+  const { answer: j, lead } = o;
+  const adds = lead && j.effect === "adds" ? lead : null;
   // What adds to an open mail makes no sound of its own, unless it brings a nearer day, or a warning about a bank account.
   const own = !adds || j.bank || nearer(j, arrived, adds);
-  const place = placeOf(j, lead && o.answer.effect !== "closes" ? lead : null);
-  const days = (o.answer.effect === "closes" ? [] : pingsOf(j, arrived, own)).filter((day) => !old || day > dayIn(now, zone));
+  const place = placeOf(j.kind, o.folder, lead && j.effect !== "closes" ? lead.place : null);
+  const days = (j.effect === "closes" ? [] : pingsOf(j, arrived, own)).filter((day) => !old || day > dayIn(now, zone));
   // The first one waits one more look, in case the next mail settles it.
   const pings = days.map((day) => { const at = pingAt(day, arrived, now, zone); return day <= arrived ? new Date(at.getTime() + look) : at; });
-  return { live: staysOf(j, adds), pings, place, place_matter: place === "matter" && j.folder ? o.matter : null, item: lead?.id ?? null };
+  return { live: staysOf(j, adds), pings, place, place_matter: place === "matter" && o.folder ? o.matter : null, item: lead?.id ?? null };
 }
 
 /** Stores what a mail came to, and what it does to the one it joins. Told later, with all of the same look (ML21). */
-export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, o: Outcome, end: (tx: SQL, mail: number, how: "closed" | "replaced") => Promise<void>): Promise<void> {
+export async function settle(d: ReadDeps, m: MailRow, o: Outcome, end: (tx: SQL, mail: number, how: "closed" | "replaced") => Promise<void>): Promise<void> {
   const s = readSettings(d.home.settings).settings;
   const now = d.clock.now();
   const r = rowOf(o, new Date(m.arrived_at), now, s.timeZone, LOOK_MS, m.backlog_at !== null);

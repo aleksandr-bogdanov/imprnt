@@ -195,8 +195,8 @@ async function readFirst(d: ReadDeps, box: Mailbox, m: MailRow, imap: Imap): Pro
   if (!("is" in got)) return null;
   const { answer } = got.is;
   if (late) {
-    const o = await outcomeOf(d, box, m, c, x, answer, async (id) => open.find((b) => Number(b.id) === id) ?? null);
-    await settle(d, box, m, o, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, now));
+    const o = await outcomeOf(d, m, x, answer, async (id) => open.find((b) => Number(b.id) === id) ?? null);
+    await settle(d, m, o, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, now));
     return (await d.sql`select * from mails where id = ${m.id}` as MailRow[])[0] ?? null;
   }
   return (await d.sql`update mails set answer = ${answer} where id = ${m.id} returning *` as MailRow[])[0] ?? null;

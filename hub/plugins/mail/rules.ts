@@ -18,36 +18,29 @@ export interface Judged {
   /** The day it bites (YYYY-MM-DD), "now", or null for none. */
   by: string | null;
   kind: Kind;
-  /** The chat of its matter, if it has one, and whether that matter has a folder. A matter may have either or both. */
-  chat: number | null; folder: boolean;
-  /** Whether its point is that bank details changed. */
-  bank: boolean;
-  /** False when the reader doubts what the mail is or what it asks. */
-  sure: boolean;
 }
 /** The open mail this one adds to, as it was judged. */
-export interface Lead extends Judged { arrived: string; live: Live | null; place: Place }
+export interface Lead { by: string | null; arrived: string; live: Live | null; place: Place }
 
 const DAY = 86_400_000;
 export const addDays = (day: string, n: number): string => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
 const between = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
-/** Where a mail rests once it leaves the inbox: the first test that fits. Seen is for all that has no place of its own. `kept` is its person's own word and beats them all. */
-export function placeOf(j: Judged, lead: Pick<Lead, "place"> | null, kept = false): Place {
-  if (kept) return j.folder ? "matter" : "seen";
+/** Where a mail rests once it leaves the inbox, in order of precedence (ML51). */
+export function placeOf(kind: Kind, folder: boolean, lead: Place | null): Place {
   // Every host empties its own junk folder by itself, so junk rests where nothing is deleted.
-  if (j.kind === "junk") return "seen";
-  if (j.kind === "reading") return "newsletters";
-  if (j.folder) return "matter";
-  if (j.kind === "receipt") return "receipts";
-  return j.kind !== "letter" && j.kind !== "advert" && lead ? lead.place : "seen";
+  if (kind === "junk") return "seen";
+  if (kind === "reading") return "newsletters";
+  if (folder) return "matter";
+  if (kind === "receipt") return "receipts";
+  return kind !== "letter" && kind !== "advert" && lead ? lead : "seen";
 }
 
 /** The day a mail bites: the day it came for "now", never for no date. */
-const bites = (j: Judged, arrived: string): string => j.by === "now" ? arrived : j.by ?? "9999-12-31";
+const bites = (by: string | null, arrived: string): string => by === "now" ? arrived : by ?? "9999-12-31";
 
 /** Whether a mail that adds to an open one speaks for itself all the same: it brings a nearer day to act. */
-export const nearer = (j: Judged, arrived: string, lead: Lead): boolean => j.asks === "act" && bites(j, arrived) < bites(lead, lead.arrived);
+export const nearer = (j: Judged, arrived: string, lead: Lead): boolean => j.asks === "act" && bites(j.by, arrived) < bites(lead.by, lead.arrived);
 
 /** Why a mail stays. Every one does until its person ends it (ML31): a day that passed settles nothing. */
 export function staysOf(j: Judged, lead: Lead | null): Live {
