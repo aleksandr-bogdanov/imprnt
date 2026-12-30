@@ -10,7 +10,7 @@ import { doneAll, onDone } from "../test-home.ts";
 import { compactAt } from "./compact.ts";
 import { sizeOf, unharvested } from "./harvest.ts";
 import { done, request } from "./lifecycle.ts";
-import { cardUntil, driven, setting, type ChatHome } from "./test-chats.ts";
+import { cardUntil, driven, OPUS, setting, type ChatHome } from "./test-chats.ts";
 import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, read, startLife, tool, until } from "./test-lifecycle.ts";
 import { chatPress } from "../board/chats.ts";
 import { ADMIN_LOGIN, DATABASE_NAME } from "../home.ts";
@@ -185,9 +185,8 @@ test("[CH44] one conversation change at a time per chat: a second request waits 
   let letGo!: () => void;
   harvester.hold = new Promise<void>((r) => { letGo = r; });
   const { h, mara } = await household({ harvester });
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  const sonnet = { ...opus, model: "sonnet", description: "Sonnet on the plan" };
-  setting(h, { presets: [opus, sonnet], household: presetId({ ...opus }), compaction: "off" });
+  const sonnet = { ...OPUS, model: "sonnet", description: "Sonnet on the plan" };
+  setting(h, { presets: [OPUS, sonnet], household: presetId(OPUS), compaction: "off" });
   const chat = await talked(h, mara.id, "Budget");
   const compact = await request(h.sql, { chat: chat.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() });
   expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
@@ -207,8 +206,7 @@ test("[CH44] one conversation change at a time per chat: a second request waits 
 
 test("[EN15][CH44] a change asked while a turn runs applies after that turn and before the next: the next message runs on the new model and effort in the same conversation", async () => {
   const { h, mara } = await household();
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  setting(h, { presets: [{ ...OPUS, models: ["sonnet"] }], household: presetId(OPUS) });
   const chat = await talked(h, mara.id, "Budget");
   const session = (await chatNamed(h, "Budget"))!.session;
   const go = driven(h, [{ tool: "Read", input: { file_path: "notes" } }]);
@@ -252,8 +250,7 @@ test("[EN22][EN15] a change asked after an engine change is worked out on the ne
   harvester.hold = new Promise<void>((r) => { letGo = r; });
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  setting(h, { presets: [opus, CODEX], compaction: "off" });
+  setting(h, { presets: [OPUS, CODEX], compaction: "off" });
   const chat = await talked(h, mara.id, "Budget");
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex, and use xhigh effort");
   expect((await tool(ctx, "chat_change", { setup: "gpt-5.5" })).refused).toBe(false);
@@ -277,8 +274,7 @@ test("[EN22] an engine change whose old engine's program is missing writes its h
   const harvester = new FakeHarvester();
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  setting(h, { presets: [opus, CODEX] });
+  setting(h, { presets: [OPUS, CODEX] });
   const chat = await talked(h, mara.id, "Budget");
   // Claude Code's login is still there; its program is not.
   rmSync(join(h.t.bin, "claude"));
@@ -295,15 +291,14 @@ test("[EN22] an engine change whose old engine's program is missing writes its h
 
 test("[BD54][EN15] an archived chat's setup change is applied, never marked done unapplied", async () => {
   const { h, mara } = await household();
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  setting(h, { presets: [{ ...OPUS, models: ["sonnet"] }], household: presetId(OPUS) });
   const chat = await talked(h, mara.id, "Budget");
   await h.sql`update chats set state = 'archived' where id = ${chat.id}`;
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "budget on sonnet please");
   expect((await tool(ctx, "chat_change", { chat: "Budget", model: "sonnet" })).refused).toBe(false);
   await approve(h);
   expect(await until(h, async () => (await h.sql`select state from requests where kind = 'change'`)[0].state === "done")).toBe(true);
-  expect((await chatNamed(h, "Budget"))!.preset).toBe(presetId({ ...opus, model: "sonnet" }));
+  expect((await chatNamed(h, "Budget"))!.preset).toBe(presetId({ ...OPUS, model: "sonnet" }));
 }, SLOW);
 
 test("[CH49] a compact by setting that failed is not tried again until something changes: a new message, a changed setting or a person's ask", async () => {
@@ -487,8 +482,7 @@ test("[CH48] a chat that does not compact by itself suggests a compact once, whe
 
 test("[EN15][EN25][EN34] a person asks the chat for another effort or model: the chat offers only what its engine listed, the engine decides an effort, and the copy it switches to applies from the next reply with the conversation kept", async () => {
   const { h, mara } = await household();
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  setting(h, { presets: [{ ...OPUS, models: ["sonnet"] }], household: presetId(OPUS) });
   const chat = await talked(h, mara.id, "Budget");
   const session = (await chatNamed(h, "Budget"))!.session;
   const ctx = await ownTurn(h, chat.id, mara.id, "what can you run on?");
@@ -517,8 +511,7 @@ test("[EN15][EN25][EN34] a person asks the chat for another effort or model: the
 
 test("[EN15][EN34][AP13][AP14][AP16] a change asked in the chat is a question that holds nothing: the chat answers on its setup, a newer choice edits the same question, Withdraw changes nothing, and only Approve changes it", async () => {
   const { h, mara } = await household();
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  setting(h, { presets: [{ ...OPUS, models: ["sonnet"] }], household: presetId(OPUS) });
   const chat = await talked(h, mara.id, "Budget");
   const before = (await chatNamed(h, "Budget"))!;
   const ctx = await ownTurn(h, chat.id, mara.id, "use sonnet");
@@ -558,7 +551,7 @@ test("[EN15][EN34][AP13][AP14][AP16] a change asked in the chat is a question th
   // Asked back, a preset that fits is there already: it is offered by its name, and no copy is asked; named, it is asked for.
   expect(await tool(ctx, "chat_change", { effort: "high" })).toEqual({ refused: false, text: line("mcpChangeFits", { presets: "Claude Code opus" }) });
   expect((await tool(ctx, "chat_change", { setup: "Claude Code opus" })).refused).toBe(false);
-  expect(await until(h, async () => (await h.sql`select subject from questions where kind = 'setup-change' and state = 'open'`)[0]?.subject.asked.preset === presetId({ ...opus }))).toBe(true);
+  expect(await until(h, async () => (await h.sql`select subject from questions where kind = 'setup-change' and state = 'open'`)[0]?.subject.asked.preset === presetId(OPUS))).toBe(true);
 }, SLOW);
 
 test("[EN22] an engine change writes its handover and opens the chat on the new engine at once: a message is answered there while the talk before it is still being saved", async () => {
@@ -567,9 +560,7 @@ test("[EN22] an engine change writes its handover and opens the chat on the new 
   harvester.hold = new Promise<void>((r) => { letGo = r; });
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
-  setting(h, { presets: [opus, codex] });
+  setting(h, { presets: [OPUS, CODEX] });
   const chat = await talked(h, mara.id, "Budget");
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
   h.script({ steps: [{ text: "Handover: the budget is 400." }] });
@@ -595,12 +586,10 @@ test("[EN22] an engine change writes its handover and opens the chat on the new 
 test("[EN22] an engine change stands when the harvest after it fails: the chat says so once, the talk stays due, and an untouched chat changes at once with nothing to save and no line", async () => {
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
-  setting(h, { presets: [opus, codex] });
+  setting(h, { presets: [OPUS, CODEX] });
   const chat = await talked(h, mara.id, "Budget");
   const empty = await h.chat(mara.id, "discord", "Garden");
-  const change = { kind: "change" as const, person: mara.id, args: { preset: presetId(codex as Preset) }, at: h.t.clock.now() };
+  const change = { kind: "change" as const, person: mara.id, args: { preset: presetId(CODEX) }, at: h.t.clock.now() };
   await request(h.sql, { chat: empty.id, ...change });
   expect(await until(h, async () => (await chatNamed(h, "Garden"))!.engine === "codex")).toBe(true);
   expect(harvester.runs).toEqual([]);
@@ -621,9 +610,7 @@ test("[EN22] an engine change whose old setup cannot run has the new one write t
   const harvester = new FakeHarvester();
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
-  setting(h, { presets: [opus, codex] });
+  setting(h, { presets: [OPUS, CODEX] });
   const chat = await talked(h, mara.id, "Budget");
   // Claude Code's program is gone from this machine: the old setup cannot run.
   rmSync(join(h.t.bin, "claude"));
@@ -644,7 +631,6 @@ test("[EN22] an engine change whose old setup cannot run has the new one write t
 
 test("[EN12] the Hub never switches a chat's setup by itself: when the setup now names another engine than the one approved, or the approved preset is gone, the chat waits and says why, once", async () => {
   const { h, mara } = await household();
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
   // A chat approved on Claude Code that follows its person's default, which now names Codex.
   const chat = await talked(h, mara.id, "Budget");
   await h.sql`update chats set engine = 'claude-code', preset = null where id = ${chat.id}`;
@@ -652,10 +638,9 @@ test("[EN12] the Hub never switches a chat's setup by itself: when the setup now
   const sam = await h.person("Sam Okafor", { discord: "222" });
   // A Discord chat takes only its own person's messages (CH02).
   const plans = await talked(h, sam.id, "Plans", 1200, "222");
-  await h.sql`update chats set engine = 'claude-code', preset = ${presetId(opus)} where id = ${plans.id}`;
-  const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
-  const sonnet = { ...opus, model: "sonnet" };
-  setting(h, { presets: [codex, sonnet], household: presetId(codex as never), people: { [String(sam.id)]: { preset: presetId(sonnet) } } });
+  await h.sql`update chats set engine = 'claude-code', preset = ${presetId(OPUS)} where id = ${plans.id}`;
+  const sonnet = { ...OPUS, model: "sonnet" };
+  setting(h, { presets: [CODEX, sonnet], household: presetId(CODEX), people: { [String(sam.id)]: { preset: presetId(sonnet) } } });
   const calls = h.t.engines.calls().length;
   const m = h.discord.say(chat.place, "111", "hello?");
   const said = catalogLine("lineSetupChanged", { name: "Budget", engine: "Claude Code", other: "Codex" });
@@ -964,8 +949,7 @@ test("[HV05][CH43] a person's compact of a chat set to never harvest asks nothin
 test("[HV05][EN22] an engine change of a chat set to never harvest asks no harvest after it, and the handover is not told the Hub saves the talk", async () => {
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  setting(h, { presets: [opus, CODEX] });
+  setting(h, { presets: [OPUS, CODEX] });
   const chat = await talked(h, mara.id, "Diary");
   await h.sql`update chats set harvest_mode = 'never' where id = ${chat.id}`;
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
@@ -985,8 +969,7 @@ test("[HV05][EN22] an engine change of a chat set to never harvest asks no harve
 test("[HV25] at the background work threshold the 3:00 harvest is skipped until the next one, and the chat says so; a harvest a person asks for runs anyway", async () => {
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
-  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
-  setting(h, { compaction: "off", timeZone: "UTC", presets: [{ ...opus, background: 50, notice: 80, hold: 95 }] });
+  setting(h, { compaction: "off", timeZone: "UTC", presets: [{ ...OPUS, background: 50, notice: 80, hold: 95 }] });
   await h.run(1);
   const chat = await talked(h, mara.id, "Budget");
   toHarvestTime(h, -60_000);
