@@ -38,7 +38,7 @@ function testsIn(folder: string): string[] {
 function testIds(text: string): string[] {
   const file = ts.createSourceFile("tests.ts", text, ts.ScriptTarget.Latest, true);
   const ids: string[] = [];
-  const test = (e: ts.Expression): boolean => ts.isIdentifier(e) && ["test", "it"].includes(e.text)
+  const test = (e: ts.Expression): boolean => ts.isIdentifier(e) && ["test", "it", "releaseTest"].includes(e.text)
     || ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression) && ["each", "skipIf"].includes(e.expression.name.text) && !(e.expression.name.text === "skipIf" && e.arguments[0]?.kind === ts.SyntaxKind.TrueKeyword) && test(e.expression.expression);
   const visit = (n: ts.Node) => {
     if (ts.isCallExpression(n) && test(n.expression) && n.arguments.length >= 2) {
@@ -51,7 +51,7 @@ function testIds(text: string): string[] {
   visit(file);
   return ids;
 }
-const covered = new Set(["src", "hub/src", "guards"].flatMap(folder => testsIn(join(import.meta.dir, "..", folder))).flatMap(testIds));
+const covered = new Set(["src", "hub/src", "hub/plugins", "guards"].flatMap(folder => testsIn(join(import.meta.dir, "..", folder))).flatMap(testIds));
 const unsupported = (text: string) => marked(text, "✅").filter(id => !covered.has(id));
 
 test("[X19] every implemented rule has a tagged test and every deferred rule stays not built", () => {
