@@ -77,8 +77,6 @@ function windowOf(e: Record<string, unknown>): TurnEvent[] {
 const CLAUDE_WINDOWS = ["five_hour", "seven_day", "seven_day_opus", "seven_day_sonnet"];
 
 export const claudeDriver: StreamDriver = {
-  engine: "claude-code",
-  program: "claude",
   // Claude Code runs on a Claude plan only (EN02): no key ever reaches it.
   keyVariable: "",
   start(l) {

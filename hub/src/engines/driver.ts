@@ -38,7 +38,6 @@ export interface Launch {
   tmp?: string;
   /** The engine's own home for this login, inside the Hub's home: its login and its conversations (LG01). */
   engineHome: string;
-  home: Home;
   preset: Preset;
   /** The model the turn runs: the preset's, or one it offers that the chat picked (EN26). */
   model: string;
@@ -119,9 +118,6 @@ export type Refusal = "login" | "plan" | "credit" | "provider";
 export interface Window { name: string; used: number | null; resets: Date | null; rejected: boolean; at?: Date; absent?: boolean }
 
 interface CommonDriver {
-  engine: Engine;
-  /** The engine's program, found on the machine's PATH. */
-  program: string;
   /** The variable a key reaches this engine in, when its preset pays with one. */
   keyVariable: string;
   start(l: Launch): Started;
@@ -517,7 +513,7 @@ export async function turnDone(deps: TurnDeps, input: TurnInput, result: TurnRes
  * a key, that key. The one check a turn makes before a start, which a setup change uses to see whether a setup can run
  * (EN20 EN22).
  */
-export function startable(deps: Pick<TurnDeps, "home" | "programs">, preset: Preset, driver: Pick<Driver, "program">): { program: string; key: string | null } | { refused: Line } {
+export function startable(deps: Pick<TurnDeps, "home" | "programs">, preset: Preset): { program: string; key: string | null } | { refused: Line } {
   const program = engineProgram(deps.home, deps.programs, preset.engine);
   if (!program) return { refused: line("turnNoProgram", { program: line(ENGINE_NAMES[preset.engine]) }) };
   if (preset.pays !== "key") return { program, key: null };
@@ -527,12 +523,12 @@ export function startable(deps: Pick<TurnDeps, "home" | "programs">, preset: Pre
 }
 
 /** Read a credential and its revision under the same lock as replacement (MS25). */
-export async function credentialStart(deps: TurnDeps, preset: Preset, driver: Pick<Driver, "program">) {
-  if (preset.pays !== "key") return startable(deps, preset, driver);
+export async function credentialStart(deps: TurnDeps, preset: Preset) {
+  if (preset.pays !== "key") return startable(deps, preset);
   return await deps.sql.begin(async (tx) => {
     const name = `keys/${preset.key!}`;
     await secretLock(tx, name);
-    const ready = startable(deps, preset, driver);
+    const ready = startable(deps, preset);
     return { ...ready, keyRevision: await secretRevision(tx, deps.home, name) };
   });
 }
@@ -542,7 +538,7 @@ async function drive(deps: TurnDeps, input: TurnInput, driver: StreamDriver, mod
   // A model the preset does not offer is never swapped for another: the Hub picks no model by itself (EN26).
   if (model === null) { result.reason = line("whyModel"); return; }
   // The launch boundary arms cancellation when it starts the group, before PID registration or a handshake waits.
-  const ready = preset.pays === "key" ? await credentialStart(deps, preset, driver) : startable(deps, preset, driver);
+  const ready = preset.pays === "key" ? await credentialStart(deps, preset) : startable(deps, preset);
   result.keyRevision = "keyRevision" in ready ? ready.keyRevision : undefined;
   if ("refused" in ready) { result.reason = ready.refused; return; }
   const { program, key } = ready;
@@ -747,7 +743,7 @@ export function startOf(deps: Pick<TurnDeps, "home" | "programs" | "hub">, input
   if ("refused" in mcp) return mcp;
   try {
     return driver.start({
-      engineHome: engineHome(deps.home, input.preset.engine, input.login ?? HOUSEHOLD_LOGIN), home: deps.home,
+      engineHome: engineHome(deps.home, input.preset.engine, input.login ?? HOUSEHOLD_LOGIN),
       preset: input.preset, model, prompt: input.prompt, mcp, keyVariable, session: input.session ?? null, ...(turn ? { tmp: join(turn, "tmp") } : {}), ...(input.readOnly ? { readOnly: true } : {}), ...(kept ? { kept } : {}),
     });
   } catch (e) {

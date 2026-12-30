@@ -83,8 +83,6 @@ function codexSetup(l: Launch): { overrides: string[]; servers: string[]; permis
 const TOOL_ITEMS = ["command_execution", "file_change", "web_search", "mcp_tool_call"];
 
 export const codexDriver: StreamDriver = {
-  engine: "codex",
-  program: "codex",
   keyVariable: CODEX_KEY_VARIABLE,
   refusal: codexRefusal,
   start(l) {

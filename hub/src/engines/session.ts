@@ -330,7 +330,7 @@ export class Sessions {
       if (input.signal?.aborted) return { refused: line("turnStopped"), stopped: true };
       const model = modelFor(input.preset, input.model);
       if (model === null) return { refused: line("whyModel") };
-      const can = await credentialStart(this.deps, input.preset, driver.base);
+      const can = await credentialStart(this.deps, input.preset);
       const key = keyOf(input, model, "refused" in can ? null : can.key, readSettings(this.deps.home.settings).agents.people[String(input.person)]?.mcp);
       // The runtime's start, asked before the session it waited for was refused its effort, starts none in its place:
       // only a message's turn has the engine judge it again. Compared with no wait between it and the look at the
@@ -355,7 +355,7 @@ export class Sessions {
     const { deps } = this;
     const chat = Number(input.chat);
     if (this.closing.aborted) return { refused: line("turnStopped"), stopped: true };
-    const ready = await credentialStart(deps, input.preset, driver.base);
+    const ready = await credentialStart(deps, input.preset);
     if ("refused" in ready) return { refused: ready.refused };
     const { program, key: secret } = ready;
     const version = await engineVersionOn(deps.sql, deps.machine, input.preset.engine);

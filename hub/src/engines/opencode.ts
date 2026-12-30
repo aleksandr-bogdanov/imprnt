@@ -73,8 +73,6 @@ const READY_WAIT_MS = 25_000;
 export const opencodeDriver: Driver = {
   // ACP reports final usage and tool starts for both per-message and kept-running turns.
   conversation: () => opencodeSession,
-  engine: "opencode",
-  program: "opencode",
   keyVariable: OPENCODE_KEY_VARIABLE,
   start(l) {
     const dirs = xdg(l.engineHome);

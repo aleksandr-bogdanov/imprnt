@@ -678,7 +678,7 @@ export async function agentRan(d: { sql: SQL; apps: LifeDeps["apps"]; clock: Clo
  * then its plan's login here (EN17 EN20 EN22).
  */
 export async function cannotStart(d: { home: Home; turn: TurnDeps; sql: SQL }, agents: Agents, setup: Setup, machine: string, person?: number): Promise<Line | null> {
-  const ready = startable(d.turn, setup.preset, DRIVERS[setup.preset.engine]);
+  const ready = startable(d.turn, setup.preset);
   return "refused" in ready ? ready.refused : cannotRun(agents, setup.preset, machine, await loginsHere(d.home, d.sql, machine), person === undefined ? undefined : String(person));
 }
 
