@@ -15,7 +15,9 @@ import { zoneReference } from "../sync/copies.ts";
 import { sh } from "../sync/test-sync.ts";
 import { openRepo } from "../sync/git.ts";
 import { doneAll } from "../test-home.ts";
-import { CORE_MS, runCore } from "./core.ts";
+import { coreCommand } from "../prerequisites.ts";
+import { runProgram } from "../runner.ts";
+import { CORE_MS, coreEnv, runCore } from "./core.ts";
 import { joinsLeft, joinZone } from "./join.ts";
 import { readRulesFile, RULE_TEXT, rulesFile } from "./rules.ts";
 import { resumeZoneWork, tellReceipts } from "./share.ts";
@@ -167,7 +169,7 @@ releaseTest("[SZ20] a join that fails stays as work with its warning: the person
   expect(existsSync(join(vaultPath(x.h.t.home, sam), ZONE, "people/sam-okafor.md"))).toBe(true);
 }, SLOW);
 
-releaseTest("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it changes only on the Board, after a preview and a yes, whole, one change at a time; every copy holds it and every person gets a line", async () => {
+releaseTest("[SZ04][SZ07][SZ15][SZ08] the zone starts with page 221's rule text; it changes only on the Board, after a preview and a yes, whole, one change at a time; every copy holds it and every person gets a line", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   expect(readRulesFile(readFileSync(join(x.zone("Sam Okafor"), "_rules.md"), "utf8")).text).toBe(PAGE_221);
   const rules = readFileSync(join(x.zone("Sam Okafor"), "_rules.md"), "utf8");
@@ -198,9 +200,19 @@ releaseTest("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it ch
   // Add a person keeps the whole text.
   await add(x.h, "Kit Moss", "333");
   expect(readRulesFile(readFileSync(join(x.zone("Mara Lind"), "_rules.md"), "utf8")).text).toBe(text);
-  // Sam's next save that must decide is answered with the new rules.
+  // Sam's model gets the whole text from the rules tool before choosing where to save (SZ08).
+  const env = await coreEnv(x.h.t, x.ids["Sam Okafor"]!);
+  if ("refused" in env) throw new Error(env.refused);
+  const input = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "rules", arguments: {} } }) + "\n";
+  const reply = await runProgram([...coreCommand(x.h.t.programs, process.execPath)!, "mcp", "--vault", x.vault("Sam Okafor")],
+    { env, input, clock: x.h.t.clock, withinMs: CORE_MS });
+  expect(reply?.code).toBe(0);
+  const content = JSON.parse(reply!.out).result.content;
+  expect(JSON.parse(content[0].text).rules).toContain(text);
+  // Without a choice a new note stays Sam's own.
   writeFileSync(join(x.h.t.root, "cat.md"), note("Cat", `Our cat, [[${card(x, "Sam Okafor")}]].`));
-  expect((await x.core("Sam Okafor", ["save", "--note", join(x.h.t.root, "cat.md"), "--area", "life"])).out).toContain("7. Pets: household.");
+  expect((await x.core("Sam Okafor", ["save", "--note", join(x.h.t.root, "cat.md"), "--area", "life"])).code).toBe(0);
+  expect(existsSync(join(x.vault("Sam Okafor"), "wiki/life/cat.md"))).toBe(true);
   expect(rulesFile({ people: ["A"], text, language: "German" })).toContain(text);
 }, SLOW);
 
