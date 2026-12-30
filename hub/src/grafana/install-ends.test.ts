@@ -2,7 +2,6 @@ import { afterEach, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { install } from "../install.ts";
-import { HubError } from "../errors.ts";
 import { ServiceError } from "../services.ts";
 import { machineLogin } from "../home.ts";
 import { rigOf } from "../repair/test-repair.ts";
@@ -29,15 +28,16 @@ const PARTLY = line("installPartly");
  * A person's install at a terminal: their answers in order, then none. When it says it waits for Docker Desktop, the
  * Hub's clock moves past the wait, or `waiting` does what the test needs instead.
  */
-async function installAt(t: TestHome, o: { platform?: NodeJS.Platform; answers?: string[]; stage?: string; signal?: AbortSignal; waiting?: () => void } = {}) {
-  const said: string[] = [];
+async function installAt(t: TestHome, o: { platform?: NodeJS.Platform; answers?: string[]; stage?: string; signal?: AbortSignal; refresh?: boolean; waiting?: () => void } = {},
+  { said, keys }: { said: string[]; keys: string[] } = { said: [], keys: [] }) {
   const queue = [...(o.answers ?? ["main", ""])];
   const code = await install({
     ...t, platform: o.platform ?? testPlatform(), terminal: () => true, hub: { bun: process.execPath, cli: CLI }, ...(o.signal ? { signal: o.signal } : {}),
+    log: { write: (level, key, slots) => { keys.push(key); t.log.write(level, key, slots); } },
     say: (...lines) => { said.push(...lines); if (lines.includes(WAITING)) (o.waiting ?? (() => t.clock.advance(2 * 60_000)))(); },
     ask: async (q) => { said.push(q); return queue.length ? queue.shift()! : null; },
-  }, o.stage);
-  return { code, said };
+  }, o.stage, false, o.refresh ?? false);
+  return { code, said, keys };
 }
 
 const foreign = { name: OWN.grafana, image: "grafana/grafana-oss:11.3.0", labels: {}, running: true, memory: 0, binding: null };
@@ -222,23 +222,6 @@ test("[GF01] Grafana's step with no Tailscale address says so, so a part that fa
   } finally { await sql.close(); }
 }, SLOW);
 
-/** An install that records the log keys it writes and what it said, and what it threw instead of a status. */
-async function logged(t: TestHome, o: { refresh?: boolean; stage?: string; answers?: string[]; signal?: AbortSignal } = {}) {
-  const said: string[] = [];
-  const keys: string[] = [];
-  const queue = [...(o.answers ?? ["main", ""])];
-  let code: number | null = null;
-  let thrown: unknown = null;
-  try {
-    code = await install({
-      ...t, platform: testPlatform(), terminal: () => true, hub: { bun: process.execPath, cli: CLI }, ...(o.signal ? { signal: o.signal } : {}),
-      log: { write: (level, key, slots) => { keys.push(key); t.log.write(level, key, slots); } },
-      say: (...lines) => said.push(...lines), ask: async (q) => { said.push(q); return queue.length ? queue.shift()! : null; },
-    }, o.stage, false, o.refresh ?? false);
-  } catch (e) { thrown = e; }
-  return { code, thrown, said, keys };
-}
-
 async function grafanaChosen() {
   const t = testHome();
   expect((await t.install()).code).toBe(0);
@@ -261,8 +244,7 @@ test(`[IH37][GF23] an Update whose Grafana step fails because ${name} waits: nev
   const t = await grafanaChosen();
   const undo = setup(t);
   try {
-    const r = await logged(t, { refresh: true, ...(stage ? { stage } : {}) });
-    expect(r.thrown).toBeNull();
+    const r = await installAt(t, { refresh: true, ...(stage ? { stage } : {}) });
     expect(r.code, r.said.join("\n")).toBe(0);
     expect(r.keys).toContain("logGrafanaWaits");
     expect(r.said).toContain(line("grafanaUpdateWaits", { machine: t.machine }));
@@ -279,9 +261,8 @@ test("[IH24][IH16] a stop pressed inside Grafana's step that then throws stays a
   let calls = 0;
   const address = t.tailscale.address.bind(t.tailscale);
   t.tailscale.address = async (...a: Parameters<typeof address>) => { calls++; const v = await address(...a); if (calls === 2) stop.abort(); return v; };
-  const r = await logged(t, { signal: stop.signal, stage: "grafana", answers: ["main"] });
+  const r = await installAt(t, { signal: stop.signal, stage: "grafana", answers: ["main"] });
   expect(calls).toBeGreaterThanOrEqual(2);
-  expect(r.thrown).toBeNull();
   expect(r.code).toBe(2);
   expect(stepFailed(r.said)).toBe(false);
   expect(r.keys).not.toContain("logGrafanaFailed");
@@ -292,9 +273,9 @@ test("[IH24] the service manager's error inside Grafana's step on a person's ins
   let calls = 0;
   const address = t.tailscale.address.bind(t.tailscale);
   t.tailscale.address = async (...a: Parameters<typeof address>) => { calls++; if (calls === 2) throw new ServiceError({ key: "repairCauseRemove" }); return await address(...a); };
-  const r = await logged(t, { stage: "grafana", answers: ["main"] });
+  const r = { said: [], keys: [] };
+  await expect(installAt(t, { stage: "grafana", answers: ["main"] }, r)).rejects.toMatchObject({ code: "SERVICE_FAILED" });
   expect(calls).toBeGreaterThanOrEqual(2);
-  expect((r.thrown as HubError | null)?.code).toBe("SERVICE_FAILED");
   expect(stepFailed(r.said)).toBe(false);
   expect(r.keys).not.toContain("logGrafanaFailed");
 }, SLOW);
