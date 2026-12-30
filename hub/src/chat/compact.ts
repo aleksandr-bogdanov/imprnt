@@ -148,8 +148,20 @@ async function compactStep(d: LifeDeps, r: RequestRow, once: Once): Promise<void
     return;
   }
   if (r.step === "asking") {
-    const q = (await d.sql`select * from questions where id = ${r.args.question}` as QuestionRow[])[0];
-    if (!q || q.state === "open") return;
+    const q = (await d.sql`select * from questions where id = ${r.args.question}
+                           and (state <> 'open' or harvested = state || ':' || version)` as QuestionRow[])[0];
+    if (!q) return;
+    if (q.state === "open") {
+      // A harvest can cover the question while it waits. Removing it adds no new conversation (CH43).
+      if (await unharvested(d.sql, chat)) return;
+      await d.sql.begin(async tx => {
+        if (!(await tx`update questions set state = 'stale', decided_at = ${at}, done_at = ${at}, subject = '{"away":true}',
+                        harvested = 'stale:' || version where id = ${q.id} and state = 'open' returning id`).length) return;
+        await tx`update chats set changing = true where id = ${chat.id}`;
+        await stepTo(tx, r, "waiting", { harvest: false });
+      });
+      return;
+    }
     if (q.state !== "chosen") { await done(d.sql, r, at); return; }
     await closeTurns(d.sql, r, "waiting", { harvest: q.answer === line("buttonHarvestFirst") });
     return;

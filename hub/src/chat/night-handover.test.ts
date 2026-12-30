@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { household, FakeHarvester } from './test-lifecycle.ts';
+import { household, FakeHarvester, until } from './test-lifecycle.ts';
 import { setting } from './test-chats.ts';
 import { chooseSetup, request, type LifeDeps } from './lifecycle.ts';
 import { compactions } from './compact.ts';
@@ -9,6 +9,22 @@ import { CLI, doneAll } from '../test-home.ts';
 import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
+
+test("[CH43][CH44] a harvest that saves the remaining talk clears the question and lets the compact finish", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  const chat = mara.discord!;
+  const m = h.discord.say(chat.place, "111", "Keep the garden plan");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, at: h.t.clock.now() });
+  const question = async () => (await h.sql`select platform_id from questions where kind = 'compact-first' and state = 'open'`)[0]?.platform_id;
+  expect(await until(h, async () => !!await question())).toBe(true);
+  const posted = await question();
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+  expect(await until(h, async () => !!(await h.sql`select compacted_at from chats where id = ${chat.id}`)[0].compacted_at, 15)).toBe(true);
+  expect(h.discord.messages.some(x => x.id === posted)).toBe(false);
+  expect(harvester.runs).toHaveLength(1);
+}, 120_000);
 
 for (const stage of ['handover', 'admission']) test(`[X04][EN22][EN32][X35] a fallback ${stage} refusal explains its own setup's hold once in the waiting workers chat`, async () => {
   const { h, mara } = await household({ start: false });
