@@ -807,8 +807,8 @@ async function seatsGone(d: CouncilDeps, s: Settings): Promise<void> {
                            where w.machine = ${d.machine} and w.erased is null and k.seats_gone_at is not null and w.state not in ('waiting', 'working') order by w.id` as (WorkerRow & { chat_name: string; label: string })[];
   for (const w of rows) {
     const sessions = await d.sql`select engine, session from turns where worker = ${w.id} and session is not null
-                                 union select r.preset->>'engine', r.session from turn_records r join workers x on r.id = any(x.records) where x.id = ${w.id} and r.session is not null` as { engine: Engine; session: string }[];
-    if (w.session && w.session_engine) sessions.push({ engine: w.session_engine as Engine, session: w.session });
+                                 union select r.preset->>'engine', r.session from turn_records r join workers x on r.id = any(x.records) where x.id = ${w.id} and r.session is not null
+                                 union select session_engine, session from workers where id = ${w.id} and session_engine <> '' and session <> ''` as { engine: Engine; session: string }[];
     const failed = (await Promise.all(sessions.map(async (x) => ({ ...x, left: await eraseSession(d.home, x.engine, x.session, d.programs ? { programs: d.programs, clock: d.clock, signal: d.signal } : undefined) })))).filter((x) => x.left.length);
     const left = [...new Set(failed.flatMap((x) => x.left))];
     // The Board names each conversation not erased by its engine and its seat, never where it lies (X03).
