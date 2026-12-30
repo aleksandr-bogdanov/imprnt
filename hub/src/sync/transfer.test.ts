@@ -87,37 +87,25 @@ async function cutOff(deps: Parameters<typeof syncRun>[0], line: Awaited<ReturnT
   return run;
 }
 
-releaseTest("[SY21][SY17] a file whose upload a round cuts off carries on where it stopped in the next round, and arrives whole", async () => {
+for (const way of ["up", "down"] as const) releaseTest(`[SY21][SY17] a file whose ${way}load a round cuts off carries on where it stopped in the next round, and arrives whole`, async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const line = await slowLine(r.board.port);
   try {
     const attic = await addedVia(r, "attic", line.port);
     const film = randomBytes(8 << 20);
-    put(join(vaultPath(attic.t.home, mara), "files"), "film.mov", film);
-    expect((await cutOff(attic.deps, line, "up", 5 << 20)).copies.map((c) => c.state)).toEqual(["failed"]);
-    const before = line.sent.up;
+    const mine = vaultPath(attic.t.home, mara);
+    put(join(way === "up" ? mine : r.vault(mara), "files"), "film.mov", film);
+    if (way === "down") ok(await syncRun(r.main));
+    expect((await cutOff(attic.deps, line, way, 5 << 20)).copies.map((c) => c.state)).toEqual(["failed"]);
+    const before = line.sent[way];
     ok(await syncRun(attic.deps));
     // Only what the cut-off round did not carry goes again: about 3 MiB of the 8, never the whole file.
-    expect(line.sent.up - before).toBeLessThan(4 << 20);
-    expect(await lacking(r, attic.t, mara, [keyOf(film)])).toEqual([]);
-    ok(await syncRun(r.main));
-    expect(readFileSync(join(r.vault(mara), "files/film.mov")).equals(film)).toBe(true);
-  } finally { line.close(); }
-}, SLOW);
-
-releaseTest("[SY21][SY17] a file whose download a round cuts off carries on where it stopped in the next round, and arrives whole", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const line = await slowLine(r.board.port);
-  try {
-    const attic = await addedVia(r, "attic", line.port);
-    const film = randomBytes(8 << 20);
-    put(join(r.vault(mara), "files"), "film.mov", film);
-    ok(await syncRun(r.main));
-    expect((await cutOff(attic.deps, line, "down", 5 << 20)).copies.map((c) => c.state)).toEqual(["failed"]);
-    const before = line.sent.down;
-    ok(await syncRun(attic.deps));
-    expect(line.sent.down - before).toBeLessThan(4 << 20);
-    expect(readFileSync(join(vaultPath(attic.t.home, mara), "files/film.mov")).equals(film)).toBe(true);
+    expect(line.sent[way] - before).toBeLessThan(4 << 20);
+    if (way === "up") {
+      expect(await lacking(r, attic.t, mara, [keyOf(film)])).toEqual([]);
+      ok(await syncRun(r.main));
+    }
+    expect(readFileSync(join(way === "up" ? r.vault(mara) : mine, "files/film.mov")).equals(film)).toBe(true);
   } finally { line.close(); }
 }, SLOW);
 
