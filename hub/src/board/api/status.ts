@@ -1,11 +1,8 @@
 import type { SQL } from "bun";
 import type { Agents } from "../../engines/presets.ts";
-import { atLeast } from "../../log.ts";
 import { providersOf, type Usage } from "../../logins/board.ts";
-import type { Said } from "../../store/store.ts";
-import { said } from "../../text/said.ts";
 import { time, type Page } from "../html.ts";
-import { CHECK_REFRESH, DONE_NOTICES, HOT, NEARLY_FULL, costTotal, historyRowOf, historyWords, shownOnStatus, warningOf, type StatusData } from "../pages.ts";
+import { CHECK_REFRESH, DONE_NOTICES, HOT, NEARLY_FULL, costTotal, historyRowOf, historyRows, shownOnStatus, warningOf, type StatusData } from "../pages.ts";
 import { link, ln, noticeOf, plain, press, when } from "./kit.ts";
 import type { Item, StatusView } from "./types.ts";
 
@@ -82,15 +79,7 @@ function costsOf(page: Page, d: StatusData, unread: string): NonNullable<StatusV
 
 function historyOf(page: Page, d: StatusData, unread: string): NonNullable<StatusView["history"]> {
   if (d.history === undefined) return { unread, rows: [] };
-  const rows: { id: number; at: Date; time: string; what: Said; words: string; n: number }[] = [];
-  for (const h of (d.history as (typeof d.history[number] & { id: number })[]).filter((x) => atLeast(x.level, d.logLevel))) {
-    const at = time(page, h.at);
-    // Lines are grouped by their words uncounted; each line shown counts its gaps once below, as the page's do (X03).
-    const words = said(historyWords(h.what));
-    const last = rows.at(-1);
-    if (last && last.time === at && last.words === words) last.n++;
-    else rows.push({ id: h.id, at: h.at, time: at, what: h.what, words, n: 1 });
-  }
+  const rows = historyRows(page, d.history);
   if (!rows.length) return { empty: ln(page, "noHistory"), rows: [] };
   return {
     rows: rows.map((r) => {

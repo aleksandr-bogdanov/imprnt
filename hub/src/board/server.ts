@@ -347,7 +347,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
       reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { plugins: store.plugins, costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
       maxWorking: Object.fromEntries((store?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])), period: line("periodDays", { days: settings.spendPeriod }),
-      logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
+      freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
     };
     if (api.apiCall.getStore()) {
       return json({ type: "page", page: api.statusView(page, { ...view, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }, readSettings(home.settings).agents, store?.asked ?? [], store?.usage) }, page);
@@ -366,7 +366,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const page = pageOf();
     const settings = readSettings(home.settings).settings;
     const data: StatusData = {
-      ...(held ?? { machine, lastChecked: lastFinished, warningsUnread: false, logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, topOnly: true }),
+      ...(held ?? { machine, lastChecked: lastFinished, warningsUnread: false, freshMinutes: settings.freshCheckAfter, topOnly: true }),
       now: clock.now(), running: true, failed: false, pressed: true,
     };
     const body = api.apiCall.getStore() ? null : statusPage(page, data);

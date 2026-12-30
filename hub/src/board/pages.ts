@@ -1,7 +1,6 @@
 import { FIX_KINDS } from "../repair/fix.ts";
 import { duration } from "../chat/cards.ts";
-import { atLeast } from "../log.ts";
-import { AFTER_ANSWER, DETAILS, SETTINGS, type Level, type Settings } from "../settings/settings.ts";
+import { AFTER_ANSWER, DETAILS, SETTINGS, type Settings } from "../settings/settings.ts";
 import { pluginNamed, pluginWarning } from "../plugins/registry.ts";
 import type { Item } from "./api/types.ts";
 import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Said, type Warning } from "../store/store.ts";
@@ -34,9 +33,8 @@ export interface StatusData {
   /** The stored warnings could not be read; `warnings` then holds only what this Board's own last check found. */
   warningsUnread: boolean;
   reports?: { machine: string; at: Date; health: MachineHealth }[];
-  history?: HistoryEntry[];
+  history?: (HistoryEntry & { id: number })[];
   historyNext?: string;
-  logLevel: Level;
   freshMinutes: number;
   gapsBefore?: number;
   /** Each chat's cost over the Spend period: its sum, null when no price is recorded, and as words; and that period as its label names it (BD58 LG17). */
@@ -255,17 +253,22 @@ function machineCard(page: Page, d: StatusData, r: { machine: string; at: Date; 
   return `<article class="card st-mach" id="mach-${slug}"><h3>${stateDot(state)}<a href="/settings/machines#machine-${esc(r.machine)}">${esc(r.machine)}</a>${offline}</h3>${kv(rows)}</article>`;
 }
 
-function historyList(page: Page, d: StatusData, unread: string): string {
-  if (d.history === undefined) return unread;
-  // Identical lines of the same minute are one row with their count.
-  const rows: { at: string; what: Said; words: string; n: number }[] = [];
-  for (const h of d.history.filter((x) => atLeast(x.level, d.logLevel))) {
+/** Group adjacent equal lines in the same displayed minute. Only the rows shown count their gaps (X03). */
+export function historyRows(page: Page, history: NonNullable<StatusData["history"]>) {
+  const rows: { id: number; at: Date; time: string; what: Said; words: string; n: number }[] = [];
+  for (const h of history) {
     const at = time(page, h.at);
     const words = said(historyWords(h.what));
     const last = rows.at(-1);
-    if (last && last.at === at && last.words === words) last.n++;
-    else rows.push({ at, what: h.what, words, n: 1 });
+    if (last && last.time === at && last.words === words) last.n++;
+    else rows.push({ id: h.id, at: h.at, time: at, what: h.what, words, n: 1 });
   }
+  return rows;
+}
+
+function historyList(page: Page, d: StatusData, unread: string): string {
+  if (d.history === undefined) return unread;
+  const rows = historyRows(page, d.history);
   if (!rows.length) return `<p class="empty">${t(page, "noHistory")}</p>`;
   // What happened to a warning leads its line in a small bold word, so a raised one and a cleared one tell apart at a
   // glance; the warning follows by its title and state, its whole line in the tooltip.
@@ -273,7 +276,7 @@ function historyList(page: Page, d: StatusData, unread: string): string {
     const h = historyRowOf(page, w);
     return `<span title="${esc(h.whole)}">${h.kind ? `<b class="st-kind">${esc(h.kind)}</b> ` : ""}${esc(h.title)}${h.value ? `: ${esc(h.value)}` : ""}</span>`;
   };
-  const row = (r: (typeof rows)[number]) => `<li><time>${esc(r.at)}</time> <span>${words(r.what)}${r.n > 1 ? ` ${t(page, "statusHistoryTimes", { n: r.n })}` : ""}</span></li>`;
+  const row = (r: (typeof rows)[number]) => `<li><time>${esc(r.time)}</time> <span>${words(r.what)}${r.n > 1 ? ` ${t(page, "statusHistoryTimes", { n: r.n })}` : ""}</span></li>`;
   const rest = rows.slice(HISTORY_OPEN);
   const more = rest.length ? fold(t(page, rest.length === 1 ? "statusHistoryMoreOne" : "statusHistoryMore", { n: rest.length }), `<ul class="st-hist">${rest.map(row).join("")}</ul>`) : "";
   const older = d.historyNext ? `<p><a href="/?history=${esc(encodeURIComponent(d.historyNext))}">${t(page, "historyOlder")}</a></p>` : "";
@@ -441,4 +444,4 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   return layoutNamed(page, c.name, `${c.needs ? `<div class="area-chats chat-needs-top">${c.needs}</div>` : ""}<div class="area-chats chat-index">${index}</div><div class="two area-chats chat-page"><div class="chat-main">${c.history}</div><div class="chat-side">${side}</div></div>`);
 }
 
-export { CHAT_REFUSALS, CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, NEARLY_FULL, costTotal, historyWords };
+export { CHAT_REFUSALS, CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, NEARLY_FULL, costTotal };
