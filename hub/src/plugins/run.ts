@@ -1,7 +1,7 @@
 import { lastDailyTime } from "../daily.ts";
 import { readSettings } from "../settings/settings.ts";
 import { settleWarnings, type Finding } from "../store/store.ts";
-import type { Job, PluginDeps, RunDeps } from "./plugin.ts";
+import type { Job, RunDeps } from "./plugin.ts";
 import { brokenPlugins, plugins, pluginsOn, type Loaded } from "./registry.ts";
 
 // The plugins at work on the main machine (PG03 PG08): each one switched on has its tick, and its scheduled work when its
@@ -68,5 +68,3 @@ export class PluginRuns {
     this.shown = now;
   }
 }
-
-export const depsFor = (d: Omit<PluginDeps, "id">, id: string): PluginDeps => ({ ...d, id });
