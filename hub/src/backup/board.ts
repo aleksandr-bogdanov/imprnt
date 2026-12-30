@@ -305,7 +305,7 @@ export async function backupPress(d: BackupDeps, b: BackupBoard, action: string,
       if (b.signin) { await b.signin.run.end(); await b.signin.finished; }
       const tools = await installTools(d, signal);
       b.signin = tools === true ? startYandex(d, async (ok) => {
-        await b.later?.((sql) => ok ? workOk(sql, d.machine, "yandex", d.clock.now(), action) : workFailed(sql, s, d.machine, "yandex", { key: "backupReasonYandex" }, d.clock.now(), { action }).then(() => {}));
+        await b.later?.((sql) => ok ? workOk(sql, d.machine, "yandex", d.clock.now(), action) : workFailed(sql, s, d.machine, "yandex", { key: "backupReasonYandex" }, d.clock.now(), { action }));
       }, action) : null;
       if (!b.signin) await workFailed(d.sql, s, d.machine, "yandex", typeof tools === "object" ? tools : { key: "backupToolsMissing" }, d.clock.now(), { action });
       return {};

@@ -146,10 +146,10 @@ export async function workOk(sql: SQL, machine: string, work: string, at: Date, 
  * of its own, which the Retry names: a later failure of the same work is another one. `action` keeps a failure of one
  * action apart from another's of the same work.
  */
-export async function workFailed(sql: SQL, s: Settings, machine: string, work: string, reason: Said, at: Date, o: { unreachable?: boolean; notBefore?: string; what?: (w: Work) => WarningSaid; args?: Record<string, unknown>; action?: string } = {}): Promise<Work> {
+export async function workFailed(sql: SQL, s: Settings, machine: string, work: string, reason: Said, at: Date, o: { unreachable?: boolean; notBefore?: string; what?: (w: Work) => WarningSaid; args?: Record<string, unknown>; action?: string } = {}): Promise<void> {
   const name = await machineShown(sql, machine);
   const action = o.action ?? "";
-  return await sql.begin(async (tx) => {
+  await sql.begin(async (tx) => {
     const was = (await tx`select tries from backup_work where machine = ${machine} and work = ${work} and action = ${action} for update` as { tries: number }[])[0];
     const tries = (was?.tries ?? 0) + 1;
     const wait = Math.min(s.backupFirstRetry * 2 ** (tries - 1), s.backupLongestRetry) * 60_000;
@@ -165,7 +165,6 @@ export async function workFailed(sql: SQL, s: Settings, machine: string, work: s
       what: o.what?.(row) ?? { key: "backupActionFailed", slots: { machine: name, action: { key: ACTIONS[work] ?? "backupActionDaily" }, line: reason, n: tries, time: shownTime(s, at) } },
       todo: { key: "backupRetry" }, facts: [],
     }], at, failureSubject(work, action));
-    return row;
   });
 }
 
@@ -312,15 +311,15 @@ export async function copyNow(d: BackupDeps, o: { manual?: boolean; signal?: Abo
   if (result.daily === "off" && result.full !== "ok") return result;
   const dests = await inUse(d.sql);
   if (!dests.length) return result;
-  const fail = async (reason: Said["key"] | Said, unreachable = false) => {
+  const fail = async (reason: Said["key"] | Said) => {
     const words: Said = typeof reason === "string" ? { key: reason } : reason;
     if (o.signal?.aborted) {
       // Stopped, not failed: the work stays due and runs again at once.
       for (const w of ["daily", "full"] as const) if (result[w] === "ok") { result[w] = "stopped"; await d.sql`insert into backup_work (machine, work, due, next_try_at) values (${d.machine}, ${w}, true, ${at}) on conflict (machine, work, action) do update set due = true, next_try_at = excluded.next_try_at`; }
       return result;
     }
-    if (result.daily === "ok") { result.daily = "failed"; await workFailed(d.sql, s, d.machine, "daily", words, at, { unreachable }); }
-    if (result.full === "ok") { result.full = "failed"; await workFailed(d.sql, s, d.machine, "full", words, at, { unreachable, notBefore: dayIn(new Date(at.getTime() + 86_400_000), s.backupZone) }); }
+    if (result.daily === "ok") { result.daily = "failed"; await workFailed(d.sql, s, d.machine, "daily", words, at); }
+    if (result.full === "ok") { result.full = "failed"; await workFailed(d.sql, s, d.machine, "full", words, at, { notBefore: dayIn(new Date(at.getTime() + 86_400_000), s.backupZone) }); }
     return result;
   };
   const tools = await installTools(d, o.signal);
