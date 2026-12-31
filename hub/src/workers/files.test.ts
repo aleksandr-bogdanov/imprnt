@@ -191,7 +191,7 @@ test("[WK35][WK33] a worker on another machine stopped on the Board: its file is
   expect(f.placed.startsWith(join(x.h.t.home.files, String(recipes.id)))).toBe(true);
   const until = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }).format(new Date(after.keep_until));
   expect(new Date(after.keep_until).getTime() - new Date(after.ended_at).getTime()).toBe(7 * 86_400_000);
-  expect((await reportOf(x.h.sql, w)).text).toBe(`${catalogLine("workerStoppedBoard", { name: w.name })}\n\n${catalogLine("workerFilesKept", { name: w.name, files: f.placed, machine: "attic", date: until })}`);
+  expect((await reportOf(x.h.sql, w)).text).toBe(`${catalogLine("workerStoppedBoard", { name: w.name })}\n\n${catalogLine("workerFilesKept", { name: w.name, files: f.placed, machine: "Attic", date: until })}`);
   const own = join(x.a.work, after.folder);
   expect(existsSync(join(own, "output", "half.txt"))).toBe(true);
   expect(readFileSync(f.placed, "utf8")).toBe("written by the engine\n");
