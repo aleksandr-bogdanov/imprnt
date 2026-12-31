@@ -94,7 +94,7 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   await h.run(600);
   const b = await testBoard(h.t);
   const page = (await b.get(`/chats/${dc!.id}`)).text;
-  expect(page).toMatch(/Still downloading: the photo from 30 Nov 2026 at 09:00, 1\d tries, last: Discord did not hand over the file\./);
+  expect(page).toMatch(/Still downloading: the photo from 30 Nov 2026 at 09:00, 1\d tries, last error: Discord did not hand over the file\./);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
   h.t.clock.advance(24 * 3_600_000);
   await h.run(2);
