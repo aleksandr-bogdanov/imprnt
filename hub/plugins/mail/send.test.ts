@@ -81,6 +81,18 @@ test("[ML36] a newer draft takes the older one's button, and another person's pr
   expect(s.smtp.taken.map((t) => t.raw.trimEnd().split("\r\n").at(-1))).toEqual(["Two."]);
 });
 
+test("[ML36] [AP05] a draft nobody sends within a day loses its button and says it was not sent", async () => {
+  const s = await waiting();
+  await s.draft("One.");
+  s.h.t.clock.advance(24 * 3_600_000);
+  await s.h.run(5);
+  const [one] = s.drafts();
+  expect(one!.content).toStartWith(line("mailDraftExpired"));
+  expect(one!.content).toContain("One.");
+  expect(one!.buttons).toEqual([]);
+  expect(s.smtp.commands).toEqual([]);
+});
+
 test("[ML36] [ML37] a text too long is refused whole, an answer that goes elsewhere says so, and a mail that deceives or gives orders gets none", async () => {
   const s = await waiting({ lines: [PROVEN, "Reply-To: Desk <desk@other.example>"] });
   const long = await s.draft("x".repeat(1_900));

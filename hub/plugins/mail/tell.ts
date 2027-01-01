@@ -33,7 +33,7 @@ export const settled = (q: Pick<QuestionRow, "kind" | "state" | "subject" | "sho
   return key === "mailQElsewhere" ? line(key, { line: shows, chat: s?.to ?? "" }) : key ? line(key as "mailQDone", { line: shows }) : null;
 };
 // The mail loop acts on each press: it alone knows the mailbox. So a kind here runs nothing itself.
-const own = { ownTool: true as const, async run() {}, pendingStates: ["chosen", "withdrawn"] as QuestionRow["state"][] };
+const own = { ownTool: true as const, stays: true as const, async run() {}, pendingStates: ["chosen", "withdrawn"] as QuestionRow["state"][] };
 registerKind("mail-open", { ...own, small: true, look: pressed, settled });
 // What the 1 press for all came to (ML70): it asks nothing.
 registerKind("mail-all", { ...own, tells: true, look: pressed, settled: (q) => q.state === "open" ? null : q.shows as Line });

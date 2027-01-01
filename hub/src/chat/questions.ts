@@ -62,6 +62,8 @@ export interface Kind {
   ownTool?: true;
   /** It tells what was done and asks nothing: plain buttons, and no Withdraw, which could take nothing back (AP16). */
   tells?: true;
+  /** It waits past the day every other question has: an Undo, a mail still to be dealt with, or work that is stuck without the press (AP05). */
+  stays?: true;
   /** What a `look` button shows, such as Show changes (X32): it runs on each press and decides nothing. */
   look?(deps: KindDeps, row: QuestionRow, index: number, said?: string): Promise<void>;
   /**
@@ -230,6 +232,7 @@ export async function decide(deps: KindDeps, id: number, version: number, index:
     const row = (await tx`select * from questions where id = ${id} for update` as QuestionRow[])[0];
     const button = row?.buttons[index];
     if (!row || !button || row.state !== "open" || (row.expires_at && at >= new Date(row.expires_at))) return { decided: false };
+    if (!row.expires_at && dayLong().includes(row.kind) && at.getTime() - new Date(row.asked_at).getTime() >= QUESTION_LIFE_MS) return { decided: false };
     if (person !== Number(row.person)) return { decided: false };
     // A look decides nothing, whatever the version: the question stays open with its buttons (X32).
     if (button.role === "look") return { decided: false, look: row, index };
@@ -272,9 +275,16 @@ export async function claim(sql: SQL, id: number, kind: string, at: Date): Promi
   return rows[0] ?? null;
 }
 
+/** How long a question waits for its press: no press in a day is a no (AP05). */
+export const QUESTION_LIFE_MS = 24 * 60 * 60_000;
+
+/** The kinds that wait a day. One no flow registered, such as a switched-off plugin's, is left alone. */
+const dayLong = (): string[] => [...KINDS].filter(([, k]) => !k.tells && !k.stays).map(([name]) => name);
+
 /** A question whose time passed loses its buttons and says it expired; a later press does nothing (AP05 AP18). */
 export async function expire(sql: SQL, at: Date): Promise<void> {
-  await sql`update questions set state = 'expired', decided_at = ${at} where state = 'open' and expires_at is not null and expires_at <= ${at}`;
+  await sql`update questions set state = 'expired', decided_at = ${at} where state = 'open' and (expires_at <= ${at}
+              or (expires_at is null and asked_at <= ${new Date(at.getTime() - QUESTION_LIFE_MS)} and kind = any(${sql.array(dayLong(), "text")})))`;
 }
 
 // ---- A setting changed by a question, the one kind built so far (AP13) ----

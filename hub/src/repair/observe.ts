@@ -176,7 +176,7 @@ export const connectionObserver: Observer = {
  * Two clocks for a chat (SR05), from the turn's real tool lifecycle on its card: each tool command the engine runs has
  * its own start, and the oldest still running is judged against the command limit, so one ending never ages another;
  * with none running, its last sign of life, a text, a tool's start or its end, against the stall time. A turn waiting
- * for a person's press on a question it asked is never timed out: the question waits with no time limit (AP21 AP05).
+ * for a person's press on a question it asked is never timed out: the question has its own day (AP21 AP05).
  * A message that waits behind a running turn has no card started and is never looked at. A turn found stuck is
  * stopped as a press of Stop stops it, so its machine ends the engine and the message is never sent again (CT03 PC30).
  */

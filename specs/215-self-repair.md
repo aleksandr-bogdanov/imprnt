@@ -91,7 +91,7 @@ Each repair names its permission in the list of [`X08`](000-everywhere.md).
 ## What if code is not certain?
 
 - **If** code cannot repair a problem for certain, the warning **stays loud**. Examples: a broken vault file, a failed merge. ⚠️ `SR20`
-- That warning offers **"Fix with agent"**: a turn on the household's own engine. It changes nothing before a **yes on its button** ([`X10`](000-everywhere.md)), small fixes included. ✅ `SR21`
+- That warning offers **"Fix with agent"**: a turn on the household's own engine. It changes nothing before a **yes on its button** ([`X10`](000-everywhere.md)), small fixes included. Its plan covers **every finding** of the warning. A press while a plan still waits for its yes makes a **new plan** in its place, and a press while an agent works on it says so. No plan, the end of a repair and what is left are **said in that chat**. ✅ `SR21`
 - **When** the problem is inside **one person's own notes**, the question goes to **that person's General**, and **only their yes** starts the fix ([`X36`](000-everywhere.md)). A problem in the **shared zone** or the **Hub's own parts** stays open to anyone. ✅ `SR21`
 
 ## What happens after a restore?
@@ -117,8 +117,10 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Mac keychain ✅ | The keychain on {machine} is locked. Unlock that Mac. | `SR16` |
 | Admin install ✅ | {Machine} needs {program}, which requires an administrator password. Run {command} in Terminal on this machine, then try again. | `SR16` |
 | Code not certain ✅ | {Problem}. Button: **Fix with agent** | `SR20` |
-| Chat, after that press ✅ | I can fix {problem}: {plan}. Button: **Yes** | `SR21` |
-| General, a problem in your own notes ✅ | Someone pressed Fix with agent on {problem} in your notes. I can fix it: {plan}. Button: **Yes** | `SR21` |
+| Chat, after that press ✅ | {Problem}. Here is what I suggest: {plan} Nothing changes until you press Yes. Button: **Yes** | `SR21` |
+| Chat, no plan ✅ | No agent could work out a repair plan. Nothing has been changed: {problem}. | `SR21` |
+| Chat, repaired ✅ | The repair is finished. {report} | `SR21` |
+| Chat, broke off ✅ | The repair stopped before it finished. Press Fix with agent to try again. | `SR21` |
 | Repaired too often ✅ | {Part} on {machine} needed the same repair {n} times today: {repair}. | `SR14` |
 | Repaired too often, gone, history ✅ | {time}: {part} on {machine} needed to {repair} fewer than {limit} times yesterday. | `SR14` |
 | A diverged copy merged ✅ | {Vault} on {machine} was repaired: its changes and the other copies' changes are merged. Button **Undo** | `SR35` |

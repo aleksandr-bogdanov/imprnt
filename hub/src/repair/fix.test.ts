@@ -63,23 +63,30 @@ test("[SR20][SR21] Fix with an agent: the plan's turn has no tool and changes no
   expect(plan[0]!.stdin).toContain("the car note");
   const qs = await h.sql`select * from questions where kind = 'fix-agent' order by id`;
   expect(qs.map((q: { person: number }) => Number(q.person))).toEqual([Number(mara.id)]);
-  expect(qs[0].shows).toContain(`Someone pressed ${line("buttonFixWithAgent")} on`);
-  expect(qs[0].shows).toMatch(lineLike("repairFixOwnNotes"));
+  expect(qs[0].shows).toMatch(lineLike("repairFixPlan"));
   expect(qs[0].buttons.map((x: { label: string }) => x.label)).toContain("Yes");
-  // Another press while it is asked makes no second fix.
+  // Another press while it is asked plans again from the warning as it is now, and the old plan can no longer be approved.
+  const first = Number(qs[0].id);
   await b.post("/fix", { key });
-  expect((await h.sql`select count(*)::int as n from fixes` as { n: number }[])[0]!.n).toBe(1);
+  expect((await h.sql`select state from fixes order by id`).map((f: { state: string }) => f.state)).toEqual(["replaced", "planning"]);
+  expect((await decide(ask(h), first, 1, 0, Number(mara.id), h.t.clock.now())).decided).toBe(false);
+  // A press while the agent plans starts no second one, and says so.
+  expect((await b.post("/fix", { key })).text).toContain(line("repairFixBusy"));
+  h.script({ steps: [{ text: "Keep both plates in the car note." }] });
+  await planFixes(fixDeps(h));
+  qs.splice(0, qs.length, ...await h.sql`select * from questions where kind = 'fix-agent' and state = 'open'`);
+  expect(qs).toHaveLength(1);
   // Another person's press does nothing; only Mara's yes approves the fix, which runs once at the next pass.
   expect((await decide(ask(h), Number(qs[0].id), 1, 0, Number(sam.id), h.t.clock.now())).decided).toBe(false);
   h.script({ steps: [{ write: target }, { text: "Done." }] });
   const o = await decide(ask(h), Number(qs[0].id), 1, 0, Number(mara.id), h.t.clock.now());
   expect(o.decided).toBe(true);
   if (o.decided) await follow(ask(h), o.row);
-  expect(h.t.engines.calls().length).toBe(1);
+  expect(h.t.engines.calls().length).toBe(2);
   await planFixes(fixDeps(h));
   await planFixes(fixDeps(h));
   expect(readFileSync(target, "utf8")).toBe("written by the engine\n");
-  const runs = h.t.engines.calls();
+  const runs = h.t.engines.calls().slice(1);
   expect(runs.length).toBe(2);
   // The approved fix has Core's own server on Mara's vault, and her chat's.
   expect(runs[1]!.args.join(" ")).toContain(`"core"`);
@@ -87,7 +94,21 @@ test("[SR20][SR21] Fix with an agent: the plan's turn has no tool and changes no
   const hub = JSON.parse(runs[1]!.args[runs[1]!.args.indexOf("--mcp-config") + 1]!).mcpServers.hub.args as string[];
   const [ran] = await h.sql`select r.folder from fixes f join turn_records r on r.id = f.record`;
   expect(basename(hub[hub.indexOf("--folder") + 1] ?? "")).toBe(ran.folder);
-  expect((await h.sql`select state from fixes`)[0].state).toBe("done");
+  expect((await h.sql`select state from fixes order by id desc`)[0].state).toBe("done");
+  // What it did is told where the yes was given.
+  expect((await h.sql`select text from posts where kind = 'repairFixDone'`)[0].text).toContain("Done.");
+}, SLOW);
+
+test("[SR21] a plan that did not come back is said in the chat, and a new press plans again", async () => {
+  const h = await chatHome({ telegram: false });
+  const p = await h.person("Mara Lind", { discord: "111" });
+  const key = await failedMerge(h, `vault:${p.id}`);
+  expect(await pressFix(h.sql, key, h.t.clock.now())).toBe("planning");
+  h.script({ steps: [{ text: "" }] });
+  await planFixes(fixDeps(h));
+  expect((await h.sql`select state from fixes`)[0].state).toBe("no-plan");
+  expect(await h.sql`select 1 from posts where kind = 'repairFixNoPlan' and chat = ${p.discord!.id}`).toHaveLength(1);
+  expect(await pressFix(h.sql, key, h.t.clock.now())).toBe("planning");
 }, SLOW);
 
 test("[SR21] a problem in the Hub's own parts goes to everyone, and the first yes runs the fix once; a full machine leaves the press waiting, never spent", async () => {
@@ -112,7 +133,7 @@ test("[SR21] a problem in the Hub's own parts goes to everyone, and the first ye
   await planFixes(fixDeps(h));
   const qs = await h.sql`select * from questions where kind = 'fix-agent' order by id`;
   expect(qs.map((q: { person: number }) => Number(q.person))).toEqual([Number(mara.id), Number(sam.id)]);
-  expect(qs[0].shows).toBe(`${line("grafanaChartsFail", { dashboard: "I can fix Today", n: "2", version: "1" })}0.0: Point the chart at the new view.`);
+  expect(qs[0].shows).toBe(line("repairFixPlan", { problem: line("grafanaChartsFail", { dashboard: "Today", n: "2", version: "1.0.0" }).replace(/[.\s]+$/, ""), plan: "Point the chart at the new view." }));
   for (const [q, p] of [[qs[1], sam], [qs[0], mara]] as const) {
     const o = await decide(ask(h), Number(q.id), 1, 0, Number(p.id), h.t.clock.now());
     if (o.decided) await follow(ask(h), o.row);
@@ -209,7 +230,7 @@ releaseTest("[SR21][X32] an approved fix is a turn: its record holds Vault Check
   const vault = vaultPath(h.t.home, id);
   // A broken note in her own notes, pressed for a fix; the plan asked of her, and her yes approves it.
   await raiseWarning(h.sql, h.t.machine, { kind: "vault-broken", subject: `vault:${id}`, what: { key: "repairVaultBroken", slots: { vault: { key: "repairVaultOf", slots: { person: "Mara Lind" } }, n: 1 } }, todo: { key: "repairNoTodo" }, facts: [] }, h.t.clock.now());
-  expect(await pressFix(h.sql, warningKey(h.t.machine, "vault-broken", `vault:${id}`), h.t.clock.now())).toBe(true);
+  expect(await pressFix(h.sql, warningKey(h.t.machine, "vault-broken", `vault:${id}`), h.t.clock.now())).toBe("planning");
   h.script({ steps: [{ text: "Write the shed note again." }] });
   await planFixes(fixDeps(h));
   const [q] = await h.sql`select * from questions where kind = 'fix-agent'`;

@@ -33,9 +33,9 @@ const nameOf = (box: Mailbox): string => box.host === HOSTS.icloud && !box.sign_
 interface Draft { id: number; mail: number; question: number | null; sender: string; recipient: string; subject: string; answers: string | null; refs: string[]; text: string; message_id: string }
 type DraftSubject = Subject & { mail: number; /** The draft with no word on how sending it went. */ draft: string; over?: Line };
 
-export function settledDraft(q: Pick<QuestionRow, "state" | "subject">): Line | null {
+export function settledDraft(q: Pick<QuestionRow, "state" | "subject" | "done_at">): Line | null {
   const s = q.subject as DraftSubject;
-  return q.state === "open" ? null : q.state === "expired" ? s.over ?? line("mailDraftReplaced") : `${s.over ?? line("mailDraftSending")}\n${s.draft}` as Line;
+  return q.state === "open" ? null : q.state === "expired" ? s.over ?? (q.done_at ? line("mailDraftReplaced") : `${line("mailDraftExpired")}\n${s.draft}` as Line) : `${s.over ?? line("mailDraftSending")}\n${s.draft}` as Line;
 }
 
 registerKind("mail-draft", {

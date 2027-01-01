@@ -470,6 +470,7 @@ export const MAIL_LINES = {
   buttonMailSend: board("Send"),
   mailDraftSending: board("Sending now."),
   mailDraftReplaced: board("Replaced by a newer draft."),
+  mailDraftExpired: board("Not sent: nobody pressed Send within a day. Ask again to send it."),
   mailSent: board("Sent, {time}."),
   mailSentNoCopy: board("No copy could be put in your sent folder."),
   mailSendUnclear: board("I do not know whether this mail went out. Look in your sent folder, or ask them, before you send it again."),

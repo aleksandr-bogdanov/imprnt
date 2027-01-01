@@ -208,6 +208,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Sent, edited in place ✅ | Sent, {time}. Then the draft, with no button. | `ML39` |
 | Not sent ✅ | The draft, then: Not sent: {reason} Press Send to try again. | `ML39` |
 | An older draft ✅ | Replaced by a newer draft. | `ML36` |
+| A draft nobody sent within a day ✅ | Not sent: nobody pressed Send within a day. Ask again to send it. Then the draft. | `ML36` |
 | Send unclear ✅ | I do not know whether this mail went out. Look in your sent folder, or ask them, before you send it again. | `ML39` |
 | Mail chat, debug information ✅ | {line}, then each on its own line: **Title:** {title}; **Arrived:** {day}, or **From:** {sender}, {day} for a mail whose own words are not shown; **Will move to:** {folder}, or **Stays in:** {folder}, and **Moved to:** {folder} once it is there; **Will be read by:** {chat}, and **Read by:** {chat} once its agent has answered; **Told in:** {chat} for a copy; **Careful:** The sender is fake; **Not sure:** What this mail wants from you; **Not read:** Open it in your mail app | `ML64` |
 | Mail chat, a batch ended ✅ | {n} old mails sorted. With **Move done mail to its folder** off also: Move done mail to its folder is off, so nothing moves. Then each on its own line: **Arrived:** {from} to {to}; **Told in {chat}:** {n} for each; **Told here:** {n}; **Still to do:** {n}; **Old mails left:** {n}; **For more:** Say "next {n}" here, with the number of this batch | `ML65` `ML68` |

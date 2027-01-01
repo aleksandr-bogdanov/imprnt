@@ -224,7 +224,7 @@ test("[CT09][CT11] a chat asked to write a file, its Hub restarted half way, ask
   expect(await carryOns(h)).toBe(1);
 }, SLOW);
 
-test("[CT12][CT16] the question waits with no time limit while new messages run beside it; Leave it runs nothing again and the chat takes new messages", async () => {
+test("[CT12][CT16] the question waits a day while new messages run beside it, then is left as it is, as Leave it does: nothing runs again and the chat takes new messages", async () => {
   const { h, mara } = await household();
   // The nights that pass harvest nothing here, so each start of the engine is a message's own.
   setting(h, { harvestMode: "never" });
@@ -238,14 +238,15 @@ test("[CT12][CT16] the question waits with no time limit while new messages run 
   // A new message runs beside the open question.
   const beside = h.discord.say(recipes.place, "111", "Hello?");
   expect(await until(h, async () => (await h.message(beside.id))?.delivered_at != null)).toBe(true);
-  // Two days on, the question still waits with its buttons.
-  h.t.clock.advance(48 * 3_600_000);
+  // Within its day the question still waits with its buttons; after it, nobody's press is the same as Leave it.
+  h.t.clock.advance(23 * 3_600_000);
   await h.run(2);
   const q = (await cutQuestions(h))[0];
   expect(q.state).toBe("open");
   expect(questionPost(h, q.platform_id).buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it"]);
-  await press(h, "cut-off", "Leave it");
+  h.t.clock.advance(3_600_000);
   expect(await until(h, async () => (await said(h, recipes.place)).includes(catalogLine("cutLeft", { what: "Clean up the old folder", agent: "Claude Code" })))).toBe(true);
+  expect(questionPost(h, q.platform_id).buttons).toEqual([]);
   const after = h.discord.say(recipes.place, "111", "Anything new?");
   expect(await until(h, async () => (await h.message(after.id))?.delivered_at != null)).toBe(true);
   await h.run(5);

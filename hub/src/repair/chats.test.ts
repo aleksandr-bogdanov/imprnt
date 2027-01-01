@@ -135,7 +135,7 @@ test("[SR05] a chat that keeps calling tools for 2 hours is never restarted, and
   }
 }, SLOW);
 
-test("[SR05] a turn waiting for a person's press on a question it asked is never timed out: the question waits with no time limit", async () => {
+test("[SR05] a turn waiting for a person's press on a question it asked is never timed out: the question has its own day", async () => {
   const { h, r, chat, first } = await running([{ text: "Which one?" }, { hang: true }]);
   try {
     await h.sql`insert into questions (chat, person, kind, shows, buttons, asked_at) values (${chat.id}, (select person from chats where id = ${chat.id}), 'agent', 'Which one?', '[]'::jsonb, ${h.t.clock.now()})`;

@@ -339,7 +339,7 @@ registerOwner("message", {
       if (!(await tx`update questions set done_at = ${at} where id = ${q.id} and done_at is null and state = ${q.state} returning id`).length) return;
       const m = await messageOf(tx, rec.message);
       if (!m) return;
-      if (q.state === "withdrawn") {
+      if (q.state === "withdrawn" || q.state === "expired") {
         // Left as it is: a message that waited to be picked up again is left too, and nothing of it runs (CT12).
         if (resume) await tx`update messages set outcome = 'left' where id = ${m.id} and outcome is null and answer is null`;
         await tx`update turn_records set decided = 'left' where id = ${rec.id}`;
@@ -401,7 +401,7 @@ export async function cutQuestion(deps: { sql: SQL; settingsFile: string }, p: R
 
 /** The presses on cut-off questions, each taken by its record's owner, once, with what it does (CT11 CT12 CT13). */
 export async function cutChoices(d: CutDeps): Promise<void> {
-  const rows = await d.sql`select * from questions where kind = 'cut-off' and state in ('chosen', 'withdrawn') and done_at is null order by id` as Press[];
+  const rows = await d.sql`select * from questions where kind = 'cut-off' and state in ('chosen', 'withdrawn', 'expired') and done_at is null order by id` as Press[];
   for (const q of rows) {
     const rec = await recordOf(d.sql, Number(q.subject.record));
     const owner = rec && OWNERS.get(rec.owner);
@@ -426,7 +426,7 @@ export async function freshStep(d: Omit<CutDeps, "machine" | "boot" | "work">, r
     await tx`update turn_records set send_after = null where chat = ${chat.id} and send_after is not null`;
     // A press made and not yet taken goes stale with them: taken after this, it would continue the old work (CT13).
     await tx`update questions set state = 'stale', decided_at = ${at} where chat = ${chat.id} and kind = 'cut-off'
-             and (state = 'open' or (state in ('chosen', 'withdrawn') and done_at is null))`;
+             and (state = 'open' or (state in ('chosen', 'withdrawn', 'expired') and done_at is null))`;
     await storeLine(tx, d.apps[chat.platform], chat, "cutFresh", { agent, what: String(r.args.what ?? "") }, at);
     await done(tx, r, at);
   });

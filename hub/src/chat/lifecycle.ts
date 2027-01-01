@@ -1248,7 +1248,7 @@ export async function lifeMachine(d: LifeDeps, once: Once): Promise<void> {
 // ---- The question kinds of page 204 ----
 
 registerKind("retry", {
-  ownTool: true,
+  ownTool: true, stays: true,
   async build(deps, p) {
     const chat = await chatOf(deps.sql, Number(p.chat));
     const s = chat ? await nextStep(deps.sql, chat.id) : null;
@@ -1270,7 +1270,7 @@ registerKind("retry", {
 });
 
 registerKind("channel-gone", {
-  ownTool: true,
+  ownTool: true, stays: true,
   pendingStates: ["chosen"],
   async build(deps, p) {
     const chat = await chatOf(deps.sql, Number(p.chat));

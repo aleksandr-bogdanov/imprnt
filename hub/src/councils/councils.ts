@@ -238,7 +238,7 @@ async function stopIn(tx: SQL, id: number, by: "person" | "board" | "archive", a
   // cut, and a turn takes none of a stopped council (CO35 CO39 CT13).
   await tx`update messages m set outcome = 'left' where (m.council = ${id} or m.carry_of in (select n.id from messages n where n.council = ${id}))
            and m.outcome is null and m.answer is null and not m.taken`;
-  await tx`update questions set state = 'stale', decided_at = ${at} where kind = 'cut-off' and (state = 'open' or (state in ('chosen', 'withdrawn') and done_at is null))
+  await tx`update questions set state = 'stale', decided_at = ${at} where kind = 'cut-off' and (state = 'open' or (state in ('chosen', 'withdrawn', 'expired') and done_at is null))
            and (subject->>'record')::bigint in (select r.id from turn_records r join messages m on m.id = r.message where m.council = ${id}
                                                 or m.carry_of in (select n.id from messages n where n.council = ${id}))`;
   await tx`update questions set state = 'stale', decided_at = ${at} where kind in ('council-finish', 'council-seat') and (subject->>'council')::bigint = ${id}
@@ -310,7 +310,7 @@ export async function finishCouncil(tx: SQL, id: number, a: Agents, at: Date): P
   if (!k) return false;
   // A carry-on still to be answered, or one that answered, writes the answer itself; an empty reply is no answer (CO39).
   if ((await tx`select 1 from messages where carry_of = ${k.news} and outcome is null and (answer is null or btrim(answer) <> '')`).length) return false;
-  await tx`update questions set state = 'stale', decided_at = ${at} where kind = 'cut-off' and (state = 'open' or (state in ('chosen', 'withdrawn') and done_at is null))
+  await tx`update questions set state = 'stale', decided_at = ${at} where kind = 'cut-off' and (state = 'open' or (state in ('chosen', 'withdrawn', 'expired') and done_at is null))
            and (subject->>'record')::bigint in (select r.id from turn_records r join messages m on m.id = r.message where m.id = ${k.news} or m.carry_of = ${k.news})`;
   const id2 = await news(tx, k, [line("agentCouncilFinish"), ...await savedAnswers(tx, k, a)].join("\n"), at);
   await tx`update councils set state = 'reading', news = ${id2} where id = ${k.id}`;
@@ -415,14 +415,14 @@ const NO_ANSWER = (): Choice[] => [{ label: line("buttonWait"), role: "withdraw"
 const WINDOW = (): Choice[] => [{ label: line("buttonWait"), role: "withdraw" }, { label: line("buttonUseAnswers"), role: "choice" }, { label: line("buttonStopCouncil"), role: "choice" }];
 
 registerKind("council-seat", {
-  ownTool: true,
+  ownTool: true, stays: true,
   build(_deps, p) {
     return { shows: String(p.shows), subject: { what: String(p.label), council: Number(p.council), seats: p.seats as number[], window: !!p.window }, snapshot: "open", buttons: p.window ? WINDOW() : NO_ANSWER() };
   },
 });
 
 registerKind("council-finish", {
-  ownTool: true,
+  ownTool: true, stays: true,
   build(_deps, p) {
     return { shows: line("councilStuck"), subject: { what: String(p.label), council: Number(p.council) }, snapshot: "stuck", buttons: [{ label: line("buttonFinish"), role: "approve" }] };
   },

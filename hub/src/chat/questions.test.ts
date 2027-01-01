@@ -159,7 +159,7 @@ test("[AP04][AP16][AP20] someone else's Approve or Withdraw does nothing, and on
   expect((await shown(h, share)).buttons).toEqual([]);
 }, SLOW);
 
-test("[AP05][AP18] a question waits with no time limit unless its flow gives one; one that expires loses its buttons and says so, and a late press does nothing, Withdraw too", async () => {
+test("[AP05][AP18] a question waits a day unless its flow gives it less; one that expires loses its buttons and says so, and a late press does nothing, Withdraw too", async () => {
   const { h, mara } = await household();
   const waits = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   const hour = new Date(h.t.clock.now().getTime() + 3_600_000);
@@ -187,11 +187,18 @@ test("[AP05][AP18] a question waits with no time limit unless its flow gives one
   await h.run(1);
   expect(await stateOf(h, late)).toBe("expired");
   expect(readSettings(h.t.home.settings).settings.fileWait).toBe(60);
-  // The one with no limit still waits, a day later.
-  h.t.clock.advance(24 * 3_600_000);
-  await h.run(1);
+  // The one its flow gave no time waits its day, and not longer: no press is a no.
   expect(await stateOf(h, waits)).toBe("open");
-  expect((await shown(h, waits)).buttons.length).toBe(2);
+  const w = await shown(h, waits);
+  // A save's line asks nothing, so its button stays.
+  const save = await ask(kinds(h), { chat: mara.discord!.id, person: mara.id, kind: "zone-undo", proposal: { shows: "Saved to Car", commits: ["abc"], look: true } }, h.t.clock.now());
+  h.t.clock.advance(24 * 3_600_000);
+  await h.discord.press(w.id, "111", w.buttons[0]!.id);
+  await h.run(1);
+  expect(await stateOf(h, waits)).toBe("expired");
+  expect((await shown(h, waits)).buttons).toEqual([]);
+  expect(readSettings(h.t.home.settings).settings.retryStart).not.toBe(60);
+  expect(await stateOf(h, save)).toBe("open");
 }, SLOW);
 
 test("[AP15] a decided question whose message was deleted is let go at the first try, and nothing is posted in its place", async () => {

@@ -119,7 +119,7 @@ function named(page: Page, what: Said, whole: Said = what): { title: string; val
 }
 
 /** A press that did what it said fades; one that did not stays until the page is left. */
-const DONE_NOTICES = new Set<string>([line("settingsSaved"), line("repairFixAsked"), line("statusSyncAsked"), line("statusSeenDone"), line("statusSeenAlready")]);
+const DONE_NOTICES = new Set<string>([line("settingsSaved"), line("repairFixAsked"), line("repairFixBusy"), line("statusSyncAsked"), line("statusSeenDone"), line("statusSeenAlready")]);
 
 /** A warning's subject, which the store keeps only inside its key. */
 const subjectOf = (w: Warning) => { const at = w.key.indexOf(`/${w.kind}:`); return at < 0 ? "" : w.key.slice(at + w.kind.length + 2); };

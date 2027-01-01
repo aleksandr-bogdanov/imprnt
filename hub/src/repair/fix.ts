@@ -3,8 +3,8 @@ import { machineLogin, vaultPath } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { rmSync } from "node:fs";
 import { asJob } from "../chat/jobs.ts";
-import { entryChat } from "../chat/posts.ts";
-import { ask, claim, registerKind, type QuestionRow } from "../chat/questions.ts";
+import { entryChat, storeLine, type ChatRow } from "../chat/posts.ts";
+import { ask, claim, QuestionRefused, registerKind, type QuestionRow } from "../chat/questions.ts";
 import type { Clock } from "../clock.ts";
 import { runTurn, type TurnDeps, type TurnResult } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
@@ -36,13 +36,20 @@ const ownerOf = (key: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 
-/** A press on the Board: the warning claimed for one fix, to be planned on the warning’s machine. False for a warning that offers none. */
-export async function pressFix(sql: SQL, key: string, at: Date): Promise<boolean> {
+/**
+ * A press on the Board: the warning claimed for one fix, to be planned on the warning’s machine, in place of a plan that
+ * still waits for its yes: it was made from what the warning said then. "busy" while an agent plans or repairs; false
+ * for a warning that offers none.
+ */
+export async function pressFix(sql: SQL, key: string, at: Date): Promise<"planning" | "busy" | false> {
   const w = (await sql`select kind, what from warnings where key = ${key}` as { kind: string; what: Said }[])[0];
   if (!w || !FIX_KINDS.has(w.kind)) return false;
-  // One claim, in the store's one statement: a press while a fix of it is planned, asked or running changes nothing.
-  await sql`insert into fixes (warning, problem, owner, pressed_at) values (${key}, ${w.what}, ${ownerOf(key)}, ${at}) on conflict do nothing`;
-  return true;
+  return await sql.begin(async (tx) => {
+    const old = await tx`update fixes set state = 'replaced', done_at = ${at} where warning = ${key} and state = 'asked' returning id` as { id: number }[];
+    for (const f of old) await tx`update questions set state = 'expired', decided_at = ${at} where kind = 'fix-agent' and state = 'open' and (subject->>'fix')::bigint = ${f.id}`;
+    // One claim, in the store's one statement: a press while a fix of it is planned, approved or running changes nothing.
+    return (await tx`insert into fixes (warning, problem, owner, pressed_at) values (${key}, ${w.what}, ${ownerOf(key)}, ${at}) on conflict do nothing returning id`).length ? "planning" : "busy";
+  });
 }
 
 export interface FixDeps { sql: SQL; clock: Clock; machine: string; turn: TurnDeps; signal?: AbortSignal }
@@ -141,18 +148,25 @@ async function localFixes(d: FixDeps): Promise<void> {
     const made = await agentTurn(d, Number(first.id), people[0]!, line("repairFixPrompt", { problem: await observations(d.sql, f) }), null);
     // A full machine: the press waits for a slot, tried again at the next pass.
     if (made === "full") continue;
-    // No plan came back: the press is spent, and a new press asks again; nothing tries by itself every minute.
-    if (made === null) { await d.sql`update fixes set state = 'no-plan', done_at = ${d.clock.now()} where id = ${f.id} and state = 'planning'`; continue; }
-    // The line ends the sentence itself.
-    const plan = made.replace(/[.\s]+$/, "");
+    // No plan came back: the press is spent and its chat told, and a new press asks again; nothing tries by itself every minute.
+    const none = () => d.sql.begin(async (tx) => {
+      if (!(await tx`update fixes set state = 'no-plan', done_at = ${d.clock.now()} where id = ${f.id} and state = 'planning' returning id`).length) return;
+      await storeLine(tx, undefined, first, "repairFixNoPlan", { problem }, d.clock.now());
+    });
+    if (made === null) { await none(); continue; }
+    const plan = made;
     await d.sql.begin(async (tx) => {
       if (!(await tx`update fixes set plan = ${plan}, state = 'asked' where id = ${f.id} and state = 'planning' returning id`).length) return;
       for (const person of people) {
         const chat = await entryChat(tx, person);
         if (!chat) continue;
-        const shows = f.owner !== null ? line("repairFixOwnNotes", { problem, plan }) : line("repairFixPlan", { problem, plan });
+        const shows = line("repairFixPlan", { problem, plan });
         await ask({ sql: tx, settingsFile: d.turn.home.settings, clock: d.clock }, { chat: Number(chat.id), person, kind: "fix-agent", proposal: { fix: f.id, shows } }, d.clock.now());
       }
+    }).catch(async (e) => {
+      // A plan too long for its chat could never be asked.
+      if (!(e instanceof QuestionRefused)) throw e;
+      await none();
     });
   }
 }
@@ -161,10 +175,17 @@ async function localFixes(d: FixDeps): Promise<void> {
 async function runApproved(d: FixDeps, f: { id: number; problem: Said; plan: string | null; owner: number | null; approver: number | null; chat: number | null }): Promise<void> {
   if (!(await d.sql`update fixes set state = 'fixing' where id = ${f.id} and state = 'approved' returning id`).length) return;
   const person = f.owner ?? Number(f.approver);
-  const prompt: Line = line("repairFixRun", { problem: said(f.problem), plan: f.plan ?? "" });
+  const prompt: Line = line("repairFixRun", { problem: said(f.problem), plan: (f.plan ?? "").replace(/[.\s]+$/, "") });
   const done = await agentTurn(d, Number(f.chat), person, prompt, f.id);
   if (done === "full") { await d.sql`update fixes set state = 'approved' where id = ${f.id} and state = 'fixing'`; return; }
-  await d.sql`update fixes set state = ${done === null ? "failed" : "done"}, done_at = ${d.clock.now()} where id = ${f.id} and state = 'fixing'`;
+  await d.sql.begin(async (tx) => {
+    const at = d.clock.now();
+    if (!(await tx`update fixes set state = ${done === null ? "failed" : "done"}, done_at = ${at} where id = ${f.id} and state = 'fixing' returning id`).length) return;
+    const [chat] = await tx`select * from chats where id = ${f.chat}` as ChatRow[];
+    if (!chat) return;
+    if (done === null) await storeLine(tx, undefined, chat, "repairFixFailed", {}, at);
+    else await storeLine(tx, undefined, chat, "repairFixDone", { report: done }, at);
+  });
 }
 
 registerKind("fix-agent", {

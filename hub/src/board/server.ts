@@ -1071,7 +1071,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const key = form.get("key");
       const done = typeof key === "string" && (await read((q) => pressFix(q, key, clock.now())));
       if (done === undefined && api.apiCall.getStore()) return api.errorAnswer("unavailable");
-      return done ? await status(line("repairFixAsked")) : missing();
+      return done ? await status(line(done === "busy" ? "repairFixBusy" : "repairFixAsked")) : missing();
     }
     if (path === "/seen") {
       const key = form.get("key");

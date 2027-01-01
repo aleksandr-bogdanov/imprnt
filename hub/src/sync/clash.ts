@@ -229,7 +229,7 @@ async function undoMerge(sql: SQL, clock: Clock, settingsFile: string, machine: 
 
 registerKind("sync-merge", {
   // Asked only by the sync itself: an agent's Ask could otherwise name a commit for Undo to revert.
-  ownTool: true,
+  ownTool: true, stays: true,
   // A pressed Undo's line says it is being undone, then that it was, or that it could not be (AP15 SY12).
   leads: { pending: "leadUndoing", done: "leadUndone", failed: "leadUndoFailed" },
   build(_deps, p) {

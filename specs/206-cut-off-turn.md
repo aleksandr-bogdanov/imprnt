@@ -35,7 +35,7 @@ flowchart TD
   CT11q -- yes --> CT11["`Carries on **once**`"]
   CT11q -- no --> CT12q{"`Did the person press **Leave it**?`"}
   CT12q -- yes --> CT12["`**Nothing runs again**. New messages run`"]
-  CT12q -- "no, no answer yet" --> CT16["`The question **waits**. New messages still run`"]
+  CT12q -- "no, no answer yet" --> CT16["`The question **waits a day**, then it is left as it is. New messages still run`"]
 ```
 
 > [!warning] Not true yet
@@ -70,7 +70,7 @@ flowchart TD
 - **If** a tool action may have **changed a file or sent something**, or the turn has no complete record, the chat **asks, with the two buttons**. The question says **what broke** and names the **last thing started** in plain words. ⚠️ `CT09`
 - **When** the person presses **Carry on**, the turn carries on **once**. ⚠️ `CT11`
 - **When** the person presses **Leave it**, nothing runs again and the chat takes new messages. ⚠️ `CT12`
-- **While** nobody answers, the question waits with **no time limit**. New messages still run beside it. ✅ `CT16`
+- **While** nobody answers, the question waits **24 hours** ([`AP05`](212-approve.md)). New messages still run beside it. After that the turn is **left as it is**, as with **Leave it**. ✅ `CT16`
 - **If** the engine **cannot pick the conversation up again**, the chat says why once. New messages wait until it can, or until the person presses **Start fresh**: the chat drops its memory of the conversation, and the cut-off work is not continued. ⚠️ `CT18` ⚠️ `CT13`
 
 ## What do people see?
