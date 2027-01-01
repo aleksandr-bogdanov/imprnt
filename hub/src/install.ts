@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, findPreset, presetName, setHouseholdMachine } from "./engines/presets.ts";
+import { DEFAULT_MODEL, DEFAULT_PRESET, FIRST_PRESETS, findPreset, presetId, presetName, setHouseholdMachine } from "./engines/presets.ts";
 import { offerEngines } from "./engines/install.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { upgradeProgress } from "./chat/progress-upgrade.ts";
@@ -21,6 +21,9 @@ import type { Runner } from "./runner.ts";
 import { installCommandRefusal, installCommandsRefusal, runInstallCommand, shown, recordManualInstall, terminalOf } from "./install-command.ts";
 import { household, makeVault } from "./chat/people.ts";
 import { joinZone } from "./zone/join.ts";
+import { loginsHere, machines } from "./chat/setup.ts";
+import { boardAddress } from "./logins/lines.ts";
+import { providerName } from "./logins/state.ts";
 import { sharedFolder } from "./sync/copies.ts";
 import { voiceStage } from "./voice/install.ts";
 import { renderServices, writeServices, PARTS, labelOf, ServiceError, type Part, type Services } from "./services.ts";
@@ -181,7 +184,13 @@ async function installSteps(deps: InstallDeps, stage?: string, dry = false, refr
   if (deps.signal?.aborted) return REFUSED;
   if (!stage || stage === "services") changed = await servicesStage(deps) || changed;
   if (deps.signal?.aborted) return REFUSED;
-  if (!stage && !refresh) changed = (await settingsStep(deps, address)) || changed;
+  // Before the people, whose General chats are made on the household's setup.
+  if (!stage && !refresh) {
+    const chosen = await firstSetupStep(deps);
+    if (chosen === null) return REFUSED;
+    changed = chosen || changed;
+    changed = (await settingsStep(deps, address)) || changed;
+  }
   // The household's people, their General chats and vaults, the Discord folders, and the bot's rights (IH26 IH27 IH28 IH15).
   if (deps.signal?.aborted) return REFUSED;
   if (!stage) changed = (await household(deps)) || changed;
@@ -214,15 +223,65 @@ async function installSteps(deps: InstallDeps, stage?: string, dry = false, refr
   // them, and shows what it found (IH15 IH16).
   const checked = stage ? [] : await onboarding(deps);
   if (deps.signal?.aborted) return REFUSED;
-  if (failed) { say(line("installPartly"), ...checked); return REFUSED; }
-  say(line(changed ? "installDone" : "installNothingChanged"), ...checked);
+  const signIn = stage || refresh ? [] : await signInLines(deps);
+  if (failed) { say(line("installPartly"), ...checked, ...signIn); return REFUSED; }
+  say(line(changed ? "installDone" : "installNothingChanged"), ...checked, ...signIn);
   deps.log.write("info", "logInstalled", { what: stage ?? line("logEveryStage") });
   return 0;
 }
 
 /**
- * The paid default needs a credited OpenRouter key, supplied once or later on the Board (X13 IH07). True when it saved
- * one; null when the install was stopped, which says nothing about a question it never finished asking.
+ * Which AI a new household starts with: the one choice only a person makes, so it has no default and an install with no
+ * answer stops here (X13 IH07). Saved with the default machine, which every whole install sets, so a household with
+ * either, or with people, is asked nothing (IH19). True when a choice was saved; null when the install stops.
+ */
+async function firstSetupStep(deps: InstallDeps): Promise<boolean | null> {
+  const { home, say } = deps;
+  if (!deps.services.starts) return false;
+  const { agents, problem } = readSettings(home.settings);
+  if (problem || agents.householdMachine !== null || agents.household !== presetId(DEFAULT_PRESET)) return false;
+  const sql = connect(home, machineLogin(deps.machine), undefined, 1);
+  try {
+    if ((await sql`select 1 from people limit 1`).length) return false;
+    say(line("installAiHeader"), line("installAiClaude"), line("installAiChatGpt"), line("installAiOpenRouter"));
+    for (;;) {
+      const answer = (await deps.ask(line("installAiAsk")))?.trim().toLowerCase();
+      if (deps.signal?.aborted) return null;
+      if (answer === undefined) { say(line("installAiNone")); return null; }
+      if (!Object.hasOwn(FIRST_PRESETS, answer)) continue;
+      const preset = FIRST_PRESETS[answer as keyof typeof FIRST_PRESETS];
+      const first = preset.pays === "plan" ? { ...preset, madeAt: deps.clock.now().toISOString() } : { ...preset };
+      const saved = await underSettingsLock(sql, () => saveAgents(home.settings, readSettings(home.settings).version,
+        (a) => ({ agents: { ...a, presets: [first], household: presetId(first), householdMachine: deps.machine }, said: line("settingsSaved") })));
+      if (!saved.ok) { say(saved.line); return null; }
+      say(line("installAiChosen", { setup: presetName(first) }));
+      if (first.pays === "plan") say(line("installAiOwn", { tab: line("tabKeys") }));
+      return true;
+    }
+  } finally { await sql.close(); }
+}
+
+/**
+ * How to sign in, while the household's setup is paid by a plan no machine has a login for (LG03): the engine's own
+ * login runs in the chats program, started from the Board, so an abandoned or failed one is started there again.
+ */
+async function signInLines(deps: InstallDeps): Promise<Line[]> {
+  if (!deps.services.starts || deps.signal?.aborted) return [];
+  const { agents, settings } = readSettings(deps.home.settings);
+  const preset = agents.household ? findPreset(agents, agents.household) : undefined;
+  if (preset?.pays !== "plan") return [];
+  const sql = connect(deps.home, machineLogin(deps.machine), undefined, 1);
+  try {
+    const held = [...await loginsHere(deps.home, sql, deps.machine), ...(await machines(sql)).flatMap((m) => m.logins)];
+    // A person's own login answers their chats as the household's does everyone's (LG02).
+    if (held.some((l) => l === preset.engine || l.startsWith(`${preset.engine}/`))) return [];
+  } finally { await sql.close(); }
+  return [line("installAiSignIn", { provider: String(providerName(agents, preset.engine)), address: boardAddress(settings, deps.machine), page: preset.engine, button: line("buttonLogIn") })];
+}
+
+/**
+ * The OpenRouter setup needs a key from an account with credit, supplied once or later on the Board (X13 IH07). True
+ * when it saved one; null when the install was stopped, which says nothing about a question it never finished asking.
  */
 async function modelKeyStep(deps: InstallDeps): Promise<boolean | null> {
   if (deps.signal?.aborted) return null;

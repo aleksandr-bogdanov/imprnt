@@ -146,7 +146,8 @@ releaseTest("[IH26][IH27][IH28] install with 2 people: the one running it first,
 
 test("[IH26][IH27] the install asks what name to use, the app's own as the default: a typed name is used, and too long a one is asked again", async () => {
   const { t, telegram } = household();
-  const r = await t.install(["main", "", "telegram", telegram.token, "", "", "telegram 502", "S".repeat(101), "  Sam O.  ", "n"]);
+  // Picked before the people are added, so their General is made on it.
+  const r = await t.install(["main", "", "telegram", telegram.token, "", "", "telegram 502", "S".repeat(101), "  Sam O.  ", "n"], undefined, "claude");
   expect(r.code).toBe(0);
   const asked = line("installPersonName", { name: "Sam Okafor" });
   expect(r.said.filter((l) => l === asked)).toHaveLength(2);
@@ -156,6 +157,7 @@ test("[IH26][IH27] the install asks what name to use, the app's own as the defau
   const [person] = await sql`select id, name from people` as { id: number; name: string }[];
   expect(person!.name).toBe("Sam O.");
   expect((await sql`select name from chats where general`)[0].name).toBe("General Sam O.");
+  expect((await sql`select engine, preset_follows from chats where general`)[0]).toEqual({ engine: "claude-code", preset_follows: true });
   expect(JSON.parse(readFileSync(join(t.home.people, String(person!.id), "vault", ".imprnt", "settings.json"), "utf8")).person).toBe("Sam O.");
 }, SLOW);
 

@@ -16,7 +16,7 @@ import { FakeRunner } from "./runner.ts";
 import { fakeServices, type Services } from "./services.ts";
 import { pgEnv } from "./store/postgres.ts";
 import { FakeTailscale } from "./tailscale.ts";
-import type { Line } from "./text/catalog.ts";
+import { line, type Line } from "./text/catalog.ts";
 
 
 /** A test lane's own database port, handed to every process a test starts (see DATABASE_PORT). */
@@ -68,8 +68,9 @@ export interface TestHome {
   /**
    * The install in this process, through the same code the CLI runs, as a person runs it at a terminal: a command that
    * needs sudo is offered and asked about on every platform alike, and the fake runner only records it; returns what it said.
+   * Which AI a new household starts with is answered by `ai`, OpenRouter when not given, and takes none of `answers`.
    */
-  install(answers?: string[], stage?: string): Promise<{ code: number; said: string[] }>;
+  install(answers?: string[], stage?: string, ai?: string): Promise<{ code: number; said: string[] }>;
   /**
    * A plain install as a starting point for a test that is not about installing: the file's first one is real and
    * kept, and a later one on an untouched home is a copy of it.
@@ -130,14 +131,14 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
   // here, where a test reads every file the Hub writes outside its home (IH04).
   const cliEnv = (extra: Record<string, string>) => ({ ...pgEnv(), PATH: bin, HOME: fakeHome, IMPRNT_HUB_FAKES: "1", TMPDIR: root, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", ...LANE, ...extra });
   let fresh = "";
-  const realInstall = async (answers: string[], stage?: string) => {
+  const realInstall = async (answers: string[], stage?: string, ai = "openrouter") => {
     const said: Line[] = [];
     const queue = [...answers];
     const code = await install({
       home, tailscale, services, platform: testPlatform(), machine: t.machine,
       hub: { bun: BUN, cli: CLI }, log: t.log, programs, clock, runner: t.runner, terminal: () => true,
       say: (...lines: Line[]) => said.push(...lines),
-      ask: async (q: Line) => { said.push(q); return queue.length ? queue.shift()! : null; },
+      ask: async (q: Line) => { said.push(q); if (q === line("installAiAsk")) return ai; return queue.length ? queue.shift()! : null; },
     }, stage);
     return { code, said };
   };
@@ -158,8 +159,8 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
       onDone(async () => { p.kill("SIGTERM"); await Promise.race([p.exited, Bun.sleep(5000)]); p.kill("SIGKILL"); await p.exited; });
       return p;
     },
-    async install(answers = ["main", ""], stage) {
-      return await realInstall(answers, stage);
+    async install(answers = ["main", ""], stage, ai) {
+      return await realInstall(answers, stage, ai);
     },
     async installed() {
       const answers = ["main", ""];

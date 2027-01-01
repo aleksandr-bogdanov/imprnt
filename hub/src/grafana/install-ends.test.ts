@@ -35,7 +35,7 @@ async function installAt(t: TestHome, o: { platform?: NodeJS.Platform; answers?:
     ...t, platform: o.platform ?? testPlatform(), terminal: () => true, hub: { bun: process.execPath, cli: CLI }, ...(o.signal ? { signal: o.signal } : {}),
     log: { write: (level, key, slots) => { keys.push(key); t.log.write(level, key, slots); } },
     say: (...lines) => { said.push(...lines); if (lines.includes(WAITING)) (o.waiting ?? (() => t.clock.advance(2 * 60_000)))(); },
-    ask: async (q) => { said.push(q); return queue.length ? queue.shift()! : null; },
+    ask: async (q) => { said.push(q); if (q === line("installAiAsk")) return "openrouter"; return queue.length ? queue.shift()! : null; },
   }, o.stage, false, o.refresh ?? false);
   return { code, said, keys };
 }

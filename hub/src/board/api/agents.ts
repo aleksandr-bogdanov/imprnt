@@ -1,13 +1,13 @@
 import { unitOf } from "../units.ts";
 import { listed } from "../../chat/posts.ts";
-import { compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, PLAN_LINES, PLAN_PROVIDER, presetId, roomOf, type Engine, type Preset } from "../../engines/presets.ts";
+import { CLAUDE_MODELS, compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, PLAN_LINES, PLAN_PROVIDER, presetId, roomOf, START_EFFORT, type Engine, type Preset } from "../../engines/presets.ts";
 import { oldestTried } from "../../engines/programs.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import type { Offer } from "../engine-install.ts";
 import { time, type Page } from "../html.ts";
 import {
-  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, effortsFor, madeByOf, generatedName, hiddenFields, nameForm, priceFor, pricePair, typedName, householdAsk, keyChoices, keySet, known, modelChoices, modelsByMaker, otherChats,
-  PLAN_LINE_LABELS, PLAN_NAMES, providerWords, removeWords, START_EFFORT, TILES, usedByOf,
+  CLAUDE_MODEL_NAMES, COMBOS, effortsFor, madeByOf, generatedName, hiddenFields, nameForm, priceFor, pricePair, typedName, householdAsk, keyChoices, keySet, known, modelChoices, modelsByMaker, otherChats,
+  PLAN_LINE_LABELS, PLAN_NAMES, providerWords, removeWords, TILES, usedByOf,
 } from "../settings/agents.ts";
 import type { SettingsView } from "../settings/view.ts";
 import { link, ln, press } from "./parts.ts";

@@ -5,7 +5,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 ## In one minute
 
 - This page holds the rules for **every feature** of imprnt Core and of the Hub, **two products**: Core is the memory, the Hub is the household's chats. Feature pages cite these rules by ID and never repeat them.
-- The product is built for **any household**: nothing tied to one setup or one model vendor, and the Hub runs **on a Raspberry Pi** with a **cheap paid model on OpenRouter**. `X01` `X12` `X13`
+- The product is built for **any household**: nothing tied to one setup or one model vendor, the person **chooses which AI to start with**, and the Hub runs **on a Raspberry Pi**, on a **cheap paid model on OpenRouter** too. `X01` `X12` `X13`
 - **What a person sees** is short, true and plain: no ids, every line from the text catalog. `X03` `X07` `X18` `X19`
 - **Failures are loud** and give the real reason. Nothing waits, falls back or clears itself in silence. `X04` `X05` `X06` `X09`
 - The Hub does **only what the household allows** by itself. Anything bigger waits for **a yes on a button**. `X08` `X10`
@@ -48,7 +48,9 @@ Words on this page:
 - **Every number is a setting**, and its default is good enough to leave alone. ⚠️ `X02`
 - **Core runs on macOS, Linux and Windows**, and a vault moves between them. So every name Core gives a file or folder is one all three can hold: no `< > : " / \ | ? *` or control character in it, no dot or space at its end, and none of the names Windows reserves, such as `CON` or `NUL`. A name the person gave a file stays as it is. ✅ `X41`
 - **No feature needs one model vendor.** A feature works on every engine the Hub ships a driver for: Claude Code, Codex and OpenCode. ✅ `X12`
-- **The default agent setup is DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash`) on OpenRouter**, using an account with credit. Each release may name a newer cheap paid model for new setups. The Hub runs on a Raspberry Pi. Install asks for an OpenRouter key from an account with credit. Every feature works on that, and nothing needs a paid plan such as a Claude or ChatGPT subscription. DeepSeek V4.1 Flash is the one built-in setup. A household changes the default on the Board. Free models are never the release default. ⚠️ `X13`
+- **The person chooses which AI a new household starts with**: a Claude subscription, a ChatGPT subscription, or an OpenRouter key from an account with credit. The install recommends none and has no default for it ([`IH07`](200-install-hub.md)). The choice is the household's default agent setup, and the household changes it on the Board. ✅ `X13`
+- Each choice starts on **one model the release names**: Claude Code's opus, Codex's gpt-6.1-sol, or DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash`) on OpenRouter. Each release may name a newer one for new households. Free models are never one of them. ✅ `X13`
+- **Every feature works on the OpenRouter choice**, and nothing needs a Claude or ChatGPT subscription. The Hub runs on a Raspberry Pi. ⚠️ `X13`
 - **All people are equal.** An agent reads every person's files as its own, and nothing hides them. It writes only its own person's notes and the shared zone ([`SZ`](221-shared-zone.md), `X36`). Each Discord person has their own server, with one household bot invited into each; General, Chats and Archive live there. People in separate servers do not see each other's channels. Sharing a server is allowed. Telegram keeps each person's private chat with the one bot. There are no admin roles: a problem that affects the whole Hub shows to everyone. ✅ `X15`
 - **The Hub keeps only its own things**: the vaults, the shared zone, the chats and its own settings. Whatever else is on a machine is not the Hub's: it never syncs, backs up, copies, checks or moves it. Inside a vault, everything is the vault's, whatever a file holds. ✅ `X42`
 - The Board has **no sign-in**. Anyone on the household's network can open it and change settings. ✅ `X30`
@@ -151,7 +153,7 @@ These belong to no one feature page. Every other setting is on its feature page.
 | Household name 🔲 | What the Board and the Hub's lines call the household. | set at install | Board |
 | Time zone | The time every line and the Board show. | the main machine's time zone | Board |
 | Default machine ✅ | Where a new chat runs when nobody names a machine. A person's own default wins ([`CH06`](204-chats.md)). | set at install | Board |
-| Default agent setup | The agent setup a new chat uses when nobody names one. A person's own default wins ([`CH06`](204-chats.md)). | the cheap paid OpenRouter model of `X13` | Board |
+| Default agent setup | The agent setup a new chat uses when nobody names one. A person's own default wins ([`CH06`](204-chats.md)). | none: the person chooses it at the install, `X13` | install, Board |
 | Hub permissions | What the Hub may do by itself (`X08`). | as in the table above | setup and Board |
 | Log detail | How much the logs and the Board's history record (`X29`). | info | Board |
 | Quiet hours ✅ | When the Hub holds messages that are not answers and not important (`X26`). | none | each person, Board |
@@ -208,5 +210,6 @@ The build turns each of these into an automated test.
 - A Network permission that restarts a machine's network → removed: the Hub has no admin rights to do it, `X08` (3 Dec)
 - `X32` the save line said changed, in your notes and how many words were taken out, had Undo, Show changes and Withdraw, and Show changes posted the whole old and new values as a new message → the note's title and the shared mark, one Show changes button, and only what differs in the same message, with Hide and Undo (25 Dec)
 - `X36` each person's own Vault Maintenance turns dead links to a removed shared note into plain words → they stay broken links, which Vault Check reports (19 Dec)
+- `X13` every household starts on DeepSeek V4.1 Flash on OpenRouter → the person chooses a Claude subscription, a ChatGPT subscription or an OpenRouter key (1 Jan)
 
 </details>

@@ -441,7 +441,7 @@ test("[MS02] a stranger log names the known chat", async () => {
 test("[X27][IH07] the install asks for the bot token with the terminal's echo off and never shows it", async () => {
   const { t, discord } = setup();
   discord.person("111", "Mara Lind");
-  const answers = ["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "n"];
+  const answers = ["main", "openrouter", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "n"];
   const said: string[] = [];
   let hidden = null as boolean | null;
   const code = await install({

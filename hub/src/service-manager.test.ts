@@ -97,7 +97,7 @@ test("[SR04][SR08][SR03] a fresh main install through the real seam: each defini
   const services = managerServices({ platform: "darwin", home: t.home, hub, programs: t.programs, clock: t.clock, daemonDirectory: fake.daemons, sudoersDirectory: fake.sudoers, uid: 501 });
   const real = await import("./install.ts");
   const said: string[] = [];
-  const queue = ["main", ""];
+  const queue = ["main", "openrouter", ""];
   const code = await real.install({ home: t.home, tailscale: t.tailscale, services, platform: "darwin", machine: t.machine, hub, log: t.log, programs: t.programs, clock: t.clock, runner: t.runner,
     say: (...l) => said.push(...l), ask: async (q) => { said.push(q); return queue.length ? queue.shift()! : null; } });
   expect(code).toBe(0);

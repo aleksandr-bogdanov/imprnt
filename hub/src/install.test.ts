@@ -1,6 +1,8 @@
 import { install } from "./install.ts";
-import { DEFAULT_PRESET, presetId, setHouseholdMachine } from "./engines/presets.ts";
+import { DEFAULT_PRESET, presetId, presetProblem, setHouseholdMachine } from "./engines/presets.ts";
 import { readValue } from "./secrets/store.ts";
+import { endLogins, machineLogins } from "./logins/command.ts";
+import { testBoard } from "./board/test-board.ts";
 import { afterEach, expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,7 +41,7 @@ function files(dir: string, skip: string[] = []): Record<string, string> {
 
 test("[IH05][IH19] run the install twice on a fresh machine: the first makes the database, its tables, its logins and starts it; the second changes nothing and says so", async () => {
   const t = testHome();
-  const first = t.cli(["install"], "main\n\n");
+  const first = t.cli(["install"], "main\nopenrouter\n\n");
   expect(first.code).toBe(0);
   expect(first.out).toContain(line("installDatabaseMade", { folder: t.home.database }));
   expect(first.out).toContain(line("installDatabaseReady"));
@@ -75,11 +77,11 @@ test("[IH05][IH19] run the install twice on a fresh machine: the first makes the
   await admin.close();
 }, SLOW);
 
-test("[X13][IH07][X18] install names its paid default and asks for an OpenRouter key with credit, then keeps it on reinstall", async () => {
+test("[X13][IH07][X18] install on OpenRouter names its paid setup and asks for an OpenRouter key with credit, then keeps it on reinstall", async () => {
   const t = testHome();
   const key = "invented-openrouter-credit-key";
-  // Main machine, unchanged settings, no people yet, no voice, decline Docker, then the model key.
-  const answers = ["main", "", "", "", "n", key];
+  // Main machine, OpenRouter, unchanged settings, no people yet, no voice, decline Docker, then the model key.
+  const answers = ["main", "openrouter", "", "", "", "n", key];
   const said: string[] = [];
   let hidden = false;
   const code = await install({
@@ -114,13 +116,94 @@ test("[X13][IH07] install without a model key explains that the setup still need
   expect(readValue(t.home, "keys/openrouter")).toBeNull();
 }, SLOW);
 
+const PLANS = { claude: { engine: "claude-code", name: "Claude Code opus", provider: "Claude" }, chatgpt: { engine: "codex", name: "Codex gpt-6.1-sol", provider: "ChatGPT" } } as const;
+
+for (const [ai, plan] of Object.entries(PLANS)) test(`[X13][IH07][IH19][LG03] a household that picks ${ai} starts on that plan with no key; the sign-in stays offered after a failed or abandoned one, and a rerun asks nothing`, async () => {
+  const t = testHome();
+  const r = await t.install(["main", ""], undefined, ai);
+  expect(r.code).toBe(0);
+  const signIn = (said: string[]) => said.filter((l) => l === line("installAiSignIn", { provider: plan.provider, address: `http://${t.machine}:${readSettings(t.home.settings).settings.port}`, page: plan.engine, button: line("buttonLogIn") }));
+  const { agents } = readSettings(t.home.settings);
+  expect(agents.presets).toHaveLength(1);
+  expect(agents.presets[0]).toMatchObject({ engine: plan.engine, pays: "plan", effort: "medium" });
+  expect(presetProblem(agents.presets[0])).toBeNull();
+  expect(agents.household).toBe(presetId(agents.presets[0]!));
+  expect(r.said).toContain(line("installAiChosen", { setup: plan.name }));
+  expect(r.said.filter((l) => l === line("installAiOwn", { tab: line("tabKeys") }))).toHaveLength(1);
+  expect(signIn(r.said)).toHaveLength(1);
+  expect(r.said.join("\n")).not.toMatch(lineLike("installModelKeyAsk"));
+
+  // The sign-in itself, from the page the install names, on this machine's chats.
+  const b = await testBoard(t);
+  const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
+  onDone(async () => { endLogins(t.home); await sql.close(); });
+  await sql`insert into in_touch (machine, at, logins) values (${t.machine}, ${t.clock.now()}, '{}')`;
+  const login = async (then: "fail" | "wait" | "finish", state: string) => {
+    t.engines.script({ login: { link: ai === "claude" ? "https://claude.ai/oauth/authorize?code=true" : "https://auth.openai.com/codex/device", code: "WXYZ-QRSTU", then } });
+    await b.post(`/providers/${plan.engine}/login`, { machine: t.machine, login: "household" });
+    await machineLogins({ sql, clock: t.clock, machine: t.machine, home: t.home, programs: t.programs });
+    const now = async () => (await sql`select state from plan_logins order by id desc limit 1`)[0]?.state;
+    for (let i = 0; i < 200 && (await now()) !== state; i++) await Bun.sleep(50);
+    expect(await now()).toBe(state);
+  };
+  const settings = readFileSync(t.home.settings, "utf8");
+  // One that failed, then one the person left open and never came back to.
+  for (const [then, state] of [["fail", "failed"], ["wait", "waiting"]] as const) {
+    await login(then, state);
+    const again = await t.install();
+    expect(again.said).not.toContain(line("installAiAsk"));
+    expect(again.said).toContain(line("installNothingChanged"));
+    expect(signIn(again.said)).toHaveLength(1);
+  }
+  t.clock.advance(16 * 60_000);
+  await machineLogins({ sql, clock: t.clock, machine: t.machine, home: t.home, programs: t.programs });
+  expect((await sql`select state from plan_logins order by id desc limit 1`)[0].state).toBe("expired");
+  // Another machine that holds the login answers chats too.
+  await sql`insert into in_touch (machine, at, logins) values ('attic', ${t.clock.now()}, ${sql.array([plan.engine], "text")})`;
+  expect(signIn((await t.install()).said)).toHaveLength(0);
+  await sql`delete from in_touch where machine = 'attic'`;
+  await login("finish", "done");
+  const signedIn = await t.install();
+  expect(signedIn.said).not.toContain(line("installAiAsk"));
+  expect(signIn(signedIn.said)).toHaveLength(0);
+  expect(readFileSync(t.home.settings, "utf8")).toBe(settings);
+}, SLOW);
+
+test("[X13][IH07] the choice of AI has no default: Enter and another word ask again, no answer stops the install, and the next run asks again", async () => {
+  const t = testHome();
+  const answers = ["", "gemini"];
+  const ask = (q: string) => q === line("installAsk") ? "main" : null;
+  const said: string[] = [];
+  const run = () => install({ ...t, platform: process.platform, hub: { bun: process.execPath, cli: join(import.meta.dir, "cli.ts") }, terminal: () => true,
+    say: (...lines) => said.push(...lines), ask: async (q) => { said.push(q); return q === line("installAiAsk") ? answers.shift() ?? null : ask(q); } });
+  expect(await run()).toBe(2);
+  expect(said.filter((l) => l === line("installAiAsk"))).toHaveLength(3);
+  expect(said.at(-1)).toBe(line("installAiNone"));
+  expect(existsSync(t.home.settings)).toBe(false);
+  answers.push("Claude");
+  expect(await run()).toBe(0);
+  expect(readSettings(t.home.settings).agents.presets.map((p) => p.engine)).toEqual(["claude-code"]);
+}, SLOW);
+
+test("[X13][IH19] a household from before the choice, with people and no setup of its own in its settings, is asked nothing and keeps its setup", async () => {
+  const t = testHome();
+  await t.install();
+  rmSync(t.home.settings);
+  const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
+  onDone(() => sql.close());
+  await sql`insert into people (id, name, added_at) values (1, 'Mara Lind', ${t.clock.now()})`;
+  const r = await t.install(["main", ""], undefined, "claude");
+  expect(r.said).not.toContain(line("installAiAsk"));
+  expect(readSettings(t.home.settings).agents.household).toBe(presetId(DEFAULT_PRESET));
+}, SLOW);
+
 /** The install driven through its real steps as a person at a terminal, answering each question by its words; null for the rest. */
 async function installAnswering(t: TestHome, answer: (question: string) => string | null, signal?: AbortSignal) {
   const said: string[] = [];
   const code = await install({
     ...t, platform: process.platform, hub: { bun: process.execPath, cli: join(import.meta.dir, "cli.ts") }, signal, terminal: () => true,
     say: (...lines) => said.push(...lines),
-    ask: async (q) => { said.push(q); return answer(q); },
+    ask: async (q) => { said.push(q); return answer(q) ?? (q === line("installAiAsk") ? "openrouter" : null); },
   });
   return { code, said };
 }
@@ -237,7 +320,7 @@ test("[IH25] the install checks that Tailscale is up before anything else", asyn
 
 test("[IH07][BD02] every setting has a default, which the install shows and a person may change then", async () => {
   const t = testHome();
-  const r = t.cli(["install"], `main\n${line("settingCheckEvery")}\n15\n${line("settingLogLevel")}\nloud\n\n`);
+  const r = t.cli(["install"], `main\nopenrouter\n${line("settingCheckEvery")}\n15\n${line("settingLogLevel")}\nloud\n\n`);
   expect(r.code).toBe(0);
   expect(r.out).toContain(line("installSettingsHeader"));
   for (const row of [`  Board port: 1337. ${line("settingPortAbout")}`, `  ${line("settingCheckEvery")}: 60. `, `  ${line("settingFreshCheckAfter")}: 10. `, `  ${line("settingLogLevel")}: info. `, `  ${line("settingDashboards")}: not set. `, `  ${line("settingOtherNames")}: not set. `, `  Board address: ${line("settingAddressDefault")}, 127.0.0.1. `]) {
@@ -377,7 +460,7 @@ test("[IH24][GF01] the CLI's fake seams install as at a terminal, so a test's CL
   const said: string[] = [];
   const code = await install({
     ...t, platform: "linux", hub: { bun: process.execPath, cli: join(import.meta.dir, "cli.ts") }, runner: s.runner, ...(s.terminal ? { terminal: s.terminal } : {}),
-    say: (...l) => said.push(...l), ask: async (q) => { said.push(q); return q.includes("main machine") ? "main" : null; },
+    say: (...l) => said.push(...l), ask: async (q) => { said.push(q); return q.includes("main machine") ? "main" : q === line("installAiAsk") ? "openrouter" : null; },
   });
   expect(code, said.join("\n")).toBe(0);
   expect(said.some((l) => l.startsWith("install: Charts need Docker, which is not on "))).toBe(true);
@@ -397,7 +480,7 @@ FakeTailscale.prototype.setOperator = function (d) { this.operator = null; retur
   const lane = process.env.IMPRNT_HUB_TEST_PORT ? { IMPRNT_HUB_TEST_PORT: process.env.IMPRNT_HUB_TEST_PORT } : {};
   const r = Bun.spawnSync([process.execPath, "--preload", preload, join(import.meta.dir, "cli.ts"), "install", "--home", t.home.root], {
     env: { ...pgEnv(), PATH: t.bin, HOME: t.fakeHome, IMPRNT_HUB_FAKES: "1", TMPDIR: t.root, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", ...lane },
-    cwd: t.root, stdin: Buffer.from("main\n"), stdout: "pipe", stderr: "pipe", timeout: 90_000,
+    cwd: t.root, stdin: Buffer.from("main\nopenrouter\n"), stdout: "pipe", stderr: "pipe", timeout: 90_000,
   });
   const out = r.stdout.toString() + r.stderr.toString();
   expect(out).not.toMatch(lineLike("installNeedsTerminal"));
@@ -452,7 +535,7 @@ test("[IH04] the install never edits system boot files; it registers its own ser
   const t = testHome();
   const outside = () => files(t.root, [t.home.root]);
   const before = outside();
-  const r = t.cli(["install"], "main\n\n");
+  const r = t.cli(["install"], "main\nopenrouter\n\n");
   expect(r.code).toBe(0);
   expect(outside()).toEqual(before);
   expect(existsSync(join(t.fakeHome, "Library"))).toBe(false);
