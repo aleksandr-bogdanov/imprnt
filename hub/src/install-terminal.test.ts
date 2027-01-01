@@ -336,6 +336,7 @@ test(`[IH24][IH16][VN04] the voice part's ffmpeg install, ${row}`, async () => {
       clock: systemClock, log: fileLog(home, systemClock), say: (...l) => console.log(...l),
       ask: async (q) => {
         if (q.includes("is this the main machine")) return "main";
+        if (q.includes("type claude, chatgpt or openrouter")) return "openrouter";
         if (q.includes("Answer parakeet")) return "deepgram";
         if (q.includes("paste the Deepgram key")) return "invented-key";
         if (q.includes("run these commands now")) { ${terminal ? 'return "yes";' : 'throw new Error("must refuse before asking to run");'} }

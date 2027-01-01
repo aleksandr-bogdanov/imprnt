@@ -1,5 +1,5 @@
 import { listed } from "../../chat/posts.ts";
-import { compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, effortsOf, PAYS, PLAN_LINES, PLAN_PROVIDER, presetId, presetName, roomOf, type Engine, type Preset } from "../../engines/presets.ts";
+import { CLAUDE_MODELS, compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, effortsOf, PAYS, PLAN_LINES, PLAN_PROVIDER, presetId, presetName, roomOf, START_EFFORT, type Engine, type Preset } from "../../engines/presets.ts";
 import type { ListedModel } from "../../engines/openrouter.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { confirm, esc, t, time, type Page } from "../html.ts";
@@ -21,13 +21,8 @@ export const TILES: Record<string, [LineKey, LineKey]> = {
   "codex-key": ["tileCodexKey", "tileCodexKeyLine"], "opencode-key": ["tileOpenCodeKey", "tileOpenCodeKeyLine"],
 };
 
-/** Claude Code's models by their short names, each always the newest of its name; the first is recommended (EN06). */
-export const CLAUDE_MODELS = ["opus", "fable", "sonnet", "haiku"] as const;
 export const CLAUDE_MODEL_NAMES: Record<string, LineKey> = { opus: "modelOpus", fable: "modelFable", sonnet: "modelSonnet", haiku: "modelHaiku" };
 export const PLAN_NAMES: Partial<Record<Engine, LineKey>> = { "claude-code": "planClaude", codex: "planChatGPT" };
-
-/** The effort a new setup starts on before its engine listed any (EN25): OpenCode's own default, else medium, which both plan engines take. */
-export const START_EFFORT: Record<Engine, string> = { "claude-code": "medium", codex: "medium", opencode: "default" };
 
 const modelWords = (page: Page, model: string) => CLAUDE_MODEL_NAMES[model] ? t(page, CLAUDE_MODEL_NAMES[model]!) : esc(model);
 const effortWords = (page: Page, effort: string) => effort === "default" ? t(page, "effortEngineDefault") : esc(effort);

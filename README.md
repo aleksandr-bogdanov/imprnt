@@ -24,7 +24,7 @@ npm i -g imprnt@beta
 imprnt hub install
 ```
 
-The install fetches the Hub, checks Tailscale and asks whether this is the main machine or an added one. Details in [`specs/200-install-hub.md`](specs/200-install-hub.md).
+The install fetches the Hub, checks Tailscale and asks whether this is the main machine or an added one. On a new main machine you choose which AI to start with: a Claude subscription, a ChatGPT subscription or an OpenRouter key. Details in [`specs/200-install-hub.md`](specs/200-install-hub.md).
 
 ## Specs
 

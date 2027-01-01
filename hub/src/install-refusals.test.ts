@@ -58,7 +58,7 @@ test("[GF01][IH24] a failed Docker install warns and continues to repair and the
   const said: string[] = [], started: string[] = [], asked: string[] = [];
   const code = await install({ ...t, platform: "darwin", hub: { bun: process.execPath, cli: CLI },
     services: { ...t.services, start: async part => { started.push(part); return t.services.start(part); } },
-    say: (...lines) => said.push(...lines), ask: async q => { asked.push(q); return q.includes("main machine") ? "main" : lineLike("grafanaNoDockerCli").test(q) ? "yes" : null; },
+    say: (...lines) => said.push(...lines), ask: async q => { asked.push(q); return q.includes("main machine") ? "main" : q === line("installAiAsk") ? "openrouter" : lineLike("grafanaNoDockerCli").test(q) ? "yes" : null; },
   });
   expect(code).toBe(2);
   expect(said.join(" ")).toContain("brew install --cask docker failed");

@@ -80,7 +80,7 @@ flowchart TD
 - A preset is changed on **its card on the Board**: its model, effort, compaction, name, key, models offered, context size and plan lines. Another model, effort or compaction gives it another ID, so everything that named it, the household's default, a person's default or fallback, a council's seat and its chats, **follows it to the new ID**. Another engine, provider or payer is another preset, added beside it. ✅ `EN04`
 - Every turn records **its preset ID**. Tokens and price are in [`LG`](208-logins-and-usage.md). ✅ `EN05`
 - A model is named **as its engine takes it**: a short name such as "opus" works. ⚠️ `EN06`
-- **Add a setup** on the Board offers the engine's models in a list, the recommended one first and chosen. Claude Code's are its short names from the text catalogue, opus, fable, sonnet and haiku, each always the newest model of that name. A key setup offers the default model of [`X13`](000-everywhere.md) and the models the household's setups and prices already name. Any other name the engine takes may still be typed. ✅ `EN06`
+- **Add a setup** on the Board offers the engine's models in a list, the recommended one first and chosen. Claude Code's are its short names from the text catalogue, opus, fable, sonnet and haiku, each always the newest model of that name. A key setup offers the OpenRouter model of [`X13`](000-everywhere.md) and the models the household's setups and prices already name. Any other name the engine takes may still be typed. ✅ `EN06`
 - Add a setup offers **Codex's own model list** on a ChatGPT plan, and a key provider's own list where it gives one, such as OpenRouter's. 🔲 `EN06`
 - A preset has a **one-line description**, shown when a chat is set up. The Board calls it the setup's **name**. While the person types none, it is **made from the model and the provider**, such as "DeepSeek V4.1 Flash on OpenRouter", and follows them as they change, both as a setup is added and as it is edited. ⚠️ `EN23`
 - A chat names a preset **in plain words**: its name, its description or a model's name. Words that fit a plan and a key are **refused, never picked**. ✅ `EN24`
@@ -169,7 +169,7 @@ Claude Code is not installed on its machine · Codex is not signed in on its mac
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Preset | One agent setup, the whole agent of a chat: engine, model, provider, effort, who pays, the login or key it uses, and its compaction. | the cheap paid OpenRouter model of [`X13`](000-everywhere.md), and any the household adds | Board |
+| Preset | One agent setup, the whole agent of a chat: engine, model, provider, effort, who pays, the login or key it uses, and its compaction. | the one the person chose at the install ([`X13`](000-everywhere.md)), and any the household adds | install, Board |
 | Compaction | When the Hub compacts the chats on the preset by itself ([`CH49`](204-chats.md)). Part of the ID when set. | none: the household's Compacting | each preset, Board |
 | Made by, made | Who made the preset, when a chat made it, and when it was made (`EN34`). Nobody sets it. | the person who asked for the copy; the time it was saved | none |
 | Room | How many tokens the preset's model reads at once. A chat's history ([`MS11`](201-message.md)) and its compaction ([`CH49`](204-chats.md)) count from it. It is editable for an existing preset on the Board and is not part of the preset's ID. | 200,000 | each preset, Board |

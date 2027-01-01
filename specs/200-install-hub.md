@@ -6,7 +6,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 
 - The Hub runs on one **main machine**, which holds the database and runs the chat connections, the Board and Grafana, and on any number of **added machines**. Every machine runs chats. **Two commands** install it on a normal Mac or Linux machine: `npm i -g imprnt` installs Core, then `imprnt hub install` fetches the Hub, checks Tailscale and asks which kind this machine is. `IH10` `IH01` `IH23` `IH24`
 - On a main machine, the install makes the **database**, its **passwords**, the **services**, and the Discord **Chats** and **Archive** folders in each person's server. Running it again changes nothing. `IH05` `IH28` `IH19`
-- **Every setting has a default.** A person may change any of them during the install or later on the Board, and never has to. Only 3 things need a person: the **bot token** of each chat app, **who the people are**, and an **OpenRouter key from an account with credit** for the default agent setup ([`X13`](000-everywhere.md)); another setup may need its own key or engine sign-in. `IH07`
+- **Every setting has a default.** A person may change any of them during the install or later on the Board, and never has to. Only 3 things need a person: **which AI to start with**, with its sign-in or key ([`X13`](000-everywhere.md)), the **bot token** of each chat app, and **who the people are**. `IH07`
 - The install **adds the household's people**, starting with the person who runs it: each one's **one chat app account**, **Discord or Telegram**, **General** chat and **vault**. A person never has both apps, and each Discord person has a **server of their own**. The Board adds more later. `IH26` `IH27`
 - An added machine asks for the **main machine's address**, sends a **join request**, and joins only after a **Yes on the Board**. Then it gets the settings and a copy of every vault by itself. `IH22` `IH12` `IH06`
 - After the install, the Hub **checks the bot's rights** and the **engine programs its presets use**, and offers to install a missing program. `IH15` `IH16`
@@ -27,7 +27,8 @@ Words on this page:
 flowchart TD
   IH01["`Install **Core** with npm, then run **imprnt hub install** on a Mac or Linux machine`"] --> IH23{"`Is this the **main machine** of a new household?`"}
   IH23 -- yes --> IH05["`Makes the **database**, its **passwords** and the **services**`"]
-  IH05 --> IH07["`Shows the **defaults**, which a person may change. Asks for the **bot token** of each chat app`"]
+  IH05 --> IH07a["`Asks **which AI to start with**: a Claude subscription, a ChatGPT subscription or an OpenRouter key`"]
+  IH07a --> IH07["`Shows the **defaults**, which a person may change. Asks for the **bot token** of each chat app`"]
   IH07 --> IH27["`Names **the person running the install**: account, for Discord **server**, and the **name** to use`"]
   IH27 --> IH28q{"`Does this person use **Discord**?`"}
   IH28q -- yes --> invited{"`Is the bot in that **server**?`"}
@@ -51,7 +52,9 @@ flowchart TD
   IH16b -- yes --> IH16d["`Installs for the **Hub account**, checks its **version**, then checks again`"]
   IH16d --> IH16
   IH16b -- no --> IH16e["`The preset stays **marked** on the Board`"]
-  IH16 -- yes --> IH16c["`**Ready**`"]
+  IH16 -- yes --> IH07q{"`Does the setup need a **sign-in** this machine does not have?`"}
+  IH07q -- yes --> IH07s["`Says **where to sign in** on the Board`"]
+  IH07q -- no --> IH16c["`**Ready**`"]
   IH29s["`A person presses **Update** on the Board`"] --> IH29["`Every machine **updates**. Its card shows the **progress**`"]
   IH29 --> IH29q{"`Did the machine **update**?`"}
   IH29q -- yes --> IH29y["`Its card shows the **new version**`"]
@@ -113,7 +116,10 @@ Tailscale setup and certificate renewal follow [Enabling HTTPS](https://tailscal
 - It puts **a copy of every person's vault** on the machine, and the shared household folder. ✅ `IH06`
 - **Each machine keeps where each person's vault is on it**, in a file of its own home: a vault a person named at the install, at a join or on the Board (`IH26` `IH22`) at its own place, and every other one in the Hub's home at `people/<id>/vault`, such as the other people's vaults on a machine that runs their chats ([`SY01`](213-vault-sync.md)). Every part of the Hub that opens, syncs or checks a vault takes its place from there. ✅ `IH06`
 - **After the Tailscale check**, it first asks whether this is the **main machine** of a new household or an **added machine**. Nothing is guessed. ✅ `IH23`
-- **Every setting has a default**, which the install shows and a person may change, then or later on the Board ([`X16`](000-everywhere.md)). The install needs a person only for the **bot token** of each chat app, for **who the people are** (`IH26`), and for an **OpenRouter key from an account with credit** for the default agent setup ([`X13`](000-everywhere.md)); another setup may need its own key or engine sign-in. No Claude or ChatGPT subscription is needed. The key is entered with terminal echo off ([`X27`](000-everywhere.md)). An existing key is kept; without a key, the install says to set one on the Board before using that setup. ⚠️ `IH07`
+- **Every setting has a default**, which the install shows and a person may change, then or later on the Board ([`X16`](000-everywhere.md)). The install needs a person only for **which AI to start with**, for the **bot token** of each chat app, and for **who the people are** (`IH26`). ⚠️ `IH07`
+- **Which AI to start with** is the one choice with no default: a **Claude subscription**, a **ChatGPT subscription** or an **OpenRouter key** ([`X13`](000-everywhere.md)). The install asks it once, before it adds the people, and recommends none. Any other answer is asked again. **If** no answer comes, the install stops there, and the next run asks again. A household that has a setup, or has people, is not asked. ✅ `IH07`
+- **When** the person chose a subscription, the install needs no key. It says that a subscription is for **one person**, and that another adult adds their own on the Board ([`LG02`](208-logins-and-usage.md)). It ends by naming the **Board page to sign in on** ([`LG03`](208-logins-and-usage.md)). A sign-in that was left or failed starts again there, and every run of the install says so until one finishes. ✅ `IH07`
+- **When** the person chose OpenRouter, the install asks for a **key from an account with credit**, entered with terminal echo off ([`X27`](000-everywhere.md)). An existing key is kept; without a key, the install says to set one on the Board before using that setup. ✅ `IH07`
 - **In each Discord person's server**, the install makes the **chats folder**, a category named **Chats**, and the **Archive folder**, a category named **Archive**. It sets archived chats so that **only the bot can write** there. A category of that name already in that server is reused, never made twice. Archived-chat overwrites use that server's everyone role. The category names are fixed per server; they are not settings. When Discord refuses the Archive's permissions because the bot lacks a right they grant it, the install goes on without saying the folders line, and the rights check after it names the missing right (`IH15`). ✅ `IH28`
 - Each database login of the Hub gets **its own password**, which only the Hub's account can read. ✅ `IH18`
 - **Running the install again** changes nothing. ✅ `IH19`
@@ -178,7 +184,14 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| CLI, the default model key ✅ | install: {setup} is paid per token on OpenRouter. Paste an OpenRouter key from an account with credit; no Claude or ChatGPT subscription is needed: | `IH07` |
+| CLI, which AI to start with ✅ | install: which AI should answer your chats to start with? You can change it later on the Board: | `IH07` [`X13`](000-everywhere.md) |
+| CLI, the choices ✅ | claude: your Claude subscription. You sign in after the install. / chatgpt: your ChatGPT subscription. You sign in after the install. / openrouter: an OpenRouter key, paid per use from its account's credit. | `IH07` |
+| CLI, the answer ✅ | install: type claude, chatgpt or openrouter: | `IH07` |
+| CLI, no answer ✅ | install: no AI was chosen, so the install stops here. Run it again when you are ready to choose. | `IH07` |
+| CLI, the choice is saved ✅ | install: your chats start with {setup}. | `IH07` |
+| CLI, a subscription is one person's ✅ | install: a subscription is for one person. Another adult can add their own on the Board, in Settings under {tab}. | `IH07` [`LG02`](208-logins-and-usage.md) |
+| CLI, where to sign in, while no machine is signed in ✅ | install: sign in to {provider} before your chats can answer. Open {address}/providers/{page} and press {button}. You can do this later. If a sign-in does not finish, press {button} there again. | `IH07` [`LG03`](208-logins-and-usage.md) |
+| CLI, the OpenRouter key ✅ | install: {setup} is paid per token on OpenRouter. Paste an OpenRouter key from an account with credit; no Claude or ChatGPT subscription is needed: | `IH07` |
 | CLI, while the AI works ✅ | install: answer step, details or steps, or press Enter for {now}: | `IH38` |
 | CLI, after the reply ✅ | install: answer nothing, line or steps, or press Enter for {now}: | `IH38` |
 | CLI, the first person ✅ | install: who runs this install? Your Discord account and server numbers, or Telegram account number: | `IH27` |
@@ -252,7 +265,9 @@ The build turns each of these into an automated test.
 - **Reboot a main and an added machine** with nobody logged in: the manager starts their registered services, and the Hub answers again. On macOS, the Board explains the wait for sign-in while Docker Desktop is stopped; after sign-in both Grafana containers return and the line goes. On Linux both containers return at boot. Uninstall, reboot again: all Hub services and both Grafana containers stay removed, even after Docker starts. On macOS, deleting the local service definitions first does not prevent uninstall from removing the installed daemons.
 - Join machines with versions older than, newer than and equal to the main machine's: only a different version runs the update install, and each starts chats on the main machine's version. A newer daily offer is not installed by joining.
 - Fail the package install or its refresh while joining: its services stay stopped. Run the join again: the household's version finishes installing before its chats start.
-- Install a new household: its default is DeepSeek V4.1 Flash on OpenRouter. Supply a key from an account with credit; terminal echo is off while it is entered, and it is kept privately and never printed. Run the install again: it keeps the key.
+- Install a new household and answer **claude**, then another and answer **chatgpt**: each starts on that subscription, no key is asked for, and the install ends with the Board page to sign in on. Let the sign-in fail and run the install again: it asks nothing about the AI, changes nothing and names the page again. Sign in: the next run no longer names it.
+- Give no answer to which AI to start with: the install stops, and the next run asks again.
+- Install a new household and answer **openrouter**: it starts on DeepSeek V4.1 Flash. Supply a key from an account with credit; terminal echo is off while it is entered, and it is kept privately and never printed. Run the install again: it keeps the key.
 - **Run the install twice** on a fresh machine: the second run changes nothing.
 - **Change a setting** on the Board: within 1 minute no machine shows "runs an older copy of the setup".
 - **Add a machine** and press Yes on the Board: a chat there answers, and every person's vault is on its disk.
@@ -295,5 +310,6 @@ The build turns each of these into an automated test.
 - `imprnt hub` with only Core points to the Hub's install page → `npm i -g imprnt`, then `imprnt hub install` fetches the Hub, `IH24` (3 Dec)
 - **Update** installs the newest Hub on each machine → a daily check, the press, one version for the household from the latest release, and a person's own changes win, `IH35` `IH36` `IH37` (3 Dec)
 - Every person's vault made new in the Hub's home → a vault the person already has is used where it is, `IH26` `IH22` `IH06` (14 Dec)
+- Every new household starts on OpenRouter and needs its key → the person chooses which AI to start with, `IH07` [`X13`](000-everywhere.md) (1 Jan)
 
 </details>

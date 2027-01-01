@@ -271,7 +271,7 @@ Acceptance tests with the Hub:
 - Ask a chat to **harvest**, in your own words: an answer comes immediately.
 - Set a chat to **never harvest** and ask it to harvest: it says the chat is set to never harvest and links its Board page.
 - Set a chat to harvest **only before a compact** and let 3:00 pass: it gets no harvest line. Ask it to harvest: it harvests. Fill it past its compaction setting: it harvests, then compacts.
-- On the default model on a Raspberry Pi, ask a chat with a day of talk to harvest: it finishes inside the time limit and names its notes.
+- On the OpenRouter model a household may start on ([`X13`](000-everywhere.md)), on a Raspberry Pi, ask a chat with a day of talk to harvest: it finishes inside the time limit and names its notes.
 - Write in a chat while its harvest runs: the answer comes as fast as usual.
 - Fill a chat past its compaction setting and write while the harvest before the compact runs: the card says the chat is compacting, and the answer comes after the compact.
 - Say "plumber on Friday" in General in the morning, and confirm "plumber on Thursday" in another chat in the afternoon, which saves it. Let the 3:00 harvest read General: the note says Thursday, and Friday is kept as replaced.

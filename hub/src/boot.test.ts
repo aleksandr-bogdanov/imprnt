@@ -15,6 +15,7 @@ import { connect } from "./store/postgres.ts";
 import { machineLogin } from "./home.ts";
 import { readValue } from "./secrets/store.ts";
 import { lineLike } from "./test-lines.ts";
+import { line } from "./text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -38,7 +39,7 @@ releaseTest("[IH04][IH19] a Mac install rerun from a different shell PATH repair
   const { t, hub, fake, services } = rig("darwin");
   const run = (current: typeof services, programs: typeof t.programs, key: string) => install({
     ...t, hub, platform: "darwin", services: current, programs, say() {},
-    ask: async (q) => q.includes("main machine") ? "main" : lineLike("installModelKeyAsk").test(q) ? key : null,
+    ask: async (q) => q.includes("main machine") ? "main" : q === line("installAiAsk") ? "openrouter" : lineLike("installModelKeyAsk").test(q) ? key : null,
   });
   expect(await run(services, t.programs, "")).toBe(0);
   // Automatic repairs are off in this rig; start these parts explicitly to check their loaded environments too.
@@ -61,7 +62,7 @@ for (const platform of ["darwin", "linux"] as const) {
     const { t, hub, fake, services } = rig(platform);
     const port = freePort();
     saveSettings(t.home.settings, { port: String(port), ownPrograms: "off" }, readSettings(t.home.settings).version);
-    const queue = ["main", ""];
+    const queue = ["main", "openrouter", ""];
     // On Linux, with no terminal for sudo, Docker's install is refused and only Grafana is left unset: the install sets
     // up everything else and ends saying a part failed (IH24). The terminal is handed, so where the test runs from
     // does not change it.

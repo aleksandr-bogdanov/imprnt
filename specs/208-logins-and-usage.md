@@ -4,7 +4,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 
 ## In one minute
 
-- Each machine keeps **its own login** for each plan: Claude and ChatGPT. A per-token **key** needs no login. The default setup uses paid OpenRouter credit, with no Claude or ChatGPT subscription ([`X13`](000-everywhere.md)). `LG01`
+- Each machine keeps **its own login** for each plan: Claude and ChatGPT. A per-token **key** needs no login. A household starts on a Claude or ChatGPT login or on an OpenRouter key, as the person chose at the install ([`X13`](000-everywhere.md)). `LG01`
 - A person logs a machine in **from the phone**: a press on the Board, a link in General. The engine's own login runs **on that machine**. `LG03` `LG04`
 - The Hub notices a **broken login by itself** and tells **every person** who uses it. Anyone can fix it. `LG08` `LG11`
 - A **used-up plan window** is handled like a broken login. Before that, **background work pauses** and people's messages go first. `LG14` `LG15`
@@ -137,7 +137,7 @@ flowchart TD
 - Each person's page in Settings lists their **tool logins**, each with **the account** it is signed in to, with **Sign in**, **Change account** and **Cancel**. A Change account press starts a new login, so a person can sign in to another account. Status lists each **plan login**'s account on its provider where its engine tells it, and a tool login that needs a person shows on Status as a warning with **Sign in**. A chat's MCP list ([`BD37`](218-the-board.md)) shows the state of its tools. ✅ `LG38` `LG41`
 - Every turn records its **tokens**, and its **price** on a key. ✅ `LG19`
 - Every turn also records its **cost**, on a plan too. A Claude Code turn records the cost Claude Code reports, which is at API prices also on a plan. A turn on any other engine costs its tokens times the provider's recorded price (`LG22`). A cost on a plan is marked **at API prices**. With no price known, it says **"no cost recorded"**, never 0. ✅ `LG19`
-- A key's spend comes from **the provider's real prices**. The default OpenRouter setup ([`X13`](000-everywhere.md)) **ships with its model's price**, input, cached input and output, so a fresh household's turns record a real cost. Without a price, the Board says **"no cost recorded"**, never 0. ⚠️ `LG22`
+- A key's spend comes from **the provider's real prices**. The OpenRouter setup a household may start on ([`X13`](000-everywhere.md)) **ships with its model's price**, input, cached input and output, so its first turns record a real cost. Without a price, the Board says **"no cost recorded"**, never 0. ⚠️ `LG22`
 - For a model on OpenRouter's list, every turn is priced from **that list**, at the hour it ran, and the preset's card shows the price in dollars per million tokens. **Nobody types a price.** The price in the settings counts only while the list cannot be read or lacks the model. ✅ `LG22`
 
 ## What do people see?
@@ -180,7 +180,7 @@ A message that waits on a refused login, a refused key or a used-up plan shows t
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Login | One plan's login, the person it belongs to (or everyone), and the machines that keep it. | none: no chat runs on that plan | Board |
-| Key | One provider's per-token key. | install asks for an OpenRouter key from an account with credit for the default setup; without it, that setup cannot run | install, Board |
+| Key | One provider's per-token key. | none. The install asks for an OpenRouter key from an account with credit when the person starts on OpenRouter; without it, that setup cannot run | install, Board |
 | Background work threshold | At this plan percentage, background work waits. | 85% | each plan preset, Board |
 | Notice line | At this plan percentage, each person gets one line. | 95% | each plan preset, Board |
 | Hold line | At this plan percentage, everything waits for the reset. | 100% | each plan preset, Board |

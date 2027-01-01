@@ -21,6 +21,7 @@ test("[IH16] cancelling the household question starts no later stage or service 
     services: { ...t.services, start: async part => { if (stop.signal.aborted) after.push(part); return t.services.start(part); } },
     say: (...lines) => said.push(...lines), ask: async q => {
       if (q.includes(line("installAsk"))) return "main";
+      if (q === line("installAiAsk")) return "openrouter";
       if (q.includes(line("installApps"))) stop.abort();
       return null;
     },

@@ -128,14 +128,34 @@ export function compactionOfPreset(p: Pick<Preset, "compaction">): Compaction | 
 /** Switches some engines read to turn on their own helpers; a setup that holds one is refused (EN10). */
 const HELPER_SWITCHES = /^(agents?|subagents?|sub_agents?|tasks?|multi_?agents?|helpers?|councils?|teams?|workflows?)$/i;
 
+/** Claude Code's models by their short names, each always the newest of its name; the first is recommended (EN06). */
+export const CLAUDE_MODELS = ["opus", "fable", "sonnet", "haiku"] as const;
+
+/** The effort a new setup starts on before its engine listed any (EN25): OpenCode's own default, else medium, which both plan engines take. */
+export const START_EFFORT: Record<Engine, string> = { "claude-code": "medium", codex: "medium", opencode: "default" };
+
 /**
- * The cheap paid model on OpenRouter this release names for the default agent setup (X13). A household changes the default on
- * the Board; a new release may name a newer cheap model here.
+ * The cheap paid model on OpenRouter this release names for a household that starts on an OpenRouter key (X13). A
+ * household changes its setup on the Board; a new release may name a newer cheap model here.
  */
 export const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash";
 
-/** The agent setup every household starts with (X13): OpenCode on OpenRouter, using an account with credit; no paid plan required. */
+/**
+ * The agent setup of a household that starts on an OpenRouter key (X13): OpenCode, using an account with credit. A
+ * settings file that names no presets holds this one, so it stays what such a file means.
+ */
 export const DEFAULT_PRESET: Preset = { engine: "opencode", model: DEFAULT_MODEL, provider: "openrouter", effort: "default", pays: "key", key: "openrouter" };
+
+/**
+ * What a new household may start on, by the word that picks it at the install (X13 IH07). Codex's model is the first its
+ * own list offers on every ChatGPT plan (codex-rs/models-manager/models.json, rust-v0.163.0); a new release may name a
+ * newer one here.
+ */
+export const FIRST_PRESETS: Record<"claude" | "chatgpt" | "openrouter", Preset> = {
+  claude: { engine: "claude-code", model: CLAUDE_MODELS[0], provider: "anthropic", effort: START_EFFORT["claude-code"], pays: "plan", models: [...CLAUDE_MODELS] },
+  chatgpt: { engine: "codex", model: "gpt-6.1-sol", provider: "openai", effort: START_EFFORT.codex, pays: "plan" },
+  openrouter: DEFAULT_PRESET,
+};
 
 /**
  * OpenRouter's price of the default model, per million tokens, so a fresh household's turns record a real cost (LG22).
