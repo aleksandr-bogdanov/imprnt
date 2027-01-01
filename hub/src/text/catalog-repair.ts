@@ -133,7 +133,7 @@ export const REPAIR_LINES = {
   repairVaultFinding: board("{line}"),
   repairCoreRulesDone: board("Core's rules in {vault} are restored."),
   repairDashboardFails: board("The {dashboard} dashboard has an error"),
-  repairFixPrompt: board("A problem in the household's Hub: {problem}. Propose a repair plan that covers every finding named there, as a few short lines in plain words, at most 1,200 characters. You cannot open anything now: where the right repair depends on what a note or file says, the plan is to read it first. Change nothing: only say the plan."),
+  repairFixPrompt: board("A problem in the household's Hub: {problem}. Propose a repair plan that covers every finding named there, as a few short lines in plain words, in no more than a short message. You cannot open anything now: where the right repair depends on what a note or file says, the plan is to read it first. Change nothing: only say the plan."),
   repairFixRun: board("A problem in the household's Hub: {problem}. The household approved this plan: {plan}. Carry it out now, and change nothing else. End with a short report in plain words: what you repaired, and what is left and why."),
   repairFixAsked: board("An agent is writing a repair plan. It will ask for a Yes in General before it changes anything."),
   repairFixBusy: board("An agent is already working on this."),

@@ -1,7 +1,8 @@
 import { macHelperName } from "./mac-service-helper.ts";
 import { afterEach, expect, test } from "bun:test";
 import { releaseTest } from "./test-gate.ts";
-import { chmodSync, statSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, statSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { install, startParts, uninstallServices } from "./install.ts";
 import { MAC_PROVISION, managerServices, PROVISION_FAILED } from "./service-manager.ts";
@@ -12,7 +13,8 @@ import { readSettings, saveSettings } from "./settings/settings.ts";
 import { twoMachines } from "./machines/test-machines.ts";
 import { partsObserver } from "./repair/observe.ts";
 import { connect } from "./store/postgres.ts";
-import { machineLogin } from "./home.ts";
+import { homeAt, machineLogin } from "./home.ts";
+import { addressesUp } from "./database-wait.ts";
 import { readValue } from "./secrets/store.ts";
 import { lineLike } from "./test-lines.ts";
 import { line } from "./text/catalog.ts";
@@ -297,3 +299,16 @@ test("[IH04][IH34] fake sudo executes the supplied provisioning script, includin
   expect(await run(MAC_PROVISION)).toBe(0);
   expect(readFileSync(target, "utf8")).toBe(readFileSync(source, "utf8"));
 }, 60_000);
+
+test("[IH20][IH34] after a reboot the database waits for the machine's Tailscale address, and starts without it when it does not come", async () => {
+  const data = mkdtempSync(join(tmpdir(), "hub-wait-"));
+  writeFileSync(join(data, "postgresql.conf"), "listen_addresses = '100.64.0.7,127.0.0.1'\n");
+  let asked = 0;
+  expect(await addressesUp(data, 1_000, () => (++asked < 3 ? ["127.0.0.1"] : ["127.0.0.1", "100.64.0.7"]), 1)).toBe(true);
+  expect(asked).toBe(3);
+  expect(await addressesUp(data, 5, () => ["127.0.0.1"], 1)).toBe(false);
+  const unit = (part: string) => renderServices("linux", homeAt(data), { bun: process.execPath, cli: CLI }).find((r) => r.part === part)!.text;
+  expect(unit("database")).toContain("database-wait.ts");
+  expect(unit("board")).not.toContain("ExecStartPre");
+  rmSync(data, { recursive: true });
+});

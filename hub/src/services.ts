@@ -113,7 +113,7 @@ export function renderServices(platform: NodeJS.Platform, home: Home, hub: { bun
       ].join("\n");
       return { part, label, file: join(home.services, `${label}.plist`), text };
     }
-    const quoted = args.map((a) => /[\s"\\]/.test(a) ? `"${a.replace(/["\\]/g, (c) => `\\${c}`)}"` : a).join(" ");
+    const quote = (words: string[]) => words.map((a) => /[\s"\\]/.test(a) ? `"${a.replace(/["\\]/g, (c) => `\\${c}`)}"` : a).join(" ");
     const text = [
       `[Unit]`,
       `Description=${label}`,
@@ -121,7 +121,8 @@ export function renderServices(platform: NodeJS.Platform, home: Home, hub: { bun
       `StartLimitIntervalSec=0`,
       ``,
       `[Service]`,
-      `ExecStart=${quoted}`,
+      ...(part === "database" ? [`ExecStartPre=-${quote([hub.bun, join(import.meta.dir, "database-wait.ts"), home.root])}`] : []),
+      `ExecStart=${quote(args)}`,
       ...Object.entries({ PATH: programs.path, HOME: programs.home }).map(([k, v]) => `Environment="${k}=${v.replace(/[%"\\]/g, (c) => c === "%" ? "%%" : `\\${c}`).replace(/\n/g, "\\n").replace(/\r/g, "\\r")}"`),
       `Restart=always`,
       `RestartSec=5s`,

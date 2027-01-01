@@ -1,6 +1,7 @@
 import { dlopen, ptr } from "bun:ffi";
 import { closeSync, constants, mkdirSync, openSync } from "node:fs";
 import { join } from "node:path";
+import { addressesUp } from "./database-wait.ts";
 import { homeAt, linkFree, writeInHome } from "./home.ts";
 import { HubError } from "./errors.ts";
 import { line } from "./text/catalog.ts";
@@ -22,6 +23,7 @@ const libc = dlopen(process.platform === "darwin" ? "/usr/lib/libSystem.B.dylib"
 try {
   if (libc.symbols.dup2(fd, 1) < 0 || libc.symbols.dup2(fd, 2) < 0) throw new HubError("SERVICE_REFUSED", line("serviceLogFailed"));
 } finally { closeSync(fd); }
+if (part === "database") await addressesUp(home.data);
 const args = command.map((s) => Buffer.from(s + "\0"));
 const env = Object.entries(process.env).filter(([, v]) => v !== undefined).map(([k, v]) => Buffer.from(`${k}=${v}\0`));
 const pointers = (strings: Buffer[]) => new BigUint64Array([...strings.map((s) => BigInt(ptr(s))), 0n]);
