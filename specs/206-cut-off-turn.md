@@ -70,7 +70,7 @@ flowchart TD
 - **If** a tool action may have **changed a file or sent something**, or the turn has no complete record, the chat **asks, with the two buttons**. The question says **what broke** and names the **last thing started** in plain words. ⚠️ `CT09`
 - **When** the person presses **Carry on**, the turn carries on **once**. ⚠️ `CT11`
 - **When** the person presses **Leave it**, nothing runs again and the chat takes new messages. ⚠️ `CT12`
-- **While** nobody answers, the question waits **24 hours** ([`AP05`](212-approve.md)). New messages still run beside it. After that the turn is **left as it is**, as with **Leave it**. ✅ `CT16`
+- **While** nobody answers, the question waits **24 hours** ([`AP05`](212-approve.md)). New messages still run beside it. After that the turn is **left as it is**, as with **Leave it**, and the chat **says nothing new**: only the question itself changes. ✅ `CT16`
 - **If** the engine **cannot pick the conversation up again**, the chat says why once. New messages wait until it can, or until the person presses **Start fresh**: the chat drops its memory of the conversation, and the cut-off work is not continued. ⚠️ `CT18` ⚠️ `CT13`
 
 ## What do people see?
@@ -80,16 +80,16 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | Carries on by itself | {agent} was cut off ({broke}) after only reading and talking, so it carries on by itself. | `CT04` |
-| Asks | {agent} did not finish because {broke}. {effects} | `CT09` |
-| Asks, stopped on request | You stopped {agent} before it finished. {effects} | `CT09` |
+| Asks | "{what}" was cut off because {broke}. {effects} | `CT09` |
+| Asks, stopped on request | You stopped "{what}" before it was finished. {effects} | `CT09` |
 | Machine retired as gone ✅ | {machine} was retired as lost, so the cut-off answers there count as over. Archived with history: {chats}. You can open a new chat. | `CT23` |
-| Asks, may still run | {agent} did not finish because {broke}. {effects} It may still be running, so nothing else starts here until it has ended. | `CT17` |
-| {effects}, no action | No steps were recorded, but it may still have changed something. | `CT09` |
-| {effects}, the last action | The last thing it started was {action}. That may not have finished. | `CT09` |
-| After Carry on | {agent} is carrying on with "{what}". | `CT11` |
-| After Leave it | {agent} won't carry on with "{what}". It is ready for new messages. | `CT12` |
+| Asks, may still run | "{what}" was cut off because {broke}. {effects} {agent} may still be running, so nothing else starts here until it has ended. | `CT17` |
+| {effects}, no action | It may already have changed something. | `CT09` |
+| {effects}, the last action | Its last step may not have finished: {action}. | `CT09` |
+| After Carry on | Carrying on with "{what}". | `CT11` |
+| After Leave it | "{what}" stays as it is. Nothing more will happen with it. | `CT12` |
 | To the agent, a message the cut-off turn had read | [The work you were on when you first read the next message was cut off ({broke}). Do not carry on with it unless the next message asks for that. Answer the next message.] | `CT09` [`MS34`](201-message.md) |
-| After Start fresh | {agent} starts fresh and won't carry on with "{what}". Nothing was undone. | `CT13` |
+| After Start fresh | Started fresh: {agent} has forgotten this conversation. What it already changed stays. | `CT13` |
 | Cannot pick it up | {agent} cannot pick this conversation up yet: {why}. Until it can, neither a new message nor the cut-off work starts. ... Or press Start fresh ... | `CT18` |
 | Status card on the message | the "Turn stopped" card line of [`PC`](202-progress.md) | `CT09` |
 

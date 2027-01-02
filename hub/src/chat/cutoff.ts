@@ -146,7 +146,8 @@ function actionWords(a: Action): Line {
   if (a.kind === "read") return target ? line("actionRead", { target }) : line("actionReadAny");
   if (a.kind === "search") return target ? line("actionSearch", { target }) : line("actionSearchAny");
   if (a.kind === "plan") return line("actionPlan");
-  return target ? line("actionChange", { target }) : line("actionChangeAny");
+  // A file's name says something to a person; a command, which has spaces, does not.
+  return target && !/\s/.test(target) ? line("actionChange", { target }) : line("actionChangeAny");
 }
 
 /** The last thing the record shows the turn started, or that none was observed (CT09). */
@@ -328,7 +329,6 @@ registerOwner("message", {
     const at = d.clock.now();
     const chat = await chatOf(d.sql, rec.chat);
     if (!chat) return;
-    const agent = await agentOf(d, chat);
     const what = q.subject.what;
     const app = d.apps[chat.platform];
     const resume = q.subject.mode === "resume";
@@ -343,16 +343,17 @@ registerOwner("message", {
         // Left as it is: a message that waited to be picked up again is left too, and nothing of it runs (CT12).
         if (resume) await tx`update messages set outcome = 'left' where id = ${m.id} and outcome is null and answer is null`;
         await tx`update turn_records set decided = 'left' where id = ${rec.id}`;
-        await storeLine(tx, app, chat, "cutLeft", { what, agent }, at, m.id);
+        // Said as the answer to a press only: a day that passed is nothing the person did, and wakes no old chat (CT16).
+        if (q.state === "withdrawn") await storeLine(tx, app, chat, "cutLeft", { what }, at, m.id);
       } else if (q.answer === line("buttonStartFresh")) {
         // Through the chat's own gate for changing its conversation, which waits for a turn running now (CT13 CH44).
-        await (await lifecycle()).request(tx, { chat: chat.id, kind: "fresh", person: Number(q.person), args: { what }, at });
+        await (await lifecycle()).request(tx, { chat: chat.id, kind: "fresh", person: Number(q.person), at });
         await tx`update turn_records set decided = 'fresh' where id = ${rec.id}`;
       } else {
         // Carry on, once: a turn that could not be picked up keeps waiting for its engine; any other gets a carry-on (CT11).
         if (!resume) await carryOn(tx, at, m, 0, rec.broke ?? "brokeEngine");
         await tx`update turn_records set decided = 'carried' where id = ${rec.id}`;
-        await storeLine(tx, app, chat, "cutCarriedOn", { agent, what }, at, m.id);
+        await storeLine(tx, app, chat, "cutCarriedOn", { what }, at, m.id);
       }
     });
   },
@@ -378,11 +379,12 @@ registerOwner("message", {
     const broke = line(rec.broke ?? "brokeEngine");
     const effects = effectsOf(rec);
     const seconds = await sendAgainAfter(d.sql, rec.machine);
-    const shows = mode === "stopped" ? line("cutAsksStopped", { agent, effects })
-      : mode === "may-run" ? line("cutMayRun", { agent, broke, effects })
+    const what = quoted(original.text);
+    const shows = mode === "stopped" ? line("cutAsksStopped", { what, effects })
+      : mode === "may-run" ? line("cutMayRun", { agent, what, broke, effects })
       : mode === "resume" ? line("cutCannotResume", { agent, why: line("cutWhyUnknown"), seconds })
-      : line("cutAsks", { agent, broke, effects });
-    return { shows, what: quoted(original.text) };
+      : line("cutAsks", { what, broke, effects });
+    return { shows, what };
   },
 });
 
@@ -427,7 +429,7 @@ export async function freshStep(d: Omit<CutDeps, "machine" | "boot" | "work">, r
     // A press made and not yet taken goes stale with them: taken after this, it would continue the old work (CT13).
     await tx`update questions set state = 'stale', decided_at = ${at} where chat = ${chat.id} and kind = 'cut-off'
              and (state = 'open' or (state in ('chosen', 'withdrawn', 'expired') and done_at is null))`;
-    await storeLine(tx, d.apps[chat.platform], chat, "cutFresh", { agent, what: String(r.args.what ?? "") }, at);
+    await storeLine(tx, d.apps[chat.platform], chat, "cutFresh", { agent }, at);
     await done(tx, r, at);
   });
 }

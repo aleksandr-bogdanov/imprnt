@@ -842,7 +842,7 @@ test("[MS04][CT09] an engine that exits without a completion stamps neither acke
   await h.start();
   const m = h.discord.say(dc!.place, "111", "anything?");
   await h.run(4);
-  expect((await h.said("discord", dc!.place))).toEqual([catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeEngine"), effects: catalogLine("cutNoAction") })]);
+  expect((await h.said("discord", dc!.place))).toEqual([catalogLine("cutAsks", { what: "anything?", broke: catalogLine("brokeEngine"), effects: catalogLine("cutNoAction") })]);
   const row = await h.message(m.id);
   expect(stampsOf(row).map((x) => x !== null)).toEqual([true, false, false, false, false]);
   expect(h.t.engines.calls().length).toBe(1);
