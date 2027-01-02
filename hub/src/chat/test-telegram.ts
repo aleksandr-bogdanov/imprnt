@@ -85,11 +85,11 @@ export class FakeTelegram {
   old(chat: number, from: number, text: string, opts: { photo?: boolean; at?: Date } = {}): any { return this.write(chat, from, text, opts); }
 
   /** A person, or the bot itself, makes or renames a topic: a service message in it, the bot's own handed out too. */
-  topic(chat: number, from: number, name: string, renames?: string): string {
+  topic(chat: number, from: number, name: string, renames?: string, implicit = false): string {
     const place = renames ?? `${chat}:${this.nextMessage}`;
     this.topics.set(place, name);
     const message = { message_id: this.nextMessage++, from: from === this.bot.id ? this.bot : this.users.get(from), ...this.at(place), date: Math.floor(Date.now() / 1000),
-      ...(renames ? { forum_topic_edited: { name } } : { forum_topic_created: { name, icon_color: 7322096 } }) };
+      ...(renames ? { forum_topic_edited: { name } } : { forum_topic_created: { name, icon_color: 7322096, ...(implicit ? { is_name_implicit: true } : {}) } }) };
     this.push({ message });
     return place;
   }

@@ -95,7 +95,6 @@ export const CHAT_LINES = {
   lineReconnectHidden: board("{chat} is not reconnected: the bot cannot see the channel it made for it. Delete that channel in Discord and try again."),
   lineReconnected: board("{chat} is back in a new channel. The old channel's messages are gone."),
   lineTopicReconnected: board("{chat} is back in a new topic."),
-  lineTopicNoChat: board("You wrote in a topic that is not connected to a chat, so nobody reads it. Rename the topic to connect it, or write here."),
   lineTopicByHandRenamed: board("There is already a chat called {other}, so the chat of the topic {old} is called {new}."),
   lineMadeByHandRenamed: board("There is already a chat called {other}, so the channel {old} is now {new}."),
   lineMadeByHandRenameRefused: board("The channel {chat} has the same name as the chat {other}, and Discord would not rename it ({said}). Rename it yourself to connect it."),

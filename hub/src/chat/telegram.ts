@@ -10,9 +10,10 @@ import { forGood, HUB_LINES, LIMITS, PlatformError, type Button, type ChatApp, t
  * is the chat's id alone. Only this file takes one apart.
  */
 export const isTopic = (place: string | null): boolean => !!place?.includes(":");
-const chatId = (place: string): string => place.split(":")[0]!;
+/** The chat a place is in: a topic's, or itself. */
+export const chatOfTopic = (place: string): string => place.split(":")[0]!;
 /** Where a send goes: the chat, and its topic when the place is one (Bot API: message_thread_id of sendMessage). */
-const target = (place: string) => ({ chat_id: chatId(place), ...(isTopic(place) ? { message_thread_id: Number(place.split(":")[1]) } : {}) });
+const target = (place: string) => ({ chat_id: chatOfTopic(place), ...(isTopic(place) ? { message_thread_id: Number(place.split(":")[1]) } : {}) });
 /** A message's place. In a group a thread id also marks a chain of replies, so only a private chat's topic is a place. */
 const placeOf = (m: any): string => m.chat.type === "private" && m.is_topic_message === true ? `${m.chat.id}:${m.message_thread_id}` : String(m.chat.id);
 
@@ -67,9 +68,10 @@ export class Telegram implements ChatApp {
       next = String(Number(u.update_id) + 1);
       const m = u.message ?? u.edited_message;
       // A topic made or renamed comes as a service message, which holds no words (Bot API: ForumTopicCreated,
-      // ForumTopicEdited, whose name is there only when it changed); the bot's own are no change a person made.
+      // ForumTopicEdited, whose name is there only when it changed); the bot's own are no change a person made, nor is a topic
+      // nobody named (ForumTopicCreated: is_name_implicit), which Telegram opens by itself.
       const change = m && isTopic(placeOf(m)) ? m.forum_topic_created ?? m.forum_topic_edited : undefined;
-      if (change) { if (change.name && m.from?.is_bot !== true) topics.push({ place: placeOf(m), account: String(m.from?.id ?? ""), name: String(change.name) }); }
+      if (change) { if (change.name && change.is_name_implicit !== true && m.from?.is_bot !== true) topics.push({ place: placeOf(m), account: String(m.from?.id ?? ""), name: String(change.name) }); }
       else if (m) messages.push(toIncoming(m, !!u.edited_message, this.botId()));
       // A button press: a callback query with the button's data, from the person who pressed (Bot API: CallbackQuery).
       const q = u.callback_query;
@@ -96,18 +98,18 @@ export class Telegram implements ChatApp {
    * nothing is no failure; Telegram's words for it ("message is not modified") are not in its docs and unverified here.
    */
   async edit(place: string, id: string, text: string, opts: Shape = {}): Promise<Posted> {
-    const r = await this.sent(() => this.call("editMessageText", { chat_id: chatId(place), message_id: Number(id), ...shaped(text, opts), reply_markup: keyboard(opts.buttons ?? []), link_preview_options: { is_disabled: true } }));
+    const r = await this.sent(() => this.call("editMessageText", { chat_id: chatOfTopic(place), message_id: Number(id), ...shaped(text, opts), reply_markup: keyboard(opts.buttons ?? []), link_preview_options: { is_disabled: true } }));
     if (r.ok || /message is not modified/i.test(r.cause)) return { ok: true, id };
     // A topic deleted by hand takes its messages with it, so an edit still waiting when its chat is reconnected has
     // nothing left to change; the words are the API server's own (Client.cpp: TdOnCheckMessageCallback).
     return isTopic(place) && /message to edit not found/i.test(r.cause) ? { ...r, gone: true } : r;
   }
 
-  async pin(place: string, id: string): Promise<void> { await this.call("pinChatMessage", { chat_id: chatId(place), message_id: Number(id), disable_notification: true }).catch(() => {}); }
+  async pin(place: string, id: string): Promise<void> { await this.call("pinChatMessage", { chat_id: chatOfTopic(place), message_id: Number(id), disable_notification: true }).catch(() => {}); }
 
   async remove(place: string, id: string): Promise<Done> {
     // A message already gone is gone; Telegram's words for it ("message to delete not found") are unverified here.
-    try { await this.call("deleteMessage", { chat_id: chatId(place), message_id: Number(id) }); return "done"; } catch (e) {
+    try { await this.call("deleteMessage", { chat_id: chatOfTopic(place), message_id: Number(id) }); return "done"; } catch (e) {
       return e instanceof PlatformError && /message to delete not found/i.test(e.said) ? "done" : forGood(e) ? "refused" : "failed";
     }
   }

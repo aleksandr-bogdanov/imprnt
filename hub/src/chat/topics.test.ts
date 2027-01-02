@@ -84,6 +84,16 @@ test("[CH02] a message and a press outside a topic stay with their chat, a threa
   expect(h.telegram.requests.find((r) => r.method === "sendMessage")!.body).not.toHaveProperty("message_thread_id");
 }, SLOW);
 
+test("[CH02] a topic Telegram opened by itself for a message outside every topic is no chat: the General reads the message and answers in the General", async () => {
+  const { h, general } = await sam();
+  const own = h.telegram.topic(SAM, SAM, "what is for...", undefined, true);
+  h.script({ steps: [{ text: "Soup." }] });
+  h.telegram.say(own, SAM, "what is for dinner?");
+  expect(await until(h, () => h.telegram.posts(SAM).includes("Soup."))).toBe(true);
+  expect(Number((await h.sql`select chat from messages where kind = 'person'`)[0].chat)).toBe(Number(general.id));
+  expect(await h.sql`select 1 from chats`).toHaveLength(1);
+}, SLOW);
+
 test("[CH09][CH52][CH56][CH63] a topic made by hand is a chat of its maker, with a free name; a rename by hand renames the chat, and one in words the topic", async () => {
   const { h, id } = await sam();
   const garden = h.telegram.topic(SAM, SAM, "Garden");
@@ -129,7 +139,7 @@ test("[CH37][CH30][CH53] a topic deleted by hand is found gone by the next post,
   expect(await until(h, () => h.telegram.posts(now.place).includes("Dinner is at 7.") && h.telegram.posts(now.place).includes(line("lineTopicReconnected", { chat: "Recipes" })))).toBe(true);
 }, SLOW);
 
-test("[CH34][CH61] a topic whose making got no answer is said as not known, and only Retry makes another; what is written in the lost one is answered once in the General", async () => {
+test("[CH34][CH61] a topic whose making got no answer is said as not known, and only Retry makes another; what is written in the lost one goes to the General", async () => {
   const { h, id, general } = await sam();
   h.telegram.loseTopicAnswer = true;
   await tool(await ownTurn(h, general.id, id, "make a topic for recipes"), "chat_new", { name: "Recipes" });
@@ -140,11 +150,9 @@ test("[CH34][CH61] a topic whose making got no answer is said as not known, and 
   const [lost] = [...h.telegram.topics.keys()];
   expect(h.telegram.topics.size).toBe(1);
   h.telegram.say(lost!, SAM, "anyone here?");
-  h.telegram.say(lost!, SAM, "hello?");
-  expect(await until(h, () => h.telegram.posts(SAM).includes(line("lineTopicNoChat")))).toBe(true);
+  expect(await until(h, async () => Number((await h.sql`select chat from messages where text = 'anyone here?'`)[0]?.chat) === Number(general.id))).toBe(true);
   await press(h, "retry", line("buttonRetry"));
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))?.state === "open")).toBe(true);
   const chat = (await chatNamed(h, "Recipes"))!;
   expect([isTopic(chat.place), chat.place === lost, h.telegram.topics.size]).toEqual([true, false, 2]);
-  expect(h.telegram.posts(SAM).filter((t) => t === line("lineTopicNoChat"))).toHaveLength(1);
 }, SLOW);

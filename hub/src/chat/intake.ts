@@ -8,8 +8,8 @@ import { raiseIn } from "../store/store.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import type { ChatApp, FileKind, Incoming, IncomingFile, Platform, Replied } from "./app.ts";
 import { asJob } from "./jobs.ts";
-import { isTopic } from "./telegram.ts";
-import { entryChat, storeLine, toGeneral, type ChatRow } from "./posts.ts";
+import { chatOfTopic, isTopic } from "./telegram.ts";
+import { storeLine, toGeneral, type ChatRow } from "./posts.ts";
 import { downloadFailed, fileCause, mediaArrived, rawCause, saveBytes, tooBig } from "../voice/media.ts";
 
 // How a message gets in (MS01 MS02 MS03 MS04 MS26): stored before anything else happens, with its received stamp and
@@ -33,8 +33,10 @@ export async function intake(deps: IntakeDeps, platform: Platform, read: { messa
   await sql.begin(async (tx) => {
     for (const m of read.messages) {
       if (m.own) continue;
-      const chats = await tx`select * from chats where platform = ${platform} and place = ${m.place}` as ChatRow[];
-      const chat = chats[0];
+      const held = async (place: string) => (await tx`select * from chats where platform = ${platform} and place = ${place}` as ChatRow[])[0];
+      // A topic no chat holds, such as one Telegram opened by itself for a message written outside every topic, is the
+      // General's, so nothing a person writes goes unread (CH02).
+      const chat = await held(m.place) ?? (isTopic(m.place) ? await held(chatOfTopic(m.place)) : undefined);
       const person = await personOf(tx, platform, m.account);
       if (!person) {
         // A stranger: logged with everything the platform gave, kept out of every chat, and the household is told (MS02).
@@ -43,11 +45,10 @@ export async function intake(deps: IntakeDeps, platform: Platform, read: { messa
         alarms.push({ account: m.account, name: m.name || m.account });
         continue;
       }
-      if (!chat && isTopic(m.place)) await noChatHere(tx, deps.apps[platform], person, m.place, at);
       if (!chat || (platform === "discord" && person !== Number(chat.person))) continue;
       // An edit is never followed: the chat keeps the first version (MS03).
       if (m.edit) { deps.log.write("debug", "logEdit", { chat: chat.name }); continue; }
-      if (m.album && await joinAlbum(tx, deps.apps[platform], chat, m, at)) { taken.add(m.place); continue; }
+      if (m.album && await joinAlbum(tx, deps.apps[platform], chat, m, at)) { taken.add(chat.place); continue; }
       const made = await tx`insert into messages (chat, platform_id, person, kind, text, sent_at, reply_to, received_at)
                             values (${chat.id}, ${m.id}, ${person}, 'person', ${m.text}, ${m.sentAt}, ${m.replyTo}, ${at})
                             on conflict (chat, platform_id) do nothing returning id` as { id: number }[];
@@ -71,7 +72,7 @@ export async function intake(deps: IntakeDeps, platform: Platform, read: { messa
       // A message from a Telegram topic shows it is there, whatever a post found before (CH37).
       await tx`update chats set last_message_at = ${at}, gone_at = case when platform = 'telegram' then null else gone_at end,
                gone_asked = gone_asked and platform <> 'telegram' where id = ${chat.id}`;
-      taken.add(m.place);
+      taken.add(chat.place);
     }
     if (chatId !== null) await tx`update chats set cursor = ${read.cursor}, read_at = ${readStarted ?? at} where id = ${chatId}`;
     else await tx`update bots set cursor = ${read.cursor}, read_at = ${at} where platform = ${platform}`;
@@ -79,16 +80,6 @@ export async function intake(deps: IntakeDeps, platform: Platform, read: { messa
   });
   // Typing shows as soon as a message is in, while it may still wait for its files or for an earlier turn (MS29).
   for (const place of taken) void deps.apps[platform]?.typing(place);
-}
-
-/**
- * A message in a topic no chat holds, such as one whose making got no answer:
- * nobody reads it there, so the person's General says so, once for the topic (CH61 X35).
- */
-async function noChatHere(tx: SQL, app: ChatApp | undefined, person: number, place: string, at: Date): Promise<void> {
-  const first = await tx`insert into told (cause, person, at) values (${`telegram-topic|${place}`}, ${person}, ${at}) on conflict do nothing returning person`;
-  const general = first.length ? await entryChat(tx, person) : null;
-  if (general) await storeLine(tx, app, general, "lineTopicNoChat", {}, at);
 }
 
 /** The household's person an account belongs to, or null for anyone else: for a message and for a press alike. */
