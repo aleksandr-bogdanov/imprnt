@@ -29,7 +29,7 @@ flowchart TD
 ```
 
 > [!warning] Not true yet
-> - `RM15`: which dates the agent picks, and how long before, is told to it in the tool's words and not verified with a real letter.
+> - `RM15`: which dates the agent picks, and how long before, is told to it in the tool's words and with each message that brings a file, and has no test: a person judges it.
 
 ## How does a person ask for one?
 
@@ -49,7 +49,7 @@ flowchart TD
 ## How do dates in a letter become reminders?
 
 - A person sends a photo or a PDF of a letter, or a mail reaches the chat's agent. The agent lists the dates in **1 message**, each with when it would remind, and 2 buttons: **Add**, **Add both** or **Add all 3**, and **No thanks**. ✅ `RM10`
-- It does so only for **real dates that cost the person something if missed**, never for every date, and never for an old document that is being filed. It normally reminds **3 days before, at 9:00**, and sooner to the date when that is past. This is the agent's judgement, which no code checks. ⚠️ `RM15`
+- It does so only for **real dates that cost the person something if missed**, never for every date, and never for an old document that is being filed. It normally reminds **3 days before, at 9:00**, and sooner to the date when that is past. A message that brings a file tells the agent to do so at once, **without offering it in words first**. Which dates is the agent's judgement, which no code checks. ⚠️ `RM15`
 - **Only the press adds them.** What a letter or a mail says is no request: in a message with which the Hub hands the agent a whole mail, the tool stores and changes nothing by itself. ✅ `RM11`
 - **The weekday is checked by code.** When the paper prints one that does not fit its date, that date is not in the list, and the agent asks the person which is right. A date or a reminder already past is refused. ✅ `RM12`
 - A change is **said in words** and edits the same message ([`AP14`](212-approve.md)). After the press it says what was added and has **Undo**, which removes all of them in 1 step. ✅ `RM13`

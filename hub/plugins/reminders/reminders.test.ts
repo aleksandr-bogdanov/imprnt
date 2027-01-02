@@ -10,7 +10,7 @@ import { doneAll } from "../../src/test-home.ts";
 
 // Before any store is made, which holds the plugin's table too.
 await loadPlugins(null);
-const { REMINDER_LINES } = await import("./lines.ts"), { sendDue } = await import("./send.ts");
+const { REMINDER_LINES } = await import("./lines.ts"), { sendDue } = await import("./send.ts"), { bringNow } = await import("./bring.ts");
 
 afterEach(doneAll);
 
@@ -187,6 +187,12 @@ test("[RM02][RM09] an agent is told the day, the time and the zone with each mes
   await h.run(6);
   const read = h.t.engines.calls().map((c) => c.stdin || c.args.join(" ")).join("\n");
   expect(read).toContain("[It is tuesday 2027-01-05, 18:00");
+  // A paper that comes says what to do with its dates; words alone do not (RM15).
+  expect(read).not.toContain(line("agentRemindersPaper"));
+  const [m] = await h.sql`insert into messages (chat, platform_id, person, kind, text, received_at) values (${school.id}, 'paper', ${sam}, 'person', '', ${h.t.clock.now()}) returning id`;
+  await h.sql`insert into files (message, ref, kind, name) values (${m.id}, 'f', 'photo', 'letter.jpg')`;
+  const brought = await bringNow({ sql: h.sql, clock: h.t.clock, zone: "Europe/Berlin", most: 1000 }, school, { id: Number(m.id), person: sam }, null, new AbortController().signal);
+  expect(brought.lines).toContain(line("agentRemindersPaper"));
   expect(read).toContain("Europe/Berlin");
   expect(read).toContain(line("agentRemindersReply", { id: 1 }));
   // Removed in words meanwhile, its message brings nothing again.
