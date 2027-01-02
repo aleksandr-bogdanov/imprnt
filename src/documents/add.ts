@@ -37,7 +37,7 @@ export interface DocumentPart {
   /** The area an evergreen document's card goes in, one of the vault's area folders (DC11 DC27). */
   area?: string;
   /**
-   * The model's call by DC27's rule: true for a current paper someone may ask the person to show. Absent or false is
+   * The model's call by DC27's rule: true for a current paper the person may have to show someone. Absent or false is
    * archive for a new document; for one kept already, only an explicit word moves it (DC27).
    */
   evergreen?: boolean;

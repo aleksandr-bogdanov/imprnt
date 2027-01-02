@@ -30,7 +30,7 @@ const card = (title: string, body: string, extra: Record<string, string | string
 const PASSPORT_BODY = "Passport of [[people/mara-lind]].\n\n| Field | Value |\n|---|---|\n| Number | C4X9-81273 |\n| Valid until | 2034-02-28 |\n| Issuer | City of Lindau |\n\nThe signature is hard to read {ambiguous}.";
 /** A photo as a camera writes it: bytes that are no text, so nothing reads it as text unnoticed. */
 const PHOTO = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x0d, 0x0a, 0x1a, 0x80, 0xfe, 0x00, 0xc3, 0x28, 0xff, 0xd9]);
-/** A passport is a current paper someone may ask to see: evergreen, its photo next to its card (DC27). */
+/** A passport proves who its holder is: evergreen, its photo next to its card (DC27). */
 const passport = (): DocumentPart => ({ file: PHOTO, ext: ".jpg", document: "yes", evergreen: true, card: card("Passport", PASSPORT_BODY, { valid_until: "2034-02-28" }), area: "life" });
 const PASS_FILE = "wiki/documents/life/passport.jpg";
 /** Where the archive keeps the cards of documents issued in 2024, as `card` issues them (DC28). */

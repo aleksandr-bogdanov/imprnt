@@ -6,7 +6,7 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 
 - **Documents** keeps the person's **original files**: passports, contracts, tax assessments, insurance policies, scans and photos of paper. They are a proper part of the vault, not a folder somewhere else. `DC01`
 - Every document has a **card**: a `document` note with what the document is, whose it is, and the data on it, copied **exactly**. A search finds the card, and the card links the file. `DC02` `DC03`
-- An **evergreen** document, one a person may be asked to show, keeps its file **next to its card, in git**. Every other document's file goes into `files/`, outside git, and never moves. Its card in git names it with its **fingerprint**. `DC26`
+- An **evergreen** document, a current paper a person may have to show, keeps its file **next to its card, in git**. Every other document's file goes into `files/`, outside git, and never moves. Its card in git names it with its **fingerprint**. `DC26`
 - **No document is thrown away by age.** A deleted document's archive file goes 30 days after no record names it ([`VU37`](109-vault-maintenance.md)). A **bundle**, a set of documents put together for one sending, is kept as proof of what was sent, and its card says **to whom, when and through which chat**. `DC12` `DC14` `DC24`
 - **Deleting** a document removes its card, and **Undo** brings it back. After the 30-day sweep, Undo brings back the card only. `DC22`
 - An agent can **find, open and send** a document through the **Documents** tool. **Core builds no bundle**: when the person asks for one, the model makes it with its own tools and keeps it as a document. `DC09` `DC13`
@@ -18,7 +18,7 @@ Words on this page:
 - **Card**: the note of type `document` that describes a document and holds its data.
 - **Bundle**: a document made from other documents for one sending, such as an application with its attachments.
 - **Fingerprint**: a short code computed from a file's bytes. Two files with the same bytes have the same fingerprint, and a changed file has a new one.
-- **Evergreen**: a current document a person may be asked to show, such as a passport. **Archive**: every other document.
+- **Evergreen**: a current paper a person may have to show someone. It **proves who they are or what they own**, or it is a **contract, policy or official decision that is valid today**. **Archive**: every other document.
 - **`files/`**: the vault's folder for every binary file except an evergreen document's, such as photos, scans and audio. Git does not keep it, and search never reads it ([`SU24`](100-set-up-a-vault.md)).
 
 ```mermaid
@@ -65,7 +65,7 @@ flowchart TD
 - Documents uses the **vault's own area list** ([`IG20`](101-save-a-note.md)): a card sits in its document's area, such as health or work, and the card of a bundle with the bundles ([`IG49`](101-save-a-note.md)). There is no list of kinds of its own. ✅ `DC11`
 - **Archive cards** sit in `wiki/documents/archive/<year>/`, the year the document was issued. ✅ `DC28`
 - An **evergreen** document's file sits **next to its card, under the card's name**, in git, such as `wiki/documents/identity/passport-sam.pdf` next to `passport-sam.md`. It moves and is renamed with its card. Every **other** document's file is written once into `files/`, outside git, and never moved or renamed, such as `files/2026/11/payslip-3fa9c1.pdf`. Either way the card keeps the path and the fingerprint in git, and Core keeps the file **read-only**, so a program that opens it by mistake cannot change it. ✅ `DC26`
-- **Evergreen or archive is the model's call**, by this rule: a document is evergreen when it is a **current** paper someone may ask the person to show: an ID, a passport, a residence permit, a registration certificate, a birth or marriage certificate, a diploma, a current contract or insurance policy, a car's registration. Everything else is archive: payslips, bills, statements, letters, and any document that was **replaced**. Code never judges it. When unsure, it is archive. The model tells the Documents tool which when it adds a document, and code places it. After that, **the place is the truth**: there is no evergreen field. Switching a document between evergreen and archive is a move of its card and file, in one commit with Undo. ✅ `DC27`
+- **Evergreen or archive is the model's call**, by this rule: a document is evergreen when it is a **current** paper the person may have to show someone. It proves who they are or what they own, such as an ID, a licence, a birth certificate, a diploma or a car's title, or it is a contract, a policy or an official decision that is **valid today**. Everything else is archive, **also when someone might ask for it one day**: bills, receipts, guarantees, letters, statements, test results, papers of a company that is over, and any document that was **replaced**. Code never judges it. When unsure, it is archive. The model tells the Documents tool which when it adds a document, and code places it. After that, **the place is the truth**: there is no evergreen field. Switching a document between evergreen and archive is a move of its card and file, in one commit with Undo. ✅ `DC27`
 
 ## How do people use them?
 

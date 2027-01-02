@@ -34,9 +34,10 @@ const obj = (properties: Record<string, Schema>, required: string[] = [], descri
  * in its area, every other in the archive (DC27).
  */
 export const EVERGREEN_RULE =
-  "Say for each document whether it is evergreen: a current paper someone may ask the person to show, such as an ID, a passport, " +
-  "a residence permit, a registration certificate, a birth or marriage certificate, a diploma, a current contract or insurance policy, " +
-  "or a car's registration. Everything else is archive: payslips, bills, statements, letters, and any document that was replaced. " +
+  "Say for each document whether it is evergreen: a current paper the person may have to show someone. It proves who they are or what they own, " +
+  "such as an ID, a licence, a birth certificate, a diploma or a car's title, or it is a contract, a policy or an official decision that is valid today. " +
+  "Everything else is archive, also when someone might ask for it one day: bills, receipts, guarantees, letters, statements, test results, papers of a company " +
+  "that is over, and any document that was replaced. " +
   "When unsure, it is archive. An evergreen document needs its area; an archive one goes in the archive by the year it was issued.";
 
 const FACT = obj({

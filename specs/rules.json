@@ -3379,6 +3379,12 @@
     "unit": "H5",
     "test": "auto"
   },
+  "CH65": {
+    "page": "204-chats.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": "H5",
+    "test": "auto"
+  },
   "SL01": {
     "page": "205-slots.md",
     "heading": "Which chats stay running?",

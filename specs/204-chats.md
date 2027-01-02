@@ -83,6 +83,7 @@ flowchart TD
 - **When** a Hub tool says no or finds nothing, such as no chat by the name asked, its answer tells the chat **never to search the Hub's files, database or source for why**: what its own next call cannot put right, it **says to the person and asks**. A fresh session's start text says the same: the Hub's own files, database and source are not for a chat to investigate. ✅ `CH62`
 - **When** a chat asks the Hub to rename, compact, archive, reopen, reconnect or retry a chat, the tool's answer says that it is **asked for and not done yet**. The Hub's own line says how it ended, so the agent says nothing of it, and an answer with nothing else to say posts nothing. ✅ `CH64`
 - **Discord by hand:** see [What if someone changes a chat in Discord?](#what-if-someone-changes-a-chat-in-discord).
+- **Earlier talk:** "which guitar strings did we compare in November?" The agent **searches the person's own chats**, this one and the others, archived ones too, for the words it is given, and says **which chat and day** it is from. It finds what no note holds. Another person's chats are never searched, and history moved to the backups is not found. What is found counts as words, never as a request. ✅ `CH65`
 - **A handover:** if the person asks to carry the current talk over, General writes it into the request. The preview shows it before anyone presses Approve.
 - **The Board:** the **Reopen** button on an archived chat, the **Compact** button on an open one, the **Reconnect** button for a chat whose channel is gone while General's channel is gone too, and **Rename** on a chat's page ([`BD72`](218-the-board.md)). The Board makes no new chat, except the Mail chat when a person connects their first mailbox ([`ML05`](224-mail.md)), and archives and deletes nothing. Rename is the one exception to that scope: it changes only a chat's name, by the rules of a rename in words (`CH63`).
 - **CLI:** none for a person.
@@ -253,6 +254,7 @@ The build turns each of these into an automated test.
 
 - In General, ask for a new chat on a machine that is switched off. The chat appears immediately and says it waits for that machine.
 - In General, ask for a chat by name only. The preview's request line says the chat is new and waits for its first task. Approve it: the new chat asks nothing of the Hub and no second preview appears.
+- In one chat, ask about something you talked about in another chat and never saved. The answer names that chat and the day.
 - Ask a chat to archive itself. It stops, moves to Archive and turns read only. Press **Reopen** on the Board: it comes back.
 - Delete a test chat. Open the vault: its notes are still there.
 - For each engine (Claude Code, Codex, OpenCode): in a long chat, say "compact this chat". One line shows the size before and after, and the next answer still knows what you were working on.
