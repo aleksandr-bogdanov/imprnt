@@ -38,7 +38,7 @@ const OWN: Record<string, [LineKey, string?]> = {
   "hub/hub_message:send": ["stepMessageSend", "target"], "hub/hub_message:targets": ["stepMessageTargets"],
   "hub/chat_new": ["stepChatNew", "name"], "hub/chat_archive": ["stepChatArchive", "chat"], "hub/chat_reopen": ["stepChatReopen", "chat"],
   "hub/chat_rename": ["stepChatRename", "name"], "hub/chat_compact": ["stepChatCompact", "chat"], "hub/chat_harvest": ["stepChatHarvest"],
-  "hub/chat_reconnect": ["stepChatReconnect", "chat"], "hub/chat_delete": ["stepChatDelete", "chat"], "hub/chat_retry": ["stepChatRetry", "chat"],
+  "hub/chat_reconnect": ["stepChatReconnect", "chat"], "hub/chat_delete": ["stepChatDelete", "chat"], "hub/chat_find": ["stepChatFind", "words"], "hub/chat_retry": ["stepChatRetry", "chat"],
   "hub/chat_change": ["stepChatChange", "chat"],
 };
 

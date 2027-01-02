@@ -30,8 +30,8 @@ test("[DC13][DC09] the Documents tool's description says core builds no bundle, 
 
 test("[DC27] the Documents tool's description carries the rule for evergreen or archive, and add takes the model's word per part", () => {
   const d = said("documents");
-  expect(d).toContain("Say for each document whether it is evergreen: a current paper someone may ask the person to show, such as an ID, a passport, a residence permit, a registration certificate, a birth or marriage certificate, a diploma, a current contract or insurance policy, or a car's registration.");
-  expect(d).toContain("Everything else is archive: payslips, bills, statements, letters, and any document that was replaced.");
+  expect(d).toContain("Say for each document whether it is evergreen: a current paper the person may have to show someone. It proves who they are or what they own, such as an ID, a licence, a birth certificate, a diploma or a car's title, or it is a contract, a policy or an official decision that is valid today.");
+  expect(d).toContain("Everything else is archive, also when someone might ask for it one day: bills, receipts, guarantees, letters, statements, test results, papers of a company that is over, and any document that was replaced.");
   expect(d).toContain("When unsure, it is archive.");
   const part = (TOOLS.find((t) => t.name === "documents")!.inputSchema as any).properties.parts.items.properties;
   expect(part.evergreen.type).toBe("boolean");

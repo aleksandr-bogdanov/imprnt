@@ -46,6 +46,7 @@ export const STEP_LINES = {
   stepChatHarvest: board("harvesting this chat"),
   stepChatReconnect: board("reconnecting a chat"),
   stepChatDelete: board("asking to delete a chat"),
+  stepChatFind: board("searching earlier chats"),
   stepChatRetry: board("finishing a new chat"),
   stepChatChange: board("changing a chat's preset"),
   stepApp: board("{app}: {what}"),

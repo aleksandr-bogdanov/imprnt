@@ -1,7 +1,10 @@
 import type { SQL } from "bun";
 import { ask, correct, QUIET, QuestionRefused, type KindDeps, type QuestionRow } from "../chat/questions.ts";
 import { chatOf, renameRefusal, request, type RequestKind } from "../chat/lifecycle.ts";
+import { shownTime } from "../chat/turns.ts";
+import { searchMessages } from "../board/search.ts";
 import { timeOn } from "../daily.ts";
+import { holdsOutside, marked } from "../plugins/talk.ts";
 import { thisMachine } from "../machines/joined.ts";
 import { turnIn } from "../chat/asker.ts";
 import { nameKey } from "../chat/names.ts";
@@ -42,6 +45,7 @@ export const CHAT_TOOLS: HubTool[] = [
   }, additionalProperties: false } },
   { name: "chat_reconnect", description: line("mcpReconnectAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_delete", description: line("mcpDeleteAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
+  { name: "chat_find", description: line("mcpFindAbout"), inputSchema: { type: "object", properties: { words: { type: "string", description: line("mcpFindWordsArg") } }, required: ["words"], additionalProperties: false } },
   { name: "chat_retry", description: line("mcpRetryAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_change", description: line("mcpChangeWholeAbout"), inputSchema: { type: "object", properties: {
     chat: chatArg, setup: { type: "string", description: line("mcpSetupArg") }, model: { type: "string", description: line("mcpModelArg") }, effort: { type: "string", description: line("mcpEffortArg") },
@@ -92,6 +96,7 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
         return text(line("mcpNewAsked", { question: id, quiet: QUIET }));
       } catch (e) { if (e instanceof QuestionRefused) return text(e.said, true); throw e; }
     }
+    if (name === "chat_find") return await find(ctx, sql, person, args);
     if (name === "chat_harvest") return await harvest(ctx, sql, person, args, at);
     const chat = await target(sql, ctx, person, args.chat);
     if (typeof chat === "string") return text(chat, true);
@@ -179,6 +184,25 @@ async function change(deps: KindDeps, ctx: McpContext, chat: ChatRow, person: nu
     else await ask(deps, { chat: ctx.chat!, person, kind: "setup-change", proposal }, at);
   } catch (e) { if (e instanceof QuestionRefused) return text(e.said, true); throw e; }
   return text(line("mcpChangeAsked", { chat: chat.name, quiet: QUIET }));
+}
+
+/** How much of each match an agent reads: enough to answer from, in an answer of a few thousand words at most (CH65). */
+const FOUND = { before: 300, after: 900, most: 12 };
+
+/**
+ * What was said in the person's own chats, by its words (CH65): the Board's search (BD71) over their chats alone,
+ * without the message that asks. Each match is marked as data, since a message may quote a mail; a chat that reads one
+ * where outside words may stand holds them from then on (ML41).
+ */
+async function find(ctx: McpContext, sql: SQL, person: number, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const words = typeof args.words === "string" ? args.words : "";
+  const turn = await turnIn(sql, ctx.chat!, ctx.folder);
+  const found = await searchMessages(sql, words, { person, except: turn.message!, ...FOUND });
+  if (!found.hits.length) return text(line("mcpFindNone", { words: found.query }));
+  if (found.hits.some((h) => h.outside)) await holdsOutside(sql, ctx.chat!);
+  const zone = readSettings(ctx.home.settings).settings.timeZone;
+  const hits = found.hits.map((h) => `${line(h.answer ? "mcpFindAnswer" : "mcpFindMessage", { chat: h.name, time: shownTime(h.at, zone) })}\n${marked(h.snippet)}`);
+  return { content: [{ type: "text", text: [line("mcpFindHead"), ...hits, ...(found.more ? [line("mcpFindMore", { n: FOUND.most })] : [])].join("\n\n") }], isError: false };
 }
 
 /**
