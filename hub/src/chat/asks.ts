@@ -23,7 +23,7 @@ export function minutesWords(minutes: number): Line {
   return minutes % 60 === 0 ? line("timeHours", { count: minutes / 60 }) : line("timeMinutes", { count: minutes });
 }
 
-type NewChat = { what: string; name: string; person: number; from: number; /** The app it was asked in, where it is made (CH02); none on a preview from before Telegram had topics. */ platform?: Platform; machine: string; /** The machine as the preview calls it (IH14). */ machineName?: string; preset: string; follows?: boolean; model: string; engine: string; brief: string };
+type NewChat = { what: string; name: string; person: number; from: number; /** The app it was asked in, where it is made (CH02); Discord when a preview names none. */ platform?: Platform; machine: string; /** The machine as the preview calls it (IH14). */ machineName?: string; preset: string; follows?: boolean; model: string; engine: string; brief: string };
 
 /**
  * A new chat's preview (CH03): its name, the next free one with a line saying why when another chat uses it (CH55), its

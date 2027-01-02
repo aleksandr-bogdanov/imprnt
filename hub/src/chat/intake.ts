@@ -82,7 +82,7 @@ export async function intake(deps: IntakeDeps, platform: Platform, read: { messa
 }
 
 /**
- * A message in a topic no chat holds, such as one made before the Hub followed topics, or one whose making got no answer:
+ * A message in a topic no chat holds, such as one whose making got no answer:
  * nobody reads it there, so the person's General says so, once for the topic (CH61 X35).
  */
 async function noChatHere(tx: SQL, app: ChatApp | undefined, person: number, place: string, at: Date): Promise<void> {

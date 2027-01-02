@@ -118,6 +118,10 @@ test("[CH37][CH30][CH53] a topic deleted by hand is found gone by the next post,
   await h.run(30);
   expect(sends()).toBe(before + 1);
   expect(h.telegram.posts(SAM).filter((t) => t === asked)).toHaveLength(1);
+  // Its messages went with it, so an edit of one has nothing left to change and is not tried on.
+  const old = h.telegram.sent.find((m) => m.chat === chat.place)!.message_id;
+  h.telegram.sent = h.telegram.sent.filter((m) => m.chat !== chat.place);
+  expect(await appFor(h.t.home, "telegram", h.telegram.token).edit(chat.place, String(old), "late")).toMatchObject({ ok: false, gone: true });
   await press(h, "channel-gone", line("buttonReconnect"));
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.gone_at === null)).toBe(true);
   const now = (await chatNamed(h, "Recipes"))!;
