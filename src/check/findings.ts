@@ -275,7 +275,6 @@ export function see(vault: string, planned: FileWrite[] = []): Seen {
  * waits for the sweep and is not reported. A file is held as the sweep reads it, so Vault Check and the sweep agree.
  */
 function seeFiles(vault: string, notes: WikiNoteRead[], raw: string[], files: string[], namesOf: (p: string) => string[] | null, recordText: (p: string) => string | null, hashOf: (p: string) => string | null, add: (k: Kind, about: string[], words: string) => void, recordsLeftOut: boolean, isNote: (id: string) => boolean): void {
-  const mentioned = namesChanged(vault);
   const namedBy = new Map<string, string>();
   const roots = vaultRoots(vault);
   // A link that names a note, one under a folder named `files` included, names no file (SZ10). Notes come first.
@@ -290,19 +289,25 @@ function seeFiles(vault: string, notes: WikiNoteRead[], raw: string[], files: st
     ...notes.map((n): [string, string] => [n.title ?? basename(n.id), n.text.toLowerCase()]),
     ...raw.flatMap((p): [string, string][] => { const text = recordText(p); return text === null ? [] : [[basename(p), text.toLowerCase()]]; }),
   ]);
+  const unnamed: string[] = [];
   for (const path of files) {
     const sha = hashOf(path);
     if (sha === null) continue;
     const name = basename(path).toLowerCase();
-    const record = namedBy.get(path) ?? lowered().find(([, text]) => text.includes(name))?.[0];
+    // Its fingerprint names it too, as the sweep holds: a document made evergreen leaves its archive copy here, and its
+    // card then names only the copy beside it (DC26).
+    const token = fingerprintIn(name);
+    const record = namedBy.get(path) ?? lowered().find(([, text]) => text.includes(name) || (token !== undefined && text.includes(token)))?.[0];
     if (record !== undefined) {
       const short = fingerprintIn(path);
       if (short && !sha.startsWith(short)) add("file-changed", [path], line("fileChanged", { file: basename(path), record }));
-    } else if (!recordsLeftOut && !mentioned(basename(path))) {
+    } else if (!recordsLeftOut) {
       // A note in a folder left out may name the file (VC44).
-      add("file-unnamed", [path], line("fileUnnamed", { file: basename(path) }));
+      unnamed.push(path);
     }
   }
+  const mentioned = namesChanged(vault, unnamed.map((p) => basename(p)));
+  for (const path of unnamed) if (!mentioned.has(basename(path))) add("file-unnamed", [path], line("fileUnnamed", { file: basename(path) }));
 }
 
 /** A vault's folder, and for a branch's working copy, the vault it belongs to too, read from its `.git` file. */

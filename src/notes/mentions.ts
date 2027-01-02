@@ -13,29 +13,33 @@ export function holdsName(texts: readonly string[]): (name: string) => boolean {
   };
 }
 
-/** Full-context patches include both versions of touched text, even when the mention itself did not change. */
-export function namesChanged(vault: string, since?: Date): (name: string) => boolean {
-  let held: ReturnType<typeof holdsName> | undefined;
-  return (name) => {
-    if (!held) {
-      let inText = false;
-      // Binary files show as "Binary files differ" and hold no name. The patch is read line by line from its bytes, as
-      // a vault's whole history can pass the longest string the runtime can hold.
-      const r = gitBytes(vault, ["log", "--full-history", "-m", "--format=", "-p", "--no-renames",
-        "--unified=2147483647", ...(since ? [`--since-as-filter=${since.toISOString()}`] : []), "--", "wiki", "raw"]);
-      if (!r.ok) throw new CoreError("GIT_FAILED", `git log failed in ${vault}: ${r.stderr.trim()}`);
-      const lines: string[] = [];
-      for (let at = 0; at < r.out.length;) {
-        let end = r.out.indexOf(10, at);
-        if (end < 0) end = r.out.length;
-        const line = r.out.subarray(at, end).toString("utf8");
-        at = end + 1;
-        if (line.startsWith("diff --git ")) inText = false;
-        if (line.startsWith("@@ ")) { inText = true; continue; }
-        if (inText && /^[ +\-]/.test(line)) lines.push(line.slice(1));
+/**
+ * Which of these names the vault's text held in its history, or in the texts touched `since` then. Full-context patches
+ * include both versions of touched text, even when the mention itself did not change. Every name is looked for in one
+ * pass that holds one text at a time, as a vault's whole history is larger than the memory a runtime has. Binary files
+ * show as "Binary files differ" and hold no name.
+ */
+export function namesChanged(vault: string, names: readonly string[], since?: Date): Set<string> {
+  const found = new Set<string>();
+  if (!names.length) return found;
+  const r = gitBytes(vault, ["log", "--full-history", "-m", "--format=", "-p", "--no-renames",
+    "--unified=2147483647", ...(since ? [`--since-as-filter=${since.toISOString()}`] : []), "--", "wiki", "raw"]);
+  if (!r.ok) throw new CoreError("GIT_FAILED", `git log failed in ${vault}: ${r.stderr.trim()}`);
+  // With its full context a file is one hunk, and only a header line starts with these words: a text's own lines start
+  // with a space, a plus or a minus.
+  const HEADER = "diff --git ", HUNK = "\n@@ ";
+  for (let at = 0; at >= 0 && at < r.out.length && found.size < names.length;) {
+    const next = r.out.indexOf(`\n${HEADER}`, at);
+    const end = next < 0 ? r.out.length : next;
+    const hunk = r.out.indexOf(HUNK, at);
+    if (hunk >= 0 && hunk < end) {
+      const text = r.out.indexOf(10, hunk + 1);
+      if (text >= 0 && text < end) {
+        const holds = holdsName([r.out.subarray(text + 1, end).toString("utf8")]);
+        for (const name of names) if (!found.has(name) && holds(name)) found.add(name);
       }
-      held = holdsName(lines);
     }
-    return held(name);
-  };
+    at = next < 0 ? -1 : next + 1;
+  }
+  return found;
 }

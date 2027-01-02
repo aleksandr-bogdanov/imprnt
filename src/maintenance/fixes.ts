@@ -85,9 +85,9 @@ export function sweepFixes(tree: string, seen: Base, now: Date, days: number, pe
   if (!files.length) return [];
   const changed = cardFileChanges(tree);
   const cutoff = new Date(now.getTime() - days * 86_400_000);
-  const mentioned = namesChanged(tree, cutoff);
-  return files.filter((f) => changed.has(f) && changed.get(f)! < cutoff.getTime()
-    && !mentioned(basename(f))).map((f) => ({
+  const old = files.filter((f) => changed.has(f) && changed.get(f)! < cutoff.getTime());
+  const mentioned = namesChanged(tree, old.map((f) => basename(f)), cutoff);
+  return old.filter((f) => !mentioned.has(basename(f))).map((f) => ({
       key: `sweep:${f}`, what: W.swept(basename(f), days), small: true,
       writes: [{ path: f, remove: true }], rests: [f], reads: [],
     }));
