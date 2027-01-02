@@ -178,7 +178,7 @@ test("[RM11][RM12] a date whose printed weekday does not fit is not proposed, on
 }, 60_000);
 
 test("[RM02][RM09] an agent is told the day, the time and the zone with each message, and which reminder a reply is about, and one that was removed does not come again", async () => {
-  const { h, school, call, bot, on, jump } = await sams("2027-01-04T12:00:00Z");
+  const { h, sam, school, call, bot, on, jump } = await sams("2027-01-04T12:00:00Z");
   await on();
   await call({ action: "add", text: SIGN, date: "2027-01-05", time: "18:00" });
   await jump("2027-01-05T17:00:00Z");
@@ -189,9 +189,9 @@ test("[RM02][RM09] an agent is told the day, the time and the zone with each mes
   expect(read).toContain("[It is tuesday 2027-01-05, 18:00");
   // A paper that comes says what to do with its dates; words alone do not (RM15).
   expect(read).not.toContain(line("agentRemindersPaper"));
-  const [m] = await h.sql`insert into messages (chat, platform_id, person, kind, text, received_at) values (${school.id}, 'paper', ${sam}, 'person', '', ${h.t.clock.now()}) returning id`;
-  await h.sql`insert into files (message, ref, kind, name) values (${m.id}, 'f', 'photo', 'letter.jpg')`;
-  const brought = await bringNow({ sql: h.sql, clock: h.t.clock, zone: "Europe/Berlin", most: 1000 }, school, { id: Number(m.id), person: sam }, null, new AbortController().signal);
+  const [paper] = await h.sql`insert into messages (chat, platform_id, person, kind, text, received_at) values (${school.id}, 'paper', ${sam}, 'person', '', ${h.t.clock.now()}) returning id`;
+  await h.sql`insert into files (message, ref, kind, name) values (${paper.id}, 'f', 'photo', 'letter.jpg')`;
+  const brought = await bringNow({ sql: h.sql, clock: h.t.clock, zone: "Europe/Berlin", most: 1000 }, school, { id: Number(paper.id), person: sam }, null, new AbortController().signal);
   expect(brought.lines).toContain(line("agentRemindersPaper"));
   expect(read).toContain("Europe/Berlin");
   expect(read).toContain(line("agentRemindersReply", { id: 1 }));
