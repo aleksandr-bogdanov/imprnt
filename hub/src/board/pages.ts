@@ -413,7 +413,7 @@ export const CHOICE_NAMES: Record<string, LineKey> = {
 
 /** The notices of a press on a chat's page that say it did not happen: they stay until the page is read again. */
 const CHAT_REFUSALS: LineKey[] = ["settingsBad", "lineSetupChangeRefused", "chatNotArchived", "chatNotOpen", "chatNotGone", "jobStopNotSent", "storeUnreadable",
-  "chatRenameTelegram", "chatGeneralNamed", "chatRenameGone", "chatRenameNoName", "chatNameIsAgentId"];
+  "chatRenameTelegram", "chatGeneralNamed", "chatRenameGone", "chatRenameTopicGone", "chatRenameNoName", "chatNameIsAgentId"];
 export const saysLine = (notice: string, key: LineKey) => new RegExp(`^${line(key).replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\w+\}/g, "[\\s\\S]*")}$`).test(notice);
 
 /**

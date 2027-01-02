@@ -14,7 +14,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - A message that waits for a machine that is off or asleep can be **withdrawn** with a button. Deleting it in Discord or Telegram **does not withdraw it**. `MS32`
 
 Words on this page:
-- **Chat**: one Discord channel or one Telegram chat, with its own agent. A person's **entry chat** is the one where the Hub reaches them first.
+- **Chat**: one Discord channel, one Telegram chat or one topic of it ([`CH02`](204-chats.md)), with its own agent. A person's **entry chat** is the one where the Hub reaches them first.
 - **Turn**: one message in, one answer out, with what the person adds while it runs.
 - **Session**: the model process that answers a chat. A **fresh** session starts with no memory of the chat.
 - **Stamp**: a time the Hub writes when a message reaches a step: received, acked (the session took it), started (its first real step), answered (the answer is stored), delivered (the platform took every part).

@@ -74,6 +74,17 @@ async function target(sql: SQL, ctx: McpContext, person: number, name: unknown):
   return rows[0] ?? line("chatNotFound", { chat: name });
 }
 
+/**
+ * Whether the chat asks for a new one on Telegram while its bot has topics off, asked of Telegram now (CH02). Only the
+ * main machine holds the bot's token; elsewhere, and when Telegram does not answer, the chat's making finds it out.
+ */
+async function topicsOff(ctx: McpContext, sql: SQL): Promise<boolean> {
+  if ((await chatOf(sql, ctx.chat!))?.platform !== "telegram") return false;
+  const { appFor, tokenOf } = await import("../chat/runtime.ts");
+  const token = tokenOf(ctx.home, "telegram");
+  return token !== null && !(await appFor(ctx.home, "telegram", token).topicsOn().catch(() => true));
+}
+
 export async function chatTool(ctx: McpContext | undefined, name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (!ctx || ctx.chat === null) return text(line("mcpNoChat"), true);
   const clock = ctx.clock ?? systemClock;
@@ -84,6 +95,7 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
     const deps = { sql, settingsFile: ctx.home.settings, clock };
     const at = clock.now();
     if (name === "chat_new") {
+      if (await topicsOff(ctx, sql)) return text(line("topicsOff"), true);
       try {
         const proposal = { person, from: ctx.chat, name: args.name, brief: args.brief, machine: args.machine, setup: args.setup };
         if (args.question !== undefined) {

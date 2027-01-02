@@ -6,14 +6,18 @@
  * What a person sends: `bytes` are the file's own (a real voice note's audio), `size` what the platform says of its size,
  * `audio` an audio file sent as a file, `album` a media group, as Telegram sends each photo of an album.
  */
-export interface Say { photo?: boolean; voice?: boolean; document?: string; audio?: string; sticker?: boolean; live?: boolean; replyTo?: number; at?: Date; failFile?: number; bytes?: Uint8Array; size?: number; album?: string }
+export interface Say { photo?: boolean; voice?: boolean; document?: string; audio?: string; sticker?: boolean; live?: boolean; replyTo?: number; at?: Date; failFile?: number; bytes?: Uint8Array; size?: number; album?: string; /** A chain of replies in a group: a thread id with no topic (Bot API: message_thread_id, is_topic_message). */ thread?: number }
 
 export interface TgUpdate { update_id: number; message?: any; edited_message?: any; callback_query?: any }
 export interface Seen { method: string; body: any; at: number }
 
 export class FakeTelegram {
   readonly token = "424242:telegram-test-token";
-  readonly bot = { id: 424242, is_bot: true, first_name: "Hub", username: "lind_hub_bot", can_read_all_group_messages: false };
+  readonly bot = { id: 424242, is_bot: true, first_name: "Hub", username: "lind_hub_bot", can_read_all_group_messages: false, has_topics_enabled: false };
+  /** The topics of private chats, each by its place, "<chat>:<thread>", with its name (Bot API: createForumTopic). */
+  topics = new Map<string, string>();
+  /** The next topic is made, but its answer is lost on the way. */
+  loseTopicAnswer = false;
   users = new Map<number, { id: number; is_bot: false; first_name: string; last_name?: string }>();
   updates: TgUpdate[] = [];
   /** Every message people wrote, kept after its update is confirmed, as the chat keeps it. */
@@ -71,7 +75,7 @@ export class FakeTelegram {
   }
 
   /** A person writes in a chat (their private chat with the bot when `chat` is their own id). */
-  say(chat: number, from: number, text: string, opts: Say = {}): any {
+  say(chat: number | string, from: number, text: string, opts: Say = {}): any {
     const message = this.write(chat, from, text, opts);
     this.push({ message });
     return message;
@@ -80,10 +84,27 @@ export class FakeTelegram {
   /** A message written in a chat that the Hub never got as an update: one older than anything it read. */
   old(chat: number, from: number, text: string, opts: { photo?: boolean; at?: Date } = {}): any { return this.write(chat, from, text, opts); }
 
-  private write(chat: number, from: number, text: string, opts: Say): any {
+  /** A person, or the bot itself, makes or renames a topic: a service message in it, the bot's own handed out too. */
+  topic(chat: number, from: number, name: string, renames?: string): string {
+    const place = renames ?? `${chat}:${this.nextMessage}`;
+    this.topics.set(place, name);
+    const message = { message_id: this.nextMessage++, from: from === this.bot.id ? this.bot : this.users.get(from), ...this.at(place), date: Math.floor(Date.now() / 1000),
+      ...(renames ? { forum_topic_edited: { name } } : { forum_topic_created: { name, icon_color: 7322096 } }) };
+    this.push({ message });
+    return place;
+  }
+
+  /** The chat and the topic a message of a place carries. */
+  private at(place: number | string): { chat: { id: number; type: string }; message_thread_id?: number; is_topic_message?: true } {
+    const [chat, thread] = String(place).split(":");
+    return { chat: { id: Number(chat), type: Number(chat) > 0 ? "private" : "group" }, ...(thread ? { message_thread_id: Number(thread), is_topic_message: true as const } : {}) };
+  }
+
+  private write(place: number | string, from: number, text: string, opts: Say): any {
+    const chat = Number(String(place).split(":")[0]);
     const u = this.users.get(from) ?? { id: from, is_bot: false, first_name: `user${from}` };
     const message: any = {
-      message_id: this.nextMessage++, from: u, chat: { id: chat, type: chat > 0 ? "private" : "group" },
+      message_id: this.nextMessage++, from: u, ...this.at(place), ...(opts.thread ? { message_thread_id: opts.thread } : {}),
       date: Math.floor((opts.at ?? new Date()).getTime() / 1000),
     };
     const file = (prefix: string) => { const id = `${prefix}-${message.message_id}`; this.files.set(id, { bytes: opts.bytes ?? new TextEncoder().encode(`bytes of ${id}`), fail: opts.failFile ?? 0 }); return id; };
@@ -103,7 +124,7 @@ export class FakeTelegram {
     if (opts.photo || opts.voice || opts.document || opts.live || opts.audio) { if (text) message.caption = text; } else if (!opts.sticker) message.text = text;
     if (opts.replyTo !== undefined) {
       const replied = this.written.find((m) => m.message_id === opts.replyTo && m.chat.id === chat)
-        ?? this.sent.filter((s) => s.chat === String(chat) && s.message_id === opts.replyTo).map((s) => ({ message_id: s.message_id, from: this.bot, chat: { id: chat }, text: s.text }))[0];
+        ?? this.sent.filter((s) => s.chat === String(place) && s.message_id === opts.replyTo).map((s) => ({ message_id: s.message_id, from: this.bot, chat: { id: chat }, text: s.text }))[0];
       message.reply_to_message = replied;
     }
     this.written.push(message);
@@ -118,7 +139,7 @@ export class FakeTelegram {
     const m = this.sent.find((x) => x.chat === String(chat) && x.message_id === messageId)!;
     const u = this.users.get(from) ?? { id: from, is_bot: false, first_name: `user${from}` };
     const id = `query-${this.nextQuery++}`;
-    this.push({ callback_query: { id, from: u, chat_instance: "1", data, message: { message_id: m.message_id, from: this.bot, chat: { id: Number(chat), type: Number(chat) > 0 ? "private" : "group" }, date: 0, text: m.text } } });
+    this.push({ callback_query: { id, from: u, chat_instance: "1", data, message: { message_id: m.message_id, from: this.bot, ...this.at(chat), date: 1, text: m.text } } });
     return id;
   }
 
@@ -183,7 +204,27 @@ export class FakeTelegram {
     this.requests.push({ method: m[2]!, body, at: this.now().getTime() });
     if (m[1] !== this.token) return this.no(401, "Unauthorized");
     if (this.failMethods.has(m[2]!) || this.failPlaces.has(String(body.chat_id))) return this.no(502, "Bad Gateway");
+    // A bot's message is kept under its place; an edit or a delete names only its chat.
+    const place = body.message_thread_id ? `${body.chat_id}:${body.message_thread_id}` : String(body.chat_id);
+    const inChat = (x: { chat: string }) => x.chat.split(":")[0] === String(body.chat_id);
+    if (/^send(Message|Photo|Document)$/.test(m[2]!) && body.message_thread_id && !this.topics.has(place)) return this.no(400, "Bad Request: message thread not found");
     switch (m[2]) {
+      case "createForumTopic": {
+        if (!this.bot.has_topics_enabled) return this.no(400, "Bad Request: the chat is not a forum");
+        const made = this.topic(Number(body.chat_id), this.bot.id, body.name);
+        if (this.loseTopicAnswer) { this.loseTopicAnswer = false; return this.no(502, "Bad Gateway"); }
+        return this.ok({ message_thread_id: Number(made.split(":")[1]), name: body.name, icon_color: 7322096 });
+      }
+      case "editForumTopic": {
+        if (!this.topics.has(place)) return this.no(400, "Bad Request: TOPIC_ID_INVALID");
+        this.topic(Number(body.chat_id), this.bot.id, body.name, place);
+        return this.ok(true);
+      }
+      case "deleteForumTopic": {
+        if (!this.topics.delete(place)) return this.no(400, "Bad Request: TOPIC_ID_INVALID");
+        this.sent = this.sent.filter((x) => x.chat !== place);
+        return this.ok(true);
+      }
       case "getMe": return this.ok(this.bot);
       case "getUpdates": {
         const offset = Number(body.offset ?? 0);
@@ -204,27 +245,27 @@ export class FakeTelegram {
         return this.ok(out);
       }
       case "sendMessage": {
-        const chat = String(body.chat_id);
+        const chat = place;
         if (this.onPost) await this.onPost(chat, body.text);
         if (this.failing && this.failing.times > 0) { this.failing.times--; return this.no(this.failing.code, this.failing.code === 429 ? "Too Many Requests: retry after 5" : "Bad Gateway"); }
         if (typeof body.text !== "string" || !body.text || body.text.length > 4096) return this.no(400, "Bad Request: message is too long");
         const sent = { chat, text: body.text, message_id: this.nextMessage++, at: this.now().getTime(), ...(body.entities ? { entities: body.entities } : {}), ...(body.reply_markup ? { reply_markup: body.reply_markup } : {}) };
         this.sent.push(sent);
         this.typingSeen.push({ chat, at: this.now().getTime(), kind: "message" });
-        return this.ok({ message_id: sent.message_id, from: this.bot, chat: { id: Number(chat) }, date: Math.floor(Date.now() / 1000), text: body.text });
+        return this.ok({ message_id: sent.message_id, from: this.bot, ...this.at(chat), date: Math.floor(Date.now() / 1000), text: body.text });
       }
       case "sendPhoto": {
         // A photo "must be at most 10 MB in size" (Bot API: sendPhoto).
-        const chat = String(body.chat_id);
+        const chat = place;
         if (this.failing && this.failing.times > 0) { this.failing.times--; return this.no(this.failing.code, "Bad Gateway"); }
         if (typeof body.photo !== "object") return this.no(400, "Bad Request: there is no photo in the request");
         if (body.photo.bytes.length > 10 * 1024 * 1024) return this.no(400, "Bad Request: PHOTO_INVALID_DIMENSIONS");
         const sent = { chat, text: String(body.caption ?? ""), message_id: this.nextMessage++, photo: withBytes({ name: body.photo.name }, body.photo.bytes) };
         this.sent.push(sent);
-        return this.ok({ message_id: sent.message_id, from: this.bot, chat: { id: Number(chat) }, date: Math.floor(Date.now() / 1000) });
+        return this.ok({ message_id: sent.message_id, from: this.bot, ...this.at(chat), date: Math.floor(Date.now() / 1000) });
       }
       case "sendDocument": {
-        const chat = String(body.chat_id);
+        const chat = place;
         if (this.failing && this.failing.times > 0) { this.failing.times--; return this.no(this.failing.code, "Bad Gateway"); }
         if (typeof body.document !== "object") return this.no(400, "Bad Request: there is no document in the request");
         // "Bots can currently send files of any type of up to 50 MB in size" (Bot API: sendDocument).
@@ -232,13 +273,13 @@ export class FakeTelegram {
         const sent = { chat, text: String(body.caption ?? ""), message_id: this.nextMessage++, document: body.document };
         this.sent.push(sent);
         this.typingSeen.push({ chat, at: this.now().getTime(), kind: "message" });
-        return this.ok({ message_id: sent.message_id, from: this.bot, chat: { id: Number(chat) }, date: Math.floor(Date.now() / 1000) });
+        return this.ok({ message_id: sent.message_id, from: this.bot, ...this.at(chat), date: Math.floor(Date.now() / 1000) });
       }
       case "sendChatAction":
-        if (body.action === "typing") this.typingSeen.push({ chat: String(body.chat_id), at: this.now().getTime(), kind: "typing" });
+        if (body.action === "typing") this.typingSeen.push({ chat: place, at: this.now().getTime(), kind: "typing" });
         return this.ok(true);
       case "editMessageText": {
-        const x = this.sent.find((y) => y.chat === String(body.chat_id) && y.message_id === Number(body.message_id));
+        const x = this.sent.find((y) => inChat(y) && y.message_id === Number(body.message_id));
         if (!x) return this.no(400, "Bad Request: message to edit not found");
         if (this.failing && this.failing.times > 0) { this.failing.times--; return this.no(this.failing.code, "Bad Gateway"); }
         if (typeof body.text !== "string" || !body.text || body.text.length > 4096) return this.no(400, "Bad Request: message is too long");
@@ -250,15 +291,15 @@ export class FakeTelegram {
         if (body.entities) x.entities = body.entities; else delete x.entities;
         if (markup) x.reply_markup = markup; else delete x.reply_markup;
         this.edits.push({ chat: x.chat, message_id: x.message_id, text: x.text, ...(markup ? { reply_markup: markup } : {}) });
-        return this.ok({ message_id: x.message_id, chat: { id: Number(x.chat) }, text: x.text });
+        return this.ok({ message_id: x.message_id, ...this.at(x.chat), text: x.text });
       }
       case "pinChatMessage": return this.ok(true);
       case "deleteMessage": {
         // A message can only be deleted if it was sent less than 48 hours ago (Bot API: deleteMessage); the words are this fake's.
-        const old = this.sent.find((y) => y.chat === String(body.chat_id) && y.message_id === Number(body.message_id));
+        const old = this.sent.find((y) => inChat(y) && y.message_id === Number(body.message_id));
         if (old?.at !== undefined && this.now().getTime() - old.at >= 48 * 3_600_000) return this.no(400, "Bad Request: message can't be deleted");
         const before = this.sent.length;
-        this.sent = this.sent.filter((y) => !(y.chat === String(body.chat_id) && y.message_id === Number(body.message_id)));
+        this.sent = this.sent.filter((y) => !(inChat(y) && y.message_id === Number(body.message_id)));
         return before === this.sent.length ? this.no(400, "Bad Request: message to delete not found") : this.ok(true);
       }
       case "answerCallbackQuery": {

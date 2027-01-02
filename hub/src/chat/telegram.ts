@@ -1,9 +1,26 @@
 import { blocks } from "./split.ts";
-import { forGood, HUB_LINES, LIMITS, PlatformError, type Button, type ChatApp, type Done, type Incoming, type IncomingFile, type Missing, type Posted, type Press, type Read, type Replied, type Shape, type Upload } from "./app.ts";
+import { forGood, HUB_LINES, LIMITS, PlatformError, type Button, type ChatApp, type Done, type Incoming, type IncomingFile, type Missing, type Posted, type Press, type Read, type Replied, type Shape, type TopicChange, type Upload } from "./app.ts";
 
 // Telegram through the Bot API: `getUpdates` with a timeout waits on the platform for the next message, so a message
 // arrives as soon as it is sent and no connection stays open between reads (MS29). One stream holds every chat of the
 // bot; an update is confirmed by the next call's offset, which the Hub passes only once the messages are stored.
+
+/**
+ * A topic of a person's private chat with the bot is a place of its own, `<chat id>:<thread id>`; everywhere else a place
+ * is the chat's id alone. Only this file takes one apart.
+ */
+export const isTopic = (place: string | null): boolean => !!place?.includes(":");
+const chatId = (place: string): string => place.split(":")[0]!;
+/** Where a send goes: the chat, and its topic when the place is one (Bot API: message_thread_id of sendMessage). */
+const target = (place: string) => ({ chat_id: chatId(place), ...(isTopic(place) ? { message_thread_id: Number(place.split(":")[1]) } : {}) });
+/** A message's place. In a group a thread id also marks a chain of replies, so only a private chat's topic is a place. */
+const placeOf = (m: any): string => m.chat.type === "private" && m.is_topic_message === true ? `${m.chat.id}:${m.message_thread_id}` : String(m.chat.id);
+
+/**
+ * A post to a topic that is not there any more. The docs give no words for it; these are the Bot API server's own, in
+ * its public source (tdlib/telegram-bot-api, Client.cpp: TdOnCheckForumTopicCallback).
+ */
+const TOPIC_GONE = /message thread not found/i;
 
 export class Telegram implements ChatApp {
   readonly platform = "telegram" as const;
@@ -44,18 +61,23 @@ export class Telegram implements ChatApp {
     }, opts.signal) as any[];
     const messages: Incoming[] = [];
     const presses: Press[] = [];
+    const topics: TopicChange[] = [];
     let next = cursor;
     for (const u of updates) {
       next = String(Number(u.update_id) + 1);
       const m = u.message ?? u.edited_message;
-      if (m) messages.push(toIncoming(m, !!u.edited_message, this.botId()));
+      // A topic made or renamed comes as a service message, which holds no words (Bot API: ForumTopicCreated,
+      // ForumTopicEdited, whose name is there only when it changed); the bot's own are no change a person made.
+      const change = m && isTopic(placeOf(m)) ? m.forum_topic_created ?? m.forum_topic_edited : undefined;
+      if (change) { if (change.name && m.from?.is_bot !== true) topics.push({ place: placeOf(m), account: String(m.from?.id ?? ""), name: String(change.name) }); }
+      else if (m) messages.push(toIncoming(m, !!u.edited_message, this.botId()));
       // A button press: a callback query with the button's data, from the person who pressed (Bot API: CallbackQuery).
       const q = u.callback_query;
       if (q && typeof q.data === "string" && q.message) {
-        presses.push({ id: String(q.id), place: String(q.message.chat.id), message: String(q.message.message_id), account: String(q.from?.id ?? ""), data: q.data });
+        presses.push({ id: String(q.id), place: placeOf(q.message), message: String(q.message.message_id), account: String(q.from?.id ?? ""), data: q.data });
       }
     }
-    return { messages, presses, cursor: next };
+    return { messages, presses, topics, cursor: next };
   }
 
   /** The bot's own id, the number its token starts with (Bot API: authorizing your bot). */
@@ -66,7 +88,7 @@ export class Telegram implements ChatApp {
    * place of a parse mode so nothing in the text needs escaping (Bot API: sendMessage, MessageEntity).
    */
   async post(place: string, text: string, opts: Shape = {}): Promise<Posted> {
-    return await this.sent(() => this.call("sendMessage", { chat_id: place, ...shaped(text, opts), link_preview_options: { is_disabled: true }, ...(opts.silent ? { disable_notification: true } : {}) }));
+    return await this.sent(() => this.call("sendMessage", { ...target(place), ...shaped(text, opts), link_preview_options: { is_disabled: true }, ...(opts.silent ? { disable_notification: true } : {}) }));
   }
 
   /**
@@ -74,15 +96,18 @@ export class Telegram implements ChatApp {
    * nothing is no failure; Telegram's words for it ("message is not modified") are not in its docs and unverified here.
    */
   async edit(place: string, id: string, text: string, opts: Shape = {}): Promise<Posted> {
-    const r = await this.sent(() => this.call("editMessageText", { chat_id: place, message_id: Number(id), ...shaped(text, opts), reply_markup: keyboard(opts.buttons ?? []), link_preview_options: { is_disabled: true } }));
-    return !r.ok && /message is not modified/i.test(r.cause) ? { ok: true, id } : r.ok ? { ok: true, id } : r;
+    const r = await this.sent(() => this.call("editMessageText", { chat_id: chatId(place), message_id: Number(id), ...shaped(text, opts), reply_markup: keyboard(opts.buttons ?? []), link_preview_options: { is_disabled: true } }));
+    if (r.ok || /message is not modified/i.test(r.cause)) return { ok: true, id };
+    // A topic deleted by hand takes its messages with it, so an edit still waiting when its chat is reconnected has
+    // nothing left to change; the words are the API server's own (Client.cpp: TdOnCheckMessageCallback).
+    return isTopic(place) && /message to edit not found/i.test(r.cause) ? { ...r, gone: true } : r;
   }
 
-  async pin(place: string, id: string): Promise<void> { await this.call("pinChatMessage", { chat_id: place, message_id: Number(id), disable_notification: true }).catch(() => {}); }
+  async pin(place: string, id: string): Promise<void> { await this.call("pinChatMessage", { chat_id: chatId(place), message_id: Number(id), disable_notification: true }).catch(() => {}); }
 
   async remove(place: string, id: string): Promise<Done> {
     // A message already gone is gone; Telegram's words for it ("message to delete not found") are unverified here.
-    try { await this.call("deleteMessage", { chat_id: place, message_id: Number(id) }); return "done"; } catch (e) {
+    try { await this.call("deleteMessage", { chat_id: chatId(place), message_id: Number(id) }); return "done"; } catch (e) {
       return e instanceof PlatformError && /message to delete not found/i.test(e.said) ? "done" : forGood(e) ? "refused" : "failed";
     }
   }
@@ -103,7 +128,7 @@ export class Telegram implements ChatApp {
   /** A file a chat sends: a picture through sendPhoto, anything else through sendDocument, multipart (Bot API: sending files). */
   async postUpload(place: string, file: Upload, caption: string): Promise<Posted> {
     const form = new FormData();
-    form.set("chat_id", place);
+    for (const [k, v] of Object.entries(target(place))) form.set(k, String(v));
     if (caption) form.set("caption", caption);
     form.set(file.photo ? "photo" : "document", new File([file.bytes], file.name));
     return await this.sent(() => this.call(file.photo ? "sendPhoto" : "sendDocument", form));
@@ -115,13 +140,13 @@ export class Telegram implements ChatApp {
       return { ok: true, id: String(m.message_id) };
     } catch (e) {
       // A post whose connection broke may have reached Telegram.
-      if (e instanceof PlatformError) return { ok: false, cause: e.status ? `${e.status} ${e.said}` : e.said, unsure: e.status === 0 || e.status >= 500 };
+      if (e instanceof PlatformError) return { ok: false, cause: e.status ? `${e.status} ${e.said}` : e.said, unsure: e.status === 0 || e.status >= 500, ...(TOPIC_GONE.test(e.said) ? { placeGone: true } : {}) };
       return { ok: false, cause: this.hide(e, this.token).message, unsure: true };
     }
   }
 
   async typing(place: string): Promise<void> {
-    await this.call("sendChatAction", { chat_id: place, action: "typing" }).catch(() => {});
+    await this.call("sendChatAction", { ...target(place), action: "typing" }).catch(() => {});
   }
 
   async download(file: IncomingFile, opts: { signal?: AbortSignal } = {}): Promise<Uint8Array> {
@@ -165,6 +190,22 @@ export class Telegram implements ChatApp {
     }
     return out;
   }
+
+  /**
+   * Whether the bot has topics on in private chats (Bot API: getMe, has_topics_enabled), asked each time, so a change in
+   * BotFather counts at once.
+   */
+  async topicsOn(): Promise<boolean> { return (await this.call("getMe", {}, AbortSignal.timeout(10_000))).has_topics_enabled === true; }
+
+  /** Makes a topic in a person's private chat with the bot, and gives its place (Bot API: createForumTopic). */
+  async makeTopic(chat: string, name: string): Promise<string> {
+    return `${chat}:${(await this.call("createForumTopic", { chat_id: chat, name })).message_thread_id}`;
+  }
+
+  async renameTopic(place: string, name: string): Promise<void> { await this.call("editForumTopic", { ...target(place), name }); }
+
+  /** Deletes a topic "along with all its messages" (Bot API: deleteForumTopic). */
+  async deleteTopic(place: string): Promise<void> { await this.call("deleteForumTopic", target(place)); }
 
   async me(): Promise<{ id: string } | null> {
     try { return { id: String((await this.call("getMe")).id) }; } catch (e) { if (e instanceof PlatformError && e.status === 401) return null; throw e; }
@@ -226,14 +267,15 @@ function filesOf(m: any): IncomingFile[] {
 }
 
 function toIncoming(m: any, edit: boolean, me: string): Incoming {
-  // The original of a reply comes whole with it (Bot API: Message.reply_to_message).
-  const r = m.reply_to_message;
+  // The original of a reply comes whole with it (Bot API: Message.reply_to_message). A topic's opening message holds
+  // no words, so a message that names it answers nothing.
+  const r = m.reply_to_message?.forum_topic_created ? undefined : m.reply_to_message;
   const replied: Replied | null = r ? {
     id: String(r.message_id), account: String(r.from?.id ?? ""), own: String(r.from?.id ?? "") === me, text: String(r.text ?? r.caption ?? ""),
     sentAt: new Date(Number(r.date ?? 0) * 1000), files: filesOf(r),
   } : null;
   return {
-    id: String(m.message_id), place: String(m.chat.id), account: String(m.from?.id ?? ""), name: [m.from?.first_name, m.from?.last_name].filter(Boolean).join(" ") || String(m.from?.username ?? ""), own: m.from?.is_bot === true,
+    id: String(m.message_id), place: placeOf(m), account: String(m.from?.id ?? ""), name: [m.from?.first_name, m.from?.last_name].filter(Boolean).join(" ") || String(m.from?.username ?? ""), own: m.from?.is_bot === true,
     text: String(m.text ?? m.caption ?? ""), sentAt: new Date(Number(m.date) * 1000),
     replyTo: r ? String(r.message_id) : null, replied, files: filesOf(m), edit,
     // An album's photos come as separate messages with one media_group_id (Bot API: Message.media_group_id).

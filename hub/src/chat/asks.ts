@@ -6,6 +6,8 @@ import { readSettings, saveAgents, underSettingsLock } from "../settings/setting
 import { line, type Line } from "../text/catalog.ts";
 import { chatOf, chooseSetup, request, STEPS } from "./lifecycle.ts";
 import { AGENT_ID, freeName, nameKey, taken } from "./names.ts";
+import type { Platform } from "./app.ts";
+import { isTopic } from "./telegram.ts";
 import { claim, QuestionRefused, registerKind, type KindDeps } from "./questions.ts";
 import { cannotRun, copyEffortUnlisted, machineNamed, machines, resolveChange, type Asked } from "./setup.ts";
 
@@ -21,7 +23,7 @@ export function minutesWords(minutes: number): Line {
   return minutes % 60 === 0 ? line("timeHours", { count: minutes / 60 }) : line("timeMinutes", { count: minutes });
 }
 
-type NewChat = { what: string; name: string; person: number; from: number; machine: string; /** The machine as the preview calls it (IH14). */ machineName?: string; preset: string; follows?: boolean; model: string; engine: string; brief: string };
+type NewChat = { what: string; name: string; person: number; from: number; /** The app it was asked in, where it is made (CH02); Discord when a preview names none. */ platform?: Platform; machine: string; /** The machine as the preview calls it (IH14). */ machineName?: string; preset: string; follows?: boolean; model: string; engine: string; brief: string };
 
 /**
  * A new chat's preview (CH03): its name, the next free one with a line saying why when another chat uses it (CH55), its
@@ -33,7 +35,6 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   const person = Number(p.person);
   const from = await chatOf(deps.sql, Number(p.from));
   if (!from) throw new QuestionRefused(line("mcpNoChat"));
-  if (from.platform !== "discord") throw new QuestionRefused(line("chatsOnlyDiscord"));
   const agents = readSettings(deps.settingsFile).agents;
   const own = presetFor(agents, String(person));
   const words = typeof p.setup === "string" ? p.setup.trim() : "";
@@ -63,7 +64,7 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   const name = existing === undefined ? wanted : await freeName(deps.sql, existing);
   const brief = (typeof p.brief === "string" && p.brief.trim()) || line("lineBriefOnlyName", { chat: name });
   // A chat whose ask names no preset follows its person's default (EN37).
-  const subject: NewChat = { what: name, name, person, from: from.id, machine, machineName, preset: presetId(preset), follows: !words, model: preset.model, engine: preset.engine, brief };
+  const subject: NewChat = { what: name, name, person, from: from.id, platform: from.platform, machine, machineName, preset: presetId(preset), follows: !words, model: preset.model, engine: preset.engine, brief };
   // The brief stands apart as a quote; the empty line closes it, so what follows is not read as part of it.
   const quoted = (text: string) => `${text.split("\n").map((l) => `> ${l}`).join("\n")}\n`;
   const shows = [
@@ -71,8 +72,11 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
     ...(existing !== undefined ? [line("lineNameUsed", { name: existing, other: name })] : []),
     line("lineChatPreviewAsk"),
   ].join("\n");
-  return { shows, subject, snapshot: "free" };
+  return { shows: shownOn(from.platform, shows), subject, snapshot: "free" };
 }
+
+/** A preview's words where it is shown: Telegram gets a question as plain text, so the marks Discord draws are left out. */
+const shownOn = <T extends string>(platform: Platform | undefined, text: T): T => platform === "telegram" ? text.replace(/^(### |-# |> )/gm, "").replaceAll("**", "") as T : text;
 
 registerKind("new-chat", {
   ownTool: true,
@@ -80,8 +84,8 @@ registerKind("new-chat", {
   /** The preview's own message follows the chat: being made, then there to open (CH07). */
   settled(q) {
     const n = q.subject as unknown as NewChat & { place?: string };
-    if (q.state === "approved") return n.place ? line("lineChatMade", { chat: "<#" + n.place + ">", machine: n.machineName ?? n.machine }) : line("lineChatMaking", { chat: n.name, machine: n.machineName ?? n.machine });
-    return q.state === "withdrawn" ? line("lineChatNotMade", { chat: n.name }) : null;
+    if (q.state === "approved") return shownOn(n.platform, n.place ? line("lineChatMade", { chat: n.platform === "telegram" ? n.name : "<#" + n.place + ">", machine: n.machineName ?? n.machine }) : line("lineChatMaking", { chat: n.name, machine: n.machineName ?? n.machine }));
+    return q.state === "withdrawn" ? shownOn(n.platform, line("lineChatNotMade", { chat: n.name })) : null;
   },
   /** Still free, and its setup still there: else the yes is stale and nothing is made (AP19). */
   async current(deps, s) {
@@ -95,10 +99,11 @@ registerKind("new-chat", {
     if (!mine) return;
     const n = mine.subject as unknown as NewChat;
     const at = deps.clock.now();
-    const server = await personServer(deps.sql, n.person);
+    const platform = n.platform ?? "discord";
+    const server = platform === "discord" ? await personServer(deps.sql, n.person) : null;
     await deps.sql.begin(async (tx) => {
       const made = await tx`insert into chats (person, platform, place, server, name, name_key, machine, preset, preset_follows, model, engine, state, added_at)
-                            values (${n.person}, 'discord', null, ${server}, ${n.name}, ${nameKey(n.name)}, ${n.machine}, ${n.preset}, ${n.follows ?? false}, null, ${n.engine}, 'making', ${at})
+                            values (${n.person}, ${platform}, null, ${server}, ${n.name}, ${nameKey(n.name)}, ${n.machine}, ${n.preset}, ${n.follows ?? false}, null, ${n.engine}, 'making', ${at})
                             on conflict (name_key) where not general do nothing returning id` as { id: number }[];
       if (!made[0]) { await tx`update questions set state = 'stale' where id = ${mine.id}`; return; }
       const chat = Number(made[0].id);
@@ -110,8 +115,8 @@ registerKind("new-chat", {
 });
 
 /**
- * A delete preview (CH21): what goes, what stays, and which machine holds copies; on Telegram that the chat itself
- * stays (CH25). It works for the Delete preview time and then expires (CH60). Its snapshot is the chat's identity only,
+ * A delete preview (CH21): what goes, what stays, and which machine holds copies; for a Telegram chat that is no
+ * topic, that the chat itself stays (CH25). It works for the Delete preview time and then expires (CH60). Its snapshot is the chat's identity only,
  * so what is written after the preview goes with it.
  */
 registerKind("delete", {
@@ -123,7 +128,7 @@ registerKind("delete", {
     const minutes = readSettings(deps.settingsFile).settings.deletePreviewTime;
     const count = (await deps.sql`select count(*)::int as n from messages where chat = ${chat.id} and kind <> 'replied'` as { n: number }[])[0]!.n;
     return {
-      shows: line("lineDeletePreview", { chat: chat.name, count, telegram: chat.platform === "telegram" ? line("lineDeleteTelegram") : "", machines: chat.machine, time: minutesWords(minutes) }),
+      shows: line("lineDeletePreview", { chat: chat.name, count, telegram: chat.platform === "telegram" && !isTopic(chat.place) ? line("lineDeleteTelegram") : "", machines: chat.machine, time: minutesWords(minutes) }),
       subject: { what: chat.name, chat: chat.id }, snapshot: String(chat.id),
       expiresAt: new Date(deps.clock.now().getTime() + minutes * 60_000), expiredLine: "questionDeleteExpired" as const,
     };

@@ -114,7 +114,7 @@ export const MAIL_LINES = {
   mailPasswordLabel: board("App password"),
   mailPasswordChange: board("Change the app password"),
   mailChatLabel: board("Chat for mail with no chat of its own"),
-  mailChatAboutTelegram: board("On Telegram, add the bot to a group for the mail first, then pick it here."),
+  mailChatAboutTelegram: board("On Telegram, ask the bot for a new chat for the mail first, then pick it here."),
   mailChatNew: board("A new chat called Mail"),
   mailChatNone: board("Not picked"),
   mailChatName: board("Mail"),

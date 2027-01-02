@@ -8,7 +8,8 @@ import { raiseIn } from "../store/store.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import type { ChatApp, FileKind, Incoming, IncomingFile, Platform, Replied } from "./app.ts";
 import { asJob } from "./jobs.ts";
-import { storeLine, toGeneral, type ChatRow } from "./posts.ts";
+import { isTopic } from "./telegram.ts";
+import { entryChat, storeLine, toGeneral, type ChatRow } from "./posts.ts";
 import { downloadFailed, fileCause, mediaArrived, rawCause, saveBytes, tooBig } from "../voice/media.ts";
 
 // How a message gets in (MS01 MS02 MS03 MS04 MS26): stored before anything else happens, with its received stamp and
@@ -42,6 +43,7 @@ export async function intake(deps: IntakeDeps, platform: Platform, read: { messa
         alarms.push({ account: m.account, name: m.name || m.account });
         continue;
       }
+      if (!chat && isTopic(m.place)) await noChatHere(tx, deps.apps[platform], person, m.place, at);
       if (!chat || (platform === "discord" && person !== Number(chat.person))) continue;
       // An edit is never followed: the chat keeps the first version (MS03).
       if (m.edit) { deps.log.write("debug", "logEdit", { chat: chat.name }); continue; }
@@ -66,7 +68,9 @@ export async function intake(deps: IntakeDeps, platform: Platform, read: { messa
       // An archived chat may remain writable after a Discord refusal; acknowledge its waiting message (CH15 CH18).
       if (chat.state === "archived") await storeLine(tx, deps.apps[platform], chat, "lineArchivedTelegram", {}, at, made[0]!.id);
       if (m.replied) await storeReplied(tx, deps.home, deps.apps[platform], platform, chat, m.replied, at);
-      await tx`update chats set last_message_at = ${at} where id = ${chat.id}`;
+      // A message from a Telegram topic shows it is there, whatever a post found before (CH37).
+      await tx`update chats set last_message_at = ${at}, gone_at = case when platform = 'telegram' then null else gone_at end,
+               gone_asked = gone_asked and platform <> 'telegram' where id = ${chat.id}`;
       taken.add(m.place);
     }
     if (chatId !== null) await tx`update chats set cursor = ${read.cursor}, read_at = ${readStarted ?? at} where id = ${chatId}`;
@@ -75,6 +79,16 @@ export async function intake(deps: IntakeDeps, platform: Platform, read: { messa
   });
   // Typing shows as soon as a message is in, while it may still wait for its files or for an earlier turn (MS29).
   for (const place of taken) void deps.apps[platform]?.typing(place);
+}
+
+/**
+ * A message in a topic no chat holds, such as one whose making got no answer:
+ * nobody reads it there, so the person's General says so, once for the topic (CH61 X35).
+ */
+async function noChatHere(tx: SQL, app: ChatApp | undefined, person: number, place: string, at: Date): Promise<void> {
+  const first = await tx`insert into told (cause, person, at) values (${`telegram-topic|${place}`}, ${person}, ${at}) on conflict do nothing returning person`;
+  const general = first.length ? await entryChat(tx, person) : null;
+  if (general) await storeLine(tx, app, general, "lineTopicNoChat", {}, at);
 }
 
 /** The household's person an account belongs to, or null for anyone else: for a message and for a press alike. */

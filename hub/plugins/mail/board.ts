@@ -36,7 +36,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
   const own = presetFor(agents, String(person))?.preset;
   const typed = pressed?.typed;
   const text = (name: string, label: Line, help?: Line, kind: Input["kind"] = "text"): Input => ({ id: name, name, label, kind, value: [kind === "secret" ? "" : typed?.[name] ?? ""], ...(help ? { help } : {}) });
-  // On Discord the Hub can make the chat; on Telegram a person adds the bot to a group and picks it (ML05).
+  // On Discord the Hub can make the chat; on Telegram a person asks for one in their chat with the bot and picks it (ML05).
   const chat = (value: string): Input => ({ id: "chat", name: "chat", label: line("mailChatLabel"), kind: "choice", value: [value], help: line(discord ? "mailChatAbout" : "mailChatAboutTelegram"),
     choices: [...(discord ? [{ value: NEW, label: line("mailChatNew") }] : [{ value: "", label: line("mailChatNone") }]), ...chats] });
   const secret = (name: string, host: Known | undefined): Input => {

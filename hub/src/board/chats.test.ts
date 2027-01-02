@@ -311,7 +311,7 @@ test("[BD72][CH63] a chat's page renames it at once with no question, as a renam
   expect((await b.get(`/chats/${mara.discord!.id}`)).html).not.toContain("/rename");
   expect((await b.get(`/chats/${family.id}`)).html).not.toContain("/rename");
   expect((await b.post(`/chats/${mara.discord!.id}/rename`, { name: "home" })).text).toContain("General is a General chat and cannot be renamed.");
-  expect((await b.post(`/chats/${family.id}/rename`, { name: "home" })).text).toContain("Family is on Telegram, where the Hub cannot rename chats.");
+  expect((await b.post(`/chats/${family.id}/rename`, { name: "home" })).text).toContain(line("chatRenameTelegram", { chat: "Family" }));
   // An archived chat keeps Rename and stays archived; a deleted channel loses it.
   await request(h.sql, { chat: recipes.id, kind: "archive", at: h.t.clock.now() });
   expect(await until(h, async () => (await chatNamed(h, "garden 2"))!.state === "archived")).toBe(true);

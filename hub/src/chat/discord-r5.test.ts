@@ -118,7 +118,7 @@ for (const to of ["Garden", "#12"]) test(`[CH52][X35] a rename back Discord refu
   denyBot(h, chat.place, MANAGE_CHANNELS);
   h.discord.channels.get(chat.place)!.name = to;
   const why = to === "#12" ? line("reasonNameAgentId") : line("reasonNameTaken");
-  const text = line("lineRenameRefused", { old: "Recipes", name: to, why: why, said: "Missing Permissions" });
+  const text = line("lineRenameRefused", { old: "Recipes", name: to, why: why, platform: "Discord", said: "Missing Permissions" });
   expect(await until(h, () => read(h, mara.discord!.place).includes(text))).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${chat.place}`)).length;
   expect(patches()).toBe(1);

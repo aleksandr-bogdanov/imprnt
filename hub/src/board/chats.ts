@@ -98,7 +98,7 @@ export function chatStatuses(c: ChatListRow, held?: Date | null): ChatStatus[] {
   ];
   return holds.filter(([, on]) => !!on).map(([kind]) => {
     const [key, state] = STATUS_WORDS[kind];
-    return { kind, key: kind === "held" && held === null ? "chatsHeld" : key, state };
+    return { kind, key: kind === "held" && held === null ? "chatsHeld" : kind === "gone" && c.platform === "telegram" ? "stateTopicGone" : key, state };
   });
 }
 

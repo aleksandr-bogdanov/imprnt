@@ -183,6 +183,8 @@ export interface SendDeps {
   settingsFile: string;
   /** Called after a new post of the bot has landed in a chat and is recorded. */
   posted?: (chat: number) => Promise<void>;
+  /** Called when a post found its chat's topic gone. */
+  placeGone?: (chat: number) => Promise<void>;
 }
 
 export type Sent = { ok: true; id: string; at: Date } | { ok: false; tries: number; next: Date; cause: string; unsure: boolean; gone?: boolean; deferred?: boolean; refused?: boolean; at: Date };
@@ -201,6 +203,7 @@ export async function send(deps: SendDeps, chat: { id: number; name: string }, t
   const sent: Sent = r.ok ? { ok: true, id: r.id, at }
     : { ok: false, tries: tries + (r.deferred ? 0 : 1), next: r.retryAt ?? retryAt(readSettings(deps.settingsFile).settings, tries + 1, at), cause: r.cause, unsure: r.unsure, ...(r.gone ? { gone: true } : {}), ...(r.deferred ? { deferred: true } : {}), ...(r.refused ? { refused: true } : {}), at };
   const kept = await record(sent);
+  if (!r.ok && r.placeGone) await deps.placeGone?.(chat.id);
   if (sent.ok) { if (post) await deps.posted?.(chat.id); }
   else if (kept === "settled") deps.log.write("info", "logPostGone", { chat: chat.name });
   else if (kept === "refused") deps.log.write("warning", "logPostRefused", { chat: chat.name, reason: sent.cause });
