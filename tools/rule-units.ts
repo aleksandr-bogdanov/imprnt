@@ -152,4 +152,5 @@ export const HUB_PAGES: Record<string, { unit: UnitMapping["unit"]; sections?: R
   "223-mac-app.md": { unit: "H16" },
   "224-mail.md": { unit: "H17" },
   "225-plugins.md": { unit: "H18" },
+  "226-reminders.md": { unit: "H18" },
 };

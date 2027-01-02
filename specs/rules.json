@@ -8155,5 +8155,95 @@
     "heading": "What can it bring?",
     "unit": "H18",
     "test": "auto"
+  },
+  "RM01": {
+    "page": "226-reminders.md",
+    "heading": "How does a person ask for one?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM02": {
+    "page": "226-reminders.md",
+    "heading": "How does a person ask for one?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM03": {
+    "page": "226-reminders.md",
+    "heading": "How does a person ask for one?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM04": {
+    "page": "226-reminders.md",
+    "heading": "How does it come?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM05": {
+    "page": "226-reminders.md",
+    "heading": "How does it come?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM06": {
+    "page": "226-reminders.md",
+    "heading": "How does it come?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM07": {
+    "page": "226-reminders.md",
+    "heading": "How does it come?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM08": {
+    "page": "226-reminders.md",
+    "heading": "How does it come?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM09": {
+    "page": "226-reminders.md",
+    "heading": "How does a person ask for one?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM10": {
+    "page": "226-reminders.md",
+    "heading": "How do dates in a letter become reminders?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM11": {
+    "page": "226-reminders.md",
+    "heading": "How do dates in a letter become reminders?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM12": {
+    "page": "226-reminders.md",
+    "heading": "How do dates in a letter become reminders?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM13": {
+    "page": "226-reminders.md",
+    "heading": "How do dates in a letter become reminders?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM14": {
+    "page": "226-reminders.md",
+    "heading": "How do dates in a letter become reminders?",
+    "unit": "H18",
+    "test": "auto"
+  },
+  "RM15": {
+    "page": "226-reminders.md",
+    "heading": "How do dates in a letter become reminders?",
+    "unit": "H18",
+    "test": "auto"
   }
 }

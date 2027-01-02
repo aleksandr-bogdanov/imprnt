@@ -17,7 +17,7 @@ export { turnIn } from "./chat/asker.ts";
 export { STEPS } from "./chat/lifecycle.ts";
 export { freeName, householdName, nameKey } from "./chat/names.ts";
 export { entryChat, inQuiet, listed, toGeneral, type ChatRow } from "./chat/posts.ts";
-export { ask, registerKind, type Choice, type KindDeps, type QuestionRow, type Subject } from "./chat/questions.ts";
+export { ask, correct, QUESTION_LIFE_MS, QuestionRefused, registerKind, type Choice, type KindDeps, type QuestionRow, type Subject } from "./chat/questions.ts";
 export { personServer } from "./chat/servers.ts";
 export { splitAnswer } from "./chat/split.ts";
 export { shownTime } from "./chat/turns.ts";

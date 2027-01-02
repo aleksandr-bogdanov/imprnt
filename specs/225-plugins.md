@@ -5,7 +5,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 ## In one minute
 
 - A **plugin** gives the Hub something new to do, such as looking after mail. Take it out and the Hub works as before. `PG01`
-- It is **one folder**. Some come with imprnt; a household's **private ones lie in a folder of the Hub's home**, outside imprnt's code. `PG02`
+- It is **one folder**. [Mail](224-mail.md) and [reminders](226-reminders.md) come with imprnt; a household's **private ones lie in a folder of the Hub's home**, outside imprnt's code. `PG02`
 - Each has **a switch and its own settings** on the **Plugins** page, on the Board and in the Mac app. A new plugin needs no change to either. `PG03` `PG06`
 - What it can bring: its own tables, work at a time, messages with buttons, a tool for the agent, words for the agent beside a person's message, secrets, and lines on Status. `PG04` to `PG12`
 - A person's **personas and standing instructions** are no plugins: they are [`PL`](222-instructions.md).

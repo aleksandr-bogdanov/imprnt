@@ -47,6 +47,7 @@ export const PAGES: Record<string, string> = {
   "223-mac-app.md": "MA",
   "224-mail.md": "ML",
   "225-plugins.md": "PG",
+  "226-reminders.md": "RM",
 };
 
 /** Where on a page an ID was seen. Only `rule` and `hub` make an ID a live rule; the others restate or retire it. */

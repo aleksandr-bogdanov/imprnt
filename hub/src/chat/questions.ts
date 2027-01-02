@@ -21,7 +21,7 @@ import { pluginOfKind } from "../plugins/registry.ts";
 
 /** `look` shows more and decides nothing, so the question keeps its buttons, such as a save's Show changes (X32). */
 export type Role = "approve" | "withdraw" | "choice" | "look";
-export interface Choice { label: string; role: Role; /** The words of the menu it stands in, on a platform that has menus. */ menu?: string; /** A look that opens a box to write in first. */ box?: true }
+export interface Choice { label: string; role: Role; /** The words of the menu it stands in, on a platform that has menus. */ menu?: string; /** A look that opens a box to write in first. */ box?: true; /** A yes drawn as a plain button, such as an Undo beside what was just done. */ plain?: true }
 export type QuestionState = "open" | "approved" | "chosen" | "withdrawn" | "expired" | "stale" | "failed";
 
 /** What a question would change, as its flow names it: `what` in a person's words, the rest the flow's own. */
@@ -205,8 +205,10 @@ export async function correct(deps: KindDeps, id: number, change: { shows?: stri
   const row = (await deps.sql`select * from questions where id = ${id}` as QuestionRow[])[0];
   if (!row) return false;
   const b = await made(deps, row.kind, change, Number(row.person));
-  await mustFit(deps.sql, Number(row.chat), Number(row.person), { ...row, shows: b.shows, details: b.details ?? null, subject: b.subject });
-  const rows = await deps.sql`update questions set shows = ${b.shows}, details = ${b.details ?? null}, subject = ${b.subject}, snapshot = ${b.snapshot}, version = version + 1
+  // Its buttons may say how much they do, so they are the newer version's too.
+  const buttons = "buttons" in b && b.buttons ? buttonsOf(b.buttons, row.kind) : row.buttons;
+  await mustFit(deps.sql, Number(row.chat), Number(row.person), { ...row, shows: b.shows, details: b.details ?? null, subject: b.subject, buttons });
+  const rows = await deps.sql`update questions set shows = ${b.shows}, details = ${b.details ?? null}, subject = ${b.subject}, snapshot = ${b.snapshot}, buttons = ${JSON.stringify(buttons)}::text::jsonb, version = version + 1
                               where id = ${id} and state = 'open' returning id`;
   return rows.length > 0;
 }
@@ -379,7 +381,7 @@ export function questionView(q: QuestionRow & { by_name: string | null }, zone: 
   const settled = q.state === "open" ? null : KINDS.get(q.kind)?.settled?.(q);
   if (settled) return { text: settled, ...(KINDS.get(q.kind)?.small ? { card: true } : {}), ...box, buttons: [] };
   switch (q.state) {
-    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: waits || KINDS.get(q.kind)?.tells ? "plain" : b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain", ...(b.menu ? { menu: b.menu } : {}), ...(b.box ? { box: b.box } : {}) })) };
+    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: waits || KINDS.get(q.kind)?.tells || b.plain ? "plain" : b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain", ...(b.menu ? { menu: b.menu } : {}), ...(b.box ? { box: b.box } : {}) })) };
     case "approved": {
       const leads = KINDS.get(q.kind)?.leads;
       return above(line("questionApproved", { person: by, time: when }), line(!leads ? "leadApproved" : q.done_at ? leads.done : leads.pending));

@@ -1,4 +1,4 @@
-import type { SQL } from "bun";
+import type { SQL, TransactionSQL } from "bun";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { lineParts, type ChatRow } from "../chat/posts.ts";
@@ -92,11 +92,13 @@ export function buttons(plugin: string, name: string, all: AskButton[]): (d: Plu
   const drawn: Choice[] = all.map((b) => ({ label: b.label, role: "look", ...(b.box ? { box: true as const } : {}) }));
   return async (d, chat, text, about = {}) => {
     // With what it is about in one step, so nobody can press it before that is there.
-    return await d.sql.begin(async (tx) => {
+    const post = async (tx: SQL): Promise<number> => {
       const id = await ask({ sql: tx, settingsFile: d.home.settings, clock: d.clock }, { chat: chat.id, person: Number(chat.person), kind, shows: text, buttons: drawn }, d.clock.now());
       await tx`update questions set subject = ${{ what: name, ...about }} where id = ${id}`;
       return id;
-    });
+    };
+    // In the plugin's own transaction when it has one, so the message and what it notes beside it are there together or not at all.
+    return "savepoint" in d.sql ? await (d.sql as TransactionSQL).savepoint(post) : await d.sql.begin(post);
   };
 }
 
