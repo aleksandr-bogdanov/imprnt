@@ -19,13 +19,13 @@ import type { Log } from "../log.ts";
 import { readSettings } from "../settings/settings.ts";
 import { raiseIn, warningKey } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
-import { forGood, PlatformError, type ChatApp, type Platform } from "./app.ts";
+import { forGood, PlatformError, type ChatApp, type Platform, type TopicChange } from "./app.ts";
 import { inTouch } from "./cards.ts";
 import { continueBrief } from "./cutoff.ts";
 import { Discord, logRead, RateLimited, type DiscordChannel } from "./discord.ts";
 import { intoRoom, room, RoomHidden } from "./rooms.ts";
 import { REPORTS, type Harvester } from "./harvest.ts";
-import { personOf } from "./intake.ts";
+import { personOf, PLATFORM_NAMES } from "./intake.ts";
 import { closeChat, runningJobs, stopAsked } from "./jobs.ts";
 import { AGENT_ID, freeName, nameKey, taken } from "./names.ts";
 import { onlyBotWrites } from "./people.ts";
@@ -33,6 +33,7 @@ import { entryChat, listed, storeLine, type ChatRow, type Undo } from "./posts.t
 import { eraseAndRecord } from "./tombstone.ts";
 import { ask, claim, registerKind, type KindDeps, type QuestionRow } from "./questions.ts";
 import { cannotRun, loginsHere, setupOf, type Setup } from "./setup.ts";
+import { isTopic, Telegram } from "./telegram.ts";
 
 // A chat's life after it is asked for (page 204): made in stored steps, archived and reopened, compacted, reconnected
 // and deleted, and followed in Discord's channel list. Everything a person, a button, the Board or the chat's agent asks
@@ -139,6 +140,7 @@ async function folders(d: LifeDeps, chat: ChatRow): Promise<Folders> {
 }
 
 const discordOf = (d: LifeDeps): Discord | null => (d.apps.discord instanceof Discord ? d.apps.discord : null);
+const telegramOf = (d: LifeDeps): Telegram | null => (d.apps.telegram instanceof Telegram ? d.apps.telegram : null);
 const said = (e: unknown) => (e instanceof PlatformError ? e.said : String((e as Error)?.message ?? e));
 
 /** Expected Discord pacing is a wait; an actual failed lifecycle step retains its warning (X29). */
@@ -259,7 +261,7 @@ async function followServer(d: LifeDeps, discord: Discord, server: string, ignor
     if (!inArchive && (chat.general || chat.state === "open")) await inChats(d, discord, chat, ch, f, byId);
     // A rename is a new name shown, also one that compares as the old one, as an emoji added (CH52).
     const seen = chat.channel_name;
-    if (seen === null ? nameKey(ch.name) !== chat.name_key : ch.name !== seen) await renamed(d, discord, chat, ch.name);
+    if (seen === null ? nameKey(ch.name) !== chat.name_key : ch.name !== seen) await renamed(d, chat, ch.name);
     else if (seen === null) await d.sql`update chats set channel_name = ${ch.name} where id = ${chat.id}`;
   }
   // No audit log to read, or a server stopped by a right it lacks, whose one warning names View Audit Log among the
@@ -311,28 +313,35 @@ async function inChats(d: LifeDeps, discord: Discord, chat: ChatRow, ch: Discord
   }
 }
 
+/** Names a chat's channel or topic, and gives the name it then shows. */
+async function retitle(d: LifeDeps, chat: Pick<ChatRow, "platform" | "place">, name: string): Promise<string> {
+  if (chat.platform === "discord") return (await discordOf(d)!.modifyChannel(chat.place, { name })).name;
+  await telegramOf(d)!.renameTopic(chat.place, name);
+  return name;
+}
+
 /**
- * A chat takes a name, renamed by hand in Discord or asked in words (CH52 CH63): the next free number when another chat
- * uses it, its channel renamed to that unless the channel already shows it, and the store kept to the name the channel
- * shows, so the next channel read sees no rename of its own. Discord's refusal is thrown, and nothing is stored then.
+ * A chat takes a name, renamed by hand in its app or asked in words (CH52 CH63): the next free number when another chat
+ * uses it, its channel or topic renamed to that unless it already shows it, and the store kept to the name it shows, so
+ * the next channel read sees no rename of its own. The app's refusal is thrown, and nothing is stored then.
  */
-async function nameChat(d: LifeDeps, discord: Discord, chat: ChatRow, wanted: string, shown: string | null): Promise<{ name: string; taken: boolean }> {
+async function nameChat(d: LifeDeps, chat: ChatRow, wanted: string, shown: string | null): Promise<{ name: string; taken: boolean }> {
   const used = await taken(d.sql, wanted, chat.id, chat.general && chat.platform === "discord");
   const name = used ? await freeName(d.sql, wanted, chat.id) : wanted;
-  const channel = name === shown ? shown : (await discord.modifyChannel(chat.place, { name })).name;
+  const channel = name === shown ? shown : await retitle(d, chat, name);
   await d.sql`update chats set name = ${name}, name_key = ${nameKey(name)}, channel_name = ${channel} where id = ${chat.id}`;
   return { name, taken: used };
 }
 
-/** A channel renamed in Discord renames the chat; a name another chat uses gets the next free number, and General says so (CH52). */
-async function renamed(d: LifeDeps, discord: Discord, chat: ChatRow, name: string): Promise<void> {
+/** A channel or a topic renamed by hand renames the chat; a name another chat uses gets the next free number, and General says so (CH52). */
+async function renamed(d: LifeDeps, chat: ChatRow, name: string): Promise<void> {
   if (AGENT_ID.test(nameKey(name))) {
-    try { await discord.modifyChannel(chat.place, { name: chat.name }); } catch (e) { await renameRefused(d, chat, name, e, "reasonNameAgentId"); return; }
+    try { await retitle(d, chat, chat.name); } catch (e) { await renameRefused(d, chat, name, e, "reasonNameAgentId"); return; }
     await sayGeneral(d, chat.person, "chatNameIsAgentId", { chat: name });
     return;
   }
   let got: { name: string; taken: boolean };
-  try { got = await nameChat(d, discord, chat, name, name); } catch (e) { await renameRefused(d, chat, name, e, "reasonNameTaken"); return; }
+  try { got = await nameChat(d, chat, name, name); } catch (e) { await renameRefused(d, chat, name, e, "reasonNameTaken"); return; }
   if (got.taken) await sayGeneral(d, chat.person, "lineRenamedTaken", { old: chat.name, name, new: got.name });
 }
 
@@ -341,9 +350,9 @@ async function renamed(d: LifeDeps, discord: Discord, chat: ChatRow, name: strin
  * Rename both ask this, and the Board offers its press only where it is null (BD72).
  */
 export function renameBarred(chat: ChatRow): Line | null {
-  if (chat.platform !== "discord") return line("chatRenameTelegram", { chat: chat.name });
+  if (chat.platform === "telegram" && chat.place && !isTopic(chat.place)) return line("chatRenameTelegram", { chat: chat.name });
   if (chat.general) return line("chatGeneralNamed", { chat: chat.name });
-  if (chat.gone_at) return line("chatRenameGone", { chat: chat.name });
+  if (chat.gone_at) return line(chat.platform === "telegram" ? "chatRenameTopicGone" : "chatRenameGone", { chat: chat.name });
   if (chat.state !== "open" && chat.state !== "archived") return line("chatNotOpen", { chat: chat.name });
   return null;
 }
@@ -359,23 +368,22 @@ export function renameRefusal(chat: ChatRow, wanted: string): Line | null {
 }
 
 /**
- * A rename asked in words or on the Board (CH63 BD72), done at once in the chat's own server: the reply names the name
+ * A rename asked in words or on the Board (CH63 BD72), done at once where the chat is: the reply names the name
  * it got, with the next free number when another chat uses the one asked, and a refusal for good is said there once,
  * the chat keeping its name. A rename from the Board has no chat it was asked in, so its reply goes to the chat itself.
  */
 async function renameAsked(d: LifeDeps, r: RequestRow): Promise<void> {
   const at = d.clock.now();
   const chat = await chatOf(d.sql, r.chat);
-  const discord = discordOf(d);
-  if (!chat || !discord || !chat.place || chat.gone_at) { await done(d.sql, r, at); return; }
+  if (!chat || !d.apps[chat.platform] || !chat.place || chat.gone_at) { await done(d.sql, r, at); return; }
   const wanted = String(r.args.name);
   let got: { name: string; taken: boolean };
-  try { got = await nameChat(d, discord, chat, wanted, null); } catch (e) {
+  try { got = await nameChat(d, chat, wanted, null); } catch (e) {
     logStep(d, e);
     if (!forGood(e)) return;
     await d.sql.begin(async (tx) => {
       await done(tx, r, at);
-      await say({ ...d, sql: tx }, whereTo(r), "chatRenameRefused", { chat: chat.name, said: said(e) });
+      await say({ ...d, sql: tx }, whereTo(r), "chatRenameRefused", { chat: chat.name, platform: line(PLATFORM_NAMES[chat.platform]), said: said(e) });
     });
     return;
   }
@@ -385,14 +393,15 @@ async function renameAsked(d: LifeDeps, r: RequestRow): Promise<void> {
 
 /**
  * A rename Discord refuses for good ends with one line, and the chat keeps its name: the name the channel shows is kept
- * as seen, so the next channel read finds no new rename and asks nothing again (CH52 X35).
+ * as seen, so the next channel read finds no new rename and asks nothing again (CH52 X35). Telegram tells of a rename
+ * only once, so there any failure ends it.
  */
 async function renameRefused(d: LifeDeps, chat: ChatRow, name: string, e: unknown, why: LineKey): Promise<void> {
   logStep(d, e);
-  if (!forGood(e)) return;
+  if (chat.platform === "discord" && !forGood(e)) return;
   await d.sql.begin(async (tx) => {
     await tx`update chats set channel_name = ${name} where id = ${chat.id}`;
-    await sayGeneral({ ...d, sql: tx }, chat.person, "lineRenameRefused", { old: chat.name, name, why: line(why), said: said(e) });
+    await sayGeneral({ ...d, sql: tx }, chat.person, "lineRenameRefused", { old: chat.name, name, why: line(why), platform: line(PLATFORM_NAMES[chat.platform]), said: said(e) });
   });
 }
 
@@ -457,13 +466,11 @@ async function madeByHand(d: LifeDeps, discord: Discord, server: string, ch: Dis
     }
     return;
   }
-  const agents = readSettings(d.home.settings).agents;
-  const chosen = presetFor(agents, String(person));
   let name = ch.name;
   let shown = ch.name;
   let other: string | null = null;
   if (await taken(d.sql, name)) {
-    other = (await d.sql`select name from chats where name_key = ${nameKey(name)}` as { name: string }[])[0]?.name ?? name;
+    other = await holderOf(d.sql, name);
     name = await freeName(d.sql, ch.name);
     try { shown = (await discord.modifyChannel(ch.id, { name })).name; } catch (e) {
       logStep(d, e);
@@ -477,11 +484,40 @@ async function madeByHand(d: LifeDeps, discord: Discord, server: string, ch: Dis
       return;
     }
   }
-  const at = d.clock.now();
-  await d.sql`insert into chats (person, platform, place, server, name, name_key, machine, preset, preset_follows, model, engine, cursor, channel_name, added_at)
-              values (${person}, 'discord', ${ch.id}, ${server}, ${name}, ${nameKey(name)}, ${chosen?.machine ?? agents.householdMachine ?? d.machine}, ${chosen?.id ?? null}, true,
-                      null, ${chosen?.preset.engine ?? null}, ${ch.id}, ${shown}, ${at})`;
+  await bindByHand(d, person, { platform: "discord", place: ch.id, server, cursor: ch.id }, name, shown);
   if (other !== null) await sayGeneral(d, person, "lineMadeByHandRenamed", { old: ch.name, other, new: name });
+}
+
+/** The name as the chat that has it writes it. */
+const holderOf = async (sql: SQL, name: string): Promise<string> => (await sql`select name from chats where name_key = ${nameKey(name)}` as { name: string }[])[0]?.name ?? name;
+
+/** The chat of a channel or a topic made by hand, with its maker's own defaults (CH09). */
+async function bindByHand(d: LifeDeps, person: number, where: { platform: Platform; place: string; server: string | null; cursor: string | null }, name: string, shown: string): Promise<void> {
+  const agents = readSettings(d.home.settings).agents;
+  const chosen = presetFor(agents, String(person));
+  await d.sql`insert into chats (person, platform, place, server, name, name_key, machine, preset, preset_follows, model, engine, cursor, channel_name, added_at)
+              values (${person}, ${where.platform}, ${where.place}, ${where.server}, ${name}, ${nameKey(name)}, ${chosen?.machine ?? agents.householdMachine ?? d.machine}, ${chosen?.id ?? null}, true,
+                      null, ${chosen?.preset.engine ?? null}, ${where.cursor}, ${shown}, ${d.clock.now()})`;
+}
+
+/**
+ * A topic a person made or renamed by hand in their private chat with the bot, as Telegram's service message tells it:
+ * renamed, it renames its chat (CH52); one no chat holds becomes a chat of theirs (CH09), also once it is renamed after
+ * its first name was refused. A used name gets the next free number (CH56); a topic Telegram would not rename keeps its
+ * title, and the chat its number (CH59). The same change handed out again changes nothing.
+ */
+export async function topicByHand(d: LifeDeps, t: TopicChange): Promise<void> {
+  const person = await personOf(d.sql, "telegram", t.account);
+  if (person === null) return;
+  const chat = (await d.sql`select * from chats where platform = 'telegram' and place = ${t.place}` as ChatRow[])[0];
+  if (chat) { if (t.name !== (chat.channel_name ?? chat.name)) await renamed(d, chat, t.name); return; }
+  if (AGENT_ID.test(nameKey(t.name))) { await sayGeneral(d, person, "chatNameIsAgentId", { chat: t.name }); return; }
+  const other = await taken(d.sql, t.name) ? await holderOf(d.sql, t.name) : null;
+  const name = other === null ? t.name : await freeName(d.sql, t.name);
+  let shown = t.name;
+  if (other !== null) { try { shown = await retitle(d, { platform: "telegram", place: t.place }, name); } catch (e) { logStep(d, e); } }
+  await bindByHand(d, person, { platform: "telegram", place: t.place, server: null, cursor: null }, name, shown);
+  if (other !== null) await sayGeneral(d, person, "lineTopicByHandRenamed", { old: t.name, other, new: name });
 }
 
 /**
@@ -510,7 +546,7 @@ type Step = (typeof STEPS)[number];
 interface StepRow { chat: number; step: Step; ordinal: number; state: "todo" | "done" | "failed" | "unknown"; result: Record<string, any> | null; cause: string | null; asked_from: number | null; told: boolean }
 
 /** A step as a person reads it. */
-export const stepWords = (step: Step, machine: string): Line => step === "channel" ? line("stepChannel") : step === "brief" ? line("stepBrief") : line("stepAgent", { machine });
+export const stepWords = (step: Step, machine: string, platform: Platform): Line => step === "channel" ? line(platform === "telegram" ? "stepTopic" : "stepChannel") : step === "brief" ? line("stepBrief") : line("stepAgent", { machine });
 
 /** The first step of a chat being made that is not done, or null. */
 async function nextStep(sql: SQL, chat: number): Promise<StepRow | null> {
@@ -530,7 +566,7 @@ async function makingMain(d: LifeDeps): Promise<void> {
       if (!s.told) await toldFailed(d, chat, s);
       continue;
     }
-    if (s.step === "channel") await channelStep(d, chat, s);
+    if (s.step === "channel") await (chat.platform === "telegram" ? topicStep(d, chat, s) : channelStep(d, chat, s));
     else if (s.step === "brief") await briefStep(d, chat, s);
     else if (chat.machine !== d.machine && !s.result?.waitTold && !(await inTouch(d.sql, chat.machine, d.machine, d.clock.now()))) {
       // The machine it runs on is out of touch: the chat is made and waits for it, with no second approval (CH08).
@@ -539,6 +575,36 @@ async function makingMain(d: LifeDeps): Promise<void> {
       await say(d, s.asked_from, "lineChatMadeWaiting", { chat: chat.name, machine });
       await say(d, chat, "lineWaitingFor", { machine });
     }
+  }
+}
+
+/** Makes the chat's topic in its person's private chat with the bot; a failed making says why, and Retry makes it again (CH34 CH61). */
+async function topicStep(d: LifeDeps, chat: ChatRow, s: StepRow): Promise<void> {
+  const telegram = telegramOf(d);
+  if (!telegram) return;
+  const made = await newTopic(d, telegram, chat);
+  if ("cause" in made) { await stepFailed(d.sql, s, made.unsure ? "unknown" : "failed", made.cause); return; }
+  await d.sql.begin(async (tx) => {
+    await tx`update chats set place = ${made.place}, channel_name = ${chat.name} where id = ${chat.id}`;
+    await stepDone(tx, s, { channel: made.place });
+  });
+}
+
+/**
+ * A new topic for a chat, or why there is none. The Bot API has no list of topics, so a making whose answer was lost
+ * cannot be looked up: it is said, and only its person's next ask makes another. A refusal, too many requests among
+ * them, made nothing.
+ */
+async function newTopic(d: LifeDeps, telegram: Telegram, chat: ChatRow): Promise<{ place: string } | { cause: Line; unsure: boolean }> {
+  try {
+    if (!(await telegram.topicsOn())) return { cause: line("causeTopicsOff"), unsure: false };
+    // A private chat's id is its person's account (Bot API: sendMessage to a user), as their General's place is.
+    const [account] = await d.sql`select account from accounts where person = ${chat.person} and platform = 'telegram'` as { account: string }[];
+    return { place: await telegram.makeTopic(account!.account, chat.name) };
+  } catch (e) {
+    logStep(d, e);
+    const refused = e instanceof PlatformError && e.status >= 400 && e.status < 500;
+    return refused ? { cause: line("causeRefused", { platform: line("platformTelegram"), said: said(e) }), unsure: false } : { cause: line("causeTopicNoAnswer"), unsure: true };
   }
 }
 
@@ -577,11 +643,11 @@ async function channelStep(d: LifeDeps, chat: ChatRow, s: StepRow): Promise<void
     const known = forGood(e);
     if (caught instanceof RoomRead) {
       // A hidden Chats category is the cause, said as it is (CH02).
-      if (known) await stepFailed(d.sql, s, "failed", e instanceof RoomHidden ? said(e) : line("causeRefused", { said: said(e) }));
+      if (known) await stepFailed(d.sql, s, "failed", e instanceof RoomHidden ? said(e) : line("causeRefused", { platform: line("platformDiscord"), said: said(e) }));
       else logStep(d, e);
       return;
     }
-    await stepFailed(d.sql, s, known ? "failed" : "unknown", known ? line("causeRefused", { said: said(e) }) : line("causeNoAnswer"), { unsure: !known || !!s.result?.unsure, evidenceAt: s.result?.unsure ? s.result.evidenceAt : new Date(d.clock.now().getTime() + 30_000).toISOString() });
+    await stepFailed(d.sql, s, known ? "failed" : "unknown", known ? line("causeRefused", { platform: line("platformDiscord"), said: said(e) }) : line("causeNoAnswer"), { unsure: !known || !!s.result?.unsure, evidenceAt: s.result?.unsure ? s.result.evidenceAt : new Date(d.clock.now().getTime() + 30_000).toISOString() });
     return;
   }
   await d.sql.begin(async (tx) => {
@@ -700,7 +766,7 @@ export async function retryChat(d: { sql: SQL; apps: LifeDeps["apps"]; clock: Cl
                values (${chatId}, ${`brief-${chatId}-${d.clock.now().getTime()}`}, ${chat.person}, 'brief', ${brief}, ${d.clock.now()})`;
     });
   }
-  await say(d, s.asked_from, "lineRetrying", { chat: chat.name, step: stepWords(s.step, await machineShown(d.sql, chat.machine)) });
+  await say(d, s.asked_from, "lineRetrying", { chat: chat.name, step: stepWords(s.step, await machineShown(d.sql, chat.machine), chat.platform) });
   return true;
 }
 
@@ -978,6 +1044,7 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
   const at = d.clock.now();
   const chat = await chatOf(d.sql, r.chat);
   const discord = discordOf(d);
+  if (chat?.gone_at && chat.platform === "telegram") { await reconnectTopic(d, r, chat); return; }
   if (!chat || !chat.gone_at || chat.platform !== "discord") { await done(d.sql, r, at); return; }
   if (!discord) return;
   const f = await folders(d, chat);
@@ -1045,6 +1112,20 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
   if (!refused && r.from_chat !== null && r.from_chat !== chat.id) await say(d, r.from_chat, "lineReconnected", { chat: chat.name });
 }
 
+/** A new topic with the chat's name, bound to the same chat and agent; one that cannot be made ends the ask with its reason (CH53). */
+async function reconnectTopic(d: LifeDeps, r: RequestRow, chat: ChatRow): Promise<void> {
+  const telegram = telegramOf(d);
+  if (!telegram) return;
+  const made = await newTopic(d, telegram, chat);
+  await d.sql.begin(async (tx) => {
+    const t = { ...d, sql: tx };
+    await done(tx, r, d.clock.now());
+    if ("cause" in made) { await sayGeneral(t, chat.person, "lineReconnectNoChats", { chat: chat.name, reason: made.cause }); return; }
+    await tx`update chats set place = ${made.place}, channel_name = ${chat.name}, gone_at = null, gone_asked = false where id = ${chat.id}`;
+    for (const to of new Set([Number(chat.id), Number(whereTo(r))])) await say(t, to, "lineTopicReconnected", { chat: chat.name });
+  });
+}
+
 // ---- Delete (CH21 CH23 to CH28, CH50, CH60) ----
 
 /**
@@ -1094,6 +1175,15 @@ async function deleteMain(d: LifeDeps, r: RequestRow): Promise<void> {
       const hidden = e instanceof ChannelHidden || (e instanceof PlatformError && e.code === 50001);
       left = chat.place;
       blocked.push(line("partChannelKept", { reason: hidden ? line("reasonDeleteHidden") : line("reasonDeleteRefused", { said: said(e) }) }));
+    }
+  }
+  // A topic goes with its messages (CH25); what Telegram refuses for good is said once, as above.
+  if (chat.platform === "telegram" && isTopic(chat.place) && !chat.gone_at) {
+    const telegram = telegramOf(d);
+    if (!telegram) return;
+    try { await telegram.deleteTopic(chat.place); } catch (e) {
+      if (!forGood(e)) { logStep(d, e); return; }
+      blocked.push(line("partTopicKept", { said: said(e) }));
     }
   }
   // The chat's files in the Hub's home, and its turn folders in the work folder, which lies outside the home so an
@@ -1254,7 +1344,7 @@ registerKind("retry", {
     const s = chat ? await nextStep(deps.sql, chat.id) : null;
     if (!chat || !s) throw new Error("no failed step");
     return {
-      shows: line("lineStepFailed", { chat: chat.name, step: stepWords(s.step, await machineShown(deps.sql, chat.machine)), cause: s.cause ?? "" }),
+      shows: line("lineStepFailed", { chat: chat.name, step: stepWords(s.step, await machineShown(deps.sql, chat.machine), chat.platform), cause: s.cause ?? "" }),
       subject: { what: chat.name, chat: chat.id }, snapshot: `${s.step}:${s.state}`,
       buttons: [{ label: line("buttonRetry"), role: "approve" }],
     };
@@ -1276,7 +1366,7 @@ registerKind("channel-gone", {
     const chat = await chatOf(deps.sql, Number(p.chat));
     if (!chat) throw new Error("no chat");
     return {
-      shows: line("lineChannelGone", { name: chat.name }), subject: { what: chat.name, chat: chat.id }, snapshot: String(chat.id),
+      shows: line(chat.platform === "telegram" ? "lineTopicGone" : "lineChannelGone", { name: chat.name }), subject: { what: chat.name, chat: chat.id }, snapshot: String(chat.id),
       buttons: [{ label: line("buttonReconnect"), role: "choice" }, { label: line("buttonDelete"), role: "choice" }],
     };
   },

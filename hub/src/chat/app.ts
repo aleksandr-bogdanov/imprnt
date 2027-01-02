@@ -32,7 +32,7 @@ export interface Replied {
 export interface Incoming {
   /** The platform's own id of the message, unique within its chat. */
   id: string;
-  /** The Discord channel or the Telegram chat it was written in. */
+  /** The Discord channel, the Telegram chat or the topic of one it was written in. */
   place: string;
   /** The sender's account on the platform. */
   account: string;
@@ -97,10 +97,15 @@ export interface Press {
   components?: unknown[];
 }
 
+/** A person made or renamed a topic of their private chat with the bot, by hand. */
+export interface TopicChange { place: string; account: string; name: string }
+
 export interface Read {
   messages: Incoming[];
   /** Presses that came with the read: Telegram's callback queries (AP17). */
   presses?: Press[];
+  /** Topics made or renamed by hand that came with the read, on Telegram (CH09 CH52). */
+  topics?: TopicChange[];
   /** Where the next read starts: Discord's newest message id in the chat, Telegram's next update id. */
   cursor: string | null;
 }
@@ -109,8 +114,9 @@ export type Posted =
   | { ok: true; id: string }
   /** `unsure`: the platform may have taken the post (MS21). `gone`: an edit target was deleted (PC02).
    * `retryAt`: the platform's reset time. `deferred`: a known limit prevented a request; it is no failed try.
-   * `refused`: the platform refused the post's own form, so the same post can never land. */
-  | { ok: false; cause: string; unsure: boolean; gone?: boolean; retryAt?: Date; deferred?: boolean; refused?: boolean };
+   * `refused`: the platform refused the post's own form, so the same post can never land. `placeGone`: the topic it goes
+   * to is not there any more (CH37). */
+  | { ok: false; cause: string; unsure: boolean; gone?: boolean; retryAt?: Date; deferred?: boolean; refused?: boolean; placeGone?: boolean };
 
 /**
  * How a delete or a reaction went: done; failed for now, so it may be tried again; or refused for good. The Hub takes

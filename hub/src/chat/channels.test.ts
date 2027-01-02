@@ -243,7 +243,7 @@ test("[CH63] a rename in words Discord refuses for good is said once in the repl
   c.permission_overwrites = [...c.permission_overwrites.filter(o => o.id !== h.discord.bot.id), { id: h.discord.bot.id, type: 1, allow: "0", deny: String(1n << 4n) }];
   const ctx = await ownTurn(h, recipes.id, mara.id, "rename this chat to car");
   await tool(ctx, "chat_rename", { name: "car" });
-  const text = line("chatRenameRefused", { chat: "Recipes", said: "Missing Permissions" });
+  const text = line("chatRenameRefused", { chat: "Recipes", platform: "Discord", said: "Missing Permissions" });
   expect(await until(h, () => read(h, recipes.place).includes(text))).toBe(true);
   await h.run(35);
   expect(read(h, recipes.place).filter(s => s === text)).toHaveLength(1);

@@ -23,7 +23,7 @@ import { handlePress } from "./presses.ts";
 import { chatsWithQuestions, expire, keepQuestions } from "./questions.ts";
 import type { Harvester } from "./harvest.ts";
 import { coreHarvester } from "./harvester.ts";
-import { agentRan, dropTombstoned, lifeMachine, lifeMain, type LifeDeps, type Once } from "./lifecycle.ts";
+import { agentRan, dropTombstoned, lifeMachine, lifeMain, topicByHand, type LifeDeps, type Once } from "./lifecycle.ts";
 import { compactions } from "./compact.ts";
 import { behind, dailyHarvest, harvests } from "./harvesting.ts";
 import { loginsHere } from "./setup.ts";
@@ -349,7 +349,9 @@ export function startChats(given: ChatsDeps): Chats {
     typed.set(c.id, clock.now().getTime());
     await deps.apps[c.platform]?.typing(c.place);
   };
-  const post = { sql, clock, apps: deps.apps, log: deps.log, settingsFile: deps.home.settings, machine: deps.machine, posted };
+  // Telegram tells a bot nothing of a topic deleted by hand, so the first post that finds it gone is how the Hub learns it.
+  const placeGone = async (chat: number) => { await sql`update chats set gone_at = ${clock.now()} where id = ${chat} and gone_at is null and state <> 'deleting'`; };
+  const post = { sql, clock, apps: deps.apps, log: deps.log, settingsFile: deps.home.settings, machine: deps.machine, posted, placeGone };
   const cut = { sql, clock, machine: deps.machine, apps: deps.apps, settingsFile: deps.home.settings, boot: deps.turn.boot ?? bootId, ending: ending.signal, work: deps.turn.work, programs: deps.turn.programs, bun: deps.turn.hub.bun };
   const life: LifeDeps = { home: deps.home, sql, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, harvester: deps.harvester ?? coreHarvester(deps.turn), ending: ending.signal };
   const extras = new PluginRuns({ sql, home: deps.home, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, signal: AbortSignal.any([ending.signal, abort.signal]) });
@@ -440,6 +442,8 @@ export function startChats(given: ChatsDeps): Chats {
         // position stays, and the next read brings them again (AP17); a press decided already changes nothing again.
         try {
           for (const p of read.presses ?? []) await track(handlePress(presses, "telegram", p));
+          // A topic made by hand becomes a chat before the first message in it is stored, which may come in the same read.
+          for (const t of read.topics ?? []) await track(topicByHand(life, t));
           await track(intake(deps, "telegram", read, null));
         } catch { await nextTick(clock, signal); }
       }

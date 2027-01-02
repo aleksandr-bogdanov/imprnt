@@ -30,13 +30,6 @@ test("[CH01][CH03][CH04][CH07] a new chat asked in words gets a preview of its n
   expect(await until(h, () => read(h, general.place).includes(line("lineChatMade", { chat: `<#${chat.place}>`, machine: h.t.machine })))).toBe(true);
 }, SLOW);
 
-test("[CH02] a new chat asked from a Telegram chat is refused before any preview", async () => {
-  const { h, mara } = await household({ telegram: true });
-  const ctx = await ownTurn(h, mara.telegram!.id, mara.id, "make a chat about recipes");
-  expect(await tool(ctx, "chat_new", { name: "Recipes" })).toEqual({ refused: true, text: line("chatsOnlyDiscord") });
-  expect(await h.sql`select * from questions`).toEqual([]);
-}, SLOW);
-
 test("[CH39][CH38] a request that only names the chat gives a brief that says the chat is new and waits; the brief is labelled, allows no Hub action, and no second preview comes", async () => {
   const { h, mara } = await household();
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "make a chat called Garden");
